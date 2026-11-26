@@ -1,0 +1,133 @@
+//! `tsuguard` - CLI của Tsu Guard. Lệnh hiện có: `posture`, `history`. Chỉ đọc máy; chỉ ghi tệp lịch sử của mình.
+
+mod probe;
+mod report;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use tsuguard_core::history::{self, Integrity};
+use tsuguard_core::ioc::builtin_ioc_sets;
+use tsuguard_core::posture::evaluate;
+
+const USAGE: &str = "\
+Tsu Guard - phát hiện mã độc đã biết + secret sắp rời máy (chạy cục bộ, không gửi dữ liệu đi).
+
+Cách dùng:
+  tsuguard posture [--json] [--no-record]   Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử
+  tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
+  tsuguard --version
+
+Mã thoát: 0 sạch | 1 có phát hiện đang mở | 2 lỗi hoặc lịch sử bị sửa.
+Lịch sử: $TSUGUARD_HOME/history.jsonl (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard).";
+
+fn history_path() -> PathBuf {
+    if let Some(home) = std::env::var_os("TSUGUARD_HOME") {
+        return PathBuf::from(home).join("history.jsonl");
+    }
+    let base = if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("TsuGuard"))
+    } else {
+        std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+            .map(|d| d.join("tsuguard"))
+    };
+    base.unwrap_or_else(|| PathBuf::from(".tsuguard"))
+        .join("history.jsonl")
+}
+
+fn now() -> i64 {
+    jiff::Timestamp::now().as_second()
+}
+
+fn posture(args: &[String]) -> Result<ExitCode, String> {
+    let json = args.iter().any(|a| a == "--json");
+    let record = !args.iter().any(|a| a == "--no-record");
+    let sets = builtin_ioc_sets().map_err(|e| e.to_string())?;
+    let snapshot = match probe::WindowsHost::detect() {
+        Some(host) => host.snapshot(&sets),
+        None => tsuguard_core::snapshot::HostSnapshot {
+            probe_errors: vec![
+                "không phải Windows/WSL: cảm biến S8 hiện chỉ hỗ trợ Windows".into(),
+            ],
+            ..Default::default()
+        },
+    };
+    let findings = evaluate(&sets, &snapshot);
+    let delta = if record {
+        Some(
+            history::record_scan(&history_path(), &findings, &snapshot.probe_errors, now())
+                .map_err(|e| e.to_string())?,
+        )
+    } else {
+        None
+    };
+    if json {
+        let value =
+            serde_json::json!({ "findings": findings, "probe_errors": snapshot.probe_errors });
+        println!("{value:#}");
+    } else {
+        report::print_posture(
+            &sets,
+            &findings,
+            &snapshot.probe_errors,
+            delta.as_ref(),
+            &history_path(),
+        );
+    }
+    let broken = matches!(
+        delta.as_ref().and_then(|d| d.integrity_before.as_ref()),
+        Some(Integrity::Broken { .. })
+    );
+    Ok(if broken {
+        ExitCode::from(2)
+    } else if findings.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    })
+}
+
+fn show_history(args: &[String]) -> Result<ExitCode, String> {
+    let path = history_path();
+    let (entries, integrity) = history::load(&path).map_err(|e| e.to_string())?;
+    let verify_only = args.iter().any(|a| a == "--verify");
+    if !verify_only {
+        let limit = if args.iter().any(|a| a == "--all") {
+            usize::MAX
+        } else {
+            40
+        };
+        report::print_history(&entries, limit);
+    }
+    report::print_integrity(&integrity, &path);
+    Ok(match integrity {
+        Integrity::Broken { .. } => ExitCode::from(2),
+        // --verify chỉ trả lời "chuỗi có nguyên vẹn không".
+        Integrity::Ok { .. } if verify_only || history::open_findings(&entries).is_empty() => {
+            ExitCode::SUCCESS
+        }
+        Integrity::Ok { .. } => ExitCode::from(1),
+    })
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        Some("posture") => posture(&args[1..]),
+        Some("history") => show_history(&args[1..]),
+        Some("--version" | "-V") => {
+            println!("tsuguard {}", env!("CARGO_PKG_VERSION"));
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("--help" | "-h" | "help") | None => {
+            println!("{USAGE}");
+            Ok(ExitCode::SUCCESS)
+        }
+        Some(other) => Err(format!("lệnh không hợp lệ: {other}\n\n{USAGE}")),
+    };
+    result.unwrap_or_else(|message| {
+        eprintln!("tsuguard: {message}");
+        ExitCode::from(2)
+    })
+}

@@ -51,3 +51,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 ## 5. Trạng thái
 
 26/11/2026: chỉ phát triển cục bộ theo ADR-0002 (máy dev còn nhiễm mã độc). Chưa có remote, CI, khoá ký.
+
+Đã có (Phase P1a): `tsuguard-core` (`ioc`, `snapshot`, `posture`, `history`, `hash`) và `tsuguard-cli` (`probe`,
+`report`). Lịch sử: `$TSUGUARD_HOME/history.jsonl` (mặc định `~/.local/share/tsuguard`, Windows
+`%LOCALAPPDATA%\TsuGuard`). Bộ IOC đóng gói vào tệp nhị phân bằng `include_str!`, không tải từ mạng.

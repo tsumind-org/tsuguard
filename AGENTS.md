@@ -43,8 +43,10 @@ Máy dev đang bị coi là đã bị chiếm quyền (mã độc Infatica, xem 
 ### B.2. Chạy trong 5 phút
 
 ```bash
-cargo test --workspace          # khi đã có crate (từ P1)
+cargo test --workspace
 cargo clippy --all-targets -- -D warnings
+cargo machete && cargo audit
+cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lịch sử
 ```
 
 ### B.3. Ranh giới sở hữu file

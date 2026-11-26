@@ -210,6 +210,27 @@ Nghiệm thu: runbook A-C tick hết; `tasklist` không có `infatica`; `systemi
 
 Nghiệm thu: `./scripts/check-standards.sh` không báo lỗi ở mục áp dụng được khi chưa có mã; commit cục bộ.
 
+## Phase P1a - Cảm biến S8 tối thiểu + lịch sử phát hiện chống sửa trộm (kéo lên trước vì sự cố đang diễn ra)
+
+> Chủ dự án yêu cầu 26/11/2026: "mọi mã độc/vấn đề/lỗ hổng đều được nhận diện và ghi vào lịch sử phần mềm để người
+> dùng biết". Lấy một phần S8 (P6) + lịch sử sự kiện (P3) làm trước, không đổi phạm vi các Phase khác.
+
+- [x] Workspace Cargo (`crates/tsuguard-core`, `crates/tsuguard-cli`), `unsafe_code = forbid`, `unwrap/expect = deny`
+- [x] Bộ IOC TOML đóng gói sẵn `rules/ioc/infatica-kmspico-2026.toml` (mã băm, đường dẫn, tiến trình, task, Run, mạng)
+- [x] Thu ảnh chụp Windows chỉ đọc (WSL interop hoặc chạy thẳng): `tasklist`, `schtasks /query`, `netstat`, `reg query`, băm tệp
+- [x] Lịch sử JSONL chỉ ghi thêm, chuỗi băm SHA-256, khoá tệp, quyền 600/700; sự kiện mở/đóng/quét
+- [x] `tsuguard posture [--json] [--no-record]`, `tsuguard history [--all] [--verify]`
+- [x] Test: tái hiện sự cố thật (đủ 5 loại tín hiệu), máy sạch không báo nhầm, id ổn định khi PID đổi, phát hiện sửa/xoá mục,
+      đầu vào rác không panic
+
+Nghiệm thu (26/11/2026): chạy thật trên máy này bắt 10 dấu hiệu (5 tệp khớp băm, 4 thư mục, task `\infatica`); quét lại
+không ghi trùng; `history --verify` = 0; sửa một mục trên bản sao ⇒ báo dòng 3, mã 2. clippy `-D warnings`, 14 test,
+`cargo machete`, `cargo audit`, gitleaks, `check-standards.sh` đạt.
+
+Còn lại cho P3/P6 (không phải nợ của P1a): HMAC chuỗi với khoá trong kho khoá hệ điều hành + mốc neo ngoài (chống cắt
+đuôi/viết lại toàn bộ), thông báo nổi, chạy định kỳ, cập nhật bộ IOC có chữ ký, giảm thời gian quét (~15 giây, chủ yếu
+`schtasks /v`), ghi sự kiện khi trạng thái task đổi (Running ⇒ Ready).
+
 ## Phase P0b - Ba spike (cục bộ)
 
 - [ ] P0-1 cầu nối WSL → toast Windows (stdin JSON đã che, không argv) ⇒ ADR-0003

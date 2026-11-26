@@ -1,0 +1,52 @@
+# Dấu hiệu nhận diện (IOC) sự cố máy trạm TsuDEV 2026: proxyware Infatica + loader đội lốt KMSPico.
+# Nguồn: docs/INCIDENT-RUNBOOK.md (rà soát 19/11/2026, kiểm lại 26/11/2026). Chỉ dùng để CHỈ BÁO, không xoá gì.
+# Đường dẫn dùng biến: {PROGRAMDATA} {PROGRAMFILES} {PROGRAMFILES_X86} {APPDATA} {LOCALAPPDATA} (mỗi người dùng).
+
+id = "infatica-kmspico-2026"
+name = "Proxyware Infatica + loader KMSPico giả"
+severity = "critical"
+description = "Biến máy thành nút proxy dân cư cho bên thứ ba; loader SilverCluster cài lại proxyware. Nhiễm qua bộ crack KMSPico."
+advice = "Ngắt mạng, xoay vòng mọi mật khẩu/khoá từ thiết bị sạch, cài lại Windows từ ISO của Microsoft (docs/INCIDENT-RUNBOOK.md)."
+
+processes = ["infatica_agent.exe", "silvercluster.exe", "xpfix.exe"]
+
+# So khớp không phân biệt hoa thường, theo chuỗi con trong tên task hoặc lệnh của task / giá trị Run.
+task_patterns = ["infatica", "lrpjava", "precipitator", "silvercluster"]
+autorun_patterns = ["infatica", "lrpjava", "precipitator", "silvercluster"]
+
+# Cổng máy chủ proxy Infatica quan sát được; chỉ tính khi đi kèm tiến trình thuộc bộ này, hoặc tới host đã biết.
+remote_ports = [8886]
+remote_hosts = [
+  "89.222.107.247", "89.222.107.166", "185.162.130.26", "162.244.34.11", "162.244.34.16",
+  "162.244.34.17", "162.244.34.42", "162.244.34.43", "152.233.46.133", "95.173.204.44",
+]
+
+[[hashes]]
+name = "infatica_agent.exe"
+sha256 = "4f966328f131988979eb1401e9ef512836b35e79502877e00566a261b58409cb"
+
+[[hashes]]
+name = "SilverCluster.exe"
+sha256 = "43ddff4132840a1fabb723b327eac4d5b194827ce562fc862b361b7a95c60602"
+
+[[hashes]]
+name = "lib_TSCommunication_sdk.dll"
+sha256 = "9e08e9c16bb2b5f02bf7c9122f0460eed720827bae8e9c826dc6463c98ae4ca9"
+
+[[paths]]
+path = "{PROGRAMFILES_X86}/Infatica"
+
+[[paths]]
+path = "{PROGRAMFILES}/Infatica"
+
+[[paths]]
+path = "{PROGRAMDATA}/lrpjava"
+
+[[paths]]
+path = "{APPDATA}/lrpjava"
+
+[[paths]]
+path = "{APPDATA}/Precipitator"
+
+[[paths]]
+path = "{APPDATA}/XPFix"
