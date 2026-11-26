@@ -1,0 +1,336 @@
+//! Gọi `git` chỉ đọc + phân tích patch thành các đoạn dòng thêm mới.
+//!
+//! An toàn khi quét repo lạ: tắt mọi thứ trong cấu hình repo có thể chạy lệnh tuỳ ý trong các thao tác đọc
+//! (`core.fsmonitor`, diff/textconv ngoài, pager), không hỏi mật khẩu, không khoá chỉ mục.
+
+use std::collections::HashSet;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+const SAFE_CONFIG: &[&str] = &[
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.untrackedCache=false",
+    "-c",
+    "core.quotePath=false",
+    "-c",
+    "diff.external=",
+    "-c",
+    "core.pager=cat",
+];
+
+pub(crate) fn command(dir: &Path) -> Command {
+    let mut c = Command::new("git");
+    c.arg("-C")
+        .arg(dir)
+        .args(SAFE_CONFIG)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_PAGER", "cat")
+        .env_remove("GIT_EXTERNAL_DIFF")
+        .stdin(Stdio::null());
+    c
+}
+
+pub(crate) fn run(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let out = command(dir)
+        .args(args)
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("không chạy được git: {e}"))?;
+    if !out.status.success() {
+        let msg = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "git {} lỗi: {}",
+            args.first().copied().unwrap_or(""),
+            msg.lines().next().unwrap_or("").trim()
+        ));
+    }
+    Ok(out.stdout)
+}
+
+/// Gốc repo chứa `dir`, nếu có.
+pub(crate) fn toplevel(dir: &Path) -> Option<PathBuf> {
+    let out = run(dir, &["rev-parse", "--show-toplevel"]).ok()?;
+    let s = String::from_utf8(out).ok()?;
+    let p = PathBuf::from(s.trim_end_matches(['\n', '\r']));
+    (!p.as_os_str().is_empty()).then_some(p)
+}
+
+fn split_z(data: &[u8]) -> impl Iterator<Item = String> + '_ {
+    data.split(|&b| b == 0)
+        .filter(|s| !s.is_empty())
+        .map(|s| String::from_utf8_lossy(s).into_owned())
+}
+
+/// Tệp tracked + tệp/thư mục bị ignore của một repo (đường dẫn tương đối gốc repo, dùng `/`).
+pub(crate) struct RepoIndex {
+    pub root: PathBuf,
+    tracked: HashSet<String>,
+    ignored_files: HashSet<String>,
+    /// Thư mục bị ignore, có `/` ở cuối.
+    ignored_dirs: Vec<String>,
+}
+
+impl RepoIndex {
+    pub fn load(root: &Path) -> Result<Self, String> {
+        let tracked = split_z(&run(root, &["ls-files", "-z", "--cached"])?).collect();
+        let mut ignored_files = HashSet::new();
+        let mut ignored_dirs = Vec::new();
+        let ignored = run(
+            root,
+            &[
+                "ls-files",
+                "-z",
+                "--others",
+                "--ignored",
+                "--exclude-standard",
+                "--directory",
+            ],
+        )?;
+        for p in split_z(&ignored) {
+            if p.ends_with('/') {
+                ignored_dirs.push(p);
+            } else {
+                ignored_files.insert(p);
+            }
+        }
+        Ok(Self {
+            root: root.to_path_buf(),
+            tracked,
+            ignored_files,
+            ignored_dirs,
+        })
+    }
+
+    pub fn tracked(&self, rel: &str) -> bool {
+        self.tracked.contains(rel)
+    }
+
+    pub fn ignored(&self, rel: &str) -> bool {
+        self.ignored_files.contains(rel)
+            || self
+                .ignored_dirs
+                .iter()
+                .any(|d| rel.starts_with(d.as_str()))
+    }
+}
+
+/// Một khối dòng thêm liên tiếp trong patch.
+#[derive(Debug, Default)]
+pub(crate) struct Fragment {
+    pub commit: Option<String>,
+    pub path: String,
+    /// Số dòng (trong tệp mới) của dòng đầu khối.
+    pub start_line: usize,
+    pub text: Vec<u8>,
+}
+
+/// Dấu mở đầu mỗi commit trong `git log --format`.
+pub(crate) const COMMIT_MARK: &[u8] = b"\x00tsuguard-commit ";
+
+/// Phân tích patch `-U0` theo luồng; gọi `emit` với mỗi khối dòng thêm.
+pub(crate) fn parse_patch(
+    reader: impl BufRead,
+    mut emit: impl FnMut(Fragment),
+) -> std::io::Result<()> {
+    let mut reader = reader;
+    let mut commit: Option<String> = None;
+    let mut path: Option<String> = None;
+    let mut in_header = false;
+    let mut next_line = 0usize;
+    let mut cur: Option<Fragment> = None;
+    let mut buf = Vec::new();
+    let flush = |cur: &mut Option<Fragment>, emit: &mut dyn FnMut(Fragment)| {
+        if let Some(f) = cur.take()
+            && !f.text.is_empty()
+        {
+            emit(f);
+        }
+    };
+    loop {
+        buf.clear();
+        if reader.read_until(b'\n', &mut buf)? == 0 {
+            break;
+        }
+        let line = buf.strip_suffix(b"\n").unwrap_or(&buf);
+        if let Some(rest) = line.strip_prefix(COMMIT_MARK) {
+            flush(&mut cur, &mut emit);
+            commit = Some(String::from_utf8_lossy(rest).trim().to_owned());
+            path = None;
+            in_header = false;
+            continue;
+        }
+        if line.starts_with(b"diff --git ") {
+            flush(&mut cur, &mut emit);
+            path = None;
+            in_header = true;
+            continue;
+        }
+        if in_header {
+            if let Some(p) = line.strip_prefix(b"+++ ") {
+                path = parse_header_path(p);
+                continue;
+            } else if line.starts_with(b"@@") {
+                in_header = false;
+            } else {
+                continue;
+            }
+        }
+        if line.starts_with(b"@@") {
+            flush(&mut cur, &mut emit);
+            next_line = hunk_new_start(line).unwrap_or(0);
+            continue;
+        }
+        let Some(p) = &path else { continue };
+        match line.first() {
+            Some(b'+') => {
+                let f = cur.get_or_insert_with(|| Fragment {
+                    commit: commit.clone(),
+                    path: p.clone(),
+                    start_line: next_line,
+                    text: Vec::new(),
+                });
+                if !f.text.is_empty() {
+                    f.text.push(b'\n');
+                }
+                f.text.extend_from_slice(&line[1..]);
+                next_line += 1;
+            }
+            Some(b'-') => flush(&mut cur, &mut emit),
+            Some(b' ') => {
+                flush(&mut cur, &mut emit);
+                next_line += 1;
+            }
+            _ => {}
+        }
+    }
+    flush(&mut cur, &mut emit);
+    Ok(())
+}
+
+/// `+++ b/đường/dẫn` hoặc `+++ "b/đường\tdẫn"` (C-quote) hoặc `+++ /dev/null`.
+fn parse_header_path(p: &[u8]) -> Option<String> {
+    let p = p.strip_suffix(b"\r").unwrap_or(p);
+    if p == b"/dev/null" {
+        return None;
+    }
+    let raw = if p.first() == Some(&b'"') {
+        unquote(p)?
+    } else {
+        p.to_vec()
+    };
+    let raw = raw.strip_prefix(b"b/").map(<[u8]>::to_vec).unwrap_or(raw);
+    Some(String::from_utf8_lossy(&raw).into_owned())
+}
+
+fn unquote(q: &[u8]) -> Option<Vec<u8>> {
+    let inner = q.strip_prefix(b"\"")?.strip_suffix(b"\"")?;
+    let mut out = Vec::with_capacity(inner.len());
+    let mut i = 0;
+    while i < inner.len() {
+        let b = inner[i];
+        if b != b'\\' {
+            out.push(b);
+            i += 1;
+            continue;
+        }
+        let n = *inner.get(i + 1)?;
+        match n {
+            b'0'..=b'7' => {
+                let oct = inner.get(i + 1..i + 4)?;
+                let v = oct.iter().try_fold(0u16, |acc, &d| {
+                    (b'0'..=b'7')
+                        .contains(&d)
+                        .then(|| acc * 8 + u16::from(d - b'0'))
+                })?;
+                out.push(u8::try_from(v).ok()?);
+                i += 4;
+                continue;
+            }
+            b'n' => out.push(b'\n'),
+            b't' => out.push(b'\t'),
+            b'r' => out.push(b'\r'),
+            b'a' => out.push(7),
+            b'b' => out.push(8),
+            b'f' => out.push(12),
+            b'v' => out.push(11),
+            other => out.push(other),
+        }
+        i += 2;
+    }
+    Some(out)
+}
+
+/// `@@ -a,b +c,d @@` ⇒ c.
+fn hunk_new_start(line: &[u8]) -> Option<usize> {
+    let s = std::str::from_utf8(line).ok()?;
+    let plus = s.split_whitespace().find(|t| t.starts_with('+'))?;
+    plus[1..].split(',').next()?.parse().ok()
+}
+
+/// Chạy `git` và phân tích stdout theo luồng (cho `log -p` rất dài).
+pub(crate) fn stream_patch(
+    dir: &Path,
+    args: &[&str],
+    emit: impl FnMut(Fragment),
+) -> Result<(), String> {
+    let mut child = command(dir)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("không chạy được git: {e}"))?;
+    let stdout = child.stdout.take().ok_or("không đọc được stdout của git")?;
+    let parsed = parse_patch(BufReader::with_capacity(1 << 20, stdout), emit);
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    parsed.map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        let msg = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "git lỗi: {}",
+            msg.lines().next().unwrap_or("").trim()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_added_blocks_with_line_numbers() -> std::io::Result<()> {
+        let patch = b"\x00tsuguard-commit abc123\n\
+diff --git a/x.txt b/x.txt\n\
+--- a/x.txt\n\
++++ b/x.txt\n\
+@@ -1,0 +2,2 @@\n\
++one\n\
+++++two\n\
+@@ -9 +10,0 @@\n\
+-gone\n\
+diff --git a/\"q\\tz\" b/\"q\\tz\"\n\
++++ \"b/q\\tz\\303\\251\"\n\
+@@ -0,0 +1 @@\n\
++three\n";
+        let mut got = Vec::new();
+        parse_patch(&patch[..], |f| got.push(f))?;
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert_eq!(got[0].commit.as_deref(), Some("abc123"));
+        assert_eq!((got[0].path.as_str(), got[0].start_line), ("x.txt", 2));
+        assert_eq!(got[0].text, b"one\n+++two");
+        assert_eq!(got[1].path, "q\tzé");
+        assert_eq!(got[1].start_line, 1);
+        Ok(())
+    }
+
+    #[test]
+    fn unquote_rejects_malformed() {
+        assert!(unquote(b"\"abc").is_none());
+        assert!(unquote(b"\"a\\9\"").is_some());
+        assert!(unquote(b"\"a\\777\"").is_none());
+    }
+}

@@ -1,0 +1,3 @@
+# Mẫu regex/tiền tố trong chính bộ luật (không phải secret). Tsu Guard đọc cả tệp này.
+rules/tsuguard.toml:generic-api-key:70
+rules/gitleaks-v8.30.1.toml:aws-amazon-bedrock-api-key-short-lived:232

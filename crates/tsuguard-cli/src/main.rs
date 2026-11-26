@@ -1,7 +1,9 @@
-//! `tsuguard` - CLI của Tsu Guard. Lệnh hiện có: `posture`, `history`. Chỉ đọc máy; chỉ ghi tệp lịch sử của mình.
+//! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
+mod paths;
 mod probe;
 mod report;
+mod scan;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -13,27 +15,21 @@ const USAGE: &str = "\
 Tsu Guard - phát hiện mã độc đã biết + secret sắp rời máy (chạy cục bộ, không gửi dữ liệu đi).
 
 Cách dùng:
+  tsuguard scan [ĐƯỜNG_DẪN] [--json] [--min-severity MỨC] [--config TỆP]
+                                            Quét thư mục/tệp tìm secret (mặc định: thư mục hiện tại)
+  tsuguard scan --staged                    Quét dòng thêm mới trong vùng staged (trước commit)
+  tsuguard scan --history [--all]           Quét dòng thêm mới trong lịch sử git (HEAD hoặc mọi ref)
   tsuguard posture [--json] [--no-record]   Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
   tsuguard --version
 
-Mã thoát: 0 sạch | 1 có phát hiện đang mở | 2 lỗi hoặc lịch sử bị sửa.
-Lịch sử: $TSUGUARD_HOME/history.jsonl (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard).";
+MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
+Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa.
+Dữ liệu: $TSUGUARD_HOME (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard): history.jsonl, fingerprint.key.
+Cấu hình: ~/.config/tsuguard/config.toml + .tsuguard.toml, .gitleaksignore ở gốc repo.";
 
 fn history_path() -> PathBuf {
-    if let Some(home) = std::env::var_os("TSUGUARD_HOME") {
-        return PathBuf::from(home).join("history.jsonl");
-    }
-    let base = if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("TsuGuard"))
-    } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-            .map(|d| d.join("tsuguard"))
-    };
-    base.unwrap_or_else(|| PathBuf::from(".tsuguard"))
-        .join("history.jsonl")
+    paths::data_dir().join("history.jsonl")
 }
 
 fn now() -> i64 {
@@ -114,6 +110,7 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
+        Some("scan") => scan::run(&args[1..]),
         Some("posture") => posture(&args[1..]),
         Some("history") => show_history(&args[1..]),
         Some("--version" | "-V") => {

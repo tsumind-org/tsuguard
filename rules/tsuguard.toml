@@ -1,0 +1,118 @@
+# Luật riêng Tsu Guard (MIT). Cú pháp gitleaks + trường mở rộng:
+#   tsuguardKind        credential | private-key | signing-key | database-uri | database-dump | browser-profile |
+#                       keystore | personal-path
+#   tsuguardConfidence  high | medium | low   (độ tin cậy gốc, lớp kiểm hình thức có thể nâng/hạ)
+# Kiểm hình thức (checksum, cặp khoá, cấu trúc) nằm trong `crates/tsuguard-core/src/validate.rs`, khớp theo `id`.
+
+title = "Tsu Guard"
+
+[[rules]]
+id = "tsuguard-db-uri-password"
+description = "URI cơ sở dữ liệu có mật khẩu viết thẳng"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|cockroachdb|clickhouse)://[^:/\s@'"]{1,64}:([^@\s/'"]{3,128})@[^\s'"]{3,}'''
+secretGroup = 1
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp", "mssql", "sqlserver", "cockroachdb", "clickhouse"]
+tsuguardKind = "database-uri"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-azure-storage-key"
+description = "Khoá tài khoản Azure Storage (AccountKey) trong chuỗi kết nối"
+regex = '''(?i)\bAccountKey=([A-Za-z0-9+/]{86}==)'''
+secretGroup = 1
+keywords = ["accountkey="]
+tsuguardKind = "credential"
+tsuguardConfidence = "medium"
+
+[[rules]]
+id = "tsuguard-aws-secret-key"
+description = "AWS secret access key (mạnh nhất khi đi cặp với key id trong cùng tệp)"
+regex = '''(?i)aws_?(?:secret_?(?:access_?)?key|secret)['"]?\s*(?:=|:|=>)\s*['"]?([A-Za-z0-9/+]{40})(?:[^A-Za-z0-9/+]|$)'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["aws_secret", "awssecret", "aws_secret_access_key", "secret_access_key", "secretaccesskey"]
+tsuguardKind = "credential"
+tsuguardConfidence = "medium"
+
+[[rules]]
+id = "tsuguard-generic-password"
+description = "Mật khẩu viết thẳng gán cho biến tên password/passwd/pwd/mat_khau"
+regex = '''(?i)\b[\w.-]{0,40}(?:password|passwd|pwd|mat_?khau)['"]?\s*(?:=|:|:=|=>)\s*(?:"([^"\s]{8,128})"|'([^'\s]{8,128})')'''
+entropy = 3.0
+keywords = ["password", "passwd", "pwd", "matkhau", "mat_khau"]
+tsuguardKind = "credential"
+tsuguardConfidence = "medium"
+[[rules.allowlists]]
+regexes = [
+    '''^\$''',
+    '''^\{\{''',
+    '''^<[^>]*>$''',
+    '''(?i)^(?:x+|\*+|\.+|changeme|password\d*|your[_-]?password|example\w*|placeholder|redacted)$''',
+]
+
+[[rules]]
+id = "tsuguard-env-password"
+description = "Biến môi trường dạng KEY=VALUE chứa mật khẩu/secret không có dấu nháy"
+regex = '''(?m)^[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET)[A-Z0-9_]*=([^\s'"#$`]{8,128})[ \t]*$'''
+entropy = 3.0
+keywords = ["password=", "passwd=", "secret="]
+tsuguardKind = "credential"
+tsuguardConfidence = "medium"
+[[rules.allowlists]]
+regexes = [
+    '''(?i)^(?:x+|\*+|changeme|password\d*|example\w*|placeholder|redacted|true|false|none|null)$''',
+]
+
+[[rules]]
+id = "tsuguard-minisign-secret-key"
+description = "Khoá bí mật minisign/rsign (khoá ký updater Tauri), dạng văn bản hoặc base64"
+regex = '''untrusted comment: (?:minisign|rsign) encrypted secret key|dW50cnVzdGVkIGNvbW1lbnQ6IHJzaWduIGVuY3J5cHRlZCBzZWNyZXQga2V5|dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIGVuY3J5cHRlZCBzZWNyZXQga2V5'''
+keywords = ["encrypted secret key", "dw50cnvzdgvkignvbw1lbnq6"]
+tsuguardKind = "signing-key"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-sql-dump"
+description = "Bản dump cơ sở dữ liệu (có thể chứa dữ liệu thật)"
+regex = '''(?m)^-- (?:PostgreSQL database dump|MySQL dump|MariaDB dump)|^COPY [\w."]+ \([^)]*\) FROM stdin;'''
+keywords = ["database dump", "mysql dump", "mariadb dump", "from stdin;"]
+tsuguardKind = "database-dump"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-db-dump-file"
+description = "Tệp có tên/đuôi của bản dump/backup cơ sở dữ liệu"
+path = '''(?i)(?:\.(?:dump|pgdump)|(?:^|/)[^/]*(?:backup|dump|truoc-drop)[^/]*\.sql(?:\.gz|\.zst|\.xz)?)$'''
+tsuguardKind = "database-dump"
+tsuguardConfidence = "medium"
+
+[[rules]]
+id = "tsuguard-browser-profile"
+description = "Tệp hồ sơ trình duyệt (cookie, mật khẩu đã lưu, lịch sử) - thường do Lighthouse/Puppeteer tạo"
+path = '''(?i)(?:^|/)(?:(?:Default|Profile [0-9]+|Guest Profile|System Profile)/(?:Network/)?(?:Cookies|Login Data(?: For Account)?|Web Data|History|Secure Preferences|Extension Cookies)(?:-journal)?|Local State)$'''
+tsuguardKind = "browser-profile"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-keystore-file"
+description = "Kho khoá/chứng thư có khoá riêng (Java keystore, PKCS#12, KeePass, PuTTY)"
+path = '''(?i)\.(?:jks|keystore|p12|pfx|kdbx|ppk)$'''
+tsuguardKind = "keystore"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-ssh-private-key-file"
+description = "Tệp khoá riêng SSH theo tên mặc định"
+path = '''(?:^|/)id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?$'''
+tsuguardKind = "private-key"
+tsuguardConfidence = "high"
+
+[[rules]]
+id = "tsuguard-windows-user-path"
+description = "Đường dẫn tuyệt đối tới thư mục người dùng Windows (lộ tên tài khoản, dấu hiệu tệp sinh tự động)"
+regex = '''(?i)\b[a-z]:(?:\\\\|\\|/)users(?:\\\\|\\|/)([^\\/\s"'<>|:*?]{1,64})(?:\\\\|\\|/)'''
+keywords = [":\\users", ":/users", ":\\\\users"]
+tsuguardKind = "personal-path"
+tsuguardConfidence = "low"
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:public|default|all users|<[^>]*>|%[^%]*%|\$\w+|\{[^}]*\}|user(?:name)?|you|me|example)$''']

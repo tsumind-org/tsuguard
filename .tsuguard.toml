@@ -1,0 +1,5 @@
+# Cấu hình Tsu Guard cho chính repo này (cú pháp: `tsuguard --help`, `crates/tsuguard-core/src/config.rs`).
+
+[scan]
+# Bộ luật chứa mẫu regex/tiền tố trông như secret theo định nghĩa.
+exclude = ['''^rules/[^/]+\.toml$''']

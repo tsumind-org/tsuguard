@@ -278,23 +278,26 @@ Quy tắc chung cho mọi phiên ở chặng 1:
 
 Theo ADR-0004 (engine B). Mã spike `spikes/p0-2-engine/` chỉ để tham khảo: viết lại sạch trong workspace, có test.
 
-- [ ] `crates/tsuguard-core/src/secret.rs`: kiểu `Secret` (không `Debug`/`Display` lộ giá trị, `zeroize` khi drop), che
+- [x] `crates/tsuguard-core/src/secret.rs`: kiểu `Secret` (không `Debug`/`Display` lộ giá trị, `zeroize` khi drop), che
       (`loại + tiền tố công khai + độ dài`), vân tay HMAC-SHA256 (khoá cục bộ tạm trong tệp 600; kho khoá hệ điều hành ở P3)
-- [ ] `crates/tsuguard-core/src/rules/`: nạp TOML tương thích gitleaks (bản ghim v8.30.1 + sha256, `include_str!`), lớp
+- [x] `crates/tsuguard-core/src/rules/`: nạp TOML tương thích gitleaks (bản ghim v8.30.1 + sha256, `include_str!`), lớp
       `go_to_rust`, lọc aho-corasick, entropy, allowlist toàn cục/theo luật (`regexTarget`, `condition`, `stopwords`)
-- [ ] Luật riêng Tsu Guard (lớp kiểm hình thức): checksum CRC32 token GitHub, cặp AWS key id + secret, cấu trúc PEM, URI
+- [x] Luật riêng Tsu Guard (lớp kiểm hình thức): checksum CRC32 token GitHub, cặp AWS key id + secret, cấu trúc PEM, URI
       CSDL có mật khẩu, Azure `AccountKey`, mật khẩu chung có ngữ cảnh
-- [ ] Ngữ cảnh + chấm điểm: tệp đã gitignore? đã tracked? độ tin cậy cao/trung bình/thấp; `.gitleaksignore` +
+- [x] Ngữ cảnh + chấm điểm: tệp đã gitignore? đã tracked? độ tin cậy cao/trung bình/thấp; `.gitleaksignore` +
       `.tsuguard.toml` (bỏ qua theo vân tay)
-- [ ] `crates/tsuguard-cli`: `tsuguard scan <thư mục>`, `scan --staged`, `scan --history` (đọc git bằng `gix` hoặc gọi `git`
+- [x] `crates/tsuguard-cli`: `tsuguard scan <thư mục>`, `scan --staged`, `scan --history` (đọc git bằng `gix` hoặc gọi `git`
       chỉ đọc), đầu ra người đọc + `--json` (không bao giờ có giá trị), mã thoát 0/1/2
-- [ ] `testdata/regression/` R1, R2, R4, R5 bằng secret **giả** có hình dạng thật (`...NOT-REAL`/`EXAMPLE` khi định dạng
+- [x] `testdata/regression/` R1, R2, R4, R5 bằng secret **giả** có hình dạng thật (`...NOT-REAL`/`EXAMPLE` khi định dạng
       cho phép; không thì sinh lúc chạy test như `gen_corpus.py`); `testdata/hostile/` (tệp khổng lồ, nhị phân, UTF-16,
       dòng 1 MB, symlink vòng, tên tệp độc)
 - [ ] Bộ chấm điểm `cargo xtask bench` (hoặc `tests/bench`): chạy `gen_corpus.py` seed 20261126 + quét mã crate công khai
 - [ ] CredData: tải bản công khai có ghim commit/sha256 vào thư mục ngoài repo; đo F1 của Tsu Guard và gitleaks 8.30.1;
       ghi số vào `docs/adr/0006-*.md` (nếu giấy phép bộ dữ liệu không cho dùng thì ghi lý do + thay bằng bộ khác)
 - [ ] Fuzz (`cargo fuzz`, nightly cục bộ) parser luật + scanner 1 giờ không crash; `cargo deny` (giấy phép + nguồn)
+
+Tiến độ 26/11 (mốc 1): 6/9 mục xong - `scan` thư mục/staged/lịch sử, 46 test, CLI release 3,2 MB, quét repo 0,18 s.
+Còn: bộ chấm điểm, CredData, fuzz + `cargo deny`.
 
 Nghiệm thu: ngưỡng ADR-0004 mục 6 (độ phủ bộ giả ≥ 98 %, 0 báo nhầm âm tính, F1 CredData ≥ gitleaks, ≥ 100 MB/s, hook
 staged ≤ 1 MB p95 ≤ 300 ms, CLI ≤ 10 MB) + R1, R2, R4, R5 bị bắt + fuzz 1 giờ + cổng kiểm chung.

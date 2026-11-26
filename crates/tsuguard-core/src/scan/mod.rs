@@ -1,0 +1,385 @@
+//! Bộ quét: thư mục, vùng staged, lịch sử git. Mọi đầu ra là [`Finding`] đã che.
+
+mod fs;
+mod git;
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use rayon::prelude::*;
+use serde::Serialize;
+
+use crate::config::Config;
+use crate::finding::{FileContext, Finding, Source, severity};
+use crate::rules::{Engine, Hit, Kind};
+use crate::secret::{FingerprintKey, Masked, Secret};
+use crate::validate::validate;
+
+/// Thống kê một lần quét (không chứa dữ liệu nhạy cảm).
+#[derive(Debug, Default, Clone, Serialize)]
+pub struct Stats {
+    pub files: usize,
+    pub bytes: u64,
+    pub binary: usize,
+    pub too_large: usize,
+    pub unreadable: usize,
+    /// Phát hiện bị bỏ qua do allowlist người dùng (`.tsuguard.toml`, `.gitleaksignore`).
+    pub allowed: usize,
+    pub commits: usize,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Report {
+    pub findings: Vec<Finding>,
+    pub stats: Stats,
+    /// Tệp quá lớn bị bỏ qua nội dung (vẫn xét luật theo tên tệp).
+    pub too_large: Vec<String>,
+    pub errors: Vec<String>,
+}
+
+pub struct Scanner {
+    engine: Engine,
+    key: FingerprintKey,
+    pub config: Config,
+}
+
+/// Luật đánh dấu cả tệp: vân tay theo (luật, đường dẫn), không có bản che, mỗi tệp một phát hiện.
+fn file_level(kind: Kind, rule_id: &str) -> bool {
+    matches!(
+        kind,
+        Kind::DatabaseDump | Kind::BrowserProfile | Kind::Keystore
+    ) || rule_id == "tsuguard-minisign-secret-key"
+}
+
+struct Where<'a> {
+    path: &'a str,
+    line_offset: usize,
+    ctx: FileContext,
+    source: Source,
+    commit: Option<&'a str>,
+}
+
+/// Gốc repo git chứa `dir` (gọi `git` chỉ đọc), nếu có.
+pub fn repo_root(dir: &Path) -> Option<PathBuf> {
+    git::toplevel(dir)
+}
+
+impl Scanner {
+    pub fn new(engine: Engine, key: FingerprintKey, config: Config) -> Self {
+        Self {
+            engine,
+            key,
+            config,
+        }
+    }
+
+    pub fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    fn to_finding(&self, hit: Hit, data: &[u8], w: &Where) -> Option<Finding> {
+        let rule = self.engine.rule(hit.rule);
+        let confidence = match &hit.secret {
+            Some(s) => validate(&rule.id, s, data).apply(rule.confidence)?,
+            None => rule.confidence,
+        };
+        let whole_file = file_level(rule.kind, &rule.id) || hit.secret.is_none();
+        let (fingerprint, masked) = if whole_file {
+            let id = Secret::new(format!("tsuguard-file\0{}\0{}", rule.id, w.path).as_bytes());
+            (self.key.fingerprint(&id), None)
+        } else {
+            let s = hit.secret.as_ref()?;
+            (self.key.fingerprint(s), Some(Masked::of(s)))
+        };
+        // `hit.secret` bị drop (zeroize) khi ra khỏi hàm.
+        Some(Finding {
+            rule: rule.id.clone(),
+            description: rule.description.clone(),
+            kind: rule.kind,
+            confidence,
+            severity: severity(rule.kind, confidence, &w.ctx, w.source),
+            source: w.source,
+            path: w.path.to_owned(),
+            line: if hit.line == 0 {
+                0
+            } else {
+                hit.line + w.line_offset
+            },
+            column: hit.column,
+            commit: w.commit.map(str::to_owned),
+            masked,
+            fingerprint,
+            context: w.ctx,
+        })
+    }
+
+    fn content(&self, data: &[u8], w: &Where) -> Vec<Finding> {
+        let mut seen_file_level = HashSet::new();
+        self.engine
+            .scan(w.path, data)
+            .into_iter()
+            .filter(|h| {
+                let r = self.engine.rule(h.rule);
+                !file_level(r.kind, &r.id) || seen_file_level.insert(h.rule)
+            })
+            .filter_map(|h| self.to_finding(h, data, w))
+            .collect()
+    }
+
+    fn by_path(&self, w: &Where) -> Vec<Finding> {
+        self.engine
+            .scan_path(w.path)
+            .into_iter()
+            .filter_map(|h| self.to_finding(h, b"", w))
+            .collect()
+    }
+
+    /// Quét một đoạn nội dung bất kỳ (dùng cho hook ở P2, test). Không xét ngữ cảnh git.
+    pub fn scan_bytes(&self, path: &str, data: &[u8]) -> Vec<Finding> {
+        let w = Where {
+            path,
+            line_offset: 0,
+            ctx: FileContext::default(),
+            source: Source::File,
+            commit: None,
+        };
+        let mut out = self.by_path(&w);
+        out.extend(self.content(data, &w));
+        out
+    }
+
+    fn finish(&self, mut report: Report) -> Report {
+        let before = report.findings.len();
+        report.findings.retain(|f| !self.config.is_allowed(f));
+        report.stats.allowed += before - report.findings.len();
+        report.findings.sort_by(|a, b| {
+            (&a.path, a.line, a.column, &a.rule).cmp(&(&b.path, b.line, b.column, &b.rule))
+        });
+        report.too_large.sort();
+        report
+    }
+
+    /// Quét thư mục (hoặc một tệp). Ngữ cảnh git (tracked/ignored) lấy theo repo gần nhất chứa tệp.
+    pub fn scan_dir(&self, root: &Path) -> Report {
+        let walk = fs::walk(root, &self.config);
+        let mut roots: Vec<PathBuf> = walk.repos.clone();
+        let base = if root.is_file() {
+            root.parent().unwrap_or(root)
+        } else {
+            root
+        };
+        if let Some(top) = git::toplevel(base) {
+            roots.push(top);
+        }
+        roots.sort();
+        roots.dedup();
+        let indexes: Vec<git::RepoIndex> = roots
+            .par_iter()
+            .filter_map(|r| git::RepoIndex::load(r).ok())
+            .collect();
+        let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        let canon_roots: Vec<PathBuf> = indexes.iter().map(|i| canon(&i.root)).collect();
+        let report = Mutex::new(Report {
+            errors: walk.errors,
+            ..Default::default()
+        });
+        let results: Vec<Vec<Finding>> = walk
+            .files
+            .par_iter()
+            .map(|entry| {
+                let abs = canon(&entry.abs);
+                // Repo sâu nhất chứa tệp.
+                let repo = canon_roots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, r)| abs.starts_with(r))
+                    .max_by_key(|(_, r)| r.components().count());
+                let ctx = match repo {
+                    Some((i, r)) => {
+                        let rel = fs::rel_string(abs.strip_prefix(r).unwrap_or(&abs));
+                        FileContext {
+                            in_repo: true,
+                            tracked: Some(indexes[i].tracked(&rel)),
+                            ignored: Some(indexes[i].ignored(&rel)),
+                        }
+                    }
+                    None => FileContext::default(),
+                };
+                let w = Where {
+                    path: &entry.rel,
+                    line_offset: 0,
+                    ctx,
+                    source: Source::File,
+                    commit: None,
+                };
+                let mut out = self.by_path(&w);
+                let content = fs::read_content(&entry.abs, self.config.max_file_bytes);
+                let mut r = report.lock().unwrap_or_else(|e| e.into_inner());
+                r.stats.files += 1;
+                match content {
+                    fs::Content::Text(data) => {
+                        r.stats.bytes += data.len() as u64;
+                        drop(r);
+                        out.extend(self.content(&data, &w));
+                    }
+                    fs::Content::Binary => r.stats.binary += 1,
+                    fs::Content::TooLarge => {
+                        r.stats.too_large += 1;
+                        r.too_large.push(entry.rel.clone());
+                    }
+                    fs::Content::Unreadable(e) => {
+                        r.stats.unreadable += 1;
+                        r.errors.push(format!("{}: {e}", entry.rel));
+                    }
+                }
+                out
+            })
+            .collect();
+        let mut report = report.into_inner().unwrap_or_else(|e| e.into_inner());
+        report.findings = results.into_iter().flatten().collect();
+        self.finish(report)
+    }
+
+    /// Quét các dòng thêm mới trong vùng staged của repo chứa `dir` (pre-commit).
+    pub fn scan_staged(&self, dir: &Path) -> Result<Report, String> {
+        let top = git::toplevel(dir).ok_or("không phải repo git")?;
+        let mut report = Report::default();
+        let names = git::run(
+            &top,
+            &[
+                "diff",
+                "--cached",
+                "--name-only",
+                "-z",
+                "--diff-filter=ACMRT",
+            ],
+        )?;
+        let ctx = FileContext {
+            in_repo: true,
+            tracked: Some(true),
+            ignored: None,
+        };
+        for name in names.split(|&b| b == 0).filter(|s| !s.is_empty()) {
+            let path = String::from_utf8_lossy(name);
+            report.stats.files += 1;
+            report.findings.extend(self.by_path(&Where {
+                path: &path,
+                line_offset: 0,
+                ctx,
+                source: Source::Staged,
+                commit: None,
+            }));
+        }
+        let mut fragments = Vec::new();
+        git::stream_patch(
+            &top,
+            &[
+                "diff",
+                "--cached",
+                "-U0",
+                "--no-color",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--diff-filter=ACMRT",
+            ],
+            |f| fragments.push(f),
+        )?;
+        report.findings.extend(self.scan_fragments(
+            &fragments,
+            ctx,
+            Source::Staged,
+            &mut report.stats,
+        ));
+        Ok(self.finish(report))
+    }
+
+    /// Quét các dòng thêm mới trong lịch sử (`HEAD` hoặc mọi ref với `all`). Mỗi (luật, tệp, vân tay) báo một lần,
+    /// ở commit mới nhất còn chứa nó.
+    pub fn scan_history(&self, dir: &Path, all: bool) -> Result<Report, String> {
+        let top = git::toplevel(dir).ok_or("không phải repo git")?;
+        let mut report = Report::default();
+        let ctx = FileContext {
+            in_repo: true,
+            tracked: Some(true),
+            ignored: None,
+        };
+        let mut args = vec![
+            "log",
+            "-p",
+            "-U0",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--format=%x00tsuguard-commit %H",
+        ];
+        if all {
+            args.push("--all");
+        }
+        const BATCH: usize = 2048;
+        let mut batch = Vec::with_capacity(BATCH);
+        let mut seen: HashSet<(String, String, String)> = HashSet::new();
+        let mut commits: HashSet<String> = HashSet::new();
+        let mut paths_seen: HashSet<String> = HashSet::new();
+        let mut process = |batch: &mut Vec<git::Fragment>, report: &mut Report| {
+            for f in batch.iter() {
+                if let Some(c) = &f.commit {
+                    commits.insert(c.clone());
+                }
+                if paths_seen.insert(f.path.clone()) {
+                    report.findings.extend(self.by_path(&Where {
+                        path: &f.path,
+                        line_offset: 0,
+                        ctx,
+                        source: Source::History,
+                        commit: f.commit.as_deref(),
+                    }));
+                }
+            }
+            let found = self.scan_fragments(batch, ctx, Source::History, &mut report.stats);
+            report.findings.extend(found);
+            batch.clear();
+        };
+        let stream = git::stream_patch(&top, &args, |f| {
+            batch.push(f);
+            if batch.len() >= BATCH {
+                process(&mut batch, &mut report);
+            }
+        });
+        // Commit chưa có dòng thêm nào (vd. repo rỗng) không phải lỗi.
+        if let Err(e) = stream
+            && !e.contains("does not have any commits")
+        {
+            return Err(e);
+        }
+        process(&mut batch, &mut report);
+        report.stats.commits = commits.len();
+        report
+            .findings
+            .retain(|f| seen.insert((f.rule.clone(), f.path.clone(), f.fingerprint.to_string())));
+        Ok(self.finish(report))
+    }
+
+    fn scan_fragments(
+        &self,
+        fragments: &[git::Fragment],
+        ctx: FileContext,
+        source: Source,
+        stats: &mut Stats,
+    ) -> Vec<Finding> {
+        stats.bytes += fragments.iter().map(|f| f.text.len() as u64).sum::<u64>();
+        fragments
+            .par_iter()
+            .flat_map_iter(|f| {
+                let w = Where {
+                    path: &f.path,
+                    line_offset: f.start_line.saturating_sub(1),
+                    ctx,
+                    source,
+                    commit: f.commit.as_deref(),
+                };
+                self.content(&f.text, &w)
+            })
+            .collect()
+    }
+}

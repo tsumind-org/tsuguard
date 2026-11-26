@@ -1,8 +1,14 @@
-//! Lõi Tsu Guard: bộ IOC, ảnh chụp tư thế máy, đối chiếu, lịch sử sự kiện chống sửa trộm.
+//! Lõi Tsu Guard: phát hiện secret (luật, che, vân tay), bộ IOC, ảnh chụp tư thế máy, đối chiếu, lịch sử sự kiện chống sửa trộm.
 //! Không I/O mạng. Xem `docs/ARCHITECTURE.md` và `docs/THREAT_MODEL.md`.
 
+pub mod config;
+pub mod finding;
 pub mod hash;
 pub mod history;
 pub mod ioc;
 pub mod posture;
+pub mod rules;
+pub mod scan;
+pub mod secret;
 pub mod snapshot;
+pub mod validate;
