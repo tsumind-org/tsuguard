@@ -318,6 +318,10 @@ Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
       remote/đích (public/private/không rõ); cấu hình toàn cục + `.tsuguard.toml` (repo chỉ siết, không nới); lối vượt
       `TSUGUARD_ALLOW=<vân tay>` ghi nhật ký; `tsuguard policy explain`; chỉ báo chuỗi cung ứng (nhị phân mới, sửa hook
       Git/`.husky`/workflow CI, `postinstall` mới) mức cảnh báo
+- [ ] Tin cậy cấu hình trong repo (phát hiện ở P1): `.tsuguard.toml`/`.gitleaksignore` nằm trong repo bị quét nên repo độc
+      có thể tự `scan.exclude`, `[[allow]]`, `max_file_bytes = 0` để giấu secret. Ở cổng pre-push public: cấu hình repo
+      KHÔNG được bỏ qua phát hiện mức nghiêm trọng (chỉ cấu hình toàn cục của người dùng mới nới được), và luôn báo số
+      phát hiện bị cấu hình repo bỏ qua
 - [ ] `tsuguard hook claude`: hook `PreToolUse` (Bash/Write/Edit) + `UserPromptSubmit` của Claude Code, mã thoát 2 khi chặn,
       thông điệp không chứa giá trị; sống chung hook `noleak-guard.py` sẵn có (không thay thế nó)
 - [ ] `tsuguard install|uninstall [--git] [--claude] [--dry-run]`: kiểm phiên bản Git, sao lưu tệp + sha256 vào nhật ký cài
