@@ -41,10 +41,13 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 ## 4. Quy tắc bảo mật của mã (bắt buộc, kiểm bằng review + test)
 
 1. `#![forbid(unsafe_code)]` ở `tsuguard-core`; crate khác cần unsafe (FFI Windows) thì cô lập trong một module có ADR.
-2. Giá trị secret chỉ sống trong kiểu bọc không có `Debug`/`Display`/`Serialize`; thoát ra ngoài chỉ qua `masked()` và
-   `fingerprint()`.
+2. Giá trị secret chỉ sống trong `secret::Secret` (không `Clone`/`Display`/`Serialize`, `Debug` chỉ in độ dài,
+   `zeroize` khi drop); thoát ra ngoài chỉ qua `Masked::of()` (tiền tố công khai + độ dài) và
+   `FingerprintKey::fingerprint()` (HMAC-SHA256, 128 bit).
 3. Không `unwrap()`/`expect()` trên dữ liệu từ repo được quét; lỗi nội bộ trong hook ⇒ fail-open + ghi sự kiện.
-4. Không bao giờ thực thi lệnh, đường dẫn hay regex có backtracking lấy từ repo được quét.
+4. Không bao giờ thực thi lệnh, đường dẫn hay regex có backtracking lấy từ repo được quét. `git` chỉ chạy lệnh đọc với
+   `core.fsmonitor=false`, không diff/textconv ngoài, không pager (`scan/git.rs`); regex từ `.tsuguard.toml` dùng crate
+   `regex` (thời gian tuyến tính) có giới hạn kích thước.
 5. Cổng cục bộ (và CI khi có repo): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
    `cargo machete`, `cargo deny check`, `cargo audit`.
 
@@ -55,3 +58,9 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 Đã có (Phase P1a): `tsuguard-core` (`ioc`, `snapshot`, `posture`, `history`, `hash`) và `tsuguard-cli` (`probe`,
 `report`). Lịch sử: `$TSUGUARD_HOME/history.jsonl` (mặc định `~/.local/share/tsuguard`, Windows
 `%LOCALAPPDATA%\TsuGuard`). Bộ IOC đóng gói vào tệp nhị phân bằng `include_str!`, không tải từ mạng.
+
+Phase P1 (đang làm): lõi phát hiện theo ADR-0004 - `secret` (che, vân tay), `rules` (bộ luật gitleaks v8.30.1 ghim
+sha256 + `rules/tsuguard.toml`, lọc aho-corasick, regex biên dịch lười), `validate` (kiểm hình thức), `finding` (mức
+nghiêm trọng theo ngữ cảnh), `config` (`.tsuguard.toml`, `.gitleaksignore`), `scan` (thư mục, `--staged`, `--history`).
+CLI: `tsuguard scan`. Khoá vân tay tạm ở `$TSUGUARD_HOME/fingerprint.key` (600) tới khi chuyển sang kho khoá hệ điều
+hành ở P3. Bộ chấm điểm: `tests/bench/`.
