@@ -1,0 +1,69 @@
+# AGENTS.md - tsuguard (Tsu Guard)
+
+> **ĐỌC FILE NÀY ĐẦU TIÊN trong mọi phiên làm việc mới.**
+
+## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
+
+Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v8.3.0).
+
+| Cần gì | Đọc file nào |
+| --- | --- |
+| Quy trình phiên, khoá file, bàn giao | `.standards/docs/AGENT_PROTOCOL.md` |
+| Bảo mật bắt buộc | `.standards/docs/SECURITY_BASELINE.md` |
+| `.gitignore` | `.standards/docs/GITIGNORE_POLICY.md` |
+| Nhánh, commit, PR, phát hành | `.standards/docs/GIT_WORKFLOW.md` |
+| Cấu trúc thư mục | `.standards/docs/PROJECT_STRUCTURE.md` |
+| Chọn ngôn ngữ | `.standards/docs/LANGUAGE_SELECTION.md` |
+| Kiểm thử, chất lượng | `.standards/docs/TESTING_QUALITY.md` |
+| Đóng gói, phát hành | `.standards/docs/PACKAGING.md`, `.standards/docs/DISTRIBUTION_TRUST.md` |
+
+`MUST NOT` sửa tệp trong `.standards/`.
+
+## Phần B - Riêng của repo này
+
+### B.0. ⛔ Chặn đầu (ADR-0002), đọc trước mọi việc
+
+Máy dev đang bị coi là đã bị chiếm quyền (mã độc Infatica, xem `docs/INCIDENT-RUNBOOK.md` mục 0). Cho đến khi P-1 trong
+`docs/PLAN.md` tick hết:
+
+- `MUST NOT` thêm remote, push, tạo repo GitHub, dùng token cho repo này; `MUST NOT` sinh/đặt khoá ký; `MUST NOT` build
+  bản phát hành.
+- Được: git cục bộ, tài liệu, mã + test chỉ với dữ liệu giả, spike không cần bí mật.
+- Đầu phiên kiểm: `/mnt/c/Windows/System32/tasklist.exe | grep -i infatica` và
+  `/mnt/c/Windows/System32/schtasks.exe /query /tn '\infatica'`. Còn chạy ⇒ báo chủ dự án ngay.
+
+### B.1. Repo này là gì
+
+- **Loại**: phần mềm desktop chạy ngầm + CLI (Windows/Linux/macOS/WSL)
+- **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
+- **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
+- **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)
+
+### B.2. Chạy trong 5 phút
+
+```bash
+cargo test --workspace          # khi đã có crate (từ P1)
+cargo clippy --all-targets -- -D warnings
+```
+
+### B.3. Ranh giới sở hữu file
+
+| Vùng | Chủ sở hữu |
+| --- | --- |
+| Toàn repo | phiên agent `tsuguard-*` (một phiên một lúc; phiên song song ⇒ khai `logs/LOCKS.md`) |
+| `docs/INCIDENT-RUNBOOK.md` | chủ dự án quyết định; agent chỉ cập nhật trạng thái đã kiểm chứng |
+
+### B.4. Điểm lệch chuẩn đã biết
+
+| Lệch ở đâu | Vì sao | Kế hoạch |
+| --- | --- | --- |
+| Chưa có remote, CI, secret scanning, ruleset | ADR-0002 (máy dev nhiễm mã độc) | Tạo repo + bật toàn bộ ngay sau P-1 |
+| Chưa có `CHANGELOG.md`, `SECURITY.md` liên hệ thật | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
+
+### B.5. Việc riêng của repo cần biết trước khi sửa
+
+- Không ghi đè `core.hooksPath` toàn cục (làm tắt husky/lefthook). Dùng hook khai báo qua config của Git ≥ 2.54.
+- Không nhúng TruffleHog (AGPL). Không làm antivirus/EDR (PLAN mục 7).
+- Test chỉ dùng secret **giả** có hình dạng thật, đánh dấu rõ (`...-NOT-REAL`, `EXAMPLE`); hook noleak sẽ chặn chuỗi giống thật.
+- Bằng chứng pháp y sự cố: `~/.local/share/tsuguard-forensics/` (700, ngoài repo). Không commit, không gửi đi đâu.

@@ -1,0 +1,56 @@
+# Mô hình mối đe doạ - Tsu Guard (STRIDE, bản 1, 26/11/2026)
+
+> Đầu vào: `docs/PLAN.md` mục 2-3, `docs/ARCHITECTURE.md`. Ánh xạ tới `.standards/docs/SECURITY_BASELINE.md`.
+> Mỗi mối đe doạ có mã để test, ADR và mã nguồn dẫn chiếu được. Cập nhật mỗi khi thêm cảm biến, kênh IPC hoặc đích mạng.
+
+## 1. Tài sản cần bảo vệ
+
+| Mã | Tài sản | Phân loại | Vì sao quý |
+| --- | --- | --- | --- |
+| A1 | Secret người dùng mà Tsu Guard **nhìn thấy** lúc quét (token, khoá riêng, chuỗi kết nối) | D3 | Tsu Guard đọc chúng, nên nó là điểm tập trung rủi ro |
+| A2 | Khoá HMAC cục bộ dùng tạo vân tay | D3 | Có khoá + vân tay ⇒ dò ngược được secret ngắn |
+| A3 | CSDL sự kiện (SQLite: loại, file:dòng, bản che, vân tay) | D2 | Bản đồ "secret nằm ở đâu" trên máy |
+| A4 | Cấu hình bên thứ ba Tsu Guard sửa (gitconfig, `settings.json` của Claude Code, profile shell) + nhật ký thay đổi | D1 | Sửa sai ⇒ hỏng công việc của người dùng; nhật ký giả ⇒ gỡ cài đặt ghi đè sai |
+| A5 | Khoá ký phát hành và kênh cập nhật | D3 | Mất ⇒ kẻ tấn công phát hành bản Tsu Guard cài cắm tới mọi máy đã cài |
+| A6 | Danh sách bỏ qua (`.tsuguard.toml`, `.gitleaksignore`, `TSUGUARD_ALLOW`) | D1 | Ghi được ⇒ tắt cảnh báo một cách im lặng |
+
+## 2. Ranh giới tin cậy
+
+```
+[Người dùng / agent AI / git / shell]  --(argv, stdin JSON của hook)-->  tsuguard CLI (tiến trình ngắn)
+        tsuguard CLI  --(Unix socket 0600 | named pipe DACL chủ sở hữu)-->  tsuguard-agent (daemon người dùng)
+        tsuguard-agent --(D-Bus | toast AUMID | interop WSL→tsuguard.exe, stdin JSON đã che)-->  thông báo hệ điều hành
+        tsuguard-agent --(HTTPS, chỉ khi kiểm bản mới)-->  GitHub Releases (manifest có chữ ký)
+        Repo được quét (KHÔNG tin cậy: tệp, tên tệp, .gitattributes, cấu hình trong repo)  -->  tsuguard-core
+```
+
+Nguyên tắc: **mọi thứ đọc từ repo đang quét là dữ liệu thù địch** (tên tệp chứa ký tự điều khiển, tệp khổng lồ, symlink
+ra ngoài, regex trong cấu hình repo gây ReDoS).
+
+## 3. Mối đe doạ STRIDE
+
+| Mã | STRIDE | Mối đe doạ | Biện pháp (thiết kế) | Kiểm chứng |
+| --- | --- | --- | --- | --- |
+| T-S1 | Spoofing | Tiến trình khác của cùng máy giả làm CLI gửi lệnh tới daemon (vd. "allow" một vân tay) | Socket 0600 trong `$XDG_RUNTIME_DIR`; Windows: named pipe DACL chỉ SID chủ sở hữu + kiểm SID đầu bên kia (`GetNamedPipeClientProcessId`); lệnh thay đổi chính sách cần xác nhận qua UI khay | Test tích hợp: kết nối từ UID khác bị từ chối |
+| T-S2 | Spoofing | Thông báo giả mạo "Tsu Guard" để lừa người dùng chạy lệnh | Thông báo không bao giờ chứa lệnh để dán; thao tác chỉ qua UI khay đã ký | Rà UI ở P4 |
+| T-T1 | Tampering | Repo độc hại đặt `.tsuguard.toml` / `.gitleaksignore` để tắt quy tắc | Cấu hình trong repo chỉ được **thêm** quy tắc hoặc bỏ qua theo vân tay cụ thể, không được tắt cả loại; bỏ qua mới xuất hiện trong commit hiện ra trong báo cáo | Ca test `testdata/hostile/` |
+| T-T2 | Tampering | Sửa nhật ký thay đổi để `uninstall` ghi đè sai tệp cấu hình | Nhật ký lưu băm SHA-256 trước/sau từng tệp; `uninstall` từ chối khôi phục khi băm hiện tại khác "sau" mà không hỏi | Test P2: khôi phục đúng từng byte, từ chối khi lệch |
+| T-T3 | Tampering | Mã độc trên máy dev sửa mã nguồn/build của chính Tsu Guard (đã xảy ra: máy nhiễm từ 25/06) | ADR-0002; build phát hành chỉ trên CI; `Cargo.lock` + `cargo-vet`; attestation SLSA; tái lập build | P7 |
+| T-R1 | Repudiation | Người dùng/agent vượt chặn `TSUGUARD_ALLOW` rồi chối | Mỗi lần vượt ghi sự kiện (vân tay, repo, thời điểm, tác nhân: tên tiến trình cha) vào SQLite | Test P2 |
+| T-I1 | Info disclosure | Secret gốc lọt vào log, thông báo, SQLite, panic message, core dump | Kiểu `Secret` không có `Debug`/`Display`, chỉ có `masked()`; `zeroize` khi drop; `panic = "abort"` + không in giá trị; test grep toàn bộ đầu ra | Test hồi quy bắt buộc (PLAN P3) |
+| T-I2 | Info disclosure | Dò ngược vân tay bằng từ điển | HMAC-SHA256 với khoá 32 byte trong kho khoá hệ điều hành (không phải SHA thuần); bản che chỉ 4 ký tự đầu + độ dài | Test: vân tay khác nhau giữa hai máy với cùng secret |
+| T-I3 | Info disclosure | Tính năng "xác minh secret còn sống" gửi secret ra mạng | Tắt mặc định, bật từng lần, chỉ gọi đúng nhà cung cấp của secret đó | P5 |
+| T-I4 | Info disclosure | Cầu nối WSL → Windows lộ secret qua dòng lệnh (hiện trong danh sách tiến trình) | Chỉ truyền JSON **đã che** qua stdin, không qua argv | Spike P0-1 |
+| T-D1 | DoS | ReDoS / tệp khổng lồ làm hook treo, chặn commit | Engine `regex` (thời gian tuyến tính, không backtracking); giới hạn kích thước tệp; mọi hook có timeout; lỗi nội bộ ⇒ fail-open | Fuzz `cargo-fuzz` 1 giờ (P1) |
+| T-D2 | DoS | Bão sự kiện từ theo dõi tệp (vd. `npm install`) | Bỏ qua `target/`, `node_modules/`, `.git/objects`; khử trùng lặp + giới hạn tần suất | Ngân sách < 1% CPU (P3) |
+| T-E1 | Elevation | Tsu Guard chạy quyền cao rồi bị lợi dụng | Chỉ chạy quyền người dùng; không dịch vụ SYSTEM/root, không driver | Rà gói cài P7 |
+| T-E2 | Elevation | Đường dẫn cấu hình/hook do repo kiểm soát khiến Tsu Guard **thực thi** mã của repo | Tsu Guard không bao giờ chạy lệnh lấy từ repo được quét; không theo symlink ra ngoài gốc repo | Test `testdata/hostile/` |
+| T-SC1 | Chuỗi cung ứng | Khoá ký bị lấy từ máy dev | Khoá chỉ ở GitHub Actions secret / token phần cứng (PLAN mục 0) | ADR khi tạo khoá |
+| T-SC2 | Chuỗi cung ứng | Phụ thuộc Rust độc hại/có lỗ hổng | `cargo-deny` (giấy phép + advisories), `cargo-audit`, `cargo-vet`, giữ cây phụ thuộc nhỏ | Cổng CI |
+| T-SC3 | Chuỗi cung ứng | Updater bị chuyển hướng tới bản giả | Manifest ký minisign, khoá công khai nhúng vào bản cài; xoay khoá có kế hoạch | P7 |
+| T-SC4 | Chuỗi cung ứng | Token/khoá dùng trên máy đang nhiễm | ADR-0002 | Đang áp dụng |
+
+## 4. Rủi ro chấp nhận (có thời hạn)
+
+- Đến hết P-1: máy dev bị coi là đã bị chiếm quyền; mọi commit cục bộ phải rà bằng mắt khi chuyển máy (ADR-0002).
+- Người dùng có quyền admin trên chính máy mình luôn tắt được Tsu Guard. Đây là công cụ hỗ trợ, không phải DLP cưỡng chế.

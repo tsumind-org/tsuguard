@@ -1,0 +1,53 @@
+# ARCHITECTURE - Tsu Guard
+
+> Quyết định kiến trúc **riêng** của repo. Quy ước chung ở `.standards/`. Kế hoạch: `docs/PLAN.md`.
+> Mối đe doạ: `docs/THREAT_MODEL.md`. ADR: `docs/adr/`.
+
+## 1. Tổng quan
+
+Tsu Guard là phần mềm chạy ở quyền người dùng trên Windows, Linux, macOS (kể cả WSL). Nó phát hiện secret sắp rời máy
+(commit, push, publish, prompt agent AI, tệp không bị gitignore) và báo bằng thông báo hệ điều hành. **Hạng C - Ngoại
+tuyến** (`AUTH_AND_ACCOUNT.md` mục 1): không tài khoản, không gửi dữ liệu đi; kết nối duy nhất là kiểm bản mới có chữ ký.
+
+Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico`. Sơ đồ luồng: `docs/PLAN.md` mục 3.
+
+## 2. Tech Stack
+
+| Tầng | Lựa chọn | Lý do / phương án đã bỏ |
+| --- | --- | --- |
+| Lõi, daemon, CLI | **Rust** (stable, edition 2024) | `LANGUAGE_SELECTION.md`: ⭐ cho công cụ hệ thống cần an toàn bộ nhớ; cùng stack `tsucwico`, `tsuscan`. Bỏ C# (chạy ngầm đa nền tảng kém), Go (lệch stack hệ sinh thái) |
+| Engine phát hiện | Quyết định ở spike P0-2: A = `kingfisher-scanner` (Apache-2.0, Vectorscan); B = `regex` + `aho-corasick` + quy tắc TOML tương thích gitleaks/Betterleaks (MIT) | Không nhúng TruffleHog (AGPL-3.0) |
+| Vân tay / che | `hmac` + `sha2`, `zeroize`, khoá HMAC trong `keyring` | THREAT_MODEL T-I1, T-I2 |
+| Lưu trữ | SQLite qua `rusqlite` (bundled), chỉ dữ liệu đã che | |
+| Theo dõi tệp | `notify` | |
+| Thông báo | Windows toast (AUMID), Linux D-Bus `org.freedesktop.Notifications`, macOS `UNUserNotificationCenter`; WSL → `tsuguard.exe notify` qua interop (stdin) | Spike P0-1 |
+| Ứng dụng khay | Tauri 2 + TypeScript/React, token `DESIGN_SYSTEM.md` | Không build mặc định |
+| Chạy ngầm | HKCU Run / `systemd --user` (dự phòng XDG autostart) / `SMAppService` | Không cần quyền admin |
+
+## 3. Cấu trúc workspace (dự kiến, tạo dần theo Phase)
+
+| Đường dẫn | Vai trò | Phase |
+| --- | --- | --- |
+| `crates/tsuguard-core` | Mô hình phát hiện, kiểu `Secret` không in được, che + vân tay, chính sách. Không I/O mạng, không unsafe | P1 |
+| `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow` | P1-P2 |
+| `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
+| `crates/tsuguard-agent` | Daemon: lịch quét, `notify`, IPC, SQLite, nhật ký thay đổi | P3 |
+| `crates/tsuguard-notify` | Trừu tượng thông báo + 3 backend + cầu nối WSL | P3 |
+| `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
+| `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
+| `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
+| `testdata/hostile/` | Repo thù địch: symlink ra ngoài, tên tệp điều khiển, tệp khổng lồ, cấu hình tắt quy tắc | P1 |
+
+## 4. Quy tắc bảo mật của mã (bắt buộc, kiểm bằng review + test)
+
+1. `#![forbid(unsafe_code)]` ở `tsuguard-core`; crate khác cần unsafe (FFI Windows) thì cô lập trong một module có ADR.
+2. Giá trị secret chỉ sống trong kiểu bọc không có `Debug`/`Display`/`Serialize`; thoát ra ngoài chỉ qua `masked()` và
+   `fingerprint()`.
+3. Không `unwrap()`/`expect()` trên dữ liệu từ repo được quét; lỗi nội bộ trong hook ⇒ fail-open + ghi sự kiện.
+4. Không bao giờ thực thi lệnh, đường dẫn hay regex có backtracking lấy từ repo được quét.
+5. Cổng cục bộ (và CI khi có repo): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
+   `cargo machete`, `cargo deny check`, `cargo audit`.
+
+## 5. Trạng thái
+
+26/11/2026: chỉ phát triển cục bộ theo ADR-0002 (máy dev còn nhiễm mã độc). Chưa có remote, CI, khoá ký.
