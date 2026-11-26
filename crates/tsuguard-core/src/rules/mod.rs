@@ -7,9 +7,11 @@
 mod regex_compat;
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use aho_corasick::{AhoCorasick, AhoCorasickBuilder, MatchKind};
-use regex::bytes::Regex;
+use rayon::prelude::*;
+use regex::bytes::{Regex, RegexSet, RegexSetBuilder};
 use serde::{Deserialize, Serialize};
 
 pub use regex_compat::{compile, go_to_rust};
@@ -108,17 +110,46 @@ pub struct Rule {
     pub kind: Kind,
     /// Độ tin cậy gốc trước lớp kiểm hình thức.
     pub confidence: Confidence,
-    regex: Option<Regex>,
+    /// Mẫu nội dung (cú pháp Go), biên dịch lười ở lần đầu luật là ứng viên: hook chỉ trả giá cho vài luật.
+    regex_src: Option<String>,
     path: Option<Regex>,
     entropy: Option<f64>,
     secret_group: Option<usize>,
+    allow_src: Vec<RawAllow>,
+    compiled: OnceLock<Result<Compiled, String>>,
+}
+
+struct Compiled {
+    regex: Regex,
     allows: Vec<Allow>,
 }
 
 impl Rule {
     /// Luật chỉ xét tên tệp (không có regex nội dung).
     pub fn is_path_only(&self) -> bool {
-        self.regex.is_none() && self.path.is_some()
+        self.regex_src.is_none() && self.path.is_some()
+    }
+
+    /// Regex nội dung + allowlist đã biên dịch (lần đầu gọi thì biên dịch). Lỗi ⇒ `Err`, luật bị bỏ qua khi quét.
+    fn compile_once(&self) -> &Result<Compiled, String> {
+        self.compiled.get_or_init(|| {
+            let src = self.regex_src.as_deref().ok_or("luật không có regex")?;
+            let regex = compile(src).map_err(|e| format!("regex: {e}"))?;
+            let mut errors = Vec::new();
+            let allows = self
+                .allow_src
+                .iter()
+                .map(|a| compile_allow(a, &mut errors, &self.id))
+                .collect();
+            match errors.first() {
+                Some(e) => Err(e.message.clone()),
+                None => Ok(Compiled { regex, allows }),
+            }
+        })
+    }
+
+    fn compiled(&self) -> Option<&Compiled> {
+        self.compile_once().as_ref().ok()
     }
 
     /// Luật "chung chung" (bắt theo tên biến): nhường cho luật cụ thể khi trùng vị trí.
@@ -158,6 +189,8 @@ pub struct Hit {
 
 pub struct Engine {
     global: Allow,
+    /// Allowlist đường dẫn toàn cục gộp thành một DFA (xét mỗi tệp, phải rẻ).
+    global_paths: RegexSet,
     rules: Vec<Rule>,
     always: Vec<usize>,
     path_rules: Vec<usize>,
@@ -206,14 +239,6 @@ impl Engine {
                     message: format!("{what}: {e}"),
                 })
             };
-            let regex = match r.regex.as_deref().map(compile) {
-                Some(Ok(re)) => Some(re),
-                Some(Err(e)) => {
-                    fail("regex", e);
-                    continue;
-                }
-                None => None,
-            };
             let path = match r.path.as_deref().map(compile) {
                 Some(Ok(re)) => Some(re),
                 Some(Err(e)) => {
@@ -222,21 +247,17 @@ impl Engine {
                 }
                 None => None,
             };
-            if regex.is_none() && path.is_none() {
+            let has_regex = r.regex.is_some();
+            if !has_regex && path.is_none() {
                 continue;
             }
-            let allows = r
-                .allowlists
-                .iter()
-                .map(|a| compile_allow(a, &mut errors, &r.id))
-                .collect();
             let idx = rules.len();
-            if regex.is_none() {
+            if !has_regex {
                 path_rules.push(idx);
             } else if r.keywords.is_empty() {
                 always.push(idx);
             }
-            if regex.is_some() {
+            if has_regex {
                 for k in &r.keywords {
                     let k = k.to_lowercase();
                     let slot = *slot_of.entry(k.clone()).or_insert_with(|| {
@@ -247,17 +268,18 @@ impl Engine {
                     keyword_rules[slot].push(idx);
                 }
             }
-            let (kind, confidence) = classify(&r, regex.is_some());
+            let (kind, confidence) = classify(&r, has_regex);
             rules.push(Rule {
                 id: r.id,
                 description: r.description,
                 kind: r.kind.unwrap_or(kind),
                 confidence: r.confidence.unwrap_or(confidence),
-                regex,
+                regex_src: r.regex,
                 path,
                 entropy: r.entropy,
                 secret_group: r.secret_group,
-                allows,
+                allow_src: r.allowlists,
+                compiled: OnceLock::new(),
             });
         }
         let keywords = AhoCorasickBuilder::new()
@@ -265,8 +287,20 @@ impl Engine {
             .match_kind(MatchKind::Standard)
             .build(&patterns)
             .map_err(|e| e.to_string())?;
+        let global_paths = RegexSetBuilder::new(global.paths.iter().map(Regex::as_str))
+            .unicode(false)
+            .size_limit(64 << 20)
+            .dfa_size_limit(64 << 20)
+            .build()
+            .or_else(|_| {
+                RegexSetBuilder::new(global.paths.iter().map(Regex::as_str))
+                    .size_limit(64 << 20)
+                    .build()
+            })
+            .map_err(|e| e.to_string())?;
         Ok((
             Self {
+                global_paths,
                 global,
                 rules,
                 always,
@@ -276,6 +310,20 @@ impl Engine {
             },
             errors,
         ))
+    }
+
+    /// Biên dịch mọi luật ngay (kiểm cấu hình, `doctor`, test). Trả lỗi của từng luật hỏng; luật hỏng bị bỏ qua khi quét.
+    pub fn check_all(&self) -> Vec<RuleError> {
+        self.rules
+            .par_iter()
+            .filter(|r| r.regex_src.is_some())
+            .filter_map(|r| {
+                r.compile_once().as_ref().err().map(|e| RuleError {
+                    rule: r.id.clone(),
+                    message: e.clone(),
+                })
+            })
+            .collect()
     }
 
     pub fn rules(&self) -> &[Rule] {
@@ -288,10 +336,7 @@ impl Engine {
 
     /// Đường dẫn bị allowlist toàn cục bỏ qua (lockfile, `node_modules/`, ảnh...).
     pub fn path_ignored(&self, path: &str) -> bool {
-        self.global
-            .paths
-            .iter()
-            .any(|p| p.is_match(path.as_bytes()))
+        self.global_paths.is_match(path.as_bytes())
     }
 
     /// Luật chỉ xét tên tệp. `path` dùng `/`, tương đối với gốc quét.
@@ -343,7 +388,10 @@ impl Engine {
             if !candidates[i] {
                 continue;
             }
-            let Some(re) = &rule.regex else { continue };
+            let Some(compiled) = rule.compiled() else {
+                continue;
+            };
+            let re = &compiled.regex;
             if let Some(p) = &rule.path
                 && !p.is_match(path.as_bytes())
             {
@@ -374,7 +422,7 @@ impl Engine {
                     matched: whole.as_bytes(),
                     line: &data[line_start..line_end],
                 };
-                if allowed(&self.global, &ctx) || rule.allows.iter().any(|a| allowed(a, &ctx)) {
+                if allowed(&self.global, &ctx) || compiled.allows.iter().any(|a| allowed(a, &ctx)) {
                     continue;
                 }
                 out.push(Hit {
@@ -545,6 +593,8 @@ mod tests {
             panic!("nạp luật lỗi");
         };
         assert!(errors.is_empty(), "luật lỗi: {errors:?}");
+        let lazy = e.check_all();
+        assert!(lazy.is_empty(), "luật lỗi: {lazy:?}");
         e
     }
 
@@ -626,8 +676,12 @@ mod tests {
         let Ok((e, errors)) = Engine::from_sources(&[bad]) else {
             panic!("toml hợp lệ");
         };
-        assert_eq!(errors.len(), 1);
-        assert_eq!(e.rules().len(), 1);
+        assert!(errors.is_empty(), "regex biên dịch lười");
+        let lazy = e.check_all();
+        assert_eq!(lazy.len(), 1);
+        assert_eq!(lazy[0].rule, "x");
+        // Luật hỏng bị bỏ qua, luật lành vẫn chạy.
+        assert_eq!(e.scan("f", b"aaa (unclosed").len(), 1);
         assert!(Engine::from_sources(&["not = [toml"]).is_err());
     }
 

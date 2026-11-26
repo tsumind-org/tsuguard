@@ -5,7 +5,6 @@ mod git;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
 use rayon::prelude::*;
 use serde::Serialize;
@@ -182,15 +181,21 @@ impl Scanner {
             .collect();
         let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
         let canon_roots: Vec<PathBuf> = indexes.iter().map(|i| canon(&i.root)).collect();
-        let report = Mutex::new(Report {
-            errors: walk.errors,
-            ..Default::default()
-        });
-        let results: Vec<Vec<Finding>> = walk
+        // Chuẩn hoá gốc quét một lần; đường dẫn tệp = gốc chuẩn + phần tương đối (không realpath từng tệp).
+        let canon_base = canon(root);
+        let single = root.is_file();
+        let outcomes: Vec<(Vec<Finding>, fs::Content, &str)> = walk
             .files
             .par_iter()
             .map(|entry| {
-                let abs = canon(&entry.abs);
+                if self.engine.path_ignored(&entry.rel) {
+                    return (Vec::new(), fs::Content::Skipped, entry.rel.as_str());
+                }
+                let abs = if single {
+                    canon_base.clone()
+                } else {
+                    canon_base.join(&entry.rel)
+                };
                 // Repo sâu nhất chứa tệp.
                 let repo = canon_roots
                     .iter()
@@ -216,30 +221,40 @@ impl Scanner {
                     commit: None,
                 };
                 let mut out = self.by_path(&w);
-                let content = fs::read_content(&entry.abs, self.config.max_file_bytes);
-                let mut r = report.lock().unwrap_or_else(|e| e.into_inner());
-                r.stats.files += 1;
-                match content {
+                let content = match fs::read_content(&entry.abs, self.config.max_file_bytes) {
                     fs::Content::Text(data) => {
-                        r.stats.bytes += data.len() as u64;
-                        drop(r);
                         out.extend(self.content(&data, &w));
+                        // Nội dung được giải phóng ngay tại đây, chỉ giữ độ dài.
+                        fs::Content::TextLen(data.len() as u64)
                     }
-                    fs::Content::Binary => r.stats.binary += 1,
-                    fs::Content::TooLarge => {
-                        r.stats.too_large += 1;
-                        r.too_large.push(entry.rel.clone());
-                    }
-                    fs::Content::Unreadable(e) => {
-                        r.stats.unreadable += 1;
-                        r.errors.push(format!("{}: {e}", entry.rel));
-                    }
-                }
-                out
+                    other => other,
+                };
+                (out, content, entry.rel.as_str())
             })
             .collect();
-        let mut report = report.into_inner().unwrap_or_else(|e| e.into_inner());
-        report.findings = results.into_iter().flatten().collect();
+        let mut report = Report {
+            errors: walk.errors,
+            ..Default::default()
+        };
+        for (found, content, rel) in outcomes {
+            report.findings.extend(found);
+            let st = &mut report.stats;
+            match content {
+                fs::Content::Skipped => continue,
+                fs::Content::TextLen(n) => st.bytes += n,
+                fs::Content::Text(data) => st.bytes += data.len() as u64,
+                fs::Content::Binary => st.binary += 1,
+                fs::Content::TooLarge => {
+                    st.too_large += 1;
+                    report.too_large.push(rel.to_owned());
+                }
+                fs::Content::Unreadable(e) => {
+                    st.unreadable += 1;
+                    report.errors.push(format!("{rel}: {e}"));
+                }
+            }
+            report.stats.files += 1;
+        }
         self.finish(report)
     }
 

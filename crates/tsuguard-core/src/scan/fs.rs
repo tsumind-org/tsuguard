@@ -97,7 +97,11 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
 }
 
 pub(crate) enum Content {
+    /// Bị allowlist đường dẫn toàn cục bỏ qua (lockfile, `node_modules/`...): không đọc.
+    Skipped,
     Text(Vec<u8>),
+    /// Đã quét xong, chỉ còn độ dài (để thống kê).
+    TextLen(u64),
     Binary,
     TooLarge,
     Unreadable(String),
@@ -118,13 +122,14 @@ pub(crate) fn read_content(path: &Path, max: u64) -> Content {
         Ok(f) => f,
         Err(e) => return Content::Unreadable(e.to_string()),
     };
-    match file.metadata() {
+    let size = match file.metadata() {
         Ok(m) if !m.is_file() => return Content::Unreadable("không phải tệp thường".into()),
         Ok(m) if m.len() > max => return Content::TooLarge,
-        Ok(_) => {}
+        Ok(m) => m.len(),
         Err(e) => return Content::Unreadable(e.to_string()),
-    }
-    let mut data = Vec::new();
+    };
+    // Cấp phát đúng cỡ một lần (tệp có thể lớn lên giữa chừng: `take` vẫn chặn ở max + 1).
+    let mut data = Vec::with_capacity(usize::try_from(size).unwrap_or(0).saturating_add(1));
     if let Err(e) = file.take(max + 1).read_to_end(&mut data) {
         return Content::Unreadable(e.to_string());
     }
