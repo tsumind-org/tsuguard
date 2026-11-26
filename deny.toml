@@ -1,0 +1,29 @@
+# cargo-deny: giấy phép + nguồn phụ thuộc (SECURITY_BASELINE mục 5). Chạy: `cargo deny check`.
+
+[graph]
+all-features = true
+
+[advisories]
+# cargo audit cũng chạy ở cổng kiểm; ở đây kiểm thêm crate bị gỡ (yanked).
+yanked = "deny"
+
+[licenses]
+# Giấy phép tương thích MIT của sản phẩm. KHÔNG có GPL/AGPL (AGENTS.md B.5: không nhúng TruffleHog).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+]
+# Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích MIT (BSD/ISC/Zlib thường được).
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

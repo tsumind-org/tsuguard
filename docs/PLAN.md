@@ -292,15 +292,21 @@ Theo ADR-0004 (engine B). Mã spike `spikes/p0-2-engine/` chỉ để tham khả
       cho phép; không thì sinh lúc chạy test như `gen_corpus.py`); `testdata/hostile/` (tệp khổng lồ, nhị phân, UTF-16,
       dòng 1 MB, symlink vòng, tên tệp độc)
 - [x] Bộ chấm điểm `cargo xtask bench` (hoặc `tests/bench`): chạy `gen_corpus.py` seed 20261126 + quét mã crate công khai
-- [ ] CredData: tải bản công khai có ghim commit/sha256 vào thư mục ngoài repo; đo F1 của Tsu Guard và gitleaks 8.30.1;
+- [x] CredData: tải bản công khai có ghim commit/sha256 vào thư mục ngoài repo; đo F1 của Tsu Guard và gitleaks 8.30.1;
       ghi số vào `docs/adr/0006-*.md` (nếu giấy phép bộ dữ liệu không cho dùng thì ghi lý do + thay bằng bộ khác)
-- [ ] Fuzz (`cargo fuzz`, nightly cục bộ) parser luật + scanner 1 giờ không crash; `cargo deny` (giấy phép + nguồn)
+- [x] Fuzz (`cargo fuzz`, nightly cục bộ) parser luật + scanner 1 giờ không crash; `cargo deny` (giấy phép + nguồn)
 
-Tiến độ 27/11 (mốc 2): 7/9 mục. `tests/bench/run.sh`: độ phủ bộ giả 100 % (gitleaks 92,1 %), 0 báo nhầm; CLI 3,2 MB;
-hook staged 2,9 MB p95 250-290 ms (máy đang bận); nạp engine 10 ms (biên dịch luật lười). Tốc độ quét thư mục: 75-94 MB/s
-khi máy bận (spike đo xen kẽ cũng 40-87 MB/s; theo thời gian CPU bản mới tốn ít hơn spike) ⇒ **chưa chứng minh được
-≥ 100 MB/s**, đo lại lúc máy rảnh (`tests/bench/run.sh`). Lưu ý: luật riêng viết khi đã biết hình dạng bộ giả ⇒ độ phủ
-100 % có thể lạc quan; CredData là phép kiểm độc lập. Còn: CredData, fuzz + `cargo deny`.
+Tiến độ 27/11 (mốc 3): 9/9 mục.
+- Bộ giả (`tests/bench/run.sh`): độ phủ 100 % (gitleaks 92,1 %), 0 báo nhầm; CLI 3,2 MB; nạp engine 10 ms.
+- CredData (ADR-0006): F1 61,6 % vs gitleaks 58,9 % (nghiêm 61,0 vs 58,3) ⇒ đạt.
+- Fuzz 1 giờ, 3 target song song (`fuzz/run.sh`): `scan_bytes` 1,09 triệu lượt, `rules_toml` 197 nghìn, `parse_patch`
+  4,3 triệu; 0 crash. `cargo deny check`: advisories/bans/licenses/sources ok.
+- Tối ưu cuối: lọc từ khoá aho-corasick chuyển sang DFA (đo bằng example `profile_rules`: lọc từ khoá 4,4 s → 1,1 s
+  trên 400 MB; CPU quét toàn bộ 30,5 → 19,6 CPU-s), khởi động vẫn 10 ms, RAM +0,5 MB; F1 CredData và độ phủ không đổi.
+- Đo cuối (máy vẫn bận, load ~8): tốc độ **101 MB/s** (1 177 MB, 91 566 tệp, 11,7 s; lúc load 7 có lần 116 MB/s);
+  hook staged 1 MB **p50 144 ms, p95 236 ms**; 2,9 MB (tham khảo) p95 340 ms; RAM đỉnh 213 MB.
+
+Đã đạt toàn bộ tiêu chí nghiệm thu dưới đây (27/11/2026).
 
 Nghiệm thu: ngưỡng ADR-0004 mục 6 (độ phủ bộ giả ≥ 98 %, 0 báo nhầm âm tính, F1 CredData ≥ gitleaks, ≥ 100 MB/s, hook
 staged ≤ 1 MB p95 ≤ 300 ms, CLI ≤ 10 MB) + R1, R2, R4, R5 bị bắt + fuzz 1 giờ + cổng kiểm chung.

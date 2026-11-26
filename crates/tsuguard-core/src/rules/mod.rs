@@ -9,7 +9,7 @@ mod regex_compat;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, MatchKind};
+use aho_corasick::{AhoCorasick, AhoCorasickBuilder, AhoCorasickKind, MatchKind};
 use rayon::prelude::*;
 use regex::bytes::{Regex, RegexSet, RegexSetBuilder};
 use serde::{Deserialize, Serialize};
@@ -285,6 +285,8 @@ impl Engine {
         let keywords = AhoCorasickBuilder::new()
             .ascii_case_insensitive(true)
             .match_kind(MatchKind::Standard)
+            // DFA: quét nhanh hơn NFA mặc định nhiều lần (đo bằng example `profile_rules`), đổi lại tốn RAM hơn.
+            .kind(Some(AhoCorasickKind::DFA))
             .build(&patterns)
             .map_err(|e| e.to_string())?;
         let global_paths = RegexSetBuilder::new(global.paths.iter().map(Regex::as_str))
@@ -363,6 +365,44 @@ impl Engine {
     }
 
     /// Quét nội dung văn bản của một đoạn (`path` để xét allowlist/luật theo đường dẫn).
+    /// Chỉ cho bench: cộng thời gian lọc từ khoá (`spent[rules.len()]`) và thời gian regex của từng luật ứng viên
+    /// (`spent[i]`) trên một tệp. Không trả kết quả khớp.
+    #[doc(hidden)]
+    pub fn profile(&self, path: &str, data: &[u8], spent: &mut [std::time::Duration]) {
+        use std::time::Instant;
+        if spent.len() <= self.rules.len() || self.path_ignored(path) {
+            return;
+        }
+        let t = Instant::now();
+        let mut candidates = vec![false; self.rules.len()];
+        for &i in &self.always {
+            candidates[i] = true;
+        }
+        for m in self.keywords.find_overlapping_iter(data) {
+            for &i in &self.keyword_rules[m.pattern().as_usize()] {
+                candidates[i] = true;
+            }
+        }
+        spent[self.rules.len()] += t.elapsed();
+        for (i, rule) in self.rules.iter().enumerate() {
+            if !candidates[i] {
+                continue;
+            }
+            let Some(compiled) = rule.compiled() else {
+                continue;
+            };
+            if let Some(p) = &rule.path
+                && !p.is_match(path.as_bytes())
+            {
+                continue;
+            }
+            let t = Instant::now();
+            let n = compiled.regex.captures_iter(data).count();
+            std::hint::black_box(n);
+            spent[i] += t.elapsed();
+        }
+    }
+
     pub fn scan(&self, path: &str, data: &[u8]) -> Vec<Hit> {
         if self.path_ignored(path) {
             return Vec::new();

@@ -1,0 +1,40 @@
+[package]
+name = "tsuguard-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Workspace riêng (cần nightly, không vào workspace chính).
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tsuguard-core = { path = "../crates/tsuguard-core" }
+
+[[bin]]
+name = "scan_bytes"
+path = "fuzz_targets/scan_bytes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rules_toml"
+path = "fuzz_targets/rules_toml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_patch"
+path = "fuzz_targets/parse_patch.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

@@ -15,8 +15,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 **Chặng 1 - agent, trên máy hiện tại, cục bộ (ADR-0002), tới 02/2027:**
 
-- [ ] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) ⇐ **BƯỚC TIẾP THEO**
-- [ ] Phase P2 - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005; cần Git ≥ 2.54 trong WSL)
+- [x] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) - xong 27/11/2026
+- [ ] Phase P2 - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005; cần Git ≥ 2.54 trong WSL) ⇐ **BƯỚC TIẾP THEO**
 - [ ] Phase P3 - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ
 - [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows)
 - [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
@@ -28,6 +28,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] 👤 P-1 phần còn lại: runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
 - [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
 - [ ] P4b build Windows MSVC + khay Windows; P7 đóng gói, ký số, macOS, website
+
+- Sau P1 (không chen giữa Phase): đồng bộ tsudev-standards v9.0.0 (đang v8.3.0): chạy sync-standards.sh hai lượt,
+  `.standards/scripts/check-central-login.sh`, lập phiếu RA_SOAT_DANG_NHAP theo CHANGELOG 9.0.0 (nguồn: tin từ phiên
+  `mot-cong-dang-nhap-cp3`, chưa tự kiểm chứng).
 
 **Chờ chủ dự án (không chặn chặng 1):**
 
@@ -51,6 +55,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 27/11/2026 - Phase P1 (tsuguard-p1): lõi phát hiện `tsuguard-core` (secret/che/vân tay HMAC, bộ luật gitleaks v8.30.1
+  ghim sha256 + luật riêng, kiểm hình thức, mức nghiêm trọng theo ngữ cảnh, `.tsuguard.toml`/`.gitleaksignore`) +
+  `tsuguard scan [--staged|--history]`. Đạt ngưỡng ADR-0004: bộ giả 100 %/0 báo nhầm, CredData F1 61,6 vs gitleaks 58,9
+  (ADR-0006), 101 MB/s, hook 1 MB p95 236 ms, CLI 3,2 MB, fuzz 1 giờ 0 crash, `cargo deny` ok. Dữ liệu CredData ở
+  `~/.cache/tsuguard-creddata` (~1 GB, ngoài repo, xoá được).
 
 - 26/11/2026 - Phase P0b (tsuguard-p0b): 3 spike trong `spikes/` + ADR-0003 (toast WSL qua powershell thường trực, stdin JSON), ADR-0004 (engine B, ngưỡng P1), ADR-0005 (`[hook]` Git ≥ 2.54, 9/9 với husky/lefthook). Tắt task `\infatica` (Disabled, qua UAC). Phát hiện DLL `Microsoft.PowerShell.Commands.Utility` trong GAC bị hỏng (runbook mục 0). Posture: vẫn 10 dấu hiệu mở.
 

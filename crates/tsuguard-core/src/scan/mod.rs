@@ -59,6 +59,14 @@ struct Where<'a> {
     commit: Option<&'a str>,
 }
 
+/// Chỉ cho fuzz: phân tích patch từ byte tuỳ ý, trả số đoạn dòng thêm.
+#[doc(hidden)]
+pub fn fuzz_parse_patch(data: &[u8]) -> usize {
+    let mut n = 0;
+    let _ = git::parse_patch(data, |_| n += 1);
+    n
+}
+
 /// Gốc repo git chứa `dir` (gọi `git` chỉ đọc), nếu có.
 pub fn repo_root(dir: &Path) -> Option<PathBuf> {
     git::toplevel(dir)

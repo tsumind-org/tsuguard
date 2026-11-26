@@ -26,15 +26,15 @@ if command -v gitleaks >/dev/null; then
 fi
 python3 -I "$ROOT/tests/bench/evaluate.py" "$WORK/corpus-truth.json" "${ARGS[@]}" --gate
 
-echo "== Hook pre-commit: diff staged >= 1 MB mã thật, 30 lần (ngưỡng p95 <= 300 ms)"
-REPO="$WORK/staged-repo"; rm -rf "$REPO"; mkdir -p "$REPO"
-git -C "$REPO" init -q
-# Mã nguồn thật (crate regex-automata trong cache cargo) + tài liệu của repo: trường hợp thường gặp.
+# Hook pre-commit: mã thật (crate regex-automata trong cache cargo) + tài liệu, mã của repo; 30 lần mỗi cỡ.
 SRC="$(ls -d "$HOME"/.cargo/registry/src/*/regex-automata-0.4.* 2>/dev/null | head -1)"
-cp -r "$SRC/src" "$REPO/a"; cp -r "$ROOT/docs" "$REPO/b"; cp -r "$ROOT/crates" "$REPO/c"
-git -C "$REPO" add -A
-echo "   kích thước staged: $(git -C "$REPO" diff --cached | wc -c) byte"
-python3 -I - "$BIN" "$REPO" <<'PY'
+hook_latency() {  # $1 = nhãn, các tham số sau = thư mục chép vào repo staged
+  local label="$1"; shift
+  local repo="$WORK/staged-${label%% *}"; rm -rf "$repo"; mkdir -p "$repo"; git -C "$repo" init -q
+  local n=0; for d in "$@"; do n=$((n + 1)); cp -r "$d" "$repo/d$n"; done
+  git -C "$repo" add -A
+  echo "== Hook pre-commit $label: staged $(git -C "$repo" diff --cached | wc -c) byte, 30 lần"
+  python3 -I - "$BIN" "$repo" <<'PY'
 import subprocess, sys, time
 bin_, repo = sys.argv[1], sys.argv[2]
 ts = []
@@ -45,6 +45,9 @@ for _ in range(30):
 ts.sort()
 print(f"   p50 {ts[14]:.0f} ms, p95 {ts[28]:.0f} ms, max {ts[-1]:.0f} ms")
 PY
+}
+hook_latency "1MB (ngưỡng p95 <= 300 ms)" "$SRC/src/util" "$ROOT/docs" "$ROOT/crates"
+hook_latency "3MB (tham khảo)" "$SRC/src" "$ROOT/docs" "$ROOT/crates"
 
 if [[ -d "$SPEED_DIR" ]]; then
   echo "== Tốc độ trên $SPEED_DIR (lần 1 làm nóng cache, đo lần 2)"
