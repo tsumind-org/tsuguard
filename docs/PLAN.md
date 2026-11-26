@@ -101,7 +101,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 | Mã | Cảm biến | Cơ chế | Hành vi mặc định |
 | --- | --- | --- | --- |
 | S1 | Cổng Git | `hook.tsuguard.event = pre-commit, pre-push` + `hook.tsuguard.command = tsuguard hook git` trong gitconfig toàn cục (Git ≥ 2.54). Git cũ hơn: chỉ hướng dẫn, không ghi đè. | pre-commit: cảnh báo. pre-push sang repo public kèm phát hiện độ tin cậy cao: chặn, có lối vượt rõ ràng `TSUGUARD_ALLOW=<vân tay>` |
-| S2 | Cổng agent AI | Hook của Claude Code: `PreToolUse` (Bash, Write, Edit) và `UserPromptSubmit`. Hook đồng bộ, chặn bằng mã thoát 2. Sau này thêm Codex CLI, Copilot CLI nếu có cơ chế hook. | Chặn lệnh đẩy secret ra ngoài (`gh gist create`, `curl -d` có secret...); cảnh báo khi prompt chứa secret |
+| S2 | Cổng agent AI | Hook của Claude Code: `PreToolUse` (Bash, Write, Edit) và `UserPromptSubmit`. Hook đồng bộ, chặn bằng mã thoát 2. Chỉ Claude Code (PLAN mục 8.3, 26/11/2026). | Chặn lệnh đẩy secret ra ngoài (`gh gist create`, `curl -d` có secret...); cảnh báo khi prompt chứa secret |
 | S3 | Shell | bash/zsh: preexec; PowerShell: `PSReadLine AddToHistoryHandler` | Cảnh báo + giữ dòng lệnh đó khỏi file history |
 | S4 | Theo dõi file | `notify` trên các thư mục gốc dự án đã khai báo | Cảnh báo khi secret xuất hiện trong file **không** bị gitignore |
 | S5 | Publish | Bắt `npm publish`, `cargo publish`, `docker push`, `gh release upload` qua S2/S3; quét đúng nội dung sắp phát hành (`npm pack --dry-run`...) | Chặn khi độ tin cậy cao |
@@ -169,11 +169,21 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
   tiếp với chính nhà cung cấp của secret đó.
 - Không tự viết lại lịch sử git hay tự force-push. Chỉ hướng dẫn.
 
-## 8. Câu hỏi còn mở cho chủ dự án
+## 8. Câu hỏi cho chủ dự án - ĐÃ TRẢ LỜI 26/11/2026
 
-1. macOS: xin ngoại lệ trả phí Apple Developer, hay tạm phát hành dạng CLI không notarize?
-2. Có chấp nhận chặn (không chỉ cảnh báo) ở pre-push sang repo public không? Đề xuất: có, kèm lối vượt rõ ràng.
-3. Phạm vi agent AI ngoài Claude Code: Codex CLI, GitHub Copilot CLI, Cursor?
+1. **macOS**: xin ngoại lệ trả phí Apple Developer theo `LANGUAGE_SELECTION.md` mục 7 với lý do dự án phi lợi nhuận, mã
+   nguồn mở, mục tiêu 0 đồng. Không được duyệt ⇒ phát hành macOS dạng **CLI không notarize** (Homebrew), ghi rõ hạn chế
+   (không toast/login item gốc). Lưu ý khi xin (P7): chương trình miễn phí của Apple chỉ áp dụng cho *tổ chức* phi lợi
+   nhuận/giáo dục/nhà nước có tư cách pháp nhân, không áp dụng cho cá nhân làm mã nguồn mở ⇒ chuẩn bị sẵn nhánh CLI.
+2. **pre-push sang repo public**: **chặn** khi phát hiện thuộc mức *nghiêm trọng* - có nguy cơ xâm nhập/làm hỏng codebase,
+   đánh cắp dữ liệu hay luồn sâu vào mã nguồn (secret độ tin cậy cao, khoá riêng/khoá ký, ...). Mức chấp nhận được ⇒ chỉ
+   **cảnh báo**. Cơ chế cấu hình phải đầy đủ, chuyên nghiệp: chính sách theo mức (`block`/`warn`/`off`) ghi đè được theo
+   luật, theo repo, theo remote/đích; cấu hình toàn cục + `.tsuguard.toml` trong repo (repo chỉ được *siết*, nới phải qua
+   cấu hình toàn cục của người dùng); lối vượt từng phát hiện `TSUGUARD_ALLOW=<vân tay>` có ghi nhật ký; `tsuguard policy
+   explain` cho biết vì sao chặn. Thiết kế chi tiết ở P2. Phạm vi "virus/mã độc trong mã nguồn" vượt quá cảm biến secret
+   hiện có (mục 7: không làm antivirus) ⇒ P2 chỉ thêm *chỉ báo chuỗi cung ứng* rẻ và chắc (tệp thực thi/nhị phân lạ mới
+   thêm, hook Git/`.husky` hay workflow CI bị sửa, script cài đặt `postinstall` mới) ở mức cảnh báo; mở rộng hơn phải ADR.
+3. **Agent AI**: hiện chỉ **Claude Code**. Codex CLI/Copilot CLI/Cursor không nằm trong lộ trình chặng 1-2.
 
 ## Nguồn tham khảo (tra 19/11/2026)
 
@@ -261,9 +271,8 @@ Quy tắc chung cho mọi phiên ở chặng 1:
 - Không cài gì vào config thật của máy (`~/.gitconfig`, `~/.claude/settings.json`, profile shell) nếu chủ dự án chưa
   đồng ý rõ: test dùng `GIT_CONFIG_GLOBAL`/`HOME` tạm.
 - Không dọn/xoá dữ liệu đĩa: dung lượng đĩa do tsudisk/tsucwico lo (chủ dự án, 26/11/2026). S9 chỉ báo + gợi ý.
-- Câu hỏi PLAN mục 8 chưa trả lời ⇒ dùng **mặc định tạm** (ghi rõ trong ADR/commit, đổi được khi chủ dự án trả lời):
-  (1) macOS: CLI không notarize; (2) pre-push sang repo public + độ tin cậy cao: **chặn**, kèm lối vượt
-  `TSUGUARD_ALLOW=<vân tay>`; (3) agent AI: Claude Code trước, Codex CLI/Copilot CLI ở P5 nếu có cơ chế hook.
+- PLAN mục 8 đã trả lời (26/11/2026): (1) macOS xin ngoại lệ Apple Developer, không được thì CLI không notarize;
+  (2) pre-push public: chặn mức nghiêm trọng, cảnh báo phần còn lại, chính sách cấu hình được đầy đủ; (3) chỉ Claude Code.
 
 ## Phase P1 - Lõi phát hiện + `tsuguard scan` (chặng 1)
 
@@ -299,6 +308,10 @@ Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
 - [ ] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
       + độ tin cậy cao; lối vượt `TSUGUARD_ALLOW=<vân tay>`); R2: số tệp bất thường, đường dẫn tuyệt đối `C:\Users\...`,
       profile trình duyệt
+- [ ] Chính sách chặn/cảnh báo (PLAN mục 8.2): mức `critical/high/medium/low` → `block/warn/off`, ghi đè theo luật, repo,
+      remote/đích (public/private/không rõ); cấu hình toàn cục + `.tsuguard.toml` (repo chỉ siết, không nới); lối vượt
+      `TSUGUARD_ALLOW=<vân tay>` ghi nhật ký; `tsuguard policy explain`; chỉ báo chuỗi cung ứng (nhị phân mới, sửa hook
+      Git/`.husky`/workflow CI, `postinstall` mới) mức cảnh báo
 - [ ] `tsuguard hook claude`: hook `PreToolUse` (Bash/Write/Edit) + `UserPromptSubmit` của Claude Code, mã thoát 2 khi chặn,
       thông điệp không chứa giá trị; sống chung hook `noleak-guard.py` sẵn có (không thay thế nó)
 - [ ] `tsuguard install|uninstall [--git] [--claude] [--dry-run]`: kiểm phiên bản Git, sao lưu tệp + sha256 vào nhật ký cài
@@ -348,7 +361,7 @@ Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → th
       hành (`npm pack --dry-run`, `cargo package --list`); chặn khi độ tin cậy cao
 - [ ] S6: clipboard **tắt mặc định**, bật qua màn hình đồng ý riêng trong khay; đối chiếu phiếu SEC1
 - [ ] `PRIVACY.md` (dữ liệu nào đọc, giữ gì, không gửi gì) + màn hình đồng ý
-- [ ] Agent AI khác (Codex CLI, Copilot CLI): chỉ làm nếu có cơ chế hook chính thức; không thì ghi lý do
+- [-] Agent AI khác (Codex CLI, Copilot CLI): BỎ - chủ dự án chốt chỉ Claude Code (mục 8.3, 26/11/2026)
 
 Nghiệm thu (PLAN mục 6): màn hình đồng ý + `PRIVACY.md`; test cho từng cảm biến; clipboard không chạy khi chưa đồng ý.
 
@@ -394,7 +407,7 @@ Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
 
 - [ ] Đóng gói winget, Scoop, APT/RPM, Homebrew theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
-- [ ] macOS theo câu trả lời PLAN mục 8.1 (mặc định tạm: CLI không notarize)
+- [ ] macOS theo PLAN mục 8.1: nộp xin ngoại lệ phí Apple Developer; không được duyệt ⇒ CLI không notarize qua Homebrew
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website `guard.tsudev.com`
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.

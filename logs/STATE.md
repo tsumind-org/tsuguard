@@ -29,10 +29,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
 - [ ] P4b build Windows MSVC + khay Windows; P7 đóng gói, ký số, macOS, website
 
-**Chờ chủ dự án (không chặn chặng 1 - có mặc định tạm ở PLAN):**
+**Chờ chủ dự án (không chặn chặng 1):**
 
 - [ ] 👤 Xác nhận bằng mắt toast spike P0-1 đã hiện (ADR-0003 mục 5)
-- [ ] 👤 3 câu PLAN mục 8 (mặc định tạm: macOS CLI không notarize; pre-push public: chặn + lối vượt; Claude Code trước)
 - [ ] 👤 Có xoá task `\infatica` trước 02/2027 không (hiện Disabled; posture chỉ "đã hết" khi task biến mất)
 - [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) trước P2; không thì agent tự build bản test
 - [ ] 👤 Khuyến nghị (không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH
@@ -63,6 +62,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - 26/11/2026 - P-1 một phần (tsuguard-a6): thu bằng chứng, dừng `infatica_agent.exe` (10 kết nối proxy cổng 8886).
 
 ## Quyết định quan trọng
+
+- 26/11/2026 - PLAN mục 8 đã trả lời: macOS xin ngoại lệ phí Apple (không được ⇒ CLI không notarize); pre-push public
+  chặn mức nghiêm trọng, cảnh báo phần còn lại, chính sách cấu hình đầy đủ (thiết kế ở P2); agent AI chỉ Claude Code.
 
 - 26/11/2026 - Tên Tsu Guard / `tsuguard`: `docs/adr/0001-ten-tsu-guard.md`
 - 26/11/2026 - Phát triển cục bộ khi máy bị nhiễm: `docs/adr/0002-phat-trien-cuc-bo-khi-may-bi-nhiem.md`
