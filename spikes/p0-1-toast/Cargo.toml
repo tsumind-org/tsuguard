@@ -1,0 +1,13 @@
+[package]
+name = "spike-toast"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Spike P0-1: WSL -> toast Windows, dữ liệu đã che qua stdin JSON (KHÔNG vào workspace chính)"
+
+[workspace]
+
+[dependencies]
+serde_json = "1"
+base64 = "0.22"

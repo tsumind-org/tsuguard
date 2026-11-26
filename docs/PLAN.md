@@ -194,7 +194,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 ## Phase P-1 - Ứng phó sự cố (👤 chủ dự án, từ thiết bị sạch)
 
 - [x] Thu bằng chứng + dừng tiến trình `infatica_agent.exe` (agent, 26/11; `docs/INCIDENT-RUNBOOK.md` mục 0)
-- [ ] 👤 Tắt task `\infatica` bằng PowerShell quyền admin
+- [x] Tắt task `\infatica` bằng quyền admin (agent qua UAC do chủ dự án bấm, 26/11 23:05; trạng thái Disabled, tệp mã độc còn)
 - [ ] 👤 Runbook giai đoạn A (cách ly), B (xoay vòng bí mật 1-6), C (cài lại Windows sạch, WSL sparse)
 - [ ] Khoá ký Tsu Guard sinh mới trên máy sạch, chỉ ở GitHub Actions secret / token phần cứng
 
@@ -233,14 +233,17 @@ Còn lại cho P3/P6 (không phải nợ của P1a): HMAC chuỗi với khoá tr
 
 ## Phase P0b - Ba spike (cục bộ)
 
-- [ ] P0-1 cầu nối WSL → toast Windows (stdin JSON đã che, không argv) ⇒ ADR-0003
-- [ ] P0-2 engine phát hiện A (kingfisher) vs B (regex + aho-corasick + TOML gitleaks): độ phủ, tốc độ, kích thước, build
+- [x] P0-1 cầu nối WSL → toast Windows (stdin JSON đã che, không argv) ⇒ ADR-0003
+- [x] P0-2 engine phát hiện A (kingfisher) vs B (regex + aho-corasick + TOML gitleaks): độ phủ, tốc độ, kích thước, build
       Linux (Windows MSVC kiểm lại trên máy sạch) ⇒ ADR-0004
-- [ ] P0-3 hook khai báo qua config Git ≥ 2.54 sống chung husky/lefthook (thử bằng Git for Windows 2.55, WSL đang 2.53)
+- [x] P0-3 hook khai báo qua config Git ≥ 2.54 sống chung husky/lefthook (thử bằng Git for Windows 2.55, WSL đang 2.53)
       ⇒ ADR-0005
-- [ ] Chốt ngưỡng benchmark cho P1 (độ phủ/độ chính xác trên bộ dữ liệu công khai, thời gian hook)
+- [x] Chốt ngưỡng benchmark cho P1 (độ phủ/độ chính xác trên bộ dữ liệu công khai, thời gian hook)
 
 Nghiệm thu: 3 ADR có số đo; mã spike nằm trong `spikes/` (không vào workspace chính).
+
+Nghiệm thu (26/11/2026): ADR-0003 (toast: một-lần p50 897 ms, thường trực p50 9 ms, argv 0 lộ, chuỗi độc 4/4), ADR-0004 (chọn engine B: độ phủ 92,1 % = gitleaks, 125 MB/s, 2,15 MB; ngưỡng P1 ở mục 6), ADR-0005 (`[hook]` Git 2.56.1: 9/9 với husky trên Windows + Linux, 9/9 với lefthook; Git 2.53 bỏ qua im lặng). Ngưỡng benchmark P1: ADR-0004 mục 6. clippy `-D warnings` đạt cho cả hai crate spike.
+
 
 ## Phase P1 - Lõi phát hiện + `tsuguard scan`
 

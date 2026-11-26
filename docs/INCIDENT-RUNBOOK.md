@@ -4,16 +4,17 @@
 > **đã đối chiếu lại với dữ liệu gốc của phiên rà soát**. Các chỗ báo cáo gốc sai hoặc lỗi thời ghi ở mục 1.
 > Tài liệu này là đầu vào cho giai đoạn P-1 của `PLAN.md`.
 
-## 0. Trạng thái kiểm chứng 26/11/2026 22:20 (phiên tsuguard-a6)
+## 0. Trạng thái kiểm chứng 26/11/2026 22:20 (phiên tsuguard-a6), cập nhật 23:15 (phiên P0b)
 
 | Hạng mục | Kết quả |
 | --- | --- |
-| Giai đoạn A-C | **CHƯA LÀM.** `Original Install Date` của Windows vẫn là 26/06/2026 (máy chưa cài lại) |
+| Giai đoạn A-C | **CHƯA LÀM** (26/11 23:15 vẫn vậy). `Original Install Date` của Windows vẫn là 26/06/2026 (máy chưa cài lại) |
 | `infatica_agent.exe` | Đang chạy (PID 9064, tài khoản `devng`), giữ **10 kết nối ESTABLISHED tới cổng 8886** của các máy chủ proxy ngoài (89.222.107.x, 162.244.34.x, 185.162.130.26, 152.233.46.133, 95.173.204.44). Agent đã `schtasks /end` + `taskkill /F` lúc ~22:25: tiến trình dừng, kết nối đóng |
-| Task `\infatica` | `LogonTrigger`, nhóm `Users` (S-1-5-32-545). `schtasks /change /disable` **bị từ chối (cần admin)** ⇒ còn ở trạng thái Ready, **sẽ chạy lại ở lần đăng nhập sau** |
+| Task `\infatica` | **26/11 23:05: đã `Disabled`** (agent chạy `schtasks /change /disable` qua `cmd.exe` quyền admin, chủ dự án bấm UAC). Task **vẫn còn** (chưa xoá, để giữ bằng chứng) ⇒ `tsuguard posture` vẫn báo mở, trạng thái Disabled. Tiến trình không chạy. Lần thử đầu bằng script `.ps1` im lặng thất bại: xem dòng "PowerShell" |
 | Điểm bám khác | Không có mục Run (HKCU/HKLM/WOW64) trỏ tới mã độc; không task nào khác trỏ tới `lrpjava`/`Precipitator`/`SilverCluster`; `SilverCluster.exe` không chạy |
 | Tệp mã độc | Còn nguyên (agent không xoá, để giữ bằng chứng). Mã băm trùng mục 2: `infatica_agent.exe` `4F966328…`, `SilverCluster.exe` `43DDFF41…` (2 bản: `ProgramData\lrpjava`, `Roaming\Precipitator`), `lib_TSCommunication_sdk.dll` `9E08E9C1…` (2 bản) |
 | Bằng chứng đã thu | `~/.local/share/tsuguard-forensics/20261126/` (700/600): XML của task, `tasklist /v`, `netstat -ano`, khoá Run, toàn bộ scheduled task, danh sách + sha256 của 35 tệp. **Lưu ý:** nằm trong WSL nên bản thân nó không đáng tin pháp y bằng bản chép ra USB chỉ đọc |
+| PowerShell (mới, 26/11 23:10) | `C:\Windows\Microsoft.NET\assembly\GAC_MSIL\Microsoft.PowerShell.Commands.Utility\…\Microsoft.PowerShell.Commands.Utility.dll` **hỏng**: header MZ bị xoá về 0, ~49 % byte = 0, mtime 11/11/2026 13:29; các DLL GAC khác cùng ngày đều bình thường. Hậu quả: `Out-File`, `Get-Date`, `ConvertFrom-Json`, `Get-FileHash`... không chạy trong Windows PowerShell 5.1. Chưa rõ do hỏng ghi hay bị can thiệp; thêm một lý do phải cài lại (giai đoạn C). Bằng chứng: `gac-utility-dll-hong.txt` |
 
 **Việc 👤 ngay (PowerShell "Run as administrator"):**
 
