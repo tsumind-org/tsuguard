@@ -52,3 +52,14 @@ mọi phiên trên máy này:
 
 Hết hiệu lực khi P-1 đã tick hết. Nếu phát hiện commit cục bộ bị sửa (so `git log` với nhật ký phiên/AKB), bỏ cả nhánh
 và viết lại từ tài liệu trên máy sạch: mất tối đa số công sức của các phiên trên máy này.
+
+## 6. Cập nhật 26/11/2026 - thời hạn dự kiến
+
+Chủ dự án dự kiến ngắt mạng + cài lại Windows vào **02/2027** ⇒ ADR này có hiệu lực khoảng 3 tháng, bao trùm P1-P6
+(`docs/PLAN.md` "Lộ trình tới khi xong"). Vì thời gian dài, lượng patch phải rà khi chuyển máy sẽ lớn. Để giảm rủi ro:
+
+- Mỗi Phase là một chuỗi commit nhỏ, thông điệp rõ; **mã băm commit cuối của mỗi Phase ghi vào `logs/STATE.md` và phiên
+  AKB** ⇒ khi chuyển máy, đối chiếu để phát hiện commit bị sửa/chèn.
+- Đầu mỗi phiên chạy `tsuguard posture`; số phát hiện tăng ⇒ dừng, báo chủ dự án.
+- Không thêm phụ thuộc có script build lạ khi chưa đọc (`build.rs`, `postinstall`); ghi lý do thêm vào commit.
+

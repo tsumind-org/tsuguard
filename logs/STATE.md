@@ -10,12 +10,41 @@ token/khoá ký. Đầu phiên chạy kiểm Infatica theo `AGENTS.md` B.0.
 
 ## Hàng đợi task (làm từ trên xuống)
 
-- [ ] 👤 Chủ dự án: runbook A-C (Phase P-1): ngắt mạng, xoay bí mật từ thiết bị sạch, cài lại Windows. Task `\infatica` đã Disabled 26/11
-- [ ] 👤 Chủ dự án: xác nhận bằng mắt toast spike P0-1 đã hiện (ADR-0003 mục 5)
-- [ ] 👤 Chủ dự án: trả lời 3 câu PLAN mục 8 (macOS, chặn pre-push, phạm vi agent AI)
-- [ ] Định kỳ (mỗi phiên): `cargo run -q -p tsuguard -- posture` để lịch sử ghi trạng thái mã độc
-- [ ] **Phase P1** - lõi phát hiện + `tsuguard scan` theo ADR-0004 (engine B) và ngưỡng ADR-0004 mục 6 (bước tiếp theo của agent)
-- [ ] Trước P2: nâng Git trong WSL lên ≥ 2.54 (đang 2.53, ADR-0005)
+Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trình tới khi xong"; phiếu
+`logs/handover/20261126-02_lo-trinh-den-02-2027.md`). Một ngữ cảnh = một Phase; xong thì dừng, báo `/clear`.
+
+**Chặng 1 - agent, trên máy hiện tại, cục bộ (ADR-0002), tới 02/2027:**
+
+- [ ] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) ⇐ **BƯỚC TIẾP THEO**
+- [ ] Phase P2 - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005; cần Git ≥ 2.54 trong WSL)
+- [ ] Phase P3 - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ
+- [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows)
+- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
+- [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
+- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 26/11: 10 mở, task Disabled); tăng ⇒ dừng, báo
+
+**Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
+
+- [ ] 👤 P-1 phần còn lại: runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
+- [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
+- [ ] P4b build Windows MSVC + khay Windows; P7 đóng gói, ký số, macOS, website
+
+**Chờ chủ dự án (không chặn chặng 1 - có mặc định tạm ở PLAN):**
+
+- [ ] 👤 Xác nhận bằng mắt toast spike P0-1 đã hiện (ADR-0003 mục 5)
+- [ ] 👤 3 câu PLAN mục 8 (mặc định tạm: macOS CLI không notarize; pre-push public: chặn + lối vượt; Claude Code trước)
+- [ ] 👤 Có xoá task `\infatica` trước 02/2027 không (hiện Disabled; posture chỉ "đã hết" khi task biến mất)
+- [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) trước P2; không thì agent tự build bản test
+- [ ] 👤 Khuyến nghị (không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH
+      key không dùng; tránh đăng nhập tài khoản mới trên máy này
+
+## Mã băm commit cuối mỗi Phase (đối chiếu khi chuyển máy, ADR-0002 mục 6)
+
+| Phase | Commit | Ngày |
+| --- | --- | --- |
+| P0a | 772fdeb | 26/11/2026 |
+| P1a | d5f90c3 | 26/11/2026 |
+| P0b | 304064a | 26/11/2026 |
 
 ## Đang thực hiện
 

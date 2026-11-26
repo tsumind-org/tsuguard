@@ -195,8 +195,8 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 
 - [x] Thu bằng chứng + dừng tiến trình `infatica_agent.exe` (agent, 26/11; `docs/INCIDENT-RUNBOOK.md` mục 0)
 - [x] Tắt task `\infatica` bằng quyền admin (agent qua UAC do chủ dự án bấm, 26/11 23:05; trạng thái Disabled, tệp mã độc còn)
-- [ ] 👤 Runbook giai đoạn A (cách ly), B (xoay vòng bí mật 1-6), C (cài lại Windows sạch, WSL sparse)
-- [ ] Khoá ký Tsu Guard sinh mới trên máy sạch, chỉ ở GitHub Actions secret / token phần cứng
+- [⏸] 👤 (hoãn tới 02/2027, xem "Phase P-1 (phần còn lại)" cuối tệp) Runbook giai đoạn A (cách ly), B (xoay vòng bí mật 1-6), C (cài lại Windows sạch, WSL sparse)
+- [⏸] (hoãn tới 02/2027) Khoá ký Tsu Guard sinh mới trên máy sạch, chỉ ở GitHub Actions secret / token phần cứng
 
 Nghiệm thu: runbook A-C tick hết; `tasklist` không có `infatica`; `systeminfo` cho ngày cài Windows sau 26/11/2026.
 
@@ -245,13 +245,156 @@ Nghiệm thu: 3 ADR có số đo; mã spike nằm trong `spikes/` (không vào w
 Nghiệm thu (26/11/2026): ADR-0003 (toast: một-lần p50 897 ms, thường trực p50 9 ms, argv 0 lộ, chuỗi độc 4/4), ADR-0004 (chọn engine B: độ phủ 92,1 % = gitleaks, 125 MB/s, 2,15 MB; ngưỡng P1 ở mục 6), ADR-0005 (`[hook]` Git 2.56.1: 9/9 với husky trên Windows + Linux, 9/9 với lefthook; Git 2.53 bỏ qua im lặng). Ngưỡng benchmark P1: ADR-0004 mục 6. clippy `-D warnings` đạt cho cả hai crate spike.
 
 
-## Phase P1 - Lõi phát hiện + `tsuguard scan`
+## Lộ trình tới khi xong (chốt 26/11/2026)
 
-- [ ] Workspace Cargo, `crates/tsuguard-core` (`#![forbid(unsafe_code)]`, kiểu `Secret` không in được, che + HMAC)
-- [ ] `crates/tsuguard-cli`: `scan <thư mục>`, `scan --staged`, `scan --history`
-- [ ] `testdata/regression/` R1, R2, R4, R5 (secret giả) + `testdata/hostile/`
-- [ ] Fuzz 1 giờ không crash; clippy `-D warnings`, `cargo machete`, `cargo deny`
+Chủ dự án dự kiến **ngắt mạng + cài lại Windows vào 02/2027**. Vì vậy chia hai chặng:
 
-Nghiệm thu: theo bảng mục 6 (P1).
+- **Chặng 1 (từ nay tới 02/2027, trên máy hiện tại, ADR-0002):** P1 → P2 → P3 → P4a → P5 → P6. Chỉ cục bộ: không remote,
+  không push, không token, không khoá ký, không build bản phát hành, không đưa dữ liệu máy lên mạng. Được tải phụ thuộc
+  công khai có ghim phiên bản. Mỗi Phase: test + clippy `-D warnings` + `cargo machete` + `cargo audit` + gitleaks staged
+  + `scripts/check-standards.sh` + commit cục bộ.
+- **Chặng 2 (sau khi cài lại, 02/2027 trở đi):** P-1 (phần còn lại) → P-1b chuyển máy → P4b → P7.
 
-Các Phase P2-P7: theo bảng mục 6; chi tiết hoá checklist khi bắt đầu Phase đó.
+Quy tắc chung cho mọi phiên ở chặng 1:
+- Đầu phiên: kiểm Infatica (AGENTS.md B.0) + `cargo run -q -p tsuguard -- posture`; số phát hiện **tăng** (task bật lại,
+  tiến trình chạy lại, tệp mới) ⇒ dừng, báo chủ dự án trước khi làm Phase.
+- Không cài gì vào config thật của máy (`~/.gitconfig`, `~/.claude/settings.json`, profile shell) nếu chủ dự án chưa
+  đồng ý rõ: test dùng `GIT_CONFIG_GLOBAL`/`HOME` tạm.
+- Không dọn/xoá dữ liệu đĩa: dung lượng đĩa do tsudisk/tsucwico lo (chủ dự án, 26/11/2026). S9 chỉ báo + gợi ý.
+- Câu hỏi PLAN mục 8 chưa trả lời ⇒ dùng **mặc định tạm** (ghi rõ trong ADR/commit, đổi được khi chủ dự án trả lời):
+  (1) macOS: CLI không notarize; (2) pre-push sang repo public + độ tin cậy cao: **chặn**, kèm lối vượt
+  `TSUGUARD_ALLOW=<vân tay>`; (3) agent AI: Claude Code trước, Codex CLI/Copilot CLI ở P5 nếu có cơ chế hook.
+
+## Phase P1 - Lõi phát hiện + `tsuguard scan` (chặng 1)
+
+Theo ADR-0004 (engine B). Mã spike `spikes/p0-2-engine/` chỉ để tham khảo: viết lại sạch trong workspace, có test.
+
+- [ ] `crates/tsuguard-core/src/secret.rs`: kiểu `Secret` (không `Debug`/`Display` lộ giá trị, `zeroize` khi drop), che
+      (`loại + tiền tố công khai + độ dài`), vân tay HMAC-SHA256 (khoá cục bộ tạm trong tệp 600; kho khoá hệ điều hành ở P3)
+- [ ] `crates/tsuguard-core/src/rules/`: nạp TOML tương thích gitleaks (bản ghim v8.30.1 + sha256, `include_str!`), lớp
+      `go_to_rust`, lọc aho-corasick, entropy, allowlist toàn cục/theo luật (`regexTarget`, `condition`, `stopwords`)
+- [ ] Luật riêng Tsu Guard (lớp kiểm hình thức): checksum CRC32 token GitHub, cặp AWS key id + secret, cấu trúc PEM, URI
+      CSDL có mật khẩu, Azure `AccountKey`, mật khẩu chung có ngữ cảnh
+- [ ] Ngữ cảnh + chấm điểm: tệp đã gitignore? đã tracked? độ tin cậy cao/trung bình/thấp; `.gitleaksignore` +
+      `.tsuguard.toml` (bỏ qua theo vân tay)
+- [ ] `crates/tsuguard-cli`: `tsuguard scan <thư mục>`, `scan --staged`, `scan --history` (đọc git bằng `gix` hoặc gọi `git`
+      chỉ đọc), đầu ra người đọc + `--json` (không bao giờ có giá trị), mã thoát 0/1/2
+- [ ] `testdata/regression/` R1, R2, R4, R5 bằng secret **giả** có hình dạng thật (`...NOT-REAL`/`EXAMPLE` khi định dạng
+      cho phép; không thì sinh lúc chạy test như `gen_corpus.py`); `testdata/hostile/` (tệp khổng lồ, nhị phân, UTF-16,
+      dòng 1 MB, symlink vòng, tên tệp độc)
+- [ ] Bộ chấm điểm `cargo xtask bench` (hoặc `tests/bench`): chạy `gen_corpus.py` seed 20261126 + quét mã crate công khai
+- [ ] CredData: tải bản công khai có ghim commit/sha256 vào thư mục ngoài repo; đo F1 của Tsu Guard và gitleaks 8.30.1;
+      ghi số vào `docs/adr/0006-*.md` (nếu giấy phép bộ dữ liệu không cho dùng thì ghi lý do + thay bằng bộ khác)
+- [ ] Fuzz (`cargo fuzz`, nightly cục bộ) parser luật + scanner 1 giờ không crash; `cargo deny` (giấy phép + nguồn)
+
+Nghiệm thu: ngưỡng ADR-0004 mục 6 (độ phủ bộ giả ≥ 98 %, 0 báo nhầm âm tính, F1 CredData ≥ gitleaks, ≥ 100 MB/s, hook
+staged ≤ 1 MB p95 ≤ 300 ms, CLI ≤ 10 MB) + R1, R2, R4, R5 bị bắt + fuzz 1 giờ + cổng kiểm chung.
+
+## Phase P2 - S1 cổng Git + S2 hook Claude Code + `install/uninstall` (chặng 1)
+
+Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
+
+- [ ] Git ≥ 2.54 trong WSL: 👤 ưu tiên chủ dự án `sudo add-apt-repository ppa:git-core/ppa && sudo apt install git`; nếu
+      chưa, agent build Git từ tarball kernel.org (kiểm `sha256sums.asc`) vào `~/.local/opt/git-<bản>` chỉ để test
+- [ ] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
+      + độ tin cậy cao; lối vượt `TSUGUARD_ALLOW=<vân tay>`); R2: số tệp bất thường, đường dẫn tuyệt đối `C:\Users\...`,
+      profile trình duyệt
+- [ ] `tsuguard hook claude`: hook `PreToolUse` (Bash/Write/Edit) + `UserPromptSubmit` của Claude Code, mã thoát 2 khi chặn,
+      thông điệp không chứa giá trị; sống chung hook `noleak-guard.py` sẵn có (không thay thế nó)
+- [ ] `tsuguard install|uninstall [--git] [--claude] [--dry-run]`: kiểm phiên bản Git, sao lưu tệp + sha256 vào nhật ký cài
+      đặt (`~/.local/share/tsuguard/install-log.jsonl`), tự kiểm sau cài (`git hook list pre-commit`), gỡ khôi phục đúng
+      từng byte; lệch thì báo, giữ bản sao lưu
+- [ ] `tsuguard posture` liệt kê repo đặt `hook.tsuguard.enabled=false`
+- [ ] Test tích hợp với `GIT_CONFIG_GLOBAL`/`HOME` tạm: husky (bản sao cục bộ của `tsudev`, không push), lefthook, repo trơn;
+      `settings.json` Claude Code giả
+- [⏸] 👤 Chủ dự án quyết định có cài thật lên máy này trước 02/2027 không (mặc định: KHÔNG, chỉ test)
+
+Nghiệm thu (PLAN mục 6): gỡ cài đặt khôi phục đúng từng byte gitconfig và `settings.json`; husky trong bản sao `tsudev`
+vẫn chạy; R1 bị chặn ở pre-push (repo public giả lập bằng cấu hình test).
+
+## Phase P3 - Daemon + thông báo + S4 theo dõi tệp (chặng 1)
+
+Theo ADR-0003.
+
+- [ ] `crates/tsuguard-agent`: daemon người dùng (systemd `--user` trên Linux/WSL; Windows: Task Scheduler khi đăng nhập
+      ở P7), hàng đợi, khử trùng lặp theo vân tay, giới hạn tần suất, IPC cục bộ (Unix socket 600 / named pipe có ACL)
+- [ ] SQLite chỉ chứa dữ liệu đã che; lịch sử chuỗi băm (P1a) chuyển sang HMAC với khoá trong kho khoá hệ điều hành
+      (Secret Service/libsecret; DPAPI/Credential Manager trên Windows) + mốc neo
+- [ ] Thông báo: WSL → `powershell.exe` thường trực (ADR-0003: `-EncodedCommand`, stdin JSON, chỉ kiểu .NET, thời hạn chờ,
+      khởi động lại); Linux thuần → `notify-send`/D-Bus; không tới được ⇒ ghi lịch sử, không im lặng
+- [ ] S4: `notify` trên thư mục gốc dự án khai báo trong `~/.config/tsuguard/config.toml`; chỉ báo khi secret nằm trong tệp
+      **không** bị gitignore (R4)
+- [ ] S8 chạy định kỳ trong daemon + sự kiện khi trạng thái task đổi (Ready ⇒ Disabled ⇒ biến mất) + kiểm header DLL
+      PowerShell trong GAC (ISS-20261126-2315-954d)
+- [ ] Test grep: giá trị secret giả không xuất hiện trong argv, log, SQLite, thông báo
+
+Nghiệm thu: thông báo hiện < 2 giây (đo); test grep đạt; R4 bị bắt; daemon tự hồi phục khi powershell chết.
+
+## Phase P4a - Ứng dụng khay Tauri, bản Linux/WSLg (chặng 1)
+
+- [ ] `apps/tray` Tauri 2 + React/TS: danh sách sự kiện (đọc qua IPC, chỉ dữ liệu đã che), thêm vào `.gitignore`, đánh dấu
+      dương tính giả (ghi vân tay vào `.tsuguard.toml`), hướng dẫn thu hồi theo từng nhà cung cấp (liên kết trang chính thức)
+- [ ] Token giao diện theo `.standards/docs/DESIGN_SYSTEM.md`; tiếng Việt có dấu; định dạng ngày DD/MM/YYYY
+- [ ] Kiểm WCAG 2.1 AA (axe/Playwright cục bộ), test React; `npm audit`; khoá phiên bản (`package-lock.json`)
+- [ ] Chỉ build dev/debug; KHÔNG build bản phát hành Windows (ADR-0002) - để P4b
+
+Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → thông báo → mở khay → đánh dấu/thêm gitignore" chạy đầu-cuối.
+
+## Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in (chặng 1)
+
+- [ ] S3: bash/zsh `preexec` + PowerShell `PSReadLine AddToHistoryHandler`: cảnh báo, giữ dòng có secret khỏi history
+      (test bằng `HOME` tạm, không sửa profile thật)
+- [ ] S5: bắt `npm publish`, `cargo publish`, `docker push`, `gh release upload` qua S2/S3; quét đúng nội dung sắp phát
+      hành (`npm pack --dry-run`, `cargo package --list`); chặn khi độ tin cậy cao
+- [ ] S6: clipboard **tắt mặc định**, bật qua màn hình đồng ý riêng trong khay; đối chiếu phiếu SEC1
+- [ ] `PRIVACY.md` (dữ liệu nào đọc, giữ gì, không gửi gì) + màn hình đồng ý
+- [ ] Agent AI khác (Codex CLI, Copilot CLI): chỉ làm nếu có cơ chế hook chính thức; không thì ghi lý do
+
+Nghiệm thu (PLAN mục 6): màn hình đồng ý + `PRIVACY.md`; test cho từng cảm biến; clipboard không chạy khi chưa đồng ý.
+
+## Phase P6 - S7 kiểm định kỳ, S8 tư thế máy đầy đủ, S9 vệ sinh dev (chặng 1)
+
+- [ ] S7: quét lịch sử mọi repo trong `~/projects` (chỉ đọc), quyền tệp bí mật, vị trí khoá ký (R3), dump CSDL (R5), độ phủ
+      `.gitignore`; trạng thái public/private qua `gh` **chỉ khi** đã có `gh` đăng nhập sẵn - ở chặng 1 bỏ qua phần `gh`
+      (ADR-0002); báo cáo tuần (Markdown cục bộ)
+- [ ] S8 đầy đủ: autorun/scheduled task mới so với lần trước, Defender bật không, bộ IOC cập nhật được (có chữ ký ở P7),
+      giảm thời gian quét (hiện ~13 s, chủ yếu `schtasks /v`)
+- [ ] S9: chỉ **báo + gợi ý lệnh** (thư mục build vượt ngưỡng, VHDX chưa sparse - R7); không tự xoá; ghi rõ phần dọn do
+      tsudisk/tsucwico lo
+- [ ] Test R3, R6, R7 bằng dữ liệu giả
+
+Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
+
+## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
+
+`[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
+
+- [⏸] Runbook giai đoạn A: ngắt mạng; (tuỳ chọn) chép bằng chứng ra USB chỉ đọc
+- [⏸] Runbook giai đoạn B 1-6 từ **thiết bị sạch** (điện thoại/máy khác)
+- [⏸] Runbook giai đoạn C: cài lại Windows từ ISO Microsoft, WSL sparse, không KMSPico
+- [⏸] Khoá ký Tsu Guard sinh mới trên máy sạch (ở mục P-1 phía trên)
+
+## Phase P-1b - Chuyển mã sang máy sạch + tạo repo (chặng 2, agent + 👤)
+
+- [ ] Trên máy cũ trước khi xoá: `git format-patch --root -o <USB>/tsuguard-patches` (agent chạy được); không chép `.git/hooks`,
+      `target/`, `node_modules/`, `spikes/*/target`
+- [ ] 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
+      `.cargo/config.toml`, tệp `.ps1`/`.sh`), rồi `git am` vào repo mới; so `git log` với nhật ký AKB các phiên
+- [ ] Tạo `tsudev-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
+      ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
+- [ ] ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
+
+## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)
+
+- [ ] Kiểm lại engine + CLI trên Windows MSVC (ADR-0004 mục 3: chưa build Windows)
+- [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
+- [ ] Chạy lại P0-1/P0-3 trên Windows sạch
+
+## Phase P7 - macOS, đóng gói, ký số, website (chặng 2)
+
+- [ ] Đóng gói winget, Scoop, APT/RPM, Homebrew theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] macOS theo câu trả lời PLAN mục 8.1 (mặc định tạm: CLI không notarize)
+- [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website `guard.tsudev.com`
+
+Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
