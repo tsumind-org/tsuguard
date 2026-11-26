@@ -150,6 +150,8 @@ impl Scanner {
     }
 
     fn finish(&self, mut report: Report) -> Report {
+        // `scan.exclude` áp cho mọi chế độ (thư mục đã lọc lúc duyệt; staged/lịch sử lọc ở đây).
+        report.findings.retain(|f| !self.config.excluded(&f.path));
         let before = report.findings.len();
         report.findings.retain(|f| !self.config.is_allowed(f));
         report.stats.allowed += before - report.findings.len();

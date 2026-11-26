@@ -145,6 +145,13 @@ fn r1_github_pat_in_markdown_dir_staged_history() {
     t.git(&["add", "-A"]);
     let staged = s.scan_staged(&t.0).unwrap_or_default();
     assert_eq!(staged.findings.len(), 1);
+    let mut excl = Config::default();
+    assert!(
+        excl.merge_toml("[scan]\nexclude = ['^docs/']\n", "t")
+            .is_ok()
+    );
+    let excluded = scanner(excl).scan_staged(&t.0).unwrap_or_default();
+    assert!(excluded.findings.is_empty(), "exclude áp cả cho staged");
     assert_eq!(staged.findings[0].line, 6);
     assert_no_leak(&staged, &[&token]);
 
