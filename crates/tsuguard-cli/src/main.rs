@@ -1,7 +1,10 @@
 //! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
+mod claude;
 mod gate;
+mod gate_status;
 mod hook;
+mod install;
 mod paths;
 mod policy_cmd;
 mod probe;
@@ -28,6 +31,9 @@ Cách dùng:
                                             Chính sách chặn/cảnh báo hiệu lực + vì sao (ADR-0007)
   tsuguard hook git [pre-commit | pre-push <remote> <url>]
                                             Cổng Git (Git gọi qua [hook \"tsuguard\"]); chặn ⇒ mã 1, lỗi nội bộ ⇒ cho qua
+  tsuguard hook claude                      Hook Claude Code (JSON trên stdin); chặn ⇒ mã 2
+  tsuguard install|uninstall [--git] [--claude] [--dry-run] [--git-bin GIT]
+                                            Cài/gỡ cổng (sao lưu + sha256; gỡ khôi phục đúng từng byte)
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
@@ -57,6 +63,12 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
         },
     };
     let findings = evaluate(&sets, &snapshot);
+    let mut user_config = tsuguard_core::config::Config::default();
+    let roots = user_config
+        .merge_file(&paths::config_dir().join("config.toml"))
+        .map(|()| user_config.project_roots)
+        .unwrap_or_default();
+    let gate = gate_status::status(&roots);
     let delta = if record {
         Some(
             history::record_scan(&history_path(), &findings, &snapshot.probe_errors, now())
@@ -66,8 +78,7 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
         None
     };
     if json {
-        let value =
-            serde_json::json!({ "findings": findings, "probe_errors": snapshot.probe_errors });
+        let value = serde_json::json!({ "findings": findings, "probe_errors": snapshot.probe_errors, "git_gate": gate });
         println!("{value:#}");
     } else {
         report::print_posture(
@@ -77,6 +88,7 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
             delta.as_ref(),
             &history_path(),
         );
+        gate_status::print(&gate);
     }
     let broken = matches!(
         delta.as_ref().and_then(|d| d.integrity_before.as_ref()),
@@ -121,8 +133,11 @@ fn main() -> ExitCode {
         Some("posture") => posture(&args[1..]),
         Some("history") => show_history(&args[1..]),
         Some("policy") => policy_cmd::run(&args[1..]),
+        Some("install") => install::run(&args[1..], false),
+        Some("uninstall") => install::run(&args[1..], true),
         Some("hook") => match args.get(1).map(String::as_str) {
             Some("git") => Ok(hook::run_git(&args[2..])),
+            Some("claude") => Ok(claude::run()),
             _ => Err("cách dùng: tsuguard hook git|claude".into()),
         },
         Some("--version" | "-V") => {

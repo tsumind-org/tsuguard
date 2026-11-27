@@ -320,7 +320,7 @@ Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
       - 27/11: build Git 2.56.1 vào `~/.local/opt/git-2.56.1` (sha256 khớp, chữ ký GPG "Kernel.org checksum autosigner"
         hợp lệ). Git không truyền tên sự kiện cho hook khai báo ⇒ phân biệt qua tham số (pre-push: `<remote> <url>`).
 - Tiến độ 27/11: mốc 1 xong - `policy.rs` (ADR-0007), nguồn cấu hình người dùng/repo + chế độ nghiêm, `scan_revs`,
-  tín hiệu R2/chuỗi cung ứng (`scan/signals.rs`). Mốc 2 xong - `tsuguard hook git` (fail-open, timeout, bypass ghi nhật ký) + `policy explain` + `tests/gate.rs` (R1 chặn, private chỉ chặn critical, repo không giấu được, sống chung husky/lefthook, `enabled=false`). Kế: mốc 3 `hook claude` + install/uninstall + posture.
+  tín hiệu R2/chuỗi cung ứng (`scan/signals.rs`). Mốc 2 xong - `tsuguard hook git` (fail-open, timeout, bypass ghi nhật ký) + `policy explain` + `tests/gate.rs` (R1 chặn, private chỉ chặn critical, repo không giấu được, sống chung husky/lefthook, `enabled=false`). Mốc 3 xong - `hook claude` (chặn egress/prompt, không bản che), `install|uninstall` (sao lưu + sha256, gỡ đúng từng byte, lệch thì gỡ phần mình), posture liệt kê repo tắt cổng; 9 test tích hợp. Kế: mốc 4 nghiệm thu husky thật (`scripts/p2-acceptance.sh`) + tài liệu.
 - [ ] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
       + độ tin cậy cao; lối vượt `TSUGUARD_ALLOW=<vân tay>`); R2: số tệp bất thường, đường dẫn tuyệt đối `C:\Users\...`,
       profile trình duyệt

@@ -41,6 +41,15 @@ struct RawConfig {
     allow: Vec<RawAllow>,
     #[serde(default)]
     policy: RawPolicy,
+    #[serde(default)]
+    posture: RawPosture,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawPosture {
+    #[serde(default)]
+    project_roots: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -84,6 +93,8 @@ pub struct Config {
     pub policy: Policy,
     /// Chế độ nghiêm (cổng ra đích public): xem doc mô-đun.
     pub strict: bool,
+    /// Thư mục gốc dự án để `posture` tìm repo tắt cổng Git (chỉ cấu hình người dùng).
+    pub project_roots: Vec<String>,
 }
 
 impl Default for Config {
@@ -97,6 +108,7 @@ impl Default for Config {
             gitleaks_ignore: HashSet::new(),
             policy: Policy::default(),
             strict: false,
+            project_roots: Vec::new(),
         }
     }
 }
@@ -124,6 +136,9 @@ impl Config {
             };
         }
         self.policy.merge(raw.policy, from, origin)?;
+        if from != Origin::Repo {
+            self.project_roots.extend(raw.posture.project_roots);
+        }
         for p in raw.scan.exclude {
             self.exclude.push((
                 compile(&p).map_err(|e| format!("{origin}: scan.exclude: {e}"))?,
