@@ -413,6 +413,12 @@ fn install_uninstall_restores_bytes_exactly() {
     let claude_before = read(&e.p("home/.claude/settings.json"));
     let dry = e.tsuguard(&["install", "--dry-run"]);
     assert!(dry.status.success(), "{}", text(&dry));
+    // dry-run không in lại nội dung có sẵn của settings.json (có thể chứa "env" bí mật).
+    assert!(
+        !text(&dry).contains("opusplan") && !text(&dry).contains("noleak"),
+        "{}",
+        text(&dry)
+    );
     assert_eq!(
         read(&e.p("home/.gitconfig")),
         git_before,

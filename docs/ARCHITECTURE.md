@@ -64,3 +64,18 @@ sha256 + `rules/tsuguard.toml`, lọc aho-corasick, regex biên dịch lười),
 nghiêm trọng theo ngữ cảnh), `config` (`.tsuguard.toml`, `.gitleaksignore`), `scan` (thư mục, `--staged`, `--history`).
 CLI: `tsuguard scan`. Khoá vân tay tạm ở `$TSUGUARD_HOME/fingerprint.key` (600) tới khi chuyển sang kho khoá hệ điều
 hành ở P3. Bộ chấm điểm: `tests/bench/`.
+
+Phase P2 (xong 27/11/2026): cổng S1 + S2 theo ADR-0005, ADR-0007.
+- Lõi: `policy` (bảng cổng × mức → `block/warn/off`, ba lớp mặc định/người dùng/repo - repo chỉ siết, phân loại
+  remote theo `[[policy.destination]]`, không rõ ⇒ như public), `config` ghi nguồn từng thiết lập + chế độ nghiêm
+  (`Report.repo_suppressed`), `scan::Scanner::scan_revs` (dải commit của pre-push), `scan/signals.rs` (R2 + chỉ báo chuỗi
+  cung ứng từ `git --raw --numstat -z`, không chạy gì trong repo).
+- CLI: `hook.rs` (`tsuguard hook git`; Git không truyền tên sự kiện cho hook khai báo ⇒ pre-push nhận diện bằng tham
+  số `<remote> <url>`), `claude.rs` (`tsuguard hook claude`, JSON stdin; chặn mã 2; thông điệp không có bản che),
+  `gate.rs` (quyết định + `TSUGUARD_ALLOW` + `bypass.jsonl` + chạy có hạn giờ, fail-open), `install.rs`
+  (`install|uninstall`: sao lưu + sha256 + `install-log.jsonl`, gỡ đúng từng byte; ghi nguyên tử; `--dry-run` chỉ in phần
+  thêm vào, không in lại `settings.json`), `policy_cmd.rs` (`policy explain`), `gate_status.rs` (posture: cổng đã cài,
+  Git ≥ 2.54, repo đặt `hook.tsuguard.enabled=false` - chỉ đọc `.git/config`).
+- Test: `crates/tsuguard-cli/tests/gate.rs` (Git ≥ 2.54 thật từ `TSUGUARD_TEST_GIT`, mặc định
+  `~/.local/opt/git-2.56.1/bin`; thiếu thì fail); nghiệm thu husky thật: `scripts/p2-acceptance.sh`.
+- Dữ liệu mới trong `$TSUGUARD_HOME`: `install-log.jsonl`, `backups/` (700/600), `bypass.jsonl`.

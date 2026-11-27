@@ -321,26 +321,32 @@ Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
         hợp lệ). Git không truyền tên sự kiện cho hook khai báo ⇒ phân biệt qua tham số (pre-push: `<remote> <url>`).
 - Tiến độ 27/11: mốc 1 xong - `policy.rs` (ADR-0007), nguồn cấu hình người dùng/repo + chế độ nghiêm, `scan_revs`,
   tín hiệu R2/chuỗi cung ứng (`scan/signals.rs`). Mốc 2 xong - `tsuguard hook git` (fail-open, timeout, bypass ghi nhật ký) + `policy explain` + `tests/gate.rs` (R1 chặn, private chỉ chặn critical, repo không giấu được, sống chung husky/lefthook, `enabled=false`). Mốc 3 xong - `hook claude` (chặn egress/prompt, không bản che), `install|uninstall` (sao lưu + sha256, gỡ đúng từng byte, lệch thì gỡ phần mình), posture liệt kê repo tắt cổng; 9 test tích hợp. Kế: mốc 4 nghiệm thu husky thật (`scripts/p2-acceptance.sh`) + tài liệu.
-- [ ] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
+- [x] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
       + độ tin cậy cao; lối vượt `TSUGUARD_ALLOW=<vân tay>`); R2: số tệp bất thường, đường dẫn tuyệt đối `C:\Users\...`,
       profile trình duyệt
-- [ ] Chính sách chặn/cảnh báo (PLAN mục 8.2): mức `critical/high/medium/low` → `block/warn/off`, ghi đè theo luật, repo,
+- [x] Chính sách chặn/cảnh báo (PLAN mục 8.2): mức `critical/high/medium/low` → `block/warn/off`, ghi đè theo luật, repo,
       remote/đích (public/private/không rõ); cấu hình toàn cục + `.tsuguard.toml` (repo chỉ siết, không nới); lối vượt
       `TSUGUARD_ALLOW=<vân tay>` ghi nhật ký; `tsuguard policy explain`; chỉ báo chuỗi cung ứng (nhị phân mới, sửa hook
       Git/`.husky`/workflow CI, `postinstall` mới) mức cảnh báo
-- [ ] Tin cậy cấu hình trong repo (phát hiện ở P1): `.tsuguard.toml`/`.gitleaksignore` nằm trong repo bị quét nên repo độc
+- [x] Tin cậy cấu hình trong repo (phát hiện ở P1): `.tsuguard.toml`/`.gitleaksignore` nằm trong repo bị quét nên repo độc
       có thể tự `scan.exclude`, `[[allow]]`, `max_file_bytes = 0` để giấu secret. Ở cổng pre-push public: cấu hình repo
       KHÔNG được bỏ qua phát hiện mức nghiêm trọng (chỉ cấu hình toàn cục của người dùng mới nới được), và luôn báo số
       phát hiện bị cấu hình repo bỏ qua
-- [ ] `tsuguard hook claude`: hook `PreToolUse` (Bash/Write/Edit) + `UserPromptSubmit` của Claude Code, mã thoát 2 khi chặn,
+- [x] `tsuguard hook claude`: hook `PreToolUse` (Bash/Write/Edit) + `UserPromptSubmit` của Claude Code, mã thoát 2 khi chặn,
       thông điệp không chứa giá trị; sống chung hook `noleak-guard.py` sẵn có (không thay thế nó)
-- [ ] `tsuguard install|uninstall [--git] [--claude] [--dry-run]`: kiểm phiên bản Git, sao lưu tệp + sha256 vào nhật ký cài
+- [x] `tsuguard install|uninstall [--git] [--claude] [--dry-run]`: kiểm phiên bản Git, sao lưu tệp + sha256 vào nhật ký cài
       đặt (`~/.local/share/tsuguard/install-log.jsonl`), tự kiểm sau cài (`git hook list pre-commit`), gỡ khôi phục đúng
       từng byte; lệch thì báo, giữ bản sao lưu
-- [ ] `tsuguard posture` liệt kê repo đặt `hook.tsuguard.enabled=false`
-- [ ] Test tích hợp với `GIT_CONFIG_GLOBAL`/`HOME` tạm: husky (bản sao cục bộ của `tsudev`, không push), lefthook, repo trơn;
+- [x] `tsuguard posture` liệt kê repo đặt `hook.tsuguard.enabled=false`
+- [x] Test tích hợp với `GIT_CONFIG_GLOBAL`/`HOME` tạm: husky (bản sao cục bộ của `tsudev`, không push), lefthook, repo trơn;
       `settings.json` Claude Code giả
 - [⏸] 👤 Chủ dự án quyết định có cài thật lên máy này trước 02/2027 không (mặc định: KHÔNG, chỉ test)
+
+Kết quả 27/11/2026: ĐẠT. `cargo test --workspace` (gồm 9 test tích hợp `tests/gate.rs` với Git 2.56.1),
+`scripts/p2-acceptance.sh` 12/12 (husky thật trong bản sao nông của `tsudev`: lint-staged + chặn push main vẫn chạy,
+khoá riêng bị chặn ở pre-push sang remote giả lập public, gỡ trả gitconfig đúng từng byte, repo gốc không bị đụng),
+clippy/machete/audit/deny sạch (thêm giấy phép Zlib cho foldhash qua `serde_json/preserve_order`), lượt commit có hook
+0,29 s. Chưa cài thật lên máy (mục ⏸). Đã kiểm: `install --dry-run` trên máy thật không ghi gì.
 
 Nghiệm thu (PLAN mục 6): gỡ cài đặt khôi phục đúng từng byte gitconfig và `settings.json`; husky trong bản sao `tsudev`
 vẫn chạy; R1 bị chặn ở pre-push (repo public giả lập bằng cấu hình test).

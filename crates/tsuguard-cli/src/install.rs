@@ -381,9 +381,12 @@ fn install_claude(o: &Opts) -> Result<String, String> {
     add_claude_hooks(&mut v, &cmd)?;
     let data = to_pretty(&v)?;
     if o.dry_run {
+        // Chỉ in phần thêm vào: settings.json có thể chứa "env" với khoá bí mật - không bao giờ in cả tệp.
+        let mut added = json!({});
+        add_claude_hooks(&mut added, &cmd)?;
+        let part = serde_json::to_string_pretty(&added).map_err(|e| e.to_string())?;
         return Ok(format!(
-            "[dry-run] {fs} sau khi cài:\n{}",
-            String::from_utf8_lossy(&data)
+            "[dry-run] sẽ thêm vào {fs} (mục khác giữ nguyên):\n{part}"
         ));
     }
     let (existed, sha_before, backup_path) = backup("claude", &file)?;

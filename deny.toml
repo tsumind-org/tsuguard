@@ -14,6 +14,8 @@ allow = [
     "Apache-2.0",
     "Unicode-3.0",
     "Unlicense",
+    # foldhash (qua indexmap/hashbrown) - serde_json preserve_order giữ thứ tự khoá settings.json của người dùng (P2).
+    "Zlib",
 ]
 # Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích MIT (BSD/ISC/Zlib thường được).
 confidence-threshold = 0.9

@@ -16,8 +16,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 **Chặng 1 - agent, trên máy hiện tại, cục bộ (ADR-0002), tới 02/2027:**
 
 - [x] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) - xong 27/11/2026
-- [ ] Phase P2 - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005; cần Git ≥ 2.54 trong WSL) ⇐ **BƯỚC TIẾP THEO**
-- [ ] Phase P3 - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ
+- [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
+- [ ] Phase P3 - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ ⇐ **BƯỚC TIẾP THEO**
 - [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows)
 - [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
@@ -37,7 +37,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - [ ] 👤 Xác nhận bằng mắt toast spike P0-1 đã hiện (ADR-0003 mục 5)
 - [ ] 👤 Có xoá task `\infatica` trước 02/2027 không (hiện Disabled; posture chỉ "đã hết" khi task biến mất)
-- [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) trước P2; không thì agent tự build bản test
+- [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
+      test P2 dùng bản tự build `~/.local/opt/git-2.56.1`)
+- [ ] 👤 Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
+      Nếu có: khai báo remote private trong `~/.config/tsuguard/config.toml` (`[[policy.destination]]`), vì remote chưa
+      khai báo bị xử như public (ADR-0007)
 - [ ] 👤 Khuyến nghị (không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH
       key không dùng; tránh đăng nhập tài khoản mới trên máy này
 
@@ -49,6 +53,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P1a | d5f90c3 | 26/11/2026 |
 | P0b | 304064a | 26/11/2026 |
 | P1 | 8e55fce | 27/11/2026 |
+| P2 | (commit chốt P2) | 27/11/2026 |
 
 ## Đang thực hiện
 
@@ -56,6 +61,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 27/11/2026 - Phase P2 (tsuguard-p2): chính sách cổng ADR-0007 (`policy.rs`, repo chỉ siết, remote không rõ = public,
+  chế độ nghiêm chống repo tự giấu phát hiện), tín hiệu R2/chuỗi cung ứng, `tsuguard hook git` (pre-commit cảnh báo,
+  pre-push chặn), `tsuguard hook claude` (chặn lệnh gửi ra ngoài + prompt chứa secret mức cao), `install|uninstall`
+  (gỡ đúng từng byte), `policy explain`, posture liệt kê repo tắt cổng. Git 2.56.1 tự build (kernel.org, sha256 + GPG)
+  ở `~/.local/opt/git-2.56.1` cho test. Nghiệm thu husky thật `scripts/p2-acceptance.sh` 12/12. Sửa lỗi tự phát hiện:
+  `install --dry-run` từng in lại cả `settings.json` (không lộ gì lần chạy đó - `env` chỉ có tên mô hình).
 
 - 27/11/2026 - Phase P1 (tsuguard-p1): lõi phát hiện `tsuguard-core` (secret/che/vân tay HMAC, bộ luật gitleaks v8.30.1
   ghim sha256 + luật riêng, kiểm hình thức, mức nghiêm trọng theo ngữ cảnh, `.tsuguard.toml`/`.gitleaksignore`) +
@@ -73,6 +85,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - 26/11/2026 - P-1 một phần (tsuguard-a6): thu bằng chứng, dừng `infatica_agent.exe` (10 kết nối proxy cổng 8886).
 
 ## Quyết định quan trọng
+
+- 27/11/2026 - Chủ dự án: remote pre-push chưa khai báo ⇒ xử như public; `UserPromptSubmit` chặn secret mức cao trở lên
+  (ADR-0007, PLAN S2 cập nhật).
 
 - 26/11/2026 - PLAN mục 8 đã trả lời: macOS xin ngoại lệ phí Apple (không được ⇒ CLI không notarize); pre-push public
   chặn mức nghiêm trọng, cảnh báo phần còn lại, chính sách cấu hình đầy đủ (thiết kế ở P2); agent AI chỉ Claude Code.
