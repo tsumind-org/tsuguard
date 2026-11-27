@@ -31,8 +31,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | `crates/tsuguard-core` | Mô hình phát hiện, kiểu `Secret` không in được, che + vân tay, chính sách. Không I/O mạng, không unsafe | P1 |
 | `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow` | P1-P2 |
 | `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
-| `crates/tsuguard-agent` | Daemon: lịch quét, `notify`, IPC, SQLite, nhật ký thay đổi | P3 |
-| `crates/tsuguard-notify` | Trừu tượng thông báo + 3 backend + cầu nối WSL | P3 |
+| `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
 | `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
 | `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
@@ -79,3 +78,14 @@ Phase P2 (xong 27/11/2026): cổng S1 + S2 theo ADR-0005, ADR-0007.
 - Test: `crates/tsuguard-cli/tests/gate.rs` (Git ≥ 2.54 thật từ `TSUGUARD_TEST_GIT`, mặc định
   `~/.local/opt/git-2.56.1/bin`; thiếu thì fail); nghiệm thu husky thật: `scripts/p2-acceptance.sh`.
 - Dữ liệu mới trong `$TSUGUARD_HOME`: `install-log.jsonl`, `backups/` (700/600), `bypass.jsonl`.
+
+Phase P3 (27/11/2026): daemon người dùng `tsuguard daemon` (ADR-0003, ADR-0008).
+- Lịch sử: mỗi mục có HMAC; khoá bọc DPAPI `CurrentUser` (`history.key.dpapi`); mốc neo ở thư mục dữ liệu, thư mục cấu
+  hình và `%LOCALAPPDATA%\TsuGuard` ⇒ bắt viết lại cả chuỗi và cắt đuôi.
+- Luồng: S4 (inotify trên `[posture] project_roots`, R4: chỉ tệp trong repo, không gitignore, mức ≥ trung bình), S8 (mặc
+  định 30 phút, + DLL PowerShell trong GAC + task đổi trạng thái), IPC Unix socket 600 (`$XDG_RUNTIME_DIR/tsuguard/`).
+- Vòng chính: SQLite `agent.sqlite` (chỉ dữ liệu đã che, khử trùng lặp theo vân tay + nơi) ⇒ khử trùng lặp 10 phút ⇒
+  giới hạn 5 thông báo/phút **mỗi cảm biến** (phần dư gộp thành tóm tắt) ⇒ toast PowerShell thường trực (tự dựng lại) /
+  `notify-send` (câu chung chung) ⇒ lịch sử `Event::Alert` kèm kênh (không tới được màn hình ⇒ `history`).
+- Systemd `--user`: `tsuguard daemon --print-unit > ~/.config/systemd/user/tsuguard.service`. Chưa cài trên máy dev
+  (giống P2). Windows (Task Scheduler + named pipe): P4b/P7.

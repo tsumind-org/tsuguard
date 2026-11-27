@@ -17,11 +17,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - [x] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) - xong 27/11/2026
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
-- [ ] Phase P3 - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ ⇐ **BƯỚC TIẾP THEO**
-- [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows)
+- [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
+- [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows) ⇐ **BƯỚC TIẾP THEO**
 - [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
-- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 26/11: 10 mở, task Disabled); tăng ⇒ dừng, báo
+- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 27/11: **11** mở = 10 IOC cũ + 1 DLL GAC hỏng mà
+      P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
 
@@ -35,7 +36,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 **Chờ chủ dự án (không chặn chặng 1):**
 
-- [ ] 👤 Xác nhận bằng mắt toast spike P0-1 đã hiện (ADR-0003 mục 5)
+- [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
+- [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
+      `[posture] project_roots` không (mặc định KHÔNG, như P2)
 - [ ] 👤 Có xoá task `\infatica` trước 02/2027 không (hiện Disabled; posture chỉ "đã hết" khi task biến mất)
 - [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
       test P2 dùng bản tự build `~/.local/opt/git-2.56.1`)
@@ -61,6 +64,14 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 27/11/2026 - Phase P3 (tsuguard-p3): crate `tsuguard-agent` (paths/probe chuyển từ CLI). Lịch sử HMAC + mốc neo 3 nơi,
+  khoá bọc DPAPI qua powershell (ADR-0008; chủ dự án chọn DPAPI vì WSL không có Secret Service; Secret Service Linux thuần
+  ⇒ P7; `fingerprint.key` vẫn tệp 600 vì hook cần nhanh). Daemon `tsuguard daemon`: S4 inotify (R4), S8 định kỳ + DLL GAC +
+  task đổi trạng thái, SQLite đã che, khử trùng lặp, giới hạn 5/phút mỗi cảm biến, IPC Unix socket 600, toast PowerShell
+  thường trực tự dựng lại. Lịch sử thật đã chuyển sang MAC (20 mục, toàn vẹn). Đo: toast lạnh 1,0-1,3 s, ấm ~10 ms, hồi
+  phục 0,86-1,2 s, S4 đầu-cuối 456-509 ms. Lỗi tự phát hiện + sửa: bộ lọc thư mục S4 xét cả phần trên gốc; socket quá
+  108 byte khi `TSUGUARD_HOME` sâu; lượt S8 đầu nuốt hạn mức của cảnh báo secret S4.
 
 - 27/11/2026 - Phase P2 (tsuguard-p2): chính sách cổng ADR-0007 (`policy.rs`, repo chỉ siết, remote không rõ = public,
   chế độ nghiêm chống repo tự giấu phát hiện), tín hiệu R2/chuỗi cung ứng, `tsuguard hook git` (pre-commit cảnh báo,

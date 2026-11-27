@@ -21,14 +21,39 @@ pub enum Request {
 
 pub type Handler = Arc<dyn Fn(Request) -> serde_json::Value + Send + Sync>;
 
-/// Đường dẫn socket: `$XDG_RUNTIME_DIR/tsuguard/agent.sock`, không có thì trong thư mục dữ liệu.
+/// Đường dẫn socket: `$XDG_RUNTIME_DIR/tsuguard/agent.sock`; với `TSUGUARD_HOME` (test, bản di động) là
+/// `$XDG_RUNTIME_DIR/tsuguard-<băm thư mục dữ liệu>/agent.sock` - ngắn (Unix socket giới hạn ~108 byte) và tách biệt.
+/// Không có `XDG_RUNTIME_DIR` thì nằm trong thư mục dữ liệu.
 pub fn socket_path() -> PathBuf {
-    if std::env::var_os("TSUGUARD_HOME").is_none()
-        && let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty())
-    {
-        return PathBuf::from(dir).join("tsuguard").join("agent.sock");
+    let data = crate::paths::data_dir();
+    if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
+        let name = if std::env::var_os("TSUGUARD_HOME").is_some() {
+            let hash = tsuguard_core::hash::sha256_hex(data.display().to_string().as_bytes());
+            format!("tsuguard-{}", &hash[..12])
+        } else {
+            "tsuguard".to_owned()
+        };
+        return PathBuf::from(dir).join(name).join("agent.sock");
     }
-    crate::paths::data_dir().join("agent.sock")
+    data.join("agent.sock")
+}
+
+#[cfg(unix)]
+/// Giới hạn `sun_path` (Linux 108 byte kể cả NUL).
+const MAX_SOCKET_PATH: usize = 107;
+
+#[cfg(unix)]
+fn check_len(path: &Path) -> std::io::Result<()> {
+    if path.as_os_str().len() > MAX_SOCKET_PATH {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!(
+                "đường dẫn socket dài {} byte (> {MAX_SOCKET_PATH}); đặt XDG_RUNTIME_DIR hoặc dùng TSUGUARD_HOME ngắn hơn",
+                path.as_os_str().len()
+            ),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -39,6 +64,7 @@ pub fn serve(
 ) -> std::io::Result<std::thread::JoinHandle<()>> {
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
     use std::os::unix::net::{UnixListener, UnixStream};
+    check_len(path)?;
     if let Some(dir) = path.parent() {
         crate::paths::create_private_dir(dir)?;
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
@@ -98,6 +124,7 @@ fn handle(stream: std::os::unix::net::UnixStream, handler: &Handler) -> std::io:
 /// Gửi một yêu cầu, nhận một trả lời.
 #[cfg(unix)]
 pub fn request(path: &Path, request: &Request) -> std::io::Result<serde_json::Value> {
+    check_len(path)?;
     let stream = std::os::unix::net::UnixStream::connect(path)?;
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;

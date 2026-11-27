@@ -355,10 +355,11 @@ vẫn chạy; R1 bị chặn ở pre-push (repo public giả lập bằng cấu 
 
 Theo ADR-0003.
 
-- [ ] `crates/tsuguard-agent`: daemon người dùng
-      (mốc 2 27/11: `queue.rs` khử trùng lặp + giới hạn tần suất, `ipc.rs` Unix socket 600 - còn vòng daemon + systemd) (systemd `--user` trên Linux/WSL; Windows: Task Scheduler khi đăng nhập
+- [x] `crates/tsuguard-agent`: daemon người dùng
+      (27/11: `daemon.rs`, `queue.rs`, `ipc.rs`; unit `tsuguard daemon --print-unit`, KHÔNG cài thật trên máy này;
+      Windows Task Scheduler + named pipe ⇒ P4b/P7) (systemd `--user` trên Linux/WSL; Windows: Task Scheduler khi đăng nhập
       ở P7), hàng đợi, khử trùng lặp theo vân tay, giới hạn tần suất, IPC cục bộ (Unix socket 600 / named pipe có ACL)
-- [ ] SQLite chỉ chứa dữ liệu đã che; lịch sử chuỗi băm (P1a) chuyển sang HMAC với khoá trong kho khoá hệ điều hành
+- [x] SQLite chỉ chứa dữ liệu đã che; lịch sử chuỗi băm (P1a) chuyển sang HMAC với khoá trong kho khoá hệ điều hành
       (Secret Service/libsecret; DPAPI/Credential Manager trên Windows) + mốc neo
       - [x] Mốc 1 (27/11): HMAC + mốc neo 3 nơi + khoá bọc DPAPI (ADR-0008; Secret Service Linux thuần ⇒ P7)
       - [x] SQLite dữ liệu đã che (mốc 2, 27/11: `store.rs`, tệp 600, khử trùng lặp theo vân tay + nơi)
@@ -374,6 +375,10 @@ Theo ADR-0003.
       argv, stdout/stderr, SQLite, lịch sử, mốc neo, IPC, payload toast; kể cả phần thân sau tiền tố)
 
 Nghiệm thu: thông báo hiện < 2 giây (đo); test grep đạt; R4 bị bắt; daemon tự hồi phục khi powershell chết.
+
+✅ Đạt 27/11/2026: toast lạnh 1,0-1,3 s / ấm 9-13 ms; ghi tệp ⇒ toast (đầu-cuối, giả) 456-509 ms; test grep `tests/daemon.rs`
+đạt; R4 bắt (tệp gitignore không báo); daemon thật trên máy dev: giết powershell ⇒ dựng lại, toast kế 862 ms. Còn 👤 xác
+nhận bằng mắt toast hiện (ADR-0003 mục 5).
 
 ## Phase P4a - Ứng dụng khay Tauri, bản Linux/WSLg (chặng 1)
 

@@ -8,7 +8,9 @@ prompt gửi agent AI, tệp không bị gitignore). Mọi xử lý diễn ra tr
 ```bash
 cargo run -q -p tsuguard -- posture          # quét dấu hiệu mã độc đã biết (Windows/WSL, chỉ đọc), ghi lịch sử
 cargo run -q -p tsuguard -- history          # xem lịch sử phát hiện
-cargo run -q -p tsuguard -- history --verify # kiểm lịch sử có bị sửa trộm không
+cargo run -q -p tsuguard -- history --verify # kiểm lịch sử có bị sửa trộm không (chuỗi băm + HMAC + mốc neo)
+cargo run -q -p tsuguard -- daemon           # daemon: theo dõi tệp (S4) + tư thế máy định kỳ (S8) + thông báo
+cargo run -q -p tsuguard -- agent status     # hỏi daemon đang chạy; `agent alerts`, `agent test-notify`
 ```
 
 - Kế hoạch: [`docs/PLAN.md`](docs/PLAN.md)

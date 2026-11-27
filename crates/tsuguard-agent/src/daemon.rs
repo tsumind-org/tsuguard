@@ -17,6 +17,7 @@ use crate::sensor8::{self, TaskWatch};
 use crate::store::Store;
 use crate::watch::{self, FileWatch};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
@@ -150,7 +151,8 @@ pub fn run(options: Options) -> Result<(), String> {
         push_error(&status, format!("khởi động toast: {e}"));
     }
     let mut dedupe = Deduper::new(DEDUPE_WINDOW);
-    let mut limiter = RateLimiter::new(RATE_MAX, RATE_WINDOW);
+    // Mỗi cảm biến một hạn mức: lượt S8 đầu (nhiều dấu hiệu cũ) không được nuốt cảnh báo secret S4 khẩn hơn.
+    let mut limiters: HashMap<String, RateLimiter> = HashMap::new();
     while !stop.load(Ordering::Relaxed) {
         match rx.recv_timeout(Duration::from_secs(1)) {
             Ok(alert) => handle(
@@ -160,19 +162,26 @@ pub fn run(options: Options) -> Result<(), String> {
                 &auth,
                 &history_path,
                 &mut dedupe,
-                &mut limiter,
+                limiters
+                    .entry(alert.sensor.clone())
+                    .or_insert_with(|| RateLimiter::new(RATE_MAX, RATE_WINDOW)),
                 &mut notifier,
             ),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
         }
-        if let Some(count) = limiter.take_summary(Instant::now()) {
-            let summary = Alert::system(
-                &format!("summary|{}", now()),
-                "Tsu Guard: nhiều cảnh báo",
-                &format!("{count} cảnh báo khác đã được gộp. Chạy `tsuguard agent alerts` để xem."),
-            );
-            deliver(&summary, &status, &auth, &history_path, &mut notifier, None);
+        let now_instant = Instant::now();
+        for (sensor, limiter) in &mut limiters {
+            if let Some(count) = limiter.take_summary(now_instant) {
+                let summary = Alert::system(
+                    &format!("summary|{sensor}|{}", now()),
+                    "Tsu Guard: nhiều cảnh báo",
+                    &format!(
+                        "{count} cảnh báo {sensor} khác đã được gộp. Chạy `tsuguard agent alerts` để xem."
+                    ),
+                );
+                deliver(&summary, &status, &auth, &history_path, &mut notifier, None);
+            }
         }
     }
     stop.store(true, Ordering::Relaxed);
@@ -405,4 +414,16 @@ WantedBy=default.target
         exe = exe.display(),
         doc = "/usr/share/doc/tsuguard/README.md"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn unit_restarts_and_runs_daemon() {
+        let unit = super::unit(std::path::Path::new("/opt/tsuguard/bin/tsuguard"));
+        assert!(unit.contains("ExecStart=/opt/tsuguard/bin/tsuguard daemon\n"));
+        assert!(unit.contains("Restart=on-failure"));
+        assert!(unit.contains("UMask=0077"));
+        assert!(unit.contains("WantedBy=default.target"));
+    }
 }
