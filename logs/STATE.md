@@ -19,6 +19,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
 - [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows) ⇐ **BƯỚC TIẾP THEO**
+      (phiếu `logs/handover/20261127-03_p3-xong-sang-p4a.md`: thứ tự mốc, môi trường, bẫy)
 - [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 27/11: **11** mở = 10 IOC cũ + 1 DLL GAC hỏng mà
