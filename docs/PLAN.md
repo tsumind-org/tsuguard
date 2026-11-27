@@ -101,7 +101,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 | Mã | Cảm biến | Cơ chế | Hành vi mặc định |
 | --- | --- | --- | --- |
 | S1 | Cổng Git | `hook.tsuguard.event = pre-commit, pre-push` + `hook.tsuguard.command = tsuguard hook git` trong gitconfig toàn cục (Git ≥ 2.54). Git cũ hơn: chỉ hướng dẫn, không ghi đè. | pre-commit: cảnh báo. pre-push sang repo public kèm phát hiện độ tin cậy cao: chặn, có lối vượt rõ ràng `TSUGUARD_ALLOW=<vân tay>` |
-| S2 | Cổng agent AI | Hook của Claude Code: `PreToolUse` (Bash, Write, Edit) và `UserPromptSubmit`. Hook đồng bộ, chặn bằng mã thoát 2. Chỉ Claude Code (PLAN mục 8.3, 26/11/2026). | Chặn lệnh đẩy secret ra ngoài (`gh gist create`, `curl -d` có secret...); cảnh báo khi prompt chứa secret |
+| S2 | Cổng agent AI | Hook của Claude Code: `PreToolUse` (Bash, Write, Edit) và `UserPromptSubmit`. Hook đồng bộ, chặn bằng mã thoát 2. Chỉ Claude Code (PLAN mục 8.3, 26/11/2026). | Chặn lệnh đẩy secret ra ngoài (`gh gist create`, `curl -d` có secret...); **chặn** prompt chứa secret mức cao trở lên, cảnh báo mức thấp hơn (chủ dự án chốt 27/11/2026, ADR-0007) |
 | S3 | Shell | bash/zsh: preexec; PowerShell: `PSReadLine AddToHistoryHandler` | Cảnh báo + giữ dòng lệnh đó khỏi file history |
 | S4 | Theo dõi file | `notify` trên các thư mục gốc dự án đã khai báo | Cảnh báo khi secret xuất hiện trong file **không** bị gitignore |
 | S5 | Publish | Bắt `npm publish`, `cargo publish`, `docker push`, `gh release upload` qua S2/S3; quét đúng nội dung sắp phát hành (`npm pack --dry-run`...) | Chặn khi độ tin cậy cao |
@@ -315,8 +315,12 @@ staged ≤ 1 MB p95 ≤ 300 ms, CLI ≤ 10 MB) + R1, R2, R4, R5 bị bắt + fuz
 
 Theo ADR-0005. Cần Git ≥ 2.54 trong WSL (đang 2.53).
 
-- [ ] Git ≥ 2.54 trong WSL: 👤 ưu tiên chủ dự án `sudo add-apt-repository ppa:git-core/ppa && sudo apt install git`; nếu
+- [x] Git ≥ 2.54 trong WSL: 👤 ưu tiên chủ dự án `sudo add-apt-repository ppa:git-core/ppa && sudo apt install git`; nếu
       chưa, agent build Git từ tarball kernel.org (kiểm `sha256sums.asc`) vào `~/.local/opt/git-<bản>` chỉ để test
+      - 27/11: build Git 2.56.1 vào `~/.local/opt/git-2.56.1` (sha256 khớp, chữ ký GPG "Kernel.org checksum autosigner"
+        hợp lệ). Git không truyền tên sự kiện cho hook khai báo ⇒ phân biệt qua tham số (pre-push: `<remote> <url>`).
+- Tiến độ 27/11: mốc 1 xong - `policy.rs` (ADR-0007), nguồn cấu hình người dùng/repo + chế độ nghiêm, `scan_revs`,
+  tín hiệu R2/chuỗi cung ứng (`scan/signals.rs`). Kế: mốc 2 `hook git` + `policy explain` + test tích hợp.
 - [ ] `tsuguard hook git <event>`: pre-commit quét staged (cảnh báo), pre-push quét các commit sắp đẩy (chặn khi repo public
       + độ tin cậy cao; lối vượt `TSUGUARD_ALLOW=<vân tay>`); R2: số tệp bất thường, đường dẫn tuyệt đối `C:\Users\...`,
       profile trình duyệt

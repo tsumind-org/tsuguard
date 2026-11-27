@@ -44,6 +44,10 @@ pub enum Kind {
     BrowserProfile,
     Keystore,
     PersonalPath,
+    /// Tín hiệu bất thường của cổng Git (R2: thêm hàng loạt tệp, đường dẫn cá nhân trong tên tệp).
+    Anomaly,
+    /// Chỉ báo chuỗi cung ứng (tệp thực thi/nhị phân mới, sửa hook/CI, script cài đặt).
+    SupplyChain,
 }
 
 #[derive(Deserialize, Default)]

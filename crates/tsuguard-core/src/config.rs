@@ -1,7 +1,9 @@
 //! Cấu hình quét + danh sách bỏ qua: `.tsuguard.toml` (repo), `$TSUGUARD_HOME/config.toml` (toàn cục) và
 //! `.gitleaksignore` (tương thích gitleaks: `tệp:luật:dòng` hoặc `commit:tệp:luật:dòng`).
 //!
-//! P1 chỉ có phần quét + bỏ qua. Chính sách chặn/cảnh báo (PLAN mục 8.2) thêm ở P2.
+//! Mỗi thiết lập nhớ **nguồn** ([`Origin`]): cấu hình người dùng hay cấu hình repo (nằm trong chính repo bị quét, không
+//! đáng tin). Ở chế độ nghiêm (cổng pre-push ra đích public, ADR-0007) phát hiện bị cấu hình repo bỏ qua không bị xoá
+//! mà được trả riêng để chính sách quyết định; repo không hạ được `max_file_bytes`.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -10,10 +12,15 @@ use regex::bytes::Regex;
 use serde::Deserialize;
 
 use crate::finding::Finding;
+pub use crate::policy::Origin;
+use crate::policy::{Policy, RawPolicy};
 use crate::rules::compile;
 use crate::secret::Fingerprint;
 
 pub const DEFAULT_MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
+
+/// Số tệp thêm mới trong một lượt commit/push coi là bất thường (R2: ~4000 tệp profile Chromium).
+pub const DEFAULT_MAX_NEW_FILES: usize = 300;
 
 /// Thư mục luôn bỏ qua khi quét thư mục (PLAN mục 2.1: ngân sách hiệu năng).
 pub const DEFAULT_SKIP_DIRS: &[&str] = &[
@@ -32,12 +39,15 @@ struct RawConfig {
     scan: RawScan,
     #[serde(default)]
     allow: Vec<RawAllow>,
+    #[serde(default)]
+    policy: RawPolicy,
 }
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawScan {
     max_file_bytes: Option<u64>,
+    max_new_files: Option<usize>,
     #[serde(default)]
     exclude: Vec<String>,
 }
@@ -57,39 +67,68 @@ struct AllowEntry {
     fingerprint: Option<Fingerprint>,
     rule: Option<String>,
     path: Option<Regex>,
+    origin: Origin,
 }
 
 /// Cấu hình đã gộp (toàn cục + repo).
 #[derive(Debug)]
 pub struct Config {
-    pub max_file_bytes: u64,
-    pub exclude: Vec<Regex>,
+    user_max_file_bytes: u64,
+    repo_max_file_bytes: Option<u64>,
+    /// Ngưỡng R2; repo chỉ được hạ (siết).
+    pub max_new_files: usize,
+    exclude: Vec<(Regex, Origin)>,
     allow: Vec<AllowEntry>,
-    /// `.gitleaksignore`: (commit tuỳ chọn, tệp, luật, dòng).
+    /// `.gitleaksignore`: (commit tuỳ chọn, tệp, luật, dòng). Luôn là nguồn repo.
     gitleaks_ignore: HashSet<String>,
+    pub policy: Policy,
+    /// Chế độ nghiêm (cổng ra đích public): xem doc mô-đun.
+    pub strict: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Self {
-            max_file_bytes: DEFAULT_MAX_FILE_BYTES,
+            user_max_file_bytes: DEFAULT_MAX_FILE_BYTES,
+            repo_max_file_bytes: None,
+            max_new_files: DEFAULT_MAX_NEW_FILES,
             exclude: Vec::new(),
             allow: Vec::new(),
             gitleaks_ignore: HashSet::new(),
+            policy: Policy::default(),
+            strict: false,
         }
     }
 }
 
 impl Config {
+    /// Gộp TOML như cấu hình **người dùng**.
+    pub fn merge_toml(&mut self, text: &str, label: &str) -> Result<(), String> {
+        self.merge_toml_from(text, label, Origin::User)
+    }
+
     /// Gộp một tệp TOML vào cấu hình. Lỗi cú pháp ⇒ `Err` (người dùng phải biết cấu hình bị bỏ).
-    pub fn merge_toml(&mut self, text: &str, origin: &str) -> Result<(), String> {
+    pub fn merge_toml_from(&mut self, text: &str, label: &str, from: Origin) -> Result<(), String> {
+        let origin = label;
         let raw: RawConfig = toml::from_str(text).map_err(|e| format!("{origin}: {e}"))?;
         if let Some(m) = raw.scan.max_file_bytes {
-            self.max_file_bytes = m;
+            match from {
+                Origin::Repo => self.repo_max_file_bytes = Some(m),
+                _ => self.user_max_file_bytes = m,
+            }
         }
+        if let Some(n) = raw.scan.max_new_files {
+            self.max_new_files = match from {
+                Origin::Repo => self.max_new_files.min(n),
+                _ => n,
+            };
+        }
+        self.policy.merge(raw.policy, from, origin)?;
         for p in raw.scan.exclude {
-            self.exclude
-                .push(compile(&p).map_err(|e| format!("{origin}: scan.exclude: {e}"))?);
+            self.exclude.push((
+                compile(&p).map_err(|e| format!("{origin}: scan.exclude: {e}"))?,
+                from,
+            ));
         }
         for a in raw.allow {
             let fingerprint =
@@ -112,15 +151,30 @@ impl Config {
                 fingerprint,
                 rule: a.rule,
                 path,
+                origin: from,
             });
         }
         Ok(())
     }
 
-    /// Đọc tệp nếu có (không có thì bỏ qua).
+    /// Giới hạn kích thước tệp hiệu lực. Chế độ nghiêm: repo chỉ được nâng, không được hạ.
+    pub fn max_file_bytes(&self) -> u64 {
+        match self.repo_max_file_bytes {
+            Some(r) if self.strict => r.max(self.user_max_file_bytes),
+            Some(r) => r,
+            None => self.user_max_file_bytes,
+        }
+    }
+
+    /// Đọc tệp người dùng nếu có (không có thì bỏ qua).
     pub fn merge_file(&mut self, path: &Path) -> Result<(), String> {
+        self.merge_file_from(path, Origin::User)
+    }
+
+    /// Đọc tệp nếu có, ghi nhận nguồn.
+    pub fn merge_file_from(&mut self, path: &Path, from: Origin) -> Result<(), String> {
         match std::fs::read_to_string(path) {
-            Ok(text) => self.merge_toml(&text, &path.display().to_string()),
+            Ok(text) => self.merge_toml_from(&text, &path.display().to_string(), from),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(format!("{}: {e}", path.display())),
         }
@@ -139,27 +193,51 @@ impl Config {
     }
 
     pub fn excluded(&self, path: &str) -> bool {
-        self.exclude.iter().any(|r| r.is_match(path.as_bytes()))
+        self.exclusion_origin(path).is_some()
+    }
+
+    /// Nguồn của mẫu `scan.exclude` khớp `path` (ưu tiên người dùng).
+    pub fn exclusion_origin(&self, path: &str) -> Option<Origin> {
+        let mut found = None;
+        for (r, o) in &self.exclude {
+            if r.is_match(path.as_bytes()) {
+                if *o != Origin::Repo {
+                    return Some(*o);
+                }
+                found = Some(*o);
+            }
+        }
+        found
     }
 
     /// Phát hiện có nằm trong danh sách bỏ qua không.
     pub fn is_allowed(&self, f: &Finding) -> bool {
-        let short = format!("{}:{}:{}", f.path, f.rule, f.line);
-        if self.gitleaks_ignore.contains(&short) {
-            return true;
-        }
-        if let Some(c) = &f.commit
-            && self.gitleaks_ignore.contains(&format!("{c}:{short}"))
-        {
-            return true;
-        }
-        self.allow.iter().any(|a| {
+        self.allow_origin(f).is_some()
+    }
+
+    /// Nguồn của mục bỏ qua khớp phát hiện (ưu tiên người dùng).
+    pub fn allow_origin(&self, f: &Finding) -> Option<Origin> {
+        let matches = |a: &&AllowEntry| {
             a.fingerprint.as_ref().is_none_or(|fp| *fp == f.fingerprint)
                 && a.rule.as_deref().is_none_or(|r| r == f.rule)
                 && a.path
                     .as_ref()
                     .is_none_or(|p| p.is_match(f.path.as_bytes()))
-        })
+        };
+        if let Some(a) = self
+            .allow
+            .iter()
+            .filter(|a| a.origin != Origin::Repo)
+            .find(matches)
+        {
+            return Some(a.origin);
+        }
+        let short = format!("{}:{}:{}", f.path, f.rule, f.line);
+        let ignored = self.gitleaks_ignore.contains(&short)
+            || f.commit
+                .as_ref()
+                .is_some_and(|c| self.gitleaks_ignore.contains(&format!("{c}:{short}")));
+        (ignored || self.allow.iter().any(|a| matches(&a))).then_some(Origin::Repo)
     }
 }
 
@@ -220,5 +298,39 @@ mod tests {
         );
         assert!(c.merge_toml("[scan]\nunknown = 1\n", "t").is_err());
         assert!(c.merge_toml("[scan]\nexclude = ['(']\n", "t").is_err());
+        assert!(
+            c.merge_toml("[policy.push_public]\nhigh = \"maybe\"\n", "t")
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn origins_and_strict_limits() -> Result<(), String> {
+        let fp = Fingerprint::parse(&"ab".repeat(16)).ok_or("fp")?;
+        let mut c = Config::default();
+        c.merge_toml_from(
+            "[scan]\nmax_file_bytes = 0\nmax_new_files = 5000\nexclude = ['^docs/']\n[[allow]]\nrule = \"github-pat\"\n",
+            "repo",
+            Origin::Repo,
+        )?;
+        assert_eq!(c.allow_origin(&finding(&fp)), Some(Origin::Repo));
+        assert_eq!(c.exclusion_origin("docs/a.md"), Some(Origin::Repo));
+        assert_eq!(
+            c.max_new_files, DEFAULT_MAX_NEW_FILES,
+            "repo không được nâng ngưỡng R2"
+        );
+        assert_eq!(c.max_file_bytes(), 0);
+        c.strict = true;
+        assert_eq!(
+            c.max_file_bytes(),
+            DEFAULT_MAX_FILE_BYTES,
+            "chế độ nghiêm: repo không hạ được"
+        );
+        c.merge_toml(
+            "[[allow]]\nfingerprint = \"abababababababababababababababab\"\n",
+            "user",
+        )?;
+        assert_eq!(c.allow_origin(&finding(&fp)), Some(Origin::User));
+        Ok(())
     }
 }

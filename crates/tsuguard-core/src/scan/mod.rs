@@ -2,6 +2,7 @@
 
 mod fs;
 mod git;
+mod signals;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -9,9 +10,9 @@ use std::path::{Path, PathBuf};
 use rayon::prelude::*;
 use serde::Serialize;
 
-use crate::config::Config;
+use crate::config::{Config, Origin};
 use crate::finding::{FileContext, Finding, Source, severity};
-use crate::rules::{Engine, Hit, Kind};
+use crate::rules::{Confidence, Engine, Hit, Kind};
 use crate::secret::{FingerprintKey, Masked, Secret};
 use crate::validate::validate;
 
@@ -35,6 +36,10 @@ pub struct Report {
     /// Tệp quá lớn bị bỏ qua nội dung (vẫn xét luật theo tên tệp).
     pub too_large: Vec<String>,
     pub errors: Vec<String>,
+    /// Chế độ nghiêm: phát hiện mà chỉ cấu hình **repo** (`.tsuguard.toml`, `.gitleaksignore`, `scan.exclude` của repo)
+    /// bỏ qua. Chính sách quyết định có được bỏ qua thật không (ADR-0007).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub repo_suppressed: Vec<Finding>,
 }
 
 pub struct Scanner {
@@ -158,13 +163,22 @@ impl Scanner {
 
     fn finish(&self, mut report: Report) -> Report {
         // `scan.exclude` áp cho mọi chế độ (thư mục đã lọc lúc duyệt; staged/lịch sử lọc ở đây).
-        report.findings.retain(|f| !self.config.excluded(&f.path));
-        let before = report.findings.len();
-        report.findings.retain(|f| !self.config.is_allowed(f));
-        report.stats.allowed += before - report.findings.len();
-        report.findings.sort_by(|a, b| {
-            (&a.path, a.line, a.column, &a.rule).cmp(&(&b.path, b.line, b.column, &b.rule))
-        });
+        let mut kept = Vec::with_capacity(report.findings.len());
+        for f in std::mem::take(&mut report.findings) {
+            let (origin, allow) = match self.config.exclusion_origin(&f.path) {
+                Some(o) => (Some(o), false),
+                None => (self.config.allow_origin(&f), true),
+            };
+            match origin {
+                None => kept.push(f),
+                Some(Origin::Repo) if self.config.strict => report.repo_suppressed.push(f),
+                Some(_) => report.stats.allowed += usize::from(allow),
+            }
+        }
+        report.findings = kept;
+        let key = |a: &Finding| (a.path.clone(), a.line, a.column, a.rule.clone());
+        report.findings.sort_by_key(key);
+        report.repo_suppressed.sort_by_key(key);
         report.too_large.sort();
         report
     }
@@ -229,7 +243,7 @@ impl Scanner {
                     commit: None,
                 };
                 let mut out = self.by_path(&w);
-                let content = match fs::read_content(&entry.abs, self.config.max_file_bytes) {
+                let content = match fs::read_content(&entry.abs, self.config.max_file_bytes()) {
                     fs::Content::Text(data) => {
                         out.extend(self.content(&data, &w));
                         // Nội dung được giải phóng ngay tại đây, chỉ giữ độ dài.
@@ -316,12 +330,88 @@ impl Scanner {
             Source::Staged,
             &mut report.stats,
         ));
+        let sig = self.signals(&top, &["diff", "--cached"], &fragments, Source::Staged)?;
+        report.findings.extend(sig);
         Ok(self.finish(report))
+    }
+
+    /// Tín hiệu R2 + chuỗi cung ứng cho một tập thay đổi (`diff --cached` hoặc `log <revs>`).
+    fn signals(
+        &self,
+        top: &Path,
+        base: &[&str],
+        fragments: &[git::Fragment],
+        source: Source,
+    ) -> Result<Vec<Finding>, String> {
+        let mut args = base.to_vec();
+        args.extend([
+            "--no-renames",
+            "--raw",
+            "--numstat",
+            "-z",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+        ]);
+        let out = git::run(top, &args)?;
+        let changes = signals::parse_raw_numstat(&out);
+        let ctx = FileContext {
+            in_repo: true,
+            tracked: Some(true),
+            ignored: None,
+        };
+        Ok(
+            signals::evaluate(&changes, fragments, self.config.max_new_files)
+                .into_iter()
+                .map(|s| {
+                    let id =
+                        Secret::new(format!("tsuguard-signal\0{}\0{}", s.rule, s.path).as_bytes());
+                    let kind = if matches!(
+                        s.rule,
+                        "tsuguard-signal-bulk-add" | "tsuguard-signal-personal-path"
+                    ) {
+                        Kind::Anomaly
+                    } else {
+                        Kind::SupplyChain
+                    };
+                    Finding {
+                        rule: s.rule.to_owned(),
+                        description: s.description,
+                        kind,
+                        confidence: Confidence::High,
+                        severity: s.severity,
+                        source,
+                        path: s.path,
+                        line: 0,
+                        column: 0,
+                        commit: None,
+                        masked: None,
+                        fingerprint: self.key.fingerprint(&id),
+                        context: ctx,
+                    }
+                })
+                .collect(),
+        )
     }
 
     /// Quét các dòng thêm mới trong lịch sử (`HEAD` hoặc mọi ref với `all`). Mỗi (luật, tệp, vân tay) báo một lần,
     /// ở commit mới nhất còn chứa nó.
     pub fn scan_history(&self, dir: &Path, all: bool) -> Result<Report, String> {
+        let revs: Vec<String> = if all {
+            vec!["--all".into()]
+        } else {
+            Vec::new()
+        };
+        self.scan_log(dir, &revs, false)
+    }
+
+    /// Quét các commit trong dải `revs` (đối số `git log`, vd. `<cũ>..<mới>` hoặc `<mới> --not --remotes=origin`) kèm
+    /// tín hiệu R2/chuỗi cung ứng - dùng cho pre-push. Người gọi phải kiểm `revs` (không nhận chuỗi từ nguồn lạ).
+    pub fn scan_revs(&self, dir: &Path, revs: &[String]) -> Result<Report, String> {
+        self.scan_log(dir, revs, true)
+    }
+
+    fn scan_log(&self, dir: &Path, revs: &[String], with_signals: bool) -> Result<Report, String> {
         let top = git::toplevel(dir).ok_or("không phải repo git")?;
         let mut report = Report::default();
         let ctx = FileContext {
@@ -338,16 +428,23 @@ impl Scanner {
             "--no-textconv",
             "--format=%x00tsuguard-commit %H",
         ];
-        if all {
-            args.push("--all");
-        }
+        args.extend(revs.iter().map(String::as_str));
         const BATCH: usize = 2048;
         let mut batch = Vec::with_capacity(BATCH);
         let mut seen: HashSet<(String, String, String)> = HashSet::new();
         let mut commits: HashSet<String> = HashSet::new();
         let mut paths_seen: HashSet<String> = HashSet::new();
+        let mut manifests: Vec<git::Fragment> = Vec::new();
         let mut process = |batch: &mut Vec<git::Fragment>, report: &mut Report| {
             for f in batch.iter() {
+                if with_signals && f.path.ends_with("package.json") {
+                    manifests.push(git::Fragment {
+                        commit: None,
+                        path: f.path.clone(),
+                        start_line: f.start_line,
+                        text: f.text.clone(),
+                    });
+                }
                 if let Some(c) = &f.commit {
                     commits.insert(c.clone());
                 }
@@ -382,6 +479,12 @@ impl Scanner {
         report
             .findings
             .retain(|f| seen.insert((f.rule.clone(), f.path.clone(), f.fingerprint.to_string())));
+        if with_signals {
+            let mut base = vec!["log", "--format=%x00C%H"];
+            base.extend(revs.iter().map(String::as_str));
+            let sig = self.signals(&top, &base, &manifests, Source::History)?;
+            report.findings.extend(sig);
+        }
         Ok(self.finish(report))
     }
 
