@@ -119,12 +119,39 @@ pub fn print_history(entries: &[Entry], limit: usize) {
 pub fn print_integrity(integrity: &Integrity, path: &Path) {
     match integrity {
         Integrity::Ok { entries } => println!(
-            "\n🔒 Chuỗi băm toàn vẹn: {entries} mục ({}).",
+            "\n🔒 Lịch sử toàn vẹn (chuỗi băm + MAC + mốc neo): {entries} mục ({}).",
             path.display()
         ),
         Integrity::Broken { line, reason } => println!(
             "\n🚨 LỊCH SỬ BỊ SỬA tại dòng {line}: {reason}. Có thể mã độc/kẻ tấn công đã xoá dấu vết. Giữ nguyên tệp {} làm bằng chứng.",
             path.display()
         ),
+    }
+}
+
+/// Nơi giữ khoá HMAC lịch sử + lỗi mốc neo (ADR-0008).
+pub fn print_key_status(
+    backend: Option<tsuguard_agent::keystore::Backend>,
+    error: Option<&str>,
+    delta: Option<&ScanDelta>,
+) {
+    if let Some(error) = error {
+        println!(
+            "\n🚨 KHÔNG MỞ ĐƯỢC KHOÁ LỊCH SỬ: {error}\n   Lần quét này KHÔNG được ghi vào lịch sử."
+        );
+        return;
+    }
+    if let Some(backend) = backend {
+        let icon = match backend {
+            tsuguard_agent::keystore::Backend::Dpapi => "🔑",
+            tsuguard_agent::keystore::Backend::File => "⚠️ ",
+        };
+        println!("{icon} Khoá HMAC lịch sử: {}", backend.label_vi());
+    }
+    for error in delta
+        .map(|d| d.anchor_errors.as_slice())
+        .unwrap_or_default()
+    {
+        println!("⚠️  Không ghi được mốc neo {error}");
     }
 }

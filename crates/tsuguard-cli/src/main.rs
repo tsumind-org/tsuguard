@@ -5,14 +5,13 @@ mod gate;
 mod gate_status;
 mod hook;
 mod install;
-mod paths;
 mod policy_cmd;
-mod probe;
 mod report;
 mod scan;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use tsuguard_agent::{paths, probe};
 use tsuguard_core::history::{self, Integrity};
 use tsuguard_core::ioc::builtin_ioc_sets;
 use tsuguard_core::posture::evaluate;
@@ -69,11 +68,29 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
         .map(|()| user_config.project_roots)
         .unwrap_or_default();
     let gate = gate_status::status(&roots);
+    let mut key_error = None;
+    let mut key_backend = None;
     let delta = if record {
-        Some(
-            history::record_scan(&history_path(), &findings, &snapshot.probe_errors, now())
-                .map_err(|e| e.to_string())?,
-        )
+        match tsuguard_agent::keystore::open_default() {
+            Ok(store) => {
+                key_backend = Some(store.backend);
+                Some(
+                    history::record_scan(
+                        &history_path(),
+                        &findings,
+                        &snapshot.probe_errors,
+                        now(),
+                        &store.auth(),
+                    )
+                    .map_err(|e| e.to_string())?,
+                )
+            }
+            // Không mở được khoá ⇒ KHÔNG ghi (ghi không MAC sẽ làm hỏng chuỗi); vẫn báo kết quả quét.
+            Err(e) => {
+                key_error = Some(e);
+                None
+            }
+        }
     } else {
         None
     };
@@ -89,11 +106,13 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
             &history_path(),
         );
         gate_status::print(&gate);
+        report::print_key_status(key_backend, key_error.as_deref(), delta.as_ref());
     }
-    let broken = matches!(
-        delta.as_ref().and_then(|d| d.integrity_before.as_ref()),
-        Some(Integrity::Broken { .. })
-    );
+    let broken = key_error.is_some()
+        || matches!(
+            delta.as_ref().and_then(|d| d.integrity_before.as_ref()),
+            Some(Integrity::Broken { .. })
+        );
     Ok(if broken {
         ExitCode::from(2)
     } else if findings.is_empty() {
@@ -105,7 +124,12 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
 
 fn show_history(args: &[String]) -> Result<ExitCode, String> {
     let path = history_path();
-    let (entries, integrity) = history::load(&path).map_err(|e| e.to_string())?;
+    let store = tsuguard_agent::keystore::open_default();
+    let (entries, integrity) = match &store {
+        Ok(store) => history::load_verified(&path, &store.auth()),
+        Err(_) => history::load(&path),
+    }
+    .map_err(|e| e.to_string())?;
     let verify_only = args.iter().any(|a| a == "--verify");
     if !verify_only {
         let limit = if args.iter().any(|a| a == "--all") {
@@ -116,6 +140,13 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
         report::print_history(&entries, limit);
     }
     report::print_integrity(&integrity, &path);
+    match &store {
+        Ok(store) => report::print_key_status(Some(store.backend), None, None),
+        Err(e) => {
+            report::print_key_status(None, Some(e), None);
+            return Ok(ExitCode::from(2));
+        }
+    }
     Ok(match integrity {
         Integrity::Broken { .. } => ExitCode::from(2),
         // --verify chỉ trả lời "chuỗi có nguyên vẹn không".

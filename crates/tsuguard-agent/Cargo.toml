@@ -1,0 +1,18 @@
+[package]
+name = "tsuguard-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tsu Guard: daemon người dùng, thông báo, kho khoá, cảm biến S4/S8 (dùng chung với CLI)"
+
+[dependencies]
+base64 = "0.23.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tsuguard-core = { version = "0.1.0", path = "../tsuguard-core" }
+zeroize = "1.9.2"
+
+[lints]
+workspace = true
