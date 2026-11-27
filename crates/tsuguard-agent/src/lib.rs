@@ -5,6 +5,7 @@ pub mod alert;
 pub mod exec;
 pub mod ipc;
 pub mod keystore;
+pub mod notifier;
 pub mod paths;
 pub mod powershell;
 pub mod probe;

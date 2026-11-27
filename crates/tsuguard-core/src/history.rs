@@ -31,6 +31,16 @@ pub enum Event {
         open_findings: usize,
         probe_errors: Vec<String>,
     },
+    /// Cảnh báo của daemon (P3), ĐÃ CHE. `delivery` = kênh đã hiện (`toast`, `notify-send`) hoặc `history` khi không
+    /// tới được màn hình - lúc đó lịch sử là nơi duy nhất giữ cảnh báo.
+    Alert {
+        sensor: String,
+        severity: String,
+        title: String,
+        body: String,
+        location: String,
+        delivery: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -371,7 +381,7 @@ pub fn open_findings(entries: &[Entry]) -> BTreeMap<String, Finding> {
             Event::Resolved { finding } => {
                 open.remove(&finding.id);
             }
-            Event::Scan { .. } => {}
+            Event::Scan { .. } | Event::Alert { .. } => {}
         }
     }
     open

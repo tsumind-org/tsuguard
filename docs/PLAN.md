@@ -362,8 +362,10 @@ Theo ADR-0003.
       (Secret Service/libsecret; DPAPI/Credential Manager trên Windows) + mốc neo
       - [x] Mốc 1 (27/11): HMAC + mốc neo 3 nơi + khoá bọc DPAPI (ADR-0008; Secret Service Linux thuần ⇒ P7)
       - [x] SQLite dữ liệu đã che (mốc 2, 27/11: `store.rs`, tệp 600, khử trùng lặp theo vân tay + nơi)
-- [ ] Thông báo: WSL → `powershell.exe` thường trực (ADR-0003: `-EncodedCommand`, stdin JSON, chỉ kiểu .NET, thời hạn chờ,
+- [x] Thông báo: WSL → `powershell.exe` thường trực (ADR-0003: `-EncodedCommand`, stdin JSON, chỉ kiểu .NET, thời hạn chờ,
       khởi động lại); Linux thuần → `notify-send`/D-Bus; không tới được ⇒ ghi lịch sử, không im lặng
+      (mốc 3 27/11: `notifier.rs`; đo thật lạnh 1,0-1,3 s, ấm ~11 ms, hồi phục sau `kill -9` 1,0-1,2 s; `notify-send` chỉ
+      mang câu chung chung vì argv đọc được qua `/proc`; mọi cảnh báo vào lịch sử dạng `Event::Alert` kèm kênh)
 - [ ] S4: `notify` trên thư mục gốc dự án khai báo trong `~/.config/tsuguard/config.toml`; chỉ báo khi secret nằm trong tệp
       **không** bị gitignore (R4)
 - [ ] S8 chạy định kỳ trong daemon + sự kiện khi trạng thái task đổi (Ready ⇒ Disabled ⇒ biến mất) + kiểm header DLL

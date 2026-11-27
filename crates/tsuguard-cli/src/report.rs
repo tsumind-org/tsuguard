@@ -111,6 +111,13 @@ pub fn print_history(entries: &[Entry], limit: usize) {
                     probe_errors.len()
                 )
             }
+            Event::Alert {
+                sensor,
+                title,
+                location,
+                delivery,
+                ..
+            } => format!("CẢNH BÁO   [{sensor}] {title} - {location} (báo qua: {delivery})"),
         };
         println!("  #{:<5} {}  {}", entry.seq, local_time(entry.ts), text);
     }
