@@ -355,12 +355,13 @@ vẫn chạy; R1 bị chặn ở pre-push (repo public giả lập bằng cấu 
 
 Theo ADR-0003.
 
-- [ ] `crates/tsuguard-agent`: daemon người dùng (systemd `--user` trên Linux/WSL; Windows: Task Scheduler khi đăng nhập
+- [ ] `crates/tsuguard-agent`: daemon người dùng
+      (mốc 2 27/11: `queue.rs` khử trùng lặp + giới hạn tần suất, `ipc.rs` Unix socket 600 - còn vòng daemon + systemd) (systemd `--user` trên Linux/WSL; Windows: Task Scheduler khi đăng nhập
       ở P7), hàng đợi, khử trùng lặp theo vân tay, giới hạn tần suất, IPC cục bộ (Unix socket 600 / named pipe có ACL)
 - [ ] SQLite chỉ chứa dữ liệu đã che; lịch sử chuỗi băm (P1a) chuyển sang HMAC với khoá trong kho khoá hệ điều hành
       (Secret Service/libsecret; DPAPI/Credential Manager trên Windows) + mốc neo
       - [x] Mốc 1 (27/11): HMAC + mốc neo 3 nơi + khoá bọc DPAPI (ADR-0008; Secret Service Linux thuần ⇒ P7)
-      - [ ] SQLite dữ liệu đã che (mốc 2)
+      - [x] SQLite dữ liệu đã che (mốc 2, 27/11: `store.rs`, tệp 600, khử trùng lặp theo vân tay + nơi)
 - [ ] Thông báo: WSL → `powershell.exe` thường trực (ADR-0003: `-EncodedCommand`, stdin JSON, chỉ kiểu .NET, thời hạn chờ,
       khởi động lại); Linux thuần → `notify-send`/D-Bus; không tới được ⇒ ghi lịch sử, không im lặng
 - [ ] S4: `notify` trên thư mục gốc dự án khai báo trong `~/.config/tsuguard/config.toml`; chỉ báo khi secret nằm trong tệp

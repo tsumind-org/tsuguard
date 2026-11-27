@@ -1,0 +1,70 @@
+//! Cảnh báo đã che - đơn vị duy nhất đi qua hàng đợi, SQLite, IPC và thông báo. Không có trường nào chứa giá trị
+//! secret: chỉ mô tả luật, bản che (`tiền tố…[độ dài]`), đường dẫn + dòng.
+
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Alert {
+    /// Khoá khử trùng lặp: vân tay HMAC (S4) hoặc mã phát hiện tư thế (S8).
+    pub key: String,
+    /// Cảm biến: `S4` (theo dõi tệp), `S8` (tư thế máy).
+    pub sensor: String,
+    pub severity: String,
+    pub title: String,
+    pub body: String,
+    /// Nơi phát hiện (đường dẫn + dòng, hoặc đối tượng tư thế máy).
+    pub location: String,
+}
+
+impl Alert {
+    /// S4: secret trong tệp chưa bị gitignore (R4).
+    pub fn from_secret(finding: &tsuguard_core::finding::Finding, root: &Path) -> Self {
+        let masked = finding
+            .masked
+            .as_ref()
+            .map(|m| format!(" {m}"))
+            .unwrap_or_default();
+        let line = if finding.line > 0 {
+            format!(" dòng {}", finding.line)
+        } else {
+            String::new()
+        };
+        Self {
+            key: finding.fingerprint.as_str().to_owned(),
+            sensor: "S4".into(),
+            severity: finding.severity.label_vi().into(),
+            title: "Tsu Guard: secret trong tệp CHƯA bị gitignore".into(),
+            body: format!(
+                "{}{masked} - mức {}. Thêm tệp vào .gitignore hoặc chuyển secret ra .env.",
+                finding.description,
+                finding.severity.label_vi()
+            ),
+            location: format!("{}/{}{line}", root.display(), finding.path),
+        }
+    }
+
+    /// S8: dấu hiệu mã độc/tư thế máy.
+    pub fn from_posture(finding: &tsuguard_core::posture::Finding) -> Self {
+        Self {
+            key: finding.id.clone(),
+            sensor: "S8".into(),
+            severity: format!("{:?}", finding.severity).to_lowercase(),
+            title: format!("Tsu Guard: {}", finding.ioc_name),
+            body: format!("{}: {}", finding.kind.label_vi(), finding.subject),
+            location: finding.subject.clone(),
+        }
+    }
+
+    /// Cảnh báo tự sinh của daemon (trạng thái task đổi, công cụ hệ thống hỏng...).
+    pub fn system(key: &str, title: &str, body: &str) -> Self {
+        Self {
+            key: key.into(),
+            sensor: "S8".into(),
+            severity: "high".into(),
+            title: title.into(),
+            body: body.into(),
+            location: key.into(),
+        }
+    }
+}

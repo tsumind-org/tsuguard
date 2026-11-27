@@ -16,6 +16,10 @@ allow = [
     "Unlicense",
     # foldhash (qua indexmap/hashbrown) - serde_json preserve_order giữ thứ tự khoá settings.json của người dùng (P2).
     "Zlib",
+    # notify (S4 theo dõi tệp, P3) - CC0 là miền công cộng, tương thích MIT.
+    "CC0-1.0",
+    # inotify, inotify-sys (qua notify) - ISC tương đương MIT.
+    "ISC",
 ]
 # Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích MIT (BSD/ISC/Zlib thường được).
 confidence-threshold = 0.9
