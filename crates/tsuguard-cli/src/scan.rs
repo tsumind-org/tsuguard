@@ -5,10 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use tsuguard_core::config::{Config, Origin};
 use tsuguard_core::finding::{Finding, Severity};
 use tsuguard_core::rules::Engine;
-use tsuguard_core::scan::{Report, Scanner, repo_root};
+use tsuguard_core::scan::{Report, Scanner};
 use tsuguard_core::secret::FingerprintKey;
 
 use crate::paths;
@@ -69,27 +68,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
     Ok(o)
 }
 
-/// Gộp cấu hình: người dùng (`config.toml`) ← repo (`.tsuguard.toml`, `.gitleaksignore`: nguồn *repo*, không đáng
-/// tin) ← `--config` (người dùng).
-pub fn load_config(base: &Path, extra: Option<&Path>) -> Result<Config, String> {
-    let mut c = Config::default();
-    c.merge_file(&paths::config_dir().join("config.toml"))?;
-    let mut roots = vec![base.to_path_buf()];
-    if let Some(top) = repo_root(base)
-        && !roots.contains(&top)
-    {
-        roots.push(top);
-    }
-    for r in roots {
-        c.merge_file_from(&r.join(".tsuguard.toml"), Origin::Repo)?;
-        c.merge_gitleaksignore(&r.join(".gitleaksignore"));
-    }
-    if let Some(p) = extra {
-        let text = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
-        c.merge_toml(&text, &p.display().to_string())?;
-    }
-    Ok(c)
-}
+pub use tsuguard_agent::config::load_config;
 
 pub fn run(args: &[String]) -> Result<ExitCode, String> {
     let o = parse(args)?;

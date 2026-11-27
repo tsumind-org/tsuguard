@@ -366,11 +366,12 @@ Theo ADR-0003.
       khởi động lại); Linux thuần → `notify-send`/D-Bus; không tới được ⇒ ghi lịch sử, không im lặng
       (mốc 3 27/11: `notifier.rs`; đo thật lạnh 1,0-1,3 s, ấm ~11 ms, hồi phục sau `kill -9` 1,0-1,2 s; `notify-send` chỉ
       mang câu chung chung vì argv đọc được qua `/proc`; mọi cảnh báo vào lịch sử dạng `Event::Alert` kèm kênh)
-- [ ] S4: `notify` trên thư mục gốc dự án khai báo trong `~/.config/tsuguard/config.toml`; chỉ báo khi secret nằm trong tệp
-      **không** bị gitignore (R4)
-- [ ] S8 chạy định kỳ trong daemon + sự kiện khi trạng thái task đổi (Ready ⇒ Disabled ⇒ biến mất) + kiểm header DLL
-      PowerShell trong GAC (ISS-20261126-2315-954d)
-- [ ] Test grep: giá trị secret giả không xuất hiện trong argv, log, SQLite, thông báo
+- [x] S4: `notify` trên thư mục gốc dự án khai báo trong `~/.config/tsuguard/config.toml`; chỉ báo khi secret nằm trong tệp
+      **không** bị gitignore (R4) (mốc 4: `watch.rs`, khoá `[posture] project_roots`; test đầu-cuối ghi tệp ⇒ toast 456-509 ms)
+- [x] S8 chạy định kỳ trong daemon + sự kiện khi trạng thái task đổi (Ready ⇒ Disabled ⇒ biến mất) + kiểm header DLL
+      PowerShell trong GAC (ISS-20261126-2315-954d) (mốc 4: `sensor8.rs`, mặc định 30 phút; `posture` CLI cũng kiểm GAC)
+- [x] Test grep: giá trị secret giả không xuất hiện trong argv, log, SQLite, thông báo (`crates/tsuguard-cli/tests/daemon.rs`:
+      argv, stdout/stderr, SQLite, lịch sử, mốc neo, IPC, payload toast; kể cả phần thân sau tiền tố)
 
 Nghiệm thu: thông báo hiện < 2 giây (đo); test grep đạt; R4 bị bắt; daemon tự hồi phục khi powershell chết.
 

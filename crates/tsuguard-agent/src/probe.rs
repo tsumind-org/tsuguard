@@ -10,6 +10,7 @@ use tsuguard_core::snapshot::{
     parse_tasklist_csv,
 };
 
+const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(90);
 const MAX_HASH_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_FILES_PER_PATH: usize = 500;
 const MAX_DEPTH: usize = 4;
@@ -29,6 +30,11 @@ pub struct WindowsHost {
 }
 
 impl WindowsHost {
+    /// Gốc ổ hệ thống (`/mnt/c` hoặc `C:\\`).
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn detect() -> Option<Self> {
         if cfg!(windows) {
             let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
@@ -53,13 +59,13 @@ impl WindowsHost {
         } else {
             PathBuf::from(exe)
         };
-        let output = Command::new(&program)
-            .args(args)
-            .current_dir(&self.root)
-            .output()
+        let mut command = Command::new(&program);
+        command.args(args).current_dir(&self.root);
+        // Interop WSL có lúc treo (ADR-0003) ⇒ luôn có thời hạn chờ; `schtasks /v` thường ~13 s.
+        let output = crate::exec::run(command, None, PROBE_TIMEOUT)
             .map_err(|e| format!("không chạy được {exe}: {e}"))?;
-        if !output.status.success() && output.stdout.is_empty() {
-            return Err(format!("{exe} {} trả mã {}", args.join(" "), output.status));
+        if !output.success && output.stdout.is_empty() {
+            return Err(format!("{exe} {} trả lỗi", args.join(" ")));
         }
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }

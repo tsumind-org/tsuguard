@@ -14,6 +14,8 @@ pub enum FindingKind {
     ScheduledTask,
     Autorun,
     Network,
+    /// Công cụ hệ thống mà Tsu Guard dựa vào bị hỏng/bị sửa (vd. DLL PowerShell trong GAC mất header MZ).
+    Integrity,
 }
 
 impl FindingKind {
@@ -25,6 +27,7 @@ impl FindingKind {
             FindingKind::ScheduledTask => "scheduled task",
             FindingKind::Autorun => "tự khởi động (Run)",
             FindingKind::Network => "kết nối mạng",
+            FindingKind::Integrity => "công cụ hệ thống bị hỏng",
         }
     }
 }

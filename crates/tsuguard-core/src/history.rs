@@ -147,7 +147,7 @@ impl Anchor {
 }
 
 /// Một nơi lưu mốc neo (tệp cạnh lịch sử, tệp phía Windows, kho khoá...).
-pub trait AnchorStore {
+pub trait AnchorStore: Send + Sync {
     fn name(&self) -> String;
     fn load(&self) -> std::io::Result<Option<Anchor>>;
     fn save(&self, anchor: &Anchor) -> std::io::Result<()>;

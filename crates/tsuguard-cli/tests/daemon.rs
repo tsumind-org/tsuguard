@@ -1,0 +1,247 @@
+//! Test đầu-cuối daemon P3: `tsuguard daemon` thật, PowerShell GIẢ (`TSUGUARD_POWERSHELL`: vừa trả DPAPI giả, vừa nhận
+//! toast và ghi lại payload), repo git trong thư mục tạm, `TSUGUARD_HOME` tạm - không đụng máy thật.
+//!
+//! Kiểm: R4 (secret trong tệp không gitignore ⇒ báo; tệp đã gitignore ⇒ không báo), thông báo < 2 s, và **test grep**:
+//! giá trị secret giả không xuất hiện trong payload thông báo, argv, stderr/stdout, SQLite, lịch sử, mốc neo, IPC.
+
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+const ALNUM: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const B62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+/// Token GitHub GIẢ có checksum CRC32 hợp lệ, sinh lúc chạy (giống `tests/gate.rs`).
+fn fake_github(seed: u64) -> String {
+    let mut x = seed | 1;
+    let body: String = (0..30)
+        .map(|_| {
+            x ^= x >> 12;
+            x ^= x << 25;
+            x ^= x >> 27;
+            ALNUM[(x.wrapping_mul(0x2545_F491_4F6C_DD1D) % 62) as usize] as char
+        })
+        .collect();
+    let mut n = crc32fast::hash(body.as_bytes());
+    let mut check = [b'0'; 6];
+    for slot in check.iter_mut().rev() {
+        *slot = B62[(n % 62) as usize];
+        n /= 62;
+    }
+    ["ghp", "_", &body, &String::from_utf8_lossy(&check)].concat()
+}
+
+const FAKE_PS: &str = r#"#!/bin/sh
+echo READY
+while read op data; do
+  case "$op" in
+    protect) r=$({ printf FAKE; printf %s "$data" | base64 -d; } | base64 -w0); echo "OK $r" ;;
+    unprotect) r=$(printf %s "$data" | base64 -d | tail -c +5 | base64 -w0); echo "OK $r" ;;
+    *) printf '%s %s\n' "$op" "$data" >> "$0.log"; echo "OK 1" ;;
+  esac
+done
+"#;
+
+struct Daemon(Child);
+
+impl Drop for Daemon {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+struct Env {
+    root: PathBuf,
+}
+
+impl Env {
+    fn new(name: &str) -> std::io::Result<Self> {
+        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("daemon-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in ["home", "tg", "bin", "projects/repo"] {
+            std::fs::create_dir_all(root.join(d))?;
+        }
+        Ok(Self { root })
+    }
+
+    fn p(&self, rel: &str) -> PathBuf {
+        self.root.join(rel)
+    }
+
+    fn command(&self, program: &Path) -> Command {
+        let mut c = Command::new(program);
+        c.env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", self.p("home"))
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", self.p("home/.gitconfig"))
+            .env("TSUGUARD_HOME", self.p("tg"))
+            .env("TSUGUARD_POWERSHELL", self.p("bin/fake-ps"));
+        c
+    }
+
+    fn tsuguard(&self, args: &[&str]) -> std::io::Result<std::process::Output> {
+        self.command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
+            .args(args)
+            .output()
+    }
+}
+
+fn wait_until(limit: Duration, mut f: impl FnMut() -> bool) -> bool {
+    let start = Instant::now();
+    while start.elapsed() < limit {
+        if f() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
+fn contains(haystack: &[u8], needle: &str) -> bool {
+    haystack
+        .windows(needle.len())
+        .any(|w| w == needle.as_bytes())
+}
+
+#[test]
+fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::Error>> {
+    use std::os::unix::fs::PermissionsExt;
+    let env = Env::new("r4")?;
+    std::fs::write(env.p("bin/fake-ps"), FAKE_PS)?;
+    std::fs::set_permissions(env.p("bin/fake-ps"), std::fs::Permissions::from_mode(0o700))?;
+    std::fs::write(
+        env.p("tg/config.toml"),
+        format!(
+            "[posture]\nproject_roots = [\"{}\"]\n",
+            env.p("projects").display()
+        ),
+    )?;
+    let repo = env.p("projects/repo");
+    let git = env
+        .command(Path::new("git"))
+        .args(["init", "-q"])
+        .current_dir(&repo)
+        .status()?;
+    assert!(git.success());
+    std::fs::write(repo.join(".gitignore"), "ignored.env\n")?;
+
+    let mut child = env
+        .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
+        .args(["daemon", "--no-posture"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let pid = child.id();
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let daemon = Daemon(child);
+    assert!(
+        wait_until(Duration::from_secs(20), || env
+            .tsuguard(&["agent", "status"])
+            .is_ok_and(|o| o.status.success())),
+        "daemon không lên"
+    );
+
+    let secret = fake_github(0x5EED_0003);
+    let log = env.p("bin/fake-ps.log");
+    // Tệp đã gitignore: KHÔNG được báo (R4).
+    std::fs::write(repo.join("ignored.env"), format!("GITHUB_TOKEN={secret}\n"))?;
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(!log.exists(), "tệp đã gitignore không được sinh thông báo");
+    // Tệp không gitignore: phải báo, < 2 s.
+    let written = Instant::now();
+    std::fs::write(
+        repo.join("config.js"),
+        format!("const token = \"{secret}\";\n"),
+    )?;
+    assert!(
+        wait_until(Duration::from_secs(10), || std::fs::read_to_string(&log)
+            .is_ok_and(|t| !t.is_empty())),
+        "không có thông báo"
+    );
+    let latency = written.elapsed();
+    println!(
+        "ĐO P3 S4: ghi tệp ⇒ thông báo {} ms (gồm 300 ms chờ yên)",
+        latency.as_millis()
+    );
+    assert!(latency < Duration::from_secs(2), "{latency:?}");
+
+    let alerts = env.tsuguard(&["agent", "alerts", "--json"])?;
+    let value: serde_json::Value = serde_json::from_slice(&alerts.stdout)?;
+    let list = value["alerts"].as_array().cloned().unwrap_or_default();
+    assert_eq!(list.len(), 1, "{value:#}");
+    assert!(
+        list[0]["location"]
+            .as_str()
+            .unwrap_or("")
+            .contains("config.js")
+    );
+    assert_eq!(list[0]["delivery"], "toast");
+    let history = env.tsuguard(&["history", "--all"])?;
+    let history_text = String::from_utf8_lossy(&history.stdout).into_owned();
+    assert!(history_text.contains("CẢNH BÁO"), "{history_text}");
+    assert!(history_text.contains("Lịch sử toàn vẹn"), "{history_text}");
+
+    // --- Test grep: giá trị secret không ở đâu ngoài hai tệp nguồn ---
+    let cmdline = std::fs::read(format!("/proc/{pid}/cmdline"))?;
+    drop(daemon);
+    let mut out = Vec::new();
+    if let Some(mut s) = stdout {
+        s.read_to_end(&mut out)?;
+    }
+    if let Some(mut s) = stderr {
+        s.read_to_end(&mut out)?;
+    }
+    let mut checked = vec![
+        ("argv daemon".to_owned(), cmdline),
+        ("stdout/stderr daemon".to_owned(), out),
+        ("IPC alerts".to_owned(), alerts.stdout),
+        ("history CLI".to_owned(), history.stdout),
+    ];
+    for entry in walk(&env.p("tg"))?.into_iter().chain([log.clone()]) {
+        checked.push((entry.display().to_string(), std::fs::read(&entry)?));
+    }
+    let names: Vec<&str> = checked.iter().map(|(n, _)| n.as_str()).collect();
+    for required in [
+        "agent.sqlite",
+        "history.jsonl",
+        "history.anchor.json",
+        "fake-ps.log",
+    ] {
+        assert!(
+            names.iter().any(|n| n.ends_with(required)),
+            "thiếu {required} trong {names:?}"
+        );
+    }
+    for (name, bytes) in &checked {
+        assert!(!contains(bytes, &secret), "GIÁ TRỊ SECRET LỘ trong {name}");
+        // Kể cả phần thân sau tiền tố công khai.
+        assert!(
+            !contains(bytes, &secret[4..]),
+            "phần thân secret lộ trong {name}"
+        );
+    }
+    let payload = std::fs::read_to_string(&log)?;
+    assert!(
+        payload.contains("ghp_…[40]"),
+        "bản che phải có mặt: {payload}"
+    );
+    Ok(())
+}
+
+fn walk(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            out.extend(walk(&path)?);
+        } else if path.is_file() {
+            out.push(path);
+        }
+    }
+    Ok(out)
+}

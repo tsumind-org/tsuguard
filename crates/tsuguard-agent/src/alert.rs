@@ -18,8 +18,8 @@ pub struct Alert {
 }
 
 impl Alert {
-    /// S4: secret trong tệp chưa bị gitignore (R4).
-    pub fn from_secret(finding: &tsuguard_core::finding::Finding, root: &Path) -> Self {
+    /// S4: secret trong tệp chưa bị gitignore (R4). `file` = đường dẫn tuyệt đối của tệp đã quét.
+    pub fn from_secret(finding: &tsuguard_core::finding::Finding, file: &Path) -> Self {
         let masked = finding
             .masked
             .as_ref()
@@ -40,7 +40,7 @@ impl Alert {
                 finding.description,
                 finding.severity.label_vi()
             ),
-            location: format!("{}/{}{line}", root.display(), finding.path),
+            location: format!("{}{line}", file.display()),
         }
     }
 

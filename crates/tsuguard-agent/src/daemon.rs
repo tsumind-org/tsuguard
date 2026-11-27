@@ -1,0 +1,408 @@
+//! Daemon người dùng (P3). Một tiến trình, các luồng:
+//!
+//! - **S4**: theo dõi tệp ⇒ quét ⇒ cảnh báo R4.
+//! - **S8**: tư thế máy định kỳ ⇒ ghi lịch sử (HMAC) ⇒ cảnh báo phát hiện mới, task đổi trạng thái, DLL hệ thống hỏng.
+//! - **IPC**: Unix socket 600 (`status`, `alerts`).
+//! - **Vòng chính**: SQLite (khử trùng lặp theo nơi) ⇒ khử trùng lặp theo vân tay ⇒ giới hạn tần suất ⇒ thông báo ⇒ ghi
+//!   lịch sử kèm kênh đã báo (không tới được màn hình thì lịch sử là nơi giữ - không im lặng).
+//!
+//! Systemd `--user` giữ tiến trình sống (`Restart=on-failure`); xem `unit()`.
+
+use crate::alert::Alert;
+use crate::ipc::{self, Request};
+use crate::keystore::HistoryAuth;
+use crate::notifier::{Channel, Notifier};
+use crate::queue::{Deduper, RateLimiter};
+use crate::sensor8::{self, TaskWatch};
+use crate::store::Store;
+use crate::watch::{self, FileWatch};
+use serde::Serialize;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+use tsuguard_core::history::{self, Event};
+use tsuguard_core::rules::Engine;
+use tsuguard_core::scan::Scanner;
+use tsuguard_core::secret::FingerprintKey;
+
+const DEDUPE_WINDOW: Duration = Duration::from_secs(10 * 60);
+const RATE_MAX: usize = 5;
+const RATE_WINDOW: Duration = Duration::from_secs(60);
+const QUIET: Duration = Duration::from_millis(300);
+const MAX_ERRORS: usize = 20;
+
+pub struct Options {
+    pub roots: Vec<PathBuf>,
+    /// `None` = tắt S8 (test).
+    pub posture_every: Option<Duration>,
+    pub socket: PathBuf,
+    pub store: PathBuf,
+    pub history: PathBuf,
+    pub fingerprint_key: PathBuf,
+    pub auth: HistoryAuth,
+    pub notifier: Notifier,
+    pub stop: Arc<AtomicBool>,
+}
+
+#[derive(Debug, Default, Clone, Serialize)]
+pub struct Status {
+    pub version: &'static str,
+    pub pid: u32,
+    pub started: i64,
+    pub roots: Vec<String>,
+    pub watched_dirs: usize,
+    pub key_backend: String,
+    pub alerts_seen: u64,
+    pub notifications: u64,
+    pub suppressed: u64,
+    pub notifier_restarts: usize,
+    pub last_delivery: Option<String>,
+    pub last_latency_ms: Option<u128>,
+    pub last_posture: Option<i64>,
+    pub last_posture_findings: Option<usize>,
+    pub errors: Vec<String>,
+}
+
+type Shared = Arc<Mutex<Status>>;
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn push_error(status: &Shared, error: String) {
+    let mut s = lock(status);
+    s.errors.push(error);
+    let excess = s.errors.len().saturating_sub(MAX_ERRORS);
+    s.errors.drain(..excess);
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+pub fn run(options: Options) -> Result<(), String> {
+    let Options {
+        roots,
+        posture_every,
+        socket,
+        store,
+        history: history_path,
+        fingerprint_key,
+        auth,
+        mut notifier,
+        stop,
+    } = options;
+    let store = Arc::new(Mutex::new(
+        Store::open(&store).map_err(|e| format!("SQLite {}: {e}", store.display()))?,
+    ));
+    let auth = Arc::new(auth);
+    let status: Shared = Arc::new(Mutex::new(Status {
+        version: env!("CARGO_PKG_VERSION"),
+        pid: std::process::id(),
+        started: now(),
+        roots: roots.iter().map(|r| r.display().to_string()).collect(),
+        key_backend: auth.backend.label_vi().into(),
+        ..Status::default()
+    }));
+
+    // IPC trước: daemon thứ hai dừng ngay ở đây.
+    let handler: ipc::Handler = {
+        let status = Arc::clone(&status);
+        let store = Arc::clone(&store);
+        Arc::new(move |request| match request {
+            Request::Ping => serde_json::json!({ "pong": true }),
+            Request::Status => serde_json::to_value(&*lock(&status)).unwrap_or_default(),
+            Request::Alerts { limit } => match lock(&store).recent(limit.min(500)) {
+                Ok(alerts) => serde_json::json!({ "alerts": alerts }),
+                Err(e) => serde_json::json!({ "error": e.to_string() }),
+            },
+        })
+    };
+    let ipc_thread = ipc::serve(&socket, handler, Arc::clone(&stop))
+        .map_err(|e| format!("IPC {}: {e}", socket.display()))?;
+
+    let (tx, rx) = channel::<Alert>();
+    let mut threads = vec![ipc_thread];
+    threads.push(spawn_s4(
+        roots,
+        fingerprint_key,
+        tx.clone(),
+        Arc::clone(&status),
+        Arc::clone(&stop),
+    )?);
+    if let Some(every) = posture_every {
+        threads.push(spawn_s8(
+            every,
+            history_path.clone(),
+            Arc::clone(&auth),
+            tx.clone(),
+            Arc::clone(&status),
+            Arc::clone(&stop),
+        ));
+    }
+    drop(tx);
+
+    if let Err(e) = notifier.warm_up() {
+        push_error(&status, format!("khởi động toast: {e}"));
+    }
+    let mut dedupe = Deduper::new(DEDUPE_WINDOW);
+    let mut limiter = RateLimiter::new(RATE_MAX, RATE_WINDOW);
+    while !stop.load(Ordering::Relaxed) {
+        match rx.recv_timeout(Duration::from_secs(1)) {
+            Ok(alert) => handle(
+                &alert,
+                &store,
+                &status,
+                &auth,
+                &history_path,
+                &mut dedupe,
+                &mut limiter,
+                &mut notifier,
+            ),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
+        if let Some(count) = limiter.take_summary(Instant::now()) {
+            let summary = Alert::system(
+                &format!("summary|{}", now()),
+                "Tsu Guard: nhiều cảnh báo",
+                &format!("{count} cảnh báo khác đã được gộp. Chạy `tsuguard agent alerts` để xem."),
+            );
+            deliver(&summary, &status, &auth, &history_path, &mut notifier, None);
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    for thread in threads {
+        let _ = thread.join();
+    }
+    let _ = std::fs::remove_file(&socket);
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle(
+    alert: &Alert,
+    store: &Mutex<Store>,
+    status: &Shared,
+    auth: &HistoryAuth,
+    history_path: &std::path::Path,
+    dedupe: &mut Deduper,
+    limiter: &mut RateLimiter,
+    notifier: &mut Notifier,
+) {
+    let new = match lock(store).record(alert, now()) {
+        Ok(new) => new,
+        Err(e) => {
+            push_error(status, format!("SQLite: {e}"));
+            true
+        }
+    };
+    if !new {
+        return;
+    }
+    lock(status).alerts_seen += 1;
+    let instant = Instant::now();
+    let delivery = if !dedupe.first(&alert.key, instant) {
+        "dedup"
+    } else if !limiter.allow(instant) {
+        lock(status).suppressed += 1;
+        "suppressed"
+    } else {
+        return deliver(alert, status, auth, history_path, notifier, Some(store));
+    };
+    if let Err(e) = lock(store).set_delivery(alert, delivery) {
+        push_error(status, format!("SQLite: {e}"));
+    }
+    record_alert(alert, delivery, status, auth, history_path);
+}
+
+fn deliver(
+    alert: &Alert,
+    status: &Shared,
+    auth: &HistoryAuth,
+    history_path: &std::path::Path,
+    notifier: &mut Notifier,
+    store: Option<&Mutex<Store>>,
+) {
+    let id = format!("{}-{}", now(), lock(status).notifications);
+    let delivery = notifier.send(&id, alert);
+    {
+        let mut s = lock(status);
+        if delivery.channel != Channel::None {
+            s.notifications += 1;
+        }
+        s.notifier_restarts = notifier.restarts;
+        s.last_delivery = Some(delivery.channel.as_str().into());
+        s.last_latency_ms = Some(delivery.latency.as_millis());
+    }
+    for error in delivery.errors {
+        push_error(status, error);
+    }
+    if let Some(store) = store
+        && let Err(e) = lock(store).set_delivery(alert, delivery.channel.as_str())
+    {
+        push_error(status, format!("SQLite: {e}"));
+    }
+    record_alert(alert, delivery.channel.as_str(), status, auth, history_path);
+}
+
+fn record_alert(
+    alert: &Alert,
+    delivery: &str,
+    status: &Shared,
+    auth: &HistoryAuth,
+    history_path: &std::path::Path,
+) {
+    let event = Event::Alert {
+        sensor: alert.sensor.clone(),
+        severity: alert.severity.clone(),
+        title: alert.title.clone(),
+        body: alert.body.clone(),
+        location: alert.location.clone(),
+        delivery: delivery.into(),
+    };
+    match history::append_with(history_path, now(), &auth.auth(), |_| vec![event]) {
+        Ok(appended) => {
+            for error in appended.anchor_errors {
+                push_error(status, format!("mốc neo: {error}"));
+            }
+        }
+        Err(e) => push_error(status, format!("lịch sử: {e}")),
+    }
+}
+
+fn spawn_s4(
+    roots: Vec<PathBuf>,
+    fingerprint_key: PathBuf,
+    tx: Sender<Alert>,
+    status: Shared,
+    stop: Arc<AtomicBool>,
+) -> Result<std::thread::JoinHandle<()>, String> {
+    let (engine, _rule_errors) = Engine::builtin()?;
+    let key = FingerprintKey::load_or_create(&fingerprint_key)
+        .map_err(|e| format!("khoá vân tay: {e}"))?;
+    let mut scanner = Scanner::new(engine, key, crate::config::user_config());
+    let mut watch = FileWatch::new(&roots, QUIET)?;
+    {
+        let mut s = lock(&status);
+        s.watched_dirs = watch.watched;
+    }
+    for error in watch.errors.drain(..) {
+        push_error(&status, error);
+    }
+    Ok(std::thread::spawn(move || {
+        while !stop.load(Ordering::Relaxed) {
+            for path in watch.poll(Duration::from_millis(250)) {
+                for alert in watch::scan_file(&mut scanner, &path) {
+                    if tx.send(alert).is_err() {
+                        return;
+                    }
+                }
+            }
+            for error in watch.errors.drain(..) {
+                push_error(&status, error);
+            }
+            lock(&status).watched_dirs = watch.watched;
+        }
+    }))
+}
+
+fn spawn_s8(
+    every: Duration,
+    history_path: PathBuf,
+    auth: Arc<HistoryAuth>,
+    tx: Sender<Alert>,
+    status: Shared,
+    stop: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let mut tasks = TaskWatch::default();
+        loop {
+            match sensor8::run() {
+                Ok(run) => {
+                    let mut alerts = tasks.update(&run);
+                    match history::record_scan(
+                        &history_path,
+                        &run.findings,
+                        &run.probe_errors,
+                        now(),
+                        &auth.auth(),
+                    ) {
+                        Ok(delta) => {
+                            alerts.extend(delta.opened.iter().map(Alert::from_posture));
+                            for f in &delta.resolved {
+                                alerts.push(Alert::system(
+                                    &format!("resolved|{}", f.id),
+                                    "Tsu Guard: dấu hiệu đã hết",
+                                    &format!("{}: {} không còn thấy", f.kind.label_vi(), f.subject),
+                                ));
+                            }
+                            if let Some(history::Integrity::Broken { line, reason }) =
+                                delta.integrity_before
+                            {
+                                alerts.push(Alert::system(
+                                    &format!("history-broken|{line}|{reason}"),
+                                    "Tsu Guard: LỊCH SỬ BỊ SỬA",
+                                    &format!(
+                                        "Dòng {line}: {reason}. Giữ nguyên tệp làm bằng chứng."
+                                    ),
+                                ));
+                            }
+                            for error in delta.anchor_errors {
+                                push_error(&status, format!("mốc neo: {error}"));
+                            }
+                        }
+                        Err(e) => push_error(&status, format!("lịch sử: {e}")),
+                    }
+                    {
+                        let mut s = lock(&status);
+                        s.last_posture = Some(now());
+                        s.last_posture_findings = Some(run.findings.len());
+                    }
+                    for alert in alerts {
+                        if tx.send(alert).is_err() {
+                            return;
+                        }
+                    }
+                }
+                Err(e) => push_error(&status, format!("S8: {e}")),
+            }
+            let until = Instant::now() + every;
+            while Instant::now() < until {
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        }
+    })
+}
+
+/// Unit systemd `--user`. Không chứa bí mật; `ExecStart` là đường dẫn tuyệt đối của chính tệp chạy.
+pub fn unit(exe: &std::path::Path) -> String {
+    format!(
+        "[Unit]
+Description=Tsu Guard - theo dõi secret và tư thế máy (chạy cục bộ)
+Documentation=file://{doc}
+
+[Service]
+Type=simple
+ExecStart={exe} daemon
+Restart=on-failure
+RestartSec=10
+# Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
+",
+        exe = exe.display(),
+        doc = "/usr/share/doc/tsuguard/README.md"
+    )
+}

@@ -90,6 +90,11 @@ impl Scanner {
         &self.engine
     }
 
+    /// Đổi cấu hình (daemon: mỗi repo một `.tsuguard.toml`) mà không dựng lại bộ luật.
+    pub fn set_config(&mut self, config: Config) {
+        self.config = config;
+    }
+
     fn to_finding(&self, hit: Hit, data: &[u8], w: &Where) -> Option<Finding> {
         let rule = self.engine.rule(hit.rule);
         let confidence = match &hit.secret {

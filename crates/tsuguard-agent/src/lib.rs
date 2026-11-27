@@ -2,6 +2,8 @@
 //! PowerShell (ADR-0003) và daemon (P3). Dùng chung bởi CLI `tsuguard` và `tsuguard daemon`.
 
 pub mod alert;
+pub mod config;
+pub mod daemon;
 pub mod exec;
 pub mod ipc;
 pub mod keystore;
@@ -10,4 +12,6 @@ pub mod paths;
 pub mod powershell;
 pub mod probe;
 pub mod queue;
+pub mod sensor8;
 pub mod store;
+pub mod watch;

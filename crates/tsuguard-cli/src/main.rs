@@ -1,5 +1,6 @@
 //! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
+mod agent_cmd;
 mod claude;
 mod gate;
 mod gate_status;
@@ -11,10 +12,8 @@ mod scan;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use tsuguard_agent::{paths, probe};
+use tsuguard_agent::paths;
 use tsuguard_core::history::{self, Integrity};
-use tsuguard_core::ioc::builtin_ioc_sets;
-use tsuguard_core::posture::evaluate;
 
 const USAGE: &str = "\
 Tsu Guard - phát hiện mã độc đã biết + secret sắp rời máy (chạy cục bộ, không gửi dữ liệu đi).
@@ -25,6 +24,10 @@ Cách dùng:
   tsuguard scan --staged                    Quét dòng thêm mới trong vùng staged (trước commit)
   tsuguard scan --history [--all]           Quét dòng thêm mới trong lịch sử git (HEAD hoặc mọi ref)
   tsuguard posture [--json] [--no-record]   Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử
+  tsuguard daemon [--no-posture] [--posture-minutes N] [--print-unit]
+                                            Chạy daemon: S4 theo dõi tệp + S8 định kỳ + thông báo (systemd --user)
+  tsuguard agent status | alerts [--limit N] [--json] | test-notify
+                                            Hỏi daemon đang chạy; thử kênh thông báo
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
   tsuguard policy explain [--remote URL] [ĐƯỜNG_DẪN]
                                             Chính sách chặn/cảnh báo hiệu lực + vì sao (ADR-0007)
@@ -51,17 +54,12 @@ fn now() -> i64 {
 fn posture(args: &[String]) -> Result<ExitCode, String> {
     let json = args.iter().any(|a| a == "--json");
     let record = !args.iter().any(|a| a == "--no-record");
-    let sets = builtin_ioc_sets().map_err(|e| e.to_string())?;
-    let snapshot = match probe::WindowsHost::detect() {
-        Some(host) => host.snapshot(&sets),
-        None => tsuguard_core::snapshot::HostSnapshot {
-            probe_errors: vec![
-                "không phải Windows/WSL: cảm biến S8 hiện chỉ hỗ trợ Windows".into(),
-            ],
-            ..Default::default()
-        },
-    };
-    let findings = evaluate(&sets, &snapshot);
+    let tsuguard_agent::sensor8::PostureRun {
+        sets,
+        findings,
+        probe_errors,
+        ..
+    } = tsuguard_agent::sensor8::run()?;
     let mut user_config = tsuguard_core::config::Config::default();
     let roots = user_config
         .merge_file(&paths::config_dir().join("config.toml"))
@@ -78,7 +76,7 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
                     history::record_scan(
                         &history_path(),
                         &findings,
-                        &snapshot.probe_errors,
+                        &probe_errors,
                         now(),
                         &store.auth(),
                     )
@@ -95,13 +93,13 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
         None
     };
     if json {
-        let value = serde_json::json!({ "findings": findings, "probe_errors": snapshot.probe_errors, "git_gate": gate });
+        let value = serde_json::json!({ "findings": findings, "probe_errors": probe_errors, "git_gate": gate });
         println!("{value:#}");
     } else {
         report::print_posture(
             &sets,
             &findings,
-            &snapshot.probe_errors,
+            &probe_errors,
             delta.as_ref(),
             &history_path(),
         );
@@ -166,6 +164,8 @@ fn main() -> ExitCode {
         Some("policy") => policy_cmd::run(&args[1..]),
         Some("install") => install::run(&args[1..], false),
         Some("uninstall") => install::run(&args[1..], true),
+        Some("daemon") => agent_cmd::run_daemon(&args[1..]),
+        Some("agent") => agent_cmd::run_agent(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
             Some("git") => Ok(hook::run_git(&args[2..])),
             Some("claude") => Ok(claude::run()),
