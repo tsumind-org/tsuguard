@@ -33,3 +33,30 @@ pub fn config_dir() -> PathBuf {
     };
     base.unwrap_or_else(|| PathBuf::from(".tsuguard"))
 }
+
+/// Tạo thư mục riêng tư (700 trên Unix) nếu chưa có.
+pub fn create_private_dir(dir: &std::path::Path) -> std::io::Result<()> {
+    if dir.as_os_str().is_empty() || dir.is_dir() {
+        return Ok(());
+    }
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+    b.create(dir)
+}
+
+/// Mở tệp riêng tư (600 trên Unix) để ghi nối.
+pub fn append_private(path: &std::path::Path, line: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    if let Some(dir) = path.parent() {
+        create_private_dir(dir)?;
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.append(true).create(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let mut f = o.open(path)?;
+    f.write_all(line.as_bytes())?;
+    f.write_all(b"\n")
+}

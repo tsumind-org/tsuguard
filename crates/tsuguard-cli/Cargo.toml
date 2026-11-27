@@ -13,3 +13,6 @@ tsuguard-core = { version = "0.1.0", path = "../tsuguard-core" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+crc32fast = "1.5.6"

@@ -1,6 +1,9 @@
 //! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
+mod gate;
+mod hook;
 mod paths;
+mod policy_cmd;
 mod probe;
 mod report;
 mod scan;
@@ -21,6 +24,10 @@ Cách dùng:
   tsuguard scan --history [--all]           Quét dòng thêm mới trong lịch sử git (HEAD hoặc mọi ref)
   tsuguard posture [--json] [--no-record]   Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
+  tsuguard policy explain [--remote URL] [ĐƯỜNG_DẪN]
+                                            Chính sách chặn/cảnh báo hiệu lực + vì sao (ADR-0007)
+  tsuguard hook git [pre-commit | pre-push <remote> <url>]
+                                            Cổng Git (Git gọi qua [hook \"tsuguard\"]); chặn ⇒ mã 1, lỗi nội bộ ⇒ cho qua
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
@@ -113,6 +120,11 @@ fn main() -> ExitCode {
         Some("scan") => scan::run(&args[1..]),
         Some("posture") => posture(&args[1..]),
         Some("history") => show_history(&args[1..]),
+        Some("policy") => policy_cmd::run(&args[1..]),
+        Some("hook") => match args.get(1).map(String::as_str) {
+            Some("git") => Ok(hook::run_git(&args[2..])),
+            _ => Err("cách dùng: tsuguard hook git|claude".into()),
+        },
         Some("--version" | "-V") => {
             println!("tsuguard {}", env!("CARGO_PKG_VERSION"));
             Ok(ExitCode::SUCCESS)

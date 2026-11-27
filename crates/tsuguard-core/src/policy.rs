@@ -490,12 +490,9 @@ impl Policy {
         }
     }
 
-    /// Phân loại remote theo các mẫu `[[policy.destination]]`.
+    /// Phân loại remote theo các mẫu `[[policy.destination]]` (khớp được cả đường dẫn cục bộ, vd. để giả lập trong test).
     pub fn classify(&self, url: &str) -> Classified {
         let mut c = normalize_remote(url);
-        if c.visibility == Visibility::Local {
-            return c;
-        }
         let hits: Vec<&Destination> = self
             .destinations
             .iter()
@@ -508,7 +505,7 @@ impl Policy {
         } else if let Some(d) = hits.last() {
             c.visibility = d.visibility;
             c.reason = format!("khớp mẫu \"{}\" ({})", d.pattern, d.origin.label_vi());
-        } else {
+        } else if c.visibility != Visibility::Local {
             c.reason = "chưa khai báo trong [[policy.destination]] ⇒ xử như public".into();
         }
         c
