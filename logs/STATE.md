@@ -53,7 +53,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P1a | d5f90c3 | 26/11/2026 |
 | P0b | 304064a | 26/11/2026 |
 | P1 | 8e55fce | 27/11/2026 |
-| P2 | (commit chốt P2) | 27/11/2026 |
+| P2 | 6639774 | 27/11/2026 |
 
 ## Đang thực hiện
 
