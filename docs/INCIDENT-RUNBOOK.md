@@ -50,7 +50,7 @@ Sau đó vẫn phải làm giai đoạn A-C bên dưới: dừng tiến trình k
 
 ## 3. Giai đoạn B - Xoay vòng bí mật (từ thiết bị sạch, ưu tiên từ trên xuống)
 
-1. [ ] **Email chính + GitHub** (`tsudev-tsudev`, các org `tsudev-org`, `xanuicam`, `dieuhanhcongviecxanuicam`): đổi
+1. [ ] **Email chính + GitHub** (`tsumind-tsudev` - tên cũ `tsudev-tsudev`, các org `tsumind-org`, `xanuicam`, `dieuhanhcongviecxanuicam`): đổi
        mật khẩu, bật lại 2FA bằng passkey/khóa phần cứng, thu hồi mọi phiên, PAT, SSH key, ứng dụng OAuth/GitHub App
        lạ. Xem **audit log từ 25/06**: thành viên mới, deploy key, secret của Actions, webhook, ruleset bị sửa.
 2. [ ] **Kiểm tính toàn vẹn các bản phát hành từ 25/06** của TsuFiles, Tsu Cwico, Tsu Swico, TsuDisk, Tsu Contact,

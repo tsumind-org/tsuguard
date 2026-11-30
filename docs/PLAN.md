@@ -1,6 +1,6 @@
 # Tsu Guard - Kế hoạch xây dựng (bản 1, 19/11/2026)
 
-> Tên hiển thị **Tsu Guard**, định danh máy `tsuguard`, repo dự kiến `tsudev-org/tsuguard` (đã kiểm 19/11/2026: tên
+> Tên hiển thị **Tsu Guard**, định danh máy `tsuguard`, repo dự kiến `tsumind-org/tsuguard` (đã kiểm 19/11/2026: tên
 > còn trống). Đặt theo tiền lệ đổi tên 13-16/11/2026 (TsuFiles, Tsu Contact, Tsu Swico, Tsu Cwico). Không dùng
 > "System Security Scan" hay `tsuscan`, vì `tsuscan` đã là sản phẩm quét tài liệu. Đổi tên thì ghi ADR-0001.
 >
@@ -17,7 +17,7 @@ build. Bắt buộc theo thứ tự:
 1. Hoàn tất Giai đoạn A và B của `INCIDENT-RUNBOOK.md`: cách ly, xoay vòng khóa, cài lại Windows sạch.
 2. Khóa ký phát hành của Tsu Guard (minisign/Tauri updater, GPG cho APT/RPM) **sinh mới trên máy sạch**, lưu ở
    GitHub Actions secrets hoặc trên token phần cứng. Không bao giờ để các khóa này ở `~` của WSL.
-3. Repo `tsudev-org/tsuguard` chỉ tạo sau bước 1, sau đó bật ngay secret scanning, push protection và ruleset
+3. Repo `tsumind-org/tsuguard` chỉ tạo sau bước 1, sau đó bật ngay secret scanning, push protection và ruleset
    (lưu ý các bẫy trong `~/.claude/CLAUDE.md`: gitleaks-action đòi license, CodeQL default setup).
 
 ## 1. Bài toán, rút ra từ lần rà soát 19/11/2026
@@ -430,7 +430,7 @@ Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
       `target/`, `node_modules/`, `spikes/*/target`
 - [ ] 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
       `.cargo/config.toml`, tệp `.ps1`/`.sh`), rồi `git am` vào repo mới; so `git log` với nhật ký AKB các phiên
-- [ ] Tạo `tsudev-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
+- [ ] Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
 - [ ] ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
 

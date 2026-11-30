@@ -34,7 +34,9 @@
 # gọi ra ngoài.
 set -euo pipefail
 
-REPO="tsudev-org/tsudev-standards"
+# D-18 (v10.7.0, 30/11/2026): org/repo đã đổi tên, mặc định là tên mới. URL cũ tsudev-org/tsudev-standards chỉ còn
+# chuyển hướng tới bước 5 (TSUMIND_MIGRATION.md mục 0.6) - repo con MUST nâng lên >= v10.7.0 trước bước đó.
+REPO="tsumind-org/tsumind-standards"
 REF="main"
 REF_EXPLICIT=0
 DEST=".standards"
@@ -45,7 +47,7 @@ VERSION_FILE=".standards-version"
 # hai bước không bao giờ lệch nhau - lệch một lần là đẻ ra đúng loại lỗ hổng mà
 # v3.1.0 đang vá.
 SYNC_DIRS=(AGENTS.md VERSION SECURITY.md docs tokens templates)
-SYNC_SCRIPTS=(check-standards.sh sync-standards.sh)
+SYNC_SCRIPTS=(check-standards.sh sync-standards.sh check-central-login.sh check-naming.sh)
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -84,7 +86,8 @@ trap cleanup EXIT
 echo "Đang tải $REPO @ $REF ..."
 "${FETCH[@]}" "https://codeload.github.com/${REPO}/tar.gz/${REF}" > "$TMP/src.tar.gz"
 tar -xzf "$TMP/src.tar.gz" -C "$TMP"
-SRC="$(find "$TMP" -maxdepth 1 -type d -name 'tsudev-standards-*' | head -1)"
+# Tên thư mục trong tarball theo tên repo hiện tại (tsudev-standards, sau D-18 là tsumind-standards).
+SRC="$(find "$TMP" -maxdepth 1 -type d -name '*-standards-*' | head -1)"
 [[ -n "$SRC" ]] || { echo "Không giải nén được bản tải về." >&2; exit 1; }
 
 UP_VERSION="$(cat "$SRC/VERSION")"
