@@ -140,10 +140,16 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     let stderr = child.stderr.take();
     let daemon = Daemon(child);
     assert!(
-        wait_until(Duration::from_secs(20), || env
+        // IPC lên trước S4 (dựng bộ luật + đăng ký inotify): chờ S4 sẵn sàng, không chỉ chờ socket - máy tải nặng
+        // thì ghi tệp sớm sẽ lỡ sự kiện.
+        wait_until(Duration::from_secs(30), || env
             .tsuguard(&["agent", "status"])
-            .is_ok_and(|o| o.status.success())),
-        "daemon không lên"
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok())
+            .and_then(|v| v["watched_dirs"].as_u64())
+            .is_some_and(|n| n > 0)),
+        "daemon/S4 không lên"
     );
 
     let secret = fake_github(0x5EED_0003);
@@ -181,10 +187,79 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
             .contains("config.js")
     );
     assert_eq!(list[0]["delivery"], "toast");
+
+    // --- P4a: xử lý cảnh báo qua IPC (khay dùng đúng các lệnh này) ---
+    let id = list[0]["id"]
+        .as_i64()
+        .ok_or("cảnh báo thiếu id")?
+        .to_string();
+    let added = env.tsuguard(&["agent", "gitignore", &id])?;
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let gitignore = std::fs::read_to_string(repo.join(".gitignore"))?;
+    assert!(gitignore.starts_with("ignored.env\n"), "{gitignore}");
+    assert!(gitignore.ends_with("/config.js\n"), "{gitignore}");
+    let again = env.tsuguard(&["agent", "gitignore", &id])?;
+    assert!(String::from_utf8_lossy(&again.stdout).contains("Đã có sẵn"));
+    // Cảnh báo thứ hai ⇒ dương tính giả.
+    std::fs::write(repo.join("notes.md"), format!("token mẫu: {secret}\n"))?;
+    let mut second = None;
+    assert!(
+        wait_until(Duration::from_secs(10), || {
+            let reply = env.tsuguard(&["agent", "alerts", "--json"]).ok();
+            let value: Option<serde_json::Value> =
+                reply.and_then(|o| serde_json::from_slice(&o.stdout).ok());
+            second = value.and_then(|v| {
+                v["alerts"].as_array()?.iter().find_map(|a| {
+                    a["location"]
+                        .as_str()?
+                        .contains("notes.md")
+                        .then(|| a["id"].as_i64())
+                        .flatten()
+                })
+            });
+            second.is_some()
+        }),
+        "không có cảnh báo notes.md"
+    );
+    let second = second.ok_or("thiếu id")?.to_string();
+    let marked = env.tsuguard(&["agent", "false-positive", &second])?;
+    assert!(
+        marked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&marked.stderr)
+    );
+    let allow = std::fs::read_to_string(repo.join(".tsuguard.toml"))?;
+    assert!(
+        allow.contains("[[allow]]") && allow.contains("fingerprint = \""),
+        "{allow}"
+    );
+    // id không tồn tại ⇒ lỗi có kiểm soát.
+    let missing = env.tsuguard(&["agent", "gitignore", "999999"])?;
+    assert!(!missing.status.success());
+    let resolved = env.tsuguard(&["agent", "alerts", "--json"])?;
+    let resolved: serde_json::Value = serde_json::from_slice(&resolved.stdout)?;
+    let resolutions: Vec<&str> = resolved["alerts"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|x| x["resolution"].as_str()).collect())
+        .unwrap_or_default();
+    assert!(resolutions.contains(&"gitignored") && resolutions.contains(&"false_positive"));
+
     let history = env.tsuguard(&["history", "--all"])?;
     let history_text = String::from_utf8_lossy(&history.stdout).into_owned();
     assert!(history_text.contains("CẢNH BÁO"), "{history_text}");
     assert!(history_text.contains("Lịch sử toàn vẹn"), "{history_text}");
+    assert!(
+        history_text.contains("THAO TÁC   add_gitignore"),
+        "{history_text}"
+    );
+    assert!(
+        history_text.contains("THAO TÁC   mark_false_positive"),
+        "{history_text}"
+    );
 
     // --- Test grep: giá trị secret không ở đâu ngoài hai tệp nguồn ---
     let cmdline = std::fs::read(format!("/proc/{pid}/cmdline"))?;

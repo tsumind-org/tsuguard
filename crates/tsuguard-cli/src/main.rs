@@ -27,6 +27,7 @@ Cách dùng:
   tsuguard daemon [--no-posture] [--posture-minutes N] [--print-unit]
                                             Chạy daemon: S4 theo dõi tệp + S8 định kỳ + thông báo (systemd --user)
   tsuguard agent status | alerts [--limit N] [--json] | test-notify
+  tsuguard agent gitignore ID | false-positive ID   Xử lý cảnh báo S4 qua daemon (ghi nhật ký kiểm toán)
                                             Hỏi daemon đang chạy; thử kênh thông báo
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
   tsuguard history rekey --confirm-lost-key [--reason LÝ_DO]

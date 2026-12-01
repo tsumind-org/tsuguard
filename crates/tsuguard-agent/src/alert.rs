@@ -15,6 +15,10 @@ pub struct Alert {
     pub body: String,
     /// Nơi phát hiện (đường dẫn + dòng, hoặc đối tượng tư thế máy).
     pub location: String,
+    /// S4: đường dẫn tuyệt đối của tệp (để daemon tự xử lý "thêm .gitignore"/"dương tính giả"; khay không bao giờ gửi
+    /// đường dẫn). `None` với S8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 impl Alert {
@@ -41,6 +45,7 @@ impl Alert {
                 finding.severity.label_vi()
             ),
             location: format!("{}{line}", file.display()),
+            path: Some(file.display().to_string()),
         }
     }
 
@@ -53,6 +58,7 @@ impl Alert {
             title: format!("Tsu Guard: {}", finding.ioc_name),
             body: format!("{}: {}", finding.kind.label_vi(), finding.subject),
             location: finding.subject.clone(),
+            path: None,
         }
     }
 
@@ -65,6 +71,7 @@ impl Alert {
             title: title.into(),
             body: body.into(),
             location: key.into(),
+            path: None,
         }
     }
 }

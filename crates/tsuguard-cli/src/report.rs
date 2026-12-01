@@ -118,6 +118,12 @@ pub fn print_history(entries: &[Entry], limit: usize) {
                 delivery,
                 ..
             } => format!("CẢNH BÁO   [{sensor}] {title} - {location} (báo qua: {delivery})"),
+            Event::Action {
+                action,
+                file,
+                target,
+                outcome,
+            } => format!("THAO TÁC   {action} {target} → {file}: {outcome}"),
             Event::Rekey {
                 reason,
                 prior_entries,

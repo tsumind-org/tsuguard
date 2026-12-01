@@ -114,6 +114,8 @@ pub fn run(options: Options) -> Result<(), String> {
     let handler: ipc::Handler = {
         let status = Arc::clone(&status);
         let store = Arc::clone(&store);
+        let auth = Arc::clone(&auth);
+        let history_path = history_path.clone();
         Arc::new(move |request| match request {
             Request::Ping => serde_json::json!({ "pong": true }),
             Request::Status => serde_json::to_value(&*lock(&status)).unwrap_or_default(),
@@ -121,6 +123,22 @@ pub fn run(options: Options) -> Result<(), String> {
                 Ok(alerts) => serde_json::json!({ "alerts": alerts }),
                 Err(e) => serde_json::json!({ "error": e.to_string() }),
             },
+            Request::AddGitignore { id } => perform(
+                UserAction::Gitignore,
+                id,
+                &store,
+                &status,
+                &auth,
+                &history_path,
+            ),
+            Request::MarkFalsePositive { id } => perform(
+                UserAction::FalsePositive,
+                id,
+                &store,
+                &status,
+                &auth,
+                &history_path,
+            ),
         })
     };
     let ipc_thread = ipc::serve(&socket, handler, Arc::clone(&stop))
@@ -257,6 +275,97 @@ fn deliver(
         push_error(status, format!("SQLite: {e}"));
     }
     record_alert(alert, delivery.channel.as_str(), status, auth, history_path);
+}
+
+#[derive(Clone, Copy)]
+enum UserAction {
+    Gitignore,
+    FalsePositive,
+}
+
+impl UserAction {
+    fn name(self) -> &'static str {
+        match self {
+            UserAction::Gitignore => "add_gitignore",
+            UserAction::FalsePositive => "mark_false_positive",
+        }
+    }
+
+    fn resolution(self) -> &'static str {
+        match self {
+            UserAction::Gitignore => "gitignored",
+            UserAction::FalsePositive => "false_positive",
+        }
+    }
+}
+
+/// Lệnh ghi từ khay: lấy cảnh báo theo `id` (đường dẫn do S4 ghi, không từ client), thực hiện, đánh dấu đã xử lý,
+/// ghi nhật ký kiểm toán vào lịch sử HMAC (cả khi bị từ chối).
+fn perform(
+    action: UserAction,
+    id: i64,
+    store: &Mutex<Store>,
+    status: &Shared,
+    auth: &HistoryAuth,
+    history_path: &std::path::Path,
+) -> serde_json::Value {
+    let alert = match lock(store).get(id) {
+        Ok(Some(alert)) => alert,
+        Ok(None) => return serde_json::json!({ "error": "không có cảnh báo này" }),
+        Err(e) => return serde_json::json!({ "error": format!("SQLite: {e}") }),
+    };
+    let Some(path) = alert
+        .alert
+        .path
+        .clone()
+        .filter(|_| alert.alert.sensor == "S4")
+    else {
+        return serde_json::json!({ "error": "chỉ áp dụng cho cảnh báo secret trong tệp (S4)" });
+    };
+    let result = match action {
+        UserAction::Gitignore => crate::actions::add_gitignore(&path),
+        UserAction::FalsePositive => crate::actions::mark_false_positive(&path, &alert.alert.key),
+    };
+    let (file, outcome, reply) = match &result {
+        Ok(done) => {
+            if let Err(e) = lock(store).resolve(id, action.resolution(), now()) {
+                push_error(status, format!("SQLite: {e}"));
+            }
+            let outcome = match done.outcome {
+                crate::actions::Outcome::Added => "đã thêm",
+                crate::actions::Outcome::AlreadyPresent => "đã có sẵn",
+            };
+            (
+                done.file.display().to_string(),
+                outcome.to_owned(),
+                serde_json::json!({ "ok": true, "result": done }),
+            )
+        }
+        Err(e) => (
+            String::new(),
+            format!("từ chối: {e}"),
+            serde_json::json!({ "error": e }),
+        ),
+    };
+    let target = match action {
+        UserAction::Gitignore => path,
+        UserAction::FalsePositive => format!("vân tay {} ({path})", alert.alert.key),
+    };
+    let event = Event::Action {
+        action: action.name().into(),
+        file,
+        target,
+        outcome,
+    };
+    match history::append_with(history_path, now(), &auth.auth(), |_| vec![event]) {
+        Ok(appended) => {
+            for error in appended.anchor_errors {
+                push_error(status, format!("mốc neo: {error}"));
+            }
+        }
+        Err(e) => push_error(status, format!("lịch sử: {e}")),
+    }
+    reply
 }
 
 fn record_alert(

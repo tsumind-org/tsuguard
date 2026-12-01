@@ -16,7 +16,17 @@ const IO_TIMEOUT: Duration = Duration::from_secs(5);
 pub enum Request {
     Ping,
     Status,
-    Alerts { limit: usize },
+    Alerts {
+        limit: usize,
+    },
+    /// Thêm tệp của cảnh báo S4 `id` vào `.gitignore` (daemon tự lấy đường dẫn; client không gửi đường dẫn).
+    AddGitignore {
+        id: i64,
+    },
+    /// Ghi vân tay của cảnh báo S4 `id` vào `[[allow]]` của `.tsuguard.toml`.
+    MarkFalsePositive {
+        id: i64,
+    },
 }
 
 pub type Handler = Arc<dyn Fn(Request) -> serde_json::Value + Send + Sync>;
@@ -173,6 +183,9 @@ mod tests {
             Request::Ping => serde_json::json!({"pong": true}),
             Request::Status => serde_json::json!({"ok": true}),
             Request::Alerts { limit } => serde_json::json!({"limit": limit}),
+            Request::AddGitignore { id } | Request::MarkFalsePositive { id } => {
+                serde_json::json!({"id": id})
+            }
         });
         let thread = serve(&path, Arc::clone(&handler), Arc::clone(&stop))?;
         assert_eq!(
@@ -182,6 +195,14 @@ mod tests {
         assert_eq!(std::fs::metadata(&dir)?.permissions().mode() & 0o777, 0o700);
         assert_eq!(request(&path, &Request::Ping)?["pong"], true);
         assert_eq!(request(&path, &Request::Alerts { limit: 3 })?["limit"], 3);
+        assert_eq!(request(&path, &Request::AddGitignore { id: 7 })?["id"], 7);
+        // Trường lạ (vd. client cố gửi đường dẫn) bị bỏ qua: chỉ `id` có nghĩa.
+        let stream = std::os::unix::net::UnixStream::connect(&path)?;
+        (&stream)
+            .write_all(b"{\"cmd\":\"mark_false_positive\",\"id\":3,\"path\":\"/etc/passwd\"}\n")?;
+        let mut reply = String::new();
+        BufReader::new(&stream).read_line(&mut reply)?;
+        assert!(reply.contains("\"id\":3"), "{reply}");
         let second = serve(&path, handler, Arc::clone(&stop));
         assert_eq!(
             second.err().map(|e| e.kind()),

@@ -388,6 +388,13 @@ nhận bằng mắt toast hiện (ADR-0003 mục 5).
 - [ ] Kiểm WCAG 2.1 AA (axe/Playwright cục bộ), test React; `npm audit`; khoá phiên bản (`package-lock.json`)
 - [ ] Chỉ build dev/debug; KHÔNG build bản phát hành Windows (ADR-0002) - để P4b
 
+Tiến độ:
+- 02/12/2026 mốc 1 (IPC ghi): `add_gitignore {id}`, `mark_false_positive {id}` - daemon tự lấy đường dẫn do S4 lưu
+  (cột `path`, SQLite P3 tự nâng cấp), kiểm tệp trong repo sau khi giải symlink, từ chối `.gitignore`/`.tsuguard.toml`
+  là symlink, ghi nguyên tử, mẫu gitignore neo gốc + thoát glob, cảnh báo khi tệp đã được git theo dõi; mỗi lệnh ghi
+  `Event::Action` vào lịch sử HMAC (cả khi bị từ chối). CLI `tsuguard agent gitignore|false-positive ID`; test đầu-cuối
+  daemon mở rộng. Sửa test daemon chập chờn (chờ S4 sẵn sàng thay vì chỉ chờ socket).
+
 Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → thông báo → mở khay → đánh dấu/thêm gitignore" chạy đầu-cuối.
 
 ## Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in (chặng 1)

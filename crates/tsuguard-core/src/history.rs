@@ -41,6 +41,14 @@ pub enum Event {
         location: String,
         delivery: String,
     },
+    /// Thao tác ghi do người dùng yêu cầu (khay/CLI qua IPC) - nhật ký kiểm toán (P4a): thêm `.gitignore`, đánh dấu
+    /// dương tính giả. `file` = tệp ghi vào; `target` = tệp/vân tay được xử lý (không bao giờ là giá trị secret).
+    Action {
+        action: String,
+        file: String,
+        target: String,
+        outcome: String,
+    },
     /// Thay khoá HMAC sau khi khoá cũ MẤT HẲN (vd. cài lại Windows ⇒ DPAPI của hồ sơ cũ không mở được nữa).
     /// Chỉ sinh bằng lệnh tường minh `tsuguard history rekey --confirm-lost-key`. Từ mục này trở đi MAC theo khoá mới;
     /// các mục trước chỉ còn kiểm được bằng chuỗi băm, nhưng bị "ghim" vào mục này (đổi bất kỳ mục cũ nào ⇒ `prev`
@@ -556,7 +564,10 @@ pub fn open_findings(entries: &[Entry]) -> BTreeMap<String, Finding> {
             Event::Resolved { finding } => {
                 open.remove(&finding.id);
             }
-            Event::Scan { .. } | Event::Alert { .. } | Event::Rekey { .. } => {}
+            Event::Scan { .. }
+            | Event::Alert { .. }
+            | Event::Action { .. }
+            | Event::Rekey { .. } => {}
         }
     }
     open

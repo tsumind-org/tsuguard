@@ -141,8 +141,35 @@ pub fn run_agent(args: &[String]) -> Result<ExitCode, String> {
                 },
             )
         }
+        Some(cmd @ ("gitignore" | "false-positive")) => {
+            let id: i64 = args
+                .get(1)
+                .and_then(|v| v.parse().ok())
+                .ok_or("cần số `id` của cảnh báo (xem `tsuguard agent alerts --json`)")?;
+            let request = if cmd == "gitignore" {
+                Request::AddGitignore { id }
+            } else {
+                Request::MarkFalsePositive { id }
+            };
+            let reply = ask(request)?;
+            if let Some(error) = reply["error"].as_str() {
+                return Err(error.to_owned());
+            }
+            let result = &reply["result"];
+            println!(
+                "{} {} → {}",
+                if result["outcome"] == "added" { "✅ Đã thêm" } else { "ℹ️  Đã có sẵn" },
+                result["relative"].as_str().unwrap_or(""),
+                result["file"].as_str().unwrap_or("")
+            );
+            if let Some(warning) = result["warning"].as_str() {
+                println!("⚠️  {warning}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
         _ => Err(
-            "cách dùng: tsuguard agent status | alerts [--limit N] [--json] | test-notify".into(),
+            "cách dùng: tsuguard agent status | alerts [--limit N] [--json] | test-notify | gitignore ID | false-positive ID"
+                .into(),
         ),
     }
 }

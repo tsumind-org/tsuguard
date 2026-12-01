@@ -77,6 +77,16 @@ pub fn repo_root(dir: &Path) -> Option<PathBuf> {
     git::toplevel(dir)
 }
 
+/// Tệp `rel` (đường dẫn tương đối, dấu `/`) có đang được git theo dõi trong repo `root` không. Chỉ đọc.
+pub fn git_tracked(root: &Path, rel: &str) -> bool {
+    git::run(root, &["ls-files", "--error-unmatch", "--", rel]).is_ok()
+}
+
+/// Tệp `rel` có bị gitignore (theo mọi nguồn: `.gitignore`, `info/exclude`, `core.excludesFile`) không. Chỉ đọc.
+pub fn git_ignored(root: &Path, rel: &str) -> bool {
+    git::run(root, &["check-ignore", "-q", "--no-index", "--", rel]).is_ok()
+}
+
 impl Scanner {
     pub fn new(engine: Engine, key: FingerprintKey, config: Config) -> Self {
         Self {
