@@ -67,7 +67,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P1 | 8e55fce | 27/11/2026 |
 | P2 | 6639774 | 27/11/2026 |
 | P3 | 26cbedb | 27/11/2026 |
-| P4a | (xem commit "feat(p4a): Phase P4a xong") | 02/12/2026 |
+| P4a | 7d45dc1 | 02/12/2026 |
 
 ## Đang thực hiện
 
