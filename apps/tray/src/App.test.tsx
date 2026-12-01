@@ -1,0 +1,94 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App } from "./App";
+import type { Api } from "./api";
+import { createMockApi } from "./mockApi";
+
+function setup(api: Api = createMockApi()) {
+  const user = userEvent.setup();
+  render(<App api={api} />);
+  return { user, api };
+}
+
+describe("khay Tsu Guard", () => {
+  beforeAll(() => {
+    // jsdom chưa có showModal.
+    HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+  });
+
+  it("hiện cảnh báo đang mở, phân trang 10 bản ghi mặc định", async () => {
+    const { user } = setup();
+    const list = await screen.findByRole("list", { name: "Danh sách cảnh báo" });
+    // 3 cảnh báo đầu mở + 5 cảnh báo chẵn mở (4,6,8,10,12,14 ⇒ 6) = 9 ⇒ một trang.
+    expect(within(list).getAllByRole("listitem")).toHaveLength(9);
+    expect(screen.getByText("Đang bảo vệ")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Đang mở/ })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: /Tất cả/ }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(10);
+    expect(screen.getByText("1-10 / 14 cảnh báo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Số bản ghi")).toHaveValue("10");
+  });
+
+  it("không bao giờ hiện giá trị secret: chỉ bản che", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Danh sách cảnh báo" });
+    expect(document.body.textContent).toContain("ghp_…[40]");
+    expect(document.body.textContent).not.toMatch(/ghp_[A-Za-z0-9]{36}/);
+  });
+
+  it("thêm .gitignore gọi daemon theo id và báo kết quả", async () => {
+    const api = createMockApi();
+    const spy = vi.spyOn(api, "addGitignore");
+    const { user } = setup(api);
+    const first = (await screen.findAllByRole("button", { name: "Thêm vào .gitignore" }))[0];
+    if (!first) throw new Error("thiếu nút");
+    await user.click(first);
+    expect(spy).toHaveBeenCalledWith(1);
+    expect(await screen.findByText(/Đã ghi config-1\.js vào/)).toBeInTheDocument();
+  });
+
+  it("dương tính giả cần xác nhận; Huỷ không gọi daemon", async () => {
+    const api = createMockApi();
+    const spy = vi.spyOn(api, "markFalsePositive");
+    const { user } = setup(api);
+    const button = (await screen.findAllByRole("button", { name: "Dương tính giả" }))[0];
+    if (!button) throw new Error("thiếu nút");
+    await user.click(button);
+    const dialog = screen.getByRole("dialog", { name: "Đánh dấu dương tính giả?" });
+    await user.click(within(dialog).getByRole("button", { name: "Huỷ" }));
+    expect(spy).not.toHaveBeenCalled();
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Đánh dấu dương tính giả" }));
+    expect(spy).toHaveBeenCalledWith(1);
+  });
+
+  it("mở trang thu hồi bằng mã nhà cung cấp, không bằng URL", async () => {
+    const api = createMockApi();
+    const spy = vi.spyOn(api, "openGuide");
+    const { user } = setup(api);
+    const guide = (await screen.findAllByRole("button", { name: /Thu hồi tại GitHub/ }))[0];
+    if (!guide) throw new Error("thiếu nút");
+    await user.click(guide);
+    expect(spy).toHaveBeenCalledWith("github");
+  });
+
+  it("daemon không chạy ⇒ thông báo rõ, không sập", async () => {
+    const api = createMockApi();
+    api.alerts = () => Promise.reject("Không kết nối được daemon Tsu Guard");
+    setup(api);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không kết nối được daemon");
+    expect(screen.getByText("Daemon không chạy")).toBeInTheDocument();
+  });
+
+  it("lỗi từ daemon khi thao tác được báo lại", async () => {
+    const api = createMockApi();
+    api.addGitignore = () => Promise.reject("tệp nằm ngoài repo sau khi giải symlink - từ chối");
+    const { user } = setup(api);
+    const first = (await screen.findAllByRole("button", { name: "Thêm vào .gitignore" }))[0];
+    if (!first) throw new Error("thiếu nút");
+    await user.click(first);
+    await waitFor(() => expect(screen.getByText(/Không thực hiện được: tệp nằm ngoài repo/)).toBeInTheDocument());
+  });
+});

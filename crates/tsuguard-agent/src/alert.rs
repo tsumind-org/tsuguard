@@ -19,6 +19,9 @@ pub struct Alert {
     /// đường dẫn). `None` với S8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// S4: mã luật phát hiện (vd. `github-pat`) - để khay chỉ đúng trang thu hồi của nhà cung cấp.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
 }
 
 impl Alert {
@@ -46,6 +49,7 @@ impl Alert {
             ),
             location: format!("{}{line}", file.display()),
             path: Some(file.display().to_string()),
+            rule: Some(finding.rule.clone()),
         }
     }
 
@@ -59,6 +63,7 @@ impl Alert {
             body: format!("{}: {}", finding.kind.label_vi(), finding.subject),
             location: finding.subject.clone(),
             path: None,
+            rule: None,
         }
     }
 
@@ -72,6 +77,7 @@ impl Alert {
             body: body.into(),
             location: key.into(),
             path: None,
+            rule: None,
         }
     }
 }

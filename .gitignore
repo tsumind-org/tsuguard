@@ -298,3 +298,6 @@ storybook-static/
 logs/forensics/
 # Kết quả benchmark/spike sinh ra
 spikes/**/out/
+
+# Tauri: schema sinh lúc build (apps/tray)
+apps/tray/src-tauri/gen/

@@ -382,11 +382,11 @@ nhận bằng mắt toast hiện (ADR-0003 mục 5).
 
 ## Phase P4a - Ứng dụng khay Tauri, bản Linux/WSLg (chặng 1)
 
-- [ ] `apps/tray` Tauri 2 + React/TS: danh sách sự kiện (đọc qua IPC, chỉ dữ liệu đã che), thêm vào `.gitignore`, đánh dấu
+- [x] `apps/tray` Tauri 2 + React/TS: danh sách sự kiện (đọc qua IPC, chỉ dữ liệu đã che), thêm vào `.gitignore`, đánh dấu
       dương tính giả (ghi vân tay vào `.tsuguard.toml`), hướng dẫn thu hồi theo từng nhà cung cấp (liên kết trang chính thức)
-- [ ] Token giao diện theo `.standards/docs/DESIGN_SYSTEM.md`; tiếng Việt có dấu; định dạng ngày DD/MM/YYYY
-- [ ] Kiểm WCAG 2.1 AA (axe/Playwright cục bộ), test React; `npm audit`; khoá phiên bản (`package-lock.json`)
-- [ ] Chỉ build dev/debug; KHÔNG build bản phát hành Windows (ADR-0002) - để P4b
+- [x] Token giao diện theo `.standards/docs/DESIGN_SYSTEM.md`; tiếng Việt có dấu; định dạng ngày DD/MM/YYYY
+- [x] Kiểm WCAG 2.1 AA (axe/Playwright cục bộ), test React; `npm audit`; khoá phiên bản (`package-lock.json`)
+- [x] Chỉ build dev/debug; KHÔNG build bản phát hành Windows (ADR-0002) - để P4b
 
 Tiến độ:
 - 02/12/2026 mốc 1 (IPC ghi): `add_gitignore {id}`, `mark_false_positive {id}` - daemon tự lấy đường dẫn do S4 lưu
@@ -394,6 +394,16 @@ Tiến độ:
   là symlink, ghi nguyên tử, mẫu gitignore neo gốc + thoát glob, cảnh báo khi tệp đã được git theo dõi; mỗi lệnh ghi
   `Event::Action` vào lịch sử HMAC (cả khi bị từ chối). CLI `tsuguard agent gitignore|false-positive ID`; test đầu-cuối
   daemon mở rộng. Sửa test daemon chập chờn (chờ S4 sẵn sàng thay vì chỉ chờ socket).
+- 02/12/2026 mốc 2-5 (khay): `apps/tray` Tauri 2.13 + React 19 + Vite 8 (phiên bản ghim, `package-lock.json`), cột `rule`
+  + `revoke.rs` (hướng dẫn thu hồi theo nhà cung cấp, URL cố định), `revoke::for_ui` (bỏ vân tay/đường dẫn). Sửa lỗi tự
+  phát hiện: badge chữ màu trạng thái < 4,5:1 trên nền sáng (đổi chữ `--text-primary`, viền màu trạng thái); hộp xác
+  nhận dùng `autoFocus` của React ⇒ focus rơi sai nút và trả focus sai chỗ (đổi sang ref + focus sau `showModal`);
+  hai bản `playwright-core` (1.65.0/1.65.2) làm lỗi kiểu ⇒ ghim `@playwright/test` 1.65.2.
+- Nghiệm thu 02/12/2026: Vitest 9/9, Playwright + axe WCAG 2.1 AA 7/7 (sáng + tối), `tsc` sạch, `npm audit` 0 lỗ hổng,
+  clippy `-D warnings` sạch cả hai workspace, test đầu-cuối daemon thật (phát hiện → toast giả → dữ liệu khay có hướng dẫn
+  GitHub, không vân tay/đường dẫn/secret → thêm `.gitignore` + dương tính giả → lịch sử có `THAO TÁC`). Khởi chạy bản
+  debug khay thật trên WSLg nối daemon tạm: chạy ổn định, biểu tượng khay tạo được. `tests/gate.rs` (P2) không chạy được
+  trong phiên này vì bản Git 2.56.1 tự build ở `~/.local/opt` đã mất - lỗi môi trường, không do P4a.
 
 Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → thông báo → mở khay → đánh dấu/thêm gitignore" chạy đầu-cuối.
 

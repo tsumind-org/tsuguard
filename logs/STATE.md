@@ -18,11 +18,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) - xong 27/11/2026
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
-- [ ] Phase P4a - khay Tauri bản Linux/WSLg (không build phát hành Windows) ⇐ **BƯỚC TIẾP THEO**
-      (phiếu `logs/handover/20261127-03_p3-xong-sang-p4a.md`: thứ tự mốc, môi trường, bẫy)
-- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md`
+- [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
+- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` ⇐ **BƯỚC TIẾP THEO**
+      (phiếu `logs/handover/20261202-04_p4a-xong-sang-p5.md`)
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
-- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 27/11: **11** mở = 10 IOC cũ + 1 DLL GAC hỏng mà
+- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
@@ -37,10 +37,18 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 **Chờ chủ dự án (không chặn chặng 1):**
 
+- [ ] 👤 **Windows đã cài lại 29/11/2026** (agent kiểm `systeminfo` 02/12; posture 0 IOC, task `\infatica` đã hết). Cần chủ
+      dự án: (1) xác nhận rồi cho chạy `tsuguard history rekey --confirm-lost-key` (khoá DPAPI cũ mất; đến lúc đó posture
+      KHÔNG ghi lịch sử); (2) cho biết giai đoạn A/B (xoay bí mật từ thiết bị sạch) đã làm chưa và có gỡ chặn ADR-0002 /
+      sang chặng 2 sớm hơn 02/2027 không. Mốc posture cũ "11" không còn dùng - mốc mới 0.
+
+- [ ] 👤 Git test ≥ 2.54 đã mất cùng lần cài lại (`~/.local/opt/git-2.56.1`): chạy `scripts/build-test-git.sh` (hoặc cho
+      phép agent chạy - phiên 02/12 bị bộ phân quyền chặn lệnh build) hoặc nâng Git WSL ≥ 2.54; đến lúc đó `tests/gate.rs`
+      (P2) đỏ vì môi trường
+- [ ] 👤 Xem bằng mắt cửa sổ khay: `cd apps/tray && npm run tauri dev` (cần daemon chạy để có dữ liệu)
 - [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
 - [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
       `[posture] project_roots` không (mặc định KHÔNG, như P2)
-- [ ] 👤 Có xoá task `\infatica` trước 02/2027 không (hiện Disabled; posture chỉ "đã hết" khi task biến mất)
 - [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
       test P2 dùng bản tự build `~/.local/opt/git-2.56.1`)
 - [ ] 👤 Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
@@ -59,6 +67,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P1 | 8e55fce | 27/11/2026 |
 | P2 | 6639774 | 27/11/2026 |
 | P3 | 26cbedb | 27/11/2026 |
+| P4a | (xem commit "feat(p4a): Phase P4a xong") | 02/12/2026 |
 
 ## Đang thực hiện
 
@@ -66,6 +75,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - Phase P4a (tsuguard-p4a): IPC ghi (`add_gitignore`, `mark_false_positive`, chỉ nhận `id`, nhật ký
+  kiểm toán HMAC); khay `apps/tray` Tauri 2 + React/TS (danh sách cảnh báo đã che, thêm `.gitignore`, dương tính giả, hướng
+  dẫn thu hồi theo nhà cung cấp bằng URL cố định, giao diện sáng/tối theo token chung, ngày DD/MM/YYYY). Nghiệm thu: Vitest
+  9/9, Playwright + axe WCAG 2.1 AA 7/7, `npm audit` 0, clippy sạch, đầu-cuối daemon thật. Posture/Infatica đầu phiên:
+  không có tiến trình/task; posture 0 IOC vì Windows đã cài lại 29/11 (xem mục 👤 đầu danh sách chờ).
 
 - 27/11/2026 - Phase P3 (tsuguard-p3): crate `tsuguard-agent` (paths/probe chuyển từ CLI). Lịch sử HMAC + mốc neo 3 nơi,
   khoá bọc DPAPI qua powershell (ADR-0008; chủ dự án chọn DPAPI vì WSL không có Secret Service; Secret Service Linux thuần

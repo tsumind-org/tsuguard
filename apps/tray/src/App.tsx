@@ -1,0 +1,449 @@
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { Api } from "./api";
+import { errorText } from "./api";
+import {
+  DELIVERY_LABEL,
+  RESOLUTION_LABEL,
+  SENSOR_LABEL,
+  formatDateTime,
+  severityOf,
+} from "./format";
+import type { Alert, Status } from "./types";
+
+const REFRESH_MS = 5000;
+const PAGE_SIZES = [10, 20, 50, 100, 200] as const;
+const THEME_KEY = "tsumind.tsuguard.theme";
+
+type Filter = "open" | "resolved" | "all";
+type Theme = "system" | "light" | "dark";
+type Notice = { id: number; tone: "success" | "danger" | "warning"; text: string };
+type Pending = { kind: "gitignore" | "false_positive"; alert: Alert };
+
+function readTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+    if (saved === "warm") return "light";
+  } catch {
+    /* localStorage bị chặn: dùng mặc định */
+  }
+  return "system";
+}
+
+function applyTheme(theme: Theme) {
+  const dark =
+    theme === "dark" ||
+    (theme === "system" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+
+export function App({ api }: { api: Api }) {
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [filter, setFilter] = useState<Filter>("open");
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const noticeId = useRef(0);
+
+  useEffect(() => {
+    applyTheme(theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* bỏ qua */
+    }
+    if (theme !== "system" || typeof matchMedia !== "function") return;
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyTheme("system");
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [theme]);
+
+  const notify = useCallback((tone: Notice["tone"], text: string) => {
+    noticeId.current += 1;
+    const id = noticeId.current;
+    setNotices((list) => [...list, { id, tone, text }]);
+    window.setTimeout(() => setNotices((list) => list.filter((n) => n.id !== id)), tone === "success" ? 4000 : 6000);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [nextAlerts, nextStatus] = await Promise.all([api.alerts(200), api.status()]);
+      setAlerts(nextAlerts);
+      setStatus(nextStatus);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorText(error));
+    } finally {
+      setLoaded(true);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  const counts = useMemo(() => {
+    const open = alerts.filter((a) => !a.resolution).length;
+    return { open, resolved: alerts.length - open, all: alerts.length };
+  }, [alerts]);
+
+  const visible = useMemo(
+    () =>
+      alerts.filter((a) =>
+        filter === "all" ? true : filter === "open" ? !a.resolution : Boolean(a.resolution),
+      ),
+    [alerts, filter],
+  );
+  const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const current = Math.min(page, pages);
+  const shown = visible.slice((current - 1) * pageSize, current * pageSize);
+
+  const run = useCallback(
+    async ({ kind, alert }: Pending) => {
+      setPending(null);
+      setBusy(alert.id);
+      try {
+        const reply =
+          kind === "gitignore" ? await api.addGitignore(alert.id) : await api.markFalsePositive(alert.id);
+        const { outcome, file, relative, warning } = reply.result;
+        const done = outcome === "added" ? "Đã ghi" : "Đã có sẵn";
+        notify(
+          "success",
+          kind === "gitignore" ? `${done} ${relative} vào ${file}.` : `${done} dương tính giả cho ${relative} trong ${file}.`,
+        );
+        if (warning) notify("warning", warning);
+        await refresh();
+      } catch (error) {
+        notify("danger", `Không thực hiện được: ${errorText(error)}`);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [api, notify, refresh],
+  );
+
+  const openGuide = useCallback(
+    async (provider: string) => {
+      try {
+        await api.openGuide(provider);
+      } catch (error) {
+        notify("danger", errorText(error));
+      }
+    },
+    [api, notify],
+  );
+
+  return (
+    <div className="app">
+      <a className="skip" href="#main">
+        Bỏ qua tới danh sách cảnh báo
+      </a>
+      <header className="topbar">
+        <div className="brand">
+          <img src="/icon.svg" alt="" width={28} height={28} />
+          <h1>Tsu Guard</h1>
+        </div>
+        <DaemonBadge status={status} error={loadError} loaded={loaded} />
+        <div className="topbar-actions">
+          <label className="theme">
+            <span>Giao diện</span>
+            <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+              <option value="system">Hệ thống</option>
+              <option value="light">Sáng</option>
+              <option value="dark">Tối</option>
+            </select>
+          </label>
+          <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>
+            Làm mới
+          </button>
+        </div>
+      </header>
+
+      <main id="main" className="content" tabIndex={-1}>
+        {status && <Summary status={status} open={counts.open} />}
+
+        {loadError && (
+          <div className="banner banner-danger" role="alert">
+            <strong>Không đọc được dữ liệu từ daemon.</strong> {loadError}
+          </div>
+        )}
+
+        <div className="tabs" role="tablist" aria-label="Lọc cảnh báo">
+          {(
+            [
+              ["open", "Đang mở", counts.open],
+              ["resolved", "Đã xử lý", counts.resolved],
+              ["all", "Tất cả", counts.all],
+            ] as const
+          ).map(([value, label, count]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              id={`tab-${value}`}
+              aria-selected={filter === value}
+              aria-controls="alert-panel"
+              className="tab"
+              onClick={() => {
+                setFilter(value);
+                setPage(1);
+              }}
+            >
+              {label} <span className="tab-count">{count}</span>
+            </button>
+          ))}
+        </div>
+
+        <section id="alert-panel" role="tabpanel" aria-labelledby={`tab-${filter}`} className="panel">
+          {!loaded ? (
+            <p className="empty">Đang tải…</p>
+          ) : shown.length === 0 ? (
+            <p className="empty">
+              {filter === "open" ? "Không có cảnh báo nào đang mở. Máy đang an toàn theo các cảm biến đã bật." : "Không có cảnh báo."}
+            </p>
+          ) : (
+            <ul className="alert-list" aria-label="Danh sách cảnh báo">
+              {shown.map((alert) => (
+                <AlertRow
+                  key={alert.id}
+                  alert={alert}
+                  busy={busy === alert.id}
+                  onGitignore={() => void run({ kind: "gitignore", alert })}
+                  onFalsePositive={() => setPending({ kind: "false_positive", alert })}
+                  onGuide={(provider) => void openGuide(provider)}
+                />
+              ))}
+            </ul>
+          )}
+          {visible.length > 0 && (
+            <footer className="records">
+              <label className="records-size">
+                <span>Số bản ghi</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                >
+                  {PAGE_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="records-summary" aria-live="polite">
+                {`${(current - 1) * pageSize + 1}-${Math.min(current * pageSize, visible.length)} / ${visible.length} cảnh báo`}
+              </p>
+              <nav className="pager" aria-label="Phân trang">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={current <= 1}
+                  onClick={() => setPage(current - 1)}
+                >
+                  Trang trước
+                </button>
+                <span>
+                  Trang {current}/{pages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={current >= pages}
+                  onClick={() => setPage(current + 1)}
+                >
+                  Trang sau
+                </button>
+              </nav>
+            </footer>
+          )}
+        </section>
+      </main>
+
+      {pending && (
+        <ConfirmDialog
+          title="Đánh dấu dương tính giả?"
+          confirmLabel="Đánh dấu dương tính giả"
+          onCancel={() => setPending(null)}
+          onConfirm={() => void run(pending)}
+        >
+          <p>
+            Vân tay của phát hiện tại <code>{pending.alert.location}</code> sẽ được ghi vào <code>.tsuguard.toml</code> của
+            repo. Tsu Guard sẽ <strong>không cảnh báo lại</strong> đúng giá trị này ở mọi tệp trong repo.
+          </p>
+          <p>Chỉ làm khi chắc chắn đây không phải secret thật (chuỗi mẫu, dữ liệu kiểm thử).</p>
+        </ConfirmDialog>
+      )}
+
+      <div className="toasts" role="status" aria-live="polite">
+        {notices.map((n) => (
+          <div key={n.id} className={`toast toast-${n.tone}`}>
+            {n.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DaemonBadge({ status, error, loaded }: { status: Status | null; error: string | null; loaded: boolean }) {
+  if (!loaded) return <span className="badge badge-info">Đang kết nối…</span>;
+  if (error || !status) return <span className="badge badge-danger">Daemon không chạy</span>;
+  return <span className="badge badge-success">Đang bảo vệ</span>;
+}
+
+function Summary({ status, open }: { status: Status; open: number }) {
+  return (
+    <dl className="summary">
+      <div>
+        <dt>Cảnh báo đang mở</dt>
+        <dd className="num">{open}</dd>
+      </div>
+      <div>
+        <dt>Thư mục đang theo dõi</dt>
+        <dd className="num">{status.watched_dirs}</dd>
+      </div>
+      <div>
+        <dt>Quét tư thế máy gần nhất</dt>
+        <dd>{status.last_posture ? formatDateTime(status.last_posture) : "chưa quét"}</dd>
+      </div>
+      <div>
+        <dt>Khoá lịch sử</dt>
+        <dd>{status.key_backend}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function AlertRow({
+  alert,
+  busy,
+  onGitignore,
+  onFalsePositive,
+  onGuide,
+}: {
+  alert: Alert;
+  busy: boolean;
+  onGitignore: () => void;
+  onFalsePositive: () => void;
+  onGuide: (provider: string) => void;
+}) {
+  const severity = severityOf(alert.severity);
+  const headingId = `alert-${alert.id}-title`;
+  const actionable = alert.sensor === "S4" && !alert.resolution;
+  return (
+    <li className="alert" aria-labelledby={headingId}>
+      <div className="alert-head">
+        <span className={`badge badge-${severity.tone}`}>{severity.label}</span>
+        <span className="badge badge-neutral">{SENSOR_LABEL[alert.sensor] ?? alert.sensor}</span>
+        {alert.resolution && (
+          <span className="badge badge-success">{RESOLUTION_LABEL[alert.resolution] ?? alert.resolution}</span>
+        )}
+        <h2 id={headingId} className="alert-title">
+          {alert.title.replace(/^Tsu Guard: /, "")}
+        </h2>
+      </div>
+      <p className="alert-location">
+        <code>{alert.location}</code>
+      </p>
+      <p className="alert-body">{alert.body}</p>
+      <p className="alert-meta">
+        Lần đầu {formatDateTime(alert.first_seen)}
+        {alert.count > 1 && ` · ${alert.count} lần, gần nhất ${formatDateTime(alert.last_seen)}`}
+        {alert.delivery && ` · báo qua ${DELIVERY_LABEL[alert.delivery] ?? alert.delivery}`}
+        {alert.resolved_at && ` · xử lý ${formatDateTime(alert.resolved_at)}`}
+      </p>
+      {(actionable || alert.guide) && (
+        <div className="alert-actions">
+          {actionable && (
+            <>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={onGitignore}>
+                {busy ? "Đang ghi…" : "Thêm vào .gitignore"}
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={onFalsePositive}>
+                Dương tính giả
+              </button>
+            </>
+          )}
+          {alert.guide && (
+            <button type="button" className="btn btn-ghost" onClick={() => onGuide(alert.guide?.id ?? "")}>
+              Thu hồi tại {alert.guide.provider} (mở trang chính thức)
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  confirmLabel,
+  children,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  confirmLabel: string;
+  children: ReactNode;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    // Ghi nút mở TRƯỚC khi hộp lấy focus; không dùng `autoFocus` (React focus trước `showModal`, rồi
+    // `showModal` dời focus sang phần tử đầu tiên và nút mở bị ghi nhầm).
+    const opener = document.activeElement as HTMLElement | null;
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    cancelRef.current?.focus();
+    return () => {
+      if (dialog.open && typeof dialog.close === "function") dialog.close();
+      opener?.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+    >
+      <header className="modal-head">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="btn btn-ghost btn-icon" aria-label="Đóng" onClick={onCancel}>
+          ×
+        </button>
+      </header>
+      <div className="modal-body">{children}</div>
+      <footer className="modal-foot">
+        <button type="button" className="btn btn-secondary" onClick={onCancel} ref={cancelRef}>
+          Huỷ
+        </button>
+        <button type="button" className="btn btn-danger" onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </footer>
+    </dialog>
+  );
+}

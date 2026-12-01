@@ -48,10 +48,11 @@ const ADDED_COLUMNS: &[(&str, &str)] = &[
     ("path", "TEXT"),
     ("resolution", "TEXT"),
     ("resolved_at", "INTEGER"),
+    ("rule", "TEXT"),
 ];
 
 const SELECT: &str = "SELECT id, key, sensor, severity, title, body, location, first_seen, last_seen, count, delivery,
-     path, resolution, resolved_at FROM alerts";
+     path, resolution, resolved_at, rule FROM alerts";
 
 fn row_to_alert(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredAlert> {
     Ok(StoredAlert {
@@ -64,6 +65,7 @@ fn row_to_alert(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredAlert> {
             body: row.get(5)?,
             location: row.get(6)?,
             path: row.get(11)?,
+            rule: row.get(14)?,
         },
         first_seen: row.get(7)?,
         last_seen: row.get(8)?,
@@ -132,8 +134,8 @@ impl Store {
             return Ok(false);
         }
         self.conn.execute(
-            "INSERT INTO alerts (key, location, sensor, severity, title, body, first_seen, last_seen, path)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
+            "INSERT INTO alerts (key, location, sensor, severity, title, body, first_seen, last_seen, path, rule)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)",
             params![
                 alert.key,
                 alert.location,
@@ -142,7 +144,8 @@ impl Store {
                 alert.title,
                 alert.body,
                 now,
-                alert.path
+                alert.path,
+                alert.rule
             ],
         )?;
         Ok(true)
@@ -206,6 +209,7 @@ mod tests {
             body: "b".into(),
             location: location.into(),
             path: Some(format!("/tmp/{location}")),
+            rule: Some("github-pat".into()),
         }
     }
 

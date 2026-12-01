@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mark-false-positive"
+description = "Enables the mark_false_positive command without any pre-configured scope."
+commands.allow = ["mark_false_positive"]
+
+[[permission]]
+identifier = "deny-mark-false-positive"
+description = "Denies the mark_false_positive command without any pre-configured scope."
+commands.deny = ["mark_false_positive"]

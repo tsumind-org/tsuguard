@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-add-gitignore"
+description = "Enables the add_gitignore command without any pre-configured scope."
+commands.allow = ["add_gitignore"]
+
+[[permission]]
+identifier = "deny-add-gitignore"
+description = "Denies the add_gitignore command without any pre-configured scope."
+commands.deny = ["add_gitignore"]

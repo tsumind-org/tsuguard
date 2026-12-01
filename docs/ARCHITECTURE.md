@@ -89,3 +89,16 @@ Phase P3 (27/11/2026): daemon người dùng `tsuguard daemon` (ADR-0003, ADR-00
   `notify-send` (câu chung chung) ⇒ lịch sử `Event::Alert` kèm kênh (không tới được màn hình ⇒ `history`).
 - Systemd `--user`: `tsuguard daemon --print-unit > ~/.config/systemd/user/tsuguard.service`. Chưa cài trên máy dev
   (giống P2). Windows (Task Scheduler + named pipe): P4b/P7.
+
+Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + Vite), workspace Cargo riêng
+(`exclude` ở workspace gốc - cây GUI webkit2gtk không vào `cargo test --workspace` của lõi).
+- Khay chỉ là giao diện: đọc qua IPC socket của daemon, không đọc SQLite/lịch sử, không cầm khoá. Lệnh ghi
+  (`add_gitignore`, `mark_false_positive`) chỉ gửi `id`; daemon tự tra đường dẫn, kiểm trong repo, ghi nguyên tử và ghi
+  `Event::Action` vào lịch sử HMAC.
+- Dữ liệu lên webview qua `revoke::for_ui`: bỏ vân tay (`key`) và đường dẫn thô (`path`), gắn `guide` theo mã luật
+  (cột `rule` mới trong SQLite, tự nâng cấp). Hướng dẫn thu hồi = bảng URL cố định trong `revoke.rs`; webview chỉ gửi mã nhà
+  cung cấp, không mở được URL tuỳ ý (WSLg thiếu `xdg-open` ⇒ `explorer.exe` với URL cố định, không qua shell).
+- ACL Tauri: capability `default` chỉ cho 5 lệnh riêng + `core:default`; không fs/shell/http; CSP `'self'`.
+- Kiểm: Vitest (jsdom) + Playwright/axe WCAG 2.1 AA (sáng/tối, hộp thoại, bàn phím, khổ 360 px) với API giả
+  (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
+  bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.

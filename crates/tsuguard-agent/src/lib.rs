@@ -13,6 +13,7 @@ pub mod paths;
 pub mod powershell;
 pub mod probe;
 pub mod queue;
+pub mod revoke;
 pub mod sensor8;
 pub mod store;
 pub mod watch;

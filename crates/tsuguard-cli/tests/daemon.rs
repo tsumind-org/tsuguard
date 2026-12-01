@@ -187,6 +187,17 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
             .contains("config.js")
     );
     assert_eq!(list[0]["delivery"], "toast");
+    // Dữ liệu khay nhận (cùng hàm `revoke::for_ui` khay dùng): có hướng dẫn thu hồi đúng nhà cung cấp, không vân tay,
+    // không đường dẫn thô, không secret.
+    assert_eq!(
+        list[0]["rule"].as_str().map(|r| r.starts_with("github")),
+        Some(true),
+        "{value:#}"
+    );
+    let tray_view = tsuguard_agent::revoke::for_ui(list[0].clone());
+    assert_eq!(tray_view["guide"]["id"], "github", "{tray_view:#}");
+    assert!(tray_view.get("key").is_none() && tray_view.get("path").is_none());
+    assert!(!tray_view.to_string().contains(&secret[4..]));
 
     // --- P4a: xử lý cảnh báo qua IPC (khay dùng đúng các lệnh này) ---
     let id = list[0]["id"]

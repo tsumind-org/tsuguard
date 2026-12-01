@@ -9,6 +9,7 @@
 | Hạng mục | Kết quả |
 | --- | --- |
 | Giai đoạn A-C | **CHƯA LÀM** (26/11 23:15 vẫn vậy). `Original Install Date` của Windows vẫn là 26/06/2026 (máy chưa cài lại) |
+| Kiểm chứng 02/12/2026 (agent) | `systeminfo` báo `Original Install Date` **29/11/2026 16:35** ⇒ Windows ĐÃ cài lại (giai đoạn C). Không còn tiến trình/task `infatica`; `tsuguard posture`: 0 dấu hiệu IOC. Khoá DPAPI lịch sử cũ không mở được (đúng hệ quả cài lại). Giai đoạn A, B (xoay bí mật từ thiết bị sạch) và việc gỡ chặn ADR-0002: **chủ dự án xác nhận** |
 | `infatica_agent.exe` | Đang chạy (PID 9064, tài khoản `devng`), giữ **10 kết nối ESTABLISHED tới cổng 8886** của các máy chủ proxy ngoài (89.222.107.x, 162.244.34.x, 185.162.130.26, 152.233.46.133, 95.173.204.44). Agent đã `schtasks /end` + `taskkill /F` lúc ~22:25: tiến trình dừng, kết nối đóng |
 | Task `\infatica` | **26/11 23:05: đã `Disabled`** (agent chạy `schtasks /change /disable` qua `cmd.exe` quyền admin, chủ dự án bấm UAC). Task **vẫn còn** (chưa xoá, để giữ bằng chứng) ⇒ `tsuguard posture` vẫn báo mở, trạng thái Disabled. Tiến trình không chạy. Lần thử đầu bằng script `.ps1` im lặng thất bại: xem dòng "PowerShell" |
 | Điểm bám khác | Không có mục Run (HKCU/HKLM/WOW64) trỏ tới mã độc; không task nào khác trỏ tới `lrpjava`/`Precipitator`/`SilverCluster`; `SilverCluster.exe` không chạy |
