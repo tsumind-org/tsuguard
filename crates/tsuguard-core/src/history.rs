@@ -41,6 +41,17 @@ pub enum Event {
         location: String,
         delivery: String,
     },
+    /// Thay khoá HMAC sau khi khoá cũ MẤT HẲN (vd. cài lại Windows ⇒ DPAPI của hồ sơ cũ không mở được nữa).
+    /// Chỉ sinh bằng lệnh tường minh `tsuguard history rekey --confirm-lost-key`. Từ mục này trở đi MAC theo khoá mới;
+    /// các mục trước chỉ còn kiểm được bằng chuỗi băm, nhưng bị "ghim" vào mục này (đổi bất kỳ mục cũ nào ⇒ `prev`
+    /// của mục này lệch ⇒ phải giả MAC của khoá mới).
+    Rekey {
+        reason: String,
+        /// Số mục đã có trước khi thay khoá.
+        prior_entries: u64,
+        /// Số mốc neo khớp `seq`+`hash` với mục cuối lúc thay khoá (MAC của mốc neo không kiểm được vì khoá cũ mất).
+        anchors_matched: usize,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -291,8 +302,9 @@ pub fn verify_auth(entries: &[Entry], auth: &Auth<'_>) -> Integrity {
         return chain;
     }
     let broken = |line: usize, reason: String| Integrity::Broken { line, reason };
+    let start = last_rekey_index(entries, auth.key).unwrap_or(0);
     let mut keyed = false;
-    for (index, entry) in entries.iter().enumerate() {
+    for (index, entry) in entries.iter().enumerate().skip(start) {
         match &entry.mac {
             Some(mac) if mac_eq(mac, &auth.key.entry_mac(&entry.hash)) => keyed = true,
             Some(_) => {
@@ -357,6 +369,169 @@ pub fn verify_auth(entries: &[Entry], auth: &Auth<'_>) -> Integrity {
     chain
 }
 
+/// Vị trí mục `Rekey` cuối cùng có MAC đúng theo `key` (mục trước nó do khoá cũ ký, chỉ kiểm chuỗi băm).
+fn last_rekey_index(entries: &[Entry], key: &ChainKey) -> Option<usize> {
+    entries.iter().rposition(|entry| {
+        matches!(entry.event, Event::Rekey { .. })
+            && entry
+                .mac
+                .as_deref()
+                .is_some_and(|mac| mac_eq(mac, &key.entry_mac(&entry.hash)))
+    })
+}
+
+/// Mục `Rekey` đang có hiệu lực với `key` (để báo cho người dùng biết đoạn nào chỉ kiểm bằng chuỗi băm).
+pub fn active_rekey<'e>(entries: &'e [Entry], key: &ChainKey) -> Option<&'e Entry> {
+    last_rekey_index(entries, key).and_then(|index| entries.get(index))
+}
+
+/// Kết quả `rekey`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RekeyOutcome {
+    pub prior_entries: u64,
+    pub anchors_matched: usize,
+    pub anchor_errors: Vec<String>,
+}
+
+/// Lỗi khi thay khoá: từ chối khi chuỗi băm hoặc mốc neo cho thấy lịch sử đã bị sửa (không "rửa" dấu vết).
+#[derive(Debug)]
+pub enum RekeyError {
+    History(HistoryError),
+    Refused(String),
+}
+
+impl std::fmt::Display for RekeyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RekeyError::History(e) => e.fmt(f),
+            RekeyError::Refused(reason) => write!(f, "từ chối thay khoá: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for RekeyError {}
+
+impl From<HistoryError> for RekeyError {
+    fn from(e: HistoryError) -> Self {
+        RekeyError::History(e)
+    }
+}
+
+impl From<std::io::Error> for RekeyError {
+    fn from(e: std::io::Error) -> Self {
+        RekeyError::History(e.into())
+    }
+}
+
+/// Thay khoá HMAC sau khi khoá cũ mất (ADR-0008 mục 6). `auth.key` là khoá MỚI. Điều kiện (không đạt ⇒ từ chối):
+/// chuỗi băm nguyên vẹn; mọi mốc neo đọc được đều khớp `seq`+`hash` với một mục có thật và không vượt quá độ dài
+/// (không cắt đuôi); khoá mới chưa ký mục nào (tránh lặp). Ghi một mục `Rekey` có MAC khoá mới rồi cập nhật mốc neo.
+pub fn rekey(
+    path: &Path,
+    now: i64,
+    auth: &Auth<'_>,
+    reason: &str,
+) -> Result<RekeyOutcome, RekeyError> {
+    let mut file = open_for_append(path)?;
+    file.lock()?;
+    let result = rekey_locked(&mut file, path, now, auth, reason);
+    file.unlock()?;
+    result
+}
+
+fn rekey_locked(
+    file: &mut File,
+    path: &Path,
+    now: i64,
+    auth: &Auth<'_>,
+    reason: &str,
+) -> Result<RekeyOutcome, RekeyError> {
+    let (entries, integrity) = load(path)?;
+    if let Integrity::Broken { line, reason } = integrity {
+        return Err(RekeyError::Refused(format!(
+            "chuỗi băm hỏng ở dòng {line} ({reason}) - giữ nguyên tệp làm bằng chứng"
+        )));
+    }
+    if entries.iter().any(|e| {
+        e.mac
+            .as_deref()
+            .is_some_and(|m| mac_eq(m, &auth.key.entry_mac(&e.hash)))
+    }) {
+        return Err(RekeyError::Refused(
+            "khoá hiện tại đã ký lịch sử này - khoá không mất, không cần thay".into(),
+        ));
+    }
+    let len = entries.len() as u64;
+    let mut anchors_matched = 0usize;
+    for store in auth.anchors {
+        let anchor = match store.load() {
+            Ok(Some(anchor)) => anchor,
+            Ok(None) => continue,
+            Err(e) => {
+                return Err(RekeyError::Refused(format!(
+                    "không đọc được mốc neo {}: {e}",
+                    store.name()
+                )));
+            }
+        };
+        if anchor.seq > len {
+            return Err(RekeyError::Refused(format!(
+                "mốc neo {} ghi {} mục, lịch sử chỉ còn {len} (cắt đuôi?)",
+                store.name(),
+                anchor.seq
+            )));
+        }
+        let index = anchor.seq.checked_sub(1).map(|i| i as usize);
+        if index.and_then(|i| entries.get(i)).map(|e| e.hash.as_str()) != Some(anchor.hash.as_str())
+            && anchor.seq > 0
+        {
+            return Err(RekeyError::Refused(format!(
+                "mốc neo {} không khớp mục #{} (viết lại?)",
+                store.name(),
+                anchor.seq
+            )));
+        }
+        if anchor.seq == len {
+            anchors_matched += 1;
+        }
+    }
+    let prev = entries
+        .last()
+        .map_or_else(|| GENESIS.to_owned(), |e| e.hash.clone());
+    let seq = len + 1;
+    let event = Event::Rekey {
+        reason: reason.to_owned(),
+        prior_entries: len,
+        anchors_matched,
+    };
+    let hash = entry_hash(seq, now, &event, &prev)?;
+    let entry = Entry {
+        seq,
+        ts: now,
+        event,
+        prev,
+        mac: Some(auth.key.entry_mac(&hash)),
+        hash: hash.clone(),
+    };
+    let mut line =
+        serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?;
+    line.push('\n');
+    file.write_all(line.as_bytes())?;
+    file.sync_all()?;
+    let anchor = Anchor::new(auth.key, seq, &hash);
+    let mut anchor_errors = Vec::new();
+    for store in auth.anchors {
+        if let Err(e) = store.save(&anchor) {
+            anchor_errors.push(format!("{}: {e}", store.name()));
+        }
+    }
+    Ok(RekeyOutcome {
+        prior_entries: len,
+        anchors_matched,
+        anchor_errors,
+    })
+}
+
 /// Đọc + kiểm đầy đủ (MAC, mốc neo).
 pub fn load_verified(
     path: &Path,
@@ -381,7 +556,7 @@ pub fn open_findings(entries: &[Entry]) -> BTreeMap<String, Finding> {
             Event::Resolved { finding } => {
                 open.remove(&finding.id);
             }
-            Event::Scan { .. } | Event::Alert { .. } => {}
+            Event::Scan { .. } | Event::Alert { .. } | Event::Rekey { .. } => {}
         }
     }
     open
@@ -768,6 +943,80 @@ mod tests {
         assert!(matches!(
             load_verified(&path, &auth)?.1,
             Integrity::Broken { line: 4, .. }
+        ));
+        Ok(())
+    }
+    fn other_key() -> ChainKey {
+        ChainKey::from_bytes([9u8; CHAIN_KEY_LEN])
+    }
+
+    #[test]
+    fn rekey_after_lost_key_pins_old_prefix() -> Result<(), RekeyError> {
+        let path = temp_path("rekey");
+        let a = anchors(&path);
+        let (old, new) = (key(), other_key());
+        let old_auth = Auth {
+            key: &old,
+            anchors: &a,
+        };
+        record_scan(&path, &[sample("a")], &[], 100, &old_auth)?;
+        record_scan(&path, &[], &[], 200, &old_auth)?;
+        let new_auth = Auth {
+            key: &new,
+            anchors: &a,
+        };
+        // Khoá mới chưa thay: kiểm bằng khoá mới phải báo MAC sai (không tự chấp nhận).
+        let (_, before) = load_verified(&path, &new_auth)?;
+        assert!(matches!(before, Integrity::Broken { .. }));
+        let outcome = rekey(&path, 300, &new_auth, "cài lại Windows")?;
+        assert_eq!(outcome.prior_entries, 4);
+        assert_eq!(outcome.anchors_matched, 2);
+        assert!(outcome.anchor_errors.is_empty());
+        let (entries, after) = load_verified(&path, &new_auth)?;
+        assert_eq!(after, Integrity::Ok { entries: 5 });
+        assert_eq!(active_rekey(&entries, &new).map(|e| e.seq), Some(5));
+        // Ghi tiếp bằng khoá mới.
+        let next = record_scan(&path, &[], &[], 400, &new_auth)?;
+        assert_eq!(next.integrity_before, Some(Integrity::Ok { entries: 5 }));
+        // Lặp lại thay khoá: từ chối.
+        assert!(matches!(
+            rekey(&path, 500, &new_auth, "lặp"),
+            Err(RekeyError::Refused(_))
+        ));
+        // Sửa một mục CŨ sau khi thay khoá ⇒ chuỗi băm gãy.
+        let text = std::fs::read_to_string(&path)?;
+        std::fs::write(&path, text.replacen("\"ts\":100", "\"ts\":101", 1))?;
+        let (_, tampered) = load_verified(&path, &new_auth)?;
+        assert!(matches!(tampered, Integrity::Broken { line: 1, .. }));
+        Ok(())
+    }
+
+    #[test]
+    fn rekey_refuses_broken_or_truncated_history() -> Result<(), RekeyError> {
+        let path = temp_path("rekey-refuse");
+        let a = anchors(&path);
+        let (old, new) = (key(), other_key());
+        let old_auth = Auth {
+            key: &old,
+            anchors: &a,
+        };
+        record_scan(&path, &[sample("a")], &[], 100, &old_auth)?;
+        record_scan(&path, &[], &[], 200, &old_auth)?;
+        let new_auth = Auth {
+            key: &new,
+            anchors: &a,
+        };
+        let text = std::fs::read_to_string(&path)?;
+        let kept: Vec<&str> = text.lines().take(2).collect();
+        std::fs::write(&path, format!("{}\n", kept.join("\n")))?;
+        assert!(matches!(
+            rekey(&path, 300, &new_auth, "x"),
+            Err(RekeyError::Refused(reason)) if reason.contains("cắt đuôi")
+        ));
+        std::fs::write(&path, text.replacen("\"ts\":200", "\"ts\":201", 1))?;
+        assert!(matches!(
+            rekey(&path, 300, &new_auth, "x"),
+            Err(RekeyError::Refused(reason)) if reason.contains("chuỗi băm hỏng")
         ));
         Ok(())
     }

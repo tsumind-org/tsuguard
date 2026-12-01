@@ -52,3 +52,27 @@ Chọn **A** (chủ dự án chốt 27/11/2026):
   kẻ đã chiếm phiên người dùng; chỉ nâng chi phí và chống sửa offline. Chống đầy đủ cần mốc neo ngoài máy (P7: tuỳ chọn
   gửi băm đầu chuỗi lên dịch vụ của chủ dự án) - chưa làm.
 - Đo trên máy dev (27/11/2026): `history` lần đầu (sinh + bọc + kiểm) 3,0 s; blob 262 byte.
+
+## 6. Bổ sung 02/12/2026 - thay khoá khi khoá cũ mất hẳn (cài lại Windows)
+
+**Bối cảnh**: Windows máy dev được cài lại 29/11/2026 (`InstallDate`), tài khoản Windows mới ⇒ DPAPI `CurrentUser`
+không mở được `history.key.dpapi` (`MethodInvocationException`). Theo mục 3.2, `posture` từ chối ghi lịch sử - đúng,
+nhưng không có đường ra nên lịch sử dừng vĩnh viễn.
+
+**Quyết định** (agent, theo ủy quyền 02/12/2026; không hạ bảo mật so với mục 3 vì không có đường tự động):
+
+1. Lệnh tường minh `tsuguard history rekey --confirm-lost-key [--reason ...]`. Không có cờ ⇒ từ chối và nhắc: khoá
+   không mở được mà KHÔNG có cài lại/đổi tài khoản ⇒ coi là bị can thiệp, đừng thay khoá. `posture`/`history` chỉ gợi ý
+   lệnh này khi lỗi đúng là lỗi DPAPI.
+2. Chỉ thay khi chứng minh được mất khoá: có PowerShell, blob tồn tại, và chính DPAPI trả lỗi (`ERR <kiểu>`). Lỗi
+   interop/PowerShell không trả gì ⇒ từ chối. Khoá còn mở được ⇒ từ chối.
+3. Blob cũ đổi tên `history.key.dpapi.lost-<giây>` - không xoá (nếu sau này khôi phục được hồ sơ Windows cũ, vẫn kiểm
+   lại được đoạn cũ).
+4. Trước khi ghi: chuỗi băm phải nguyên vẹn; mọi mốc neo đọc được phải khớp `seq`+`hash` với một mục có thật và không
+   vượt độ dài (MAC mốc neo không kiểm được vì khoá cũ mất). Sai ⇒ từ chối, trả blob cũ về chỗ cũ.
+5. Ghi mục `Rekey {reason, prior_entries, anchors_matched}` có MAC khoá mới, rồi cập nhật mốc neo. Kiểm sau đó:
+   MAC bắt đầu từ mục `Rekey` cuối cùng hợp lệ với khoá hiện tại; đoạn trước chỉ kiểm bằng chuỗi băm nhưng bị **ghim**
+   (sửa một mục cũ ⇒ `prev` của mục `Rekey` lệch ⇒ phải giả MAC khoá mới). `history` luôn in dòng "đã thay khoá ở mục #N".
+
+**Giới hạn**: kẻ chạy dưới cùng người dùng có thể xoá/hỏng blob rồi tự chạy `rekey` - như giới hạn mục 5, nhưng để lại
+mục `Rekey` vĩnh viễn trong lịch sử và blob `.lost-*`. Mốc neo ngoài máy (P7) mới chống được hẳn.

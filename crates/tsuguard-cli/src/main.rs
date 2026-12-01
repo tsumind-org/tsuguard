@@ -29,6 +29,8 @@ Cách dùng:
   tsuguard agent status | alerts [--limit N] [--json] | test-notify
                                             Hỏi daemon đang chạy; thử kênh thông báo
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
+  tsuguard history rekey --confirm-lost-key [--reason LÝ_DO]
+                                            Thay khoá HMAC khi khoá DPAPI cũ mất hẳn (cài lại Windows), ADR-0008 mục 6
   tsuguard policy explain [--remote URL] [ĐƯỜNG_DẪN]
                                             Chính sách chặn/cảnh báo hiệu lực + vì sao (ADR-0007)
   tsuguard hook git [pre-commit | pre-push <remote> <url>]
@@ -120,7 +122,48 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
     })
 }
 
+fn rekey_history(args: &[String]) -> Result<ExitCode, String> {
+    if !args.iter().any(|a| a == "--confirm-lost-key") {
+        return Err(
+            "thay khoá cần --confirm-lost-key: chỉ dùng khi Windows đã cài lại/đổi tài khoản nên khoá DPAPI cũ mất hẳn. \
+             Không có lý do đó mà khoá không mở được ⇒ coi là bị can thiệp, đừng thay khoá."
+                .into(),
+        );
+    }
+    let reason = args
+        .iter()
+        .position(|a| a == "--reason")
+        .and_then(|i| args.get(i + 1))
+        .map_or(
+            "khoá DPAPI cũ không mở được (cài lại Windows/đổi tài khoản)",
+            String::as_str,
+        );
+    let report = tsuguard_agent::keystore::rekey_lost(
+        &paths::data_dir(),
+        &paths::config_dir(),
+        tsuguard_agent::powershell::locate(),
+        std::env::var_os("TSUGUARD_HOME").is_none(),
+        &history_path(),
+        now(),
+        reason,
+    )?;
+    println!(
+        "🔑 Đã thay khoá lịch sử (lý do khoá cũ hỏng: {}).\n   {} mục cũ được ghim vào mục thay khoá; {} mốc neo khớp lúc thay.\n   Blob cũ giữ tại {} (không xoá).",
+        report.dpapi_error,
+        report.outcome.prior_entries,
+        report.outcome.anchors_matched,
+        report.old_blob.display()
+    );
+    for error in &report.outcome.anchor_errors {
+        println!("⚠️  Không ghi được mốc neo {error}");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn show_history(args: &[String]) -> Result<ExitCode, String> {
+    if args.first().map(String::as_str) == Some("rekey") {
+        return rekey_history(&args[1..]);
+    }
     let path = history_path();
     let store = tsuguard_agent::keystore::open_default();
     let (entries, integrity) = match &store {
@@ -139,7 +182,10 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
     }
     report::print_integrity(&integrity, &path);
     match &store {
-        Ok(store) => report::print_key_status(Some(store.backend), None, None),
+        Ok(store) => {
+            report::print_rekey(store.active_rekey(&entries));
+            report::print_key_status(Some(store.backend), None, None);
+        }
         Err(e) => {
             report::print_key_status(None, Some(e), None);
             return Ok(ExitCode::from(2));

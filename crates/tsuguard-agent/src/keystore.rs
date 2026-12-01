@@ -20,6 +20,8 @@ const PLAIN: &str = "history.key";
 const ANCHOR: &str = "history.anchor.json";
 const TIMEOUT: Duration = Duration::from_secs(20);
 const ATTEMPTS: usize = 3;
+/// Tiền tố lỗi do chính DPAPI trả (khác lỗi interop/PowerShell): chỉ lỗi này mới chứng minh khoá cũ mất hẳn.
+const DPAPI_ERR_PREFIX: &str = "DPAPI ";
 
 /// Chỉ kiểu .NET. Vào: một dòng `protect|unprotect <base64>`. Ra: `DIR <LOCALAPPDATA>` rồi `OK <base64>` hoặc
 /// `ERR <tên kiểu lỗi>` (không in thông điệp lỗi - có thể chứa dữ liệu).
@@ -85,6 +87,14 @@ impl HistoryAuth {
             key: &self.key,
             anchors: &self.anchors,
         }
+    }
+
+    /// Mục thay khoá đang có hiệu lực với khoá này (khoá không rời khỏi kiểu này).
+    pub fn active_rekey<'e>(
+        &self,
+        entries: &'e [tsuguard_core::history::Entry],
+    ) -> Option<&'e tsuguard_core::history::Entry> {
+        tsuguard_core::history::active_rekey(entries, &self.key)
     }
 
     pub fn anchor_names(&self) -> Vec<String> {
@@ -171,6 +181,75 @@ pub fn open(
     })
 }
 
+/// Kết quả `rekey_lost`.
+#[derive(Debug)]
+pub struct RekeyReport {
+    pub outcome: tsuguard_core::history::RekeyOutcome,
+    /// Blob cũ được giữ lại (đổi tên), không xoá.
+    pub old_blob: PathBuf,
+    pub dpapi_error: String,
+}
+
+/// Thay khoá lịch sử khi blob DPAPI cũ KHÔNG mở được nữa (ADR-0008 mục 6, vd. cài lại Windows). Chỉ gọi từ lệnh
+/// tường minh của người dùng. Từ chối khi: không có PowerShell; không có blob; blob vẫn mở được; lỗi chỉ là interop
+/// (không chứng minh được khoá mất). Blob cũ đổi tên `history.key.dpapi.lost-<giây>` (không xoá); lịch sử bị sửa ⇒
+/// `history::rekey` từ chối và blob cũ được trả về chỗ cũ.
+pub fn rekey_lost(
+    data_dir: &Path,
+    config_dir: &Path,
+    ps: Option<PathBuf>,
+    windows_anchor: bool,
+    history_path: &Path,
+    now: i64,
+    reason: &str,
+) -> Result<RekeyReport, String> {
+    let ps = ps.ok_or(
+        "không gọi được PowerShell Windows - không xác minh được khoá cũ đã mất; không thay khoá",
+    )?;
+    let blob = data_dir.join(BLOB);
+    let wrapped = match std::fs::read(&blob) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Err(format!(
+                "không có {} - không có khoá nào để thay",
+                blob.display()
+            ));
+        }
+        Err(e) => return Err(format!("{}: {e}", blob.display())),
+    };
+    let dpapi_error = match dpapi(&ps, "unprotect", &wrapped) {
+        Ok(_) => return Err("khoá cũ vẫn mở được - không cần thay khoá".into()),
+        Err(e) if e.starts_with(DPAPI_ERR_PREFIX) => e,
+        Err(e) => {
+            return Err(format!(
+                "lỗi không phải của DPAPI ({e}) - chưa chứng minh được khoá mất; sửa interop rồi thử lại"
+            ));
+        }
+    };
+    let old_blob = data_dir.join(format!("{BLOB}.lost-{now}"));
+    if old_blob.exists() {
+        return Err(format!("{} đã tồn tại", old_blob.display()));
+    }
+    std::fs::rename(&blob, &old_blob).map_err(|e| format!("{}: {e}", blob.display()))?;
+    let restore = |message: String| -> String {
+        // Chưa ghi gì vào lịch sử ⇒ trả blob cũ về chỗ cũ, bỏ blob mới (khoá mới chưa ký gì).
+        let _ = std::fs::remove_file(&blob);
+        match std::fs::rename(&old_blob, &blob) {
+            Ok(()) => message,
+            Err(e) => format!("{message}; KHÔNG trả lại được {}: {e}", old_blob.display()),
+        }
+    };
+    let store = open(data_dir, config_dir, Some(ps), windows_anchor).map_err(&restore)?;
+    match tsuguard_core::history::rekey(history_path, now, &store.auth(), reason) {
+        Ok(outcome) => Ok(RekeyReport {
+            outcome,
+            old_blob,
+            dpapi_error,
+        }),
+        Err(e) => Err(restore(e.to_string())),
+    }
+}
+
 /// Gọi script DPAPI (thử lại khi interop lỗi). Trả (LOCALAPPDATA, byte kết quả).
 fn dpapi(ps: &Path, op: &str, data: &[u8]) -> Result<(Option<String>, Zeroizing<Vec<u8>>), String> {
     let b64 = base64::engine::general_purpose::STANDARD;
@@ -201,7 +280,7 @@ fn dpapi(ps: &Path, op: &str, data: &[u8]) -> Result<(Option<String>, Zeroizing<
                 return Ok((dir, Zeroizing::new(bytes)));
             } else if let Some(kind) = line.strip_prefix("ERR ") {
                 // Lỗi của DPAPI (khoá sai người dùng, blob hỏng) không thử lại.
-                return Err(format!("DPAPI {op} lỗi: {kind}"));
+                return Err(format!("{DPAPI_ERR_PREFIX}{op} lỗi: {kind}"));
             }
         }
         last = "PowerShell không trả kết quả (interop WSL lỗi?)".into();
@@ -346,5 +425,96 @@ mod tests {
             Some(PathBuf::from("/mnt/c/Users/a/AppData/Local"))
         );
         assert_eq!(windows_dir_to_local("relative"), None);
+    }
+    /// PowerShell giả của "một người dùng Windows" `tag` (4 ký tự): blob của người dùng khác ⇒ lỗi DPAPI thật.
+    fn fake_ps_user(dir: &Path, tag: &str) -> std::io::Result<PathBuf> {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir_all(dir)?;
+        let path = dir.join("fake-ps.sh");
+        let body = format!(
+            "printf '%s\\n' 'DIR C:\\fakeappdata'; read op data; \
+             if [ \"$op\" = protect ]; then r=$({{ printf {tag}; printf %s \"$data\" | base64 -d; }} | base64 -w0); echo \"OK $r\"; \
+             else h=$(printf %s \"$data\" | base64 -d | head -c 4); \
+             if [ \"$h\" = {tag} ]; then r=$(printf %s \"$data\" | base64 -d | tail -c +5 | base64 -w0); echo \"OK $r\"; \
+             else echo 'ERR MethodInvocationException'; fi; fi"
+        );
+        std::fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))?;
+        Ok(path)
+    }
+
+    #[test]
+    fn rekey_only_when_old_key_is_really_lost() -> Result<(), String> {
+        let root = temp("rekey");
+        let data = root.join("data");
+        let history_path = data.join("history.jsonl");
+        let old_user = fake_ps_user(&root.join("old"), "OLDU").map_err(|e| e.to_string())?;
+        let first = open(&data, &data, Some(old_user.clone()), false)?;
+        history::record_scan(&history_path, &[], &[], 1, &first.auth())
+            .map_err(|e| e.to_string())?;
+        // Khoá vẫn mở được ⇒ từ chối.
+        let err = rekey_lost(&data, &data, Some(old_user), false, &history_path, 2, "x")
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("vẫn mở được"), "{err}");
+        // Interop hỏng (không trả gì) ⇒ chưa chứng minh mất khoá ⇒ từ chối, blob giữ nguyên.
+        let silent = root.join("silent.sh");
+        std::fs::write(&silent, "#!/bin/sh\nexit 0\n").map_err(|e| e.to_string())?;
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&silent, std::fs::Permissions::from_mode(0o700))
+                .map_err(|e| e.to_string())?;
+        }
+        let err = rekey_lost(&data, &data, Some(silent), false, &history_path, 2, "x")
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("không phải của DPAPI"), "{err}");
+        assert!(data.join(BLOB).exists());
+        // Người dùng Windows mới (cài lại) ⇒ thay khoá được, blob cũ giữ lại, chuỗi kiểm được bằng khoá mới.
+        let new_user = fake_ps_user(&root.join("new"), "NEWU").map_err(|e| e.to_string())?;
+        assert!(open(&data, &data, Some(new_user.clone()), false).is_err());
+        let report = rekey_lost(
+            &data,
+            &data,
+            Some(new_user.clone()),
+            false,
+            &history_path,
+            3,
+            "cài lại Windows",
+        )?;
+        assert_eq!(report.outcome.prior_entries, 1);
+        assert!(report.old_blob.exists());
+        assert!(report.dpapi_error.contains("MethodInvocationException"));
+        let reopened = open(&data, &data, Some(new_user), false)?;
+        let (entries, integrity) =
+            history::load_verified(&history_path, &reopened.auth()).map_err(|e| e.to_string())?;
+        assert!(
+            matches!(integrity, Integrity::Ok { entries: 2 }),
+            "{integrity:?}"
+        );
+        assert!(reopened.active_rekey(&entries).is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn rekey_restores_old_blob_when_history_was_tampered() -> Result<(), String> {
+        let root = temp("rekey-tamper");
+        let data = root.join("data");
+        let history_path = data.join("history.jsonl");
+        let old_user = fake_ps_user(&root.join("old"), "OLDU").map_err(|e| e.to_string())?;
+        let first = open(&data, &data, Some(old_user), false)?;
+        history::record_scan(&history_path, &[], &[], 1, &first.auth())
+            .map_err(|e| e.to_string())?;
+        let text = std::fs::read_to_string(&history_path).map_err(|e| e.to_string())?;
+        std::fs::write(&history_path, text.replacen("\"ts\":1", "\"ts\":9", 1))
+            .map_err(|e| e.to_string())?;
+        let original = std::fs::read(data.join(BLOB)).map_err(|e| e.to_string())?;
+        let new_user = fake_ps_user(&root.join("new"), "NEWU").map_err(|e| e.to_string())?;
+        let err = rekey_lost(&data, &data, Some(new_user), false, &history_path, 3, "x")
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("chuỗi băm hỏng"), "{err}");
+        assert_eq!(std::fs::read(data.join(BLOB)).ok(), Some(original));
+        Ok(())
     }
 }

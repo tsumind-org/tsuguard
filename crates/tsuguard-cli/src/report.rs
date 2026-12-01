@@ -118,6 +118,13 @@ pub fn print_history(entries: &[Entry], limit: usize) {
                 delivery,
                 ..
             } => format!("CẢNH BÁO   [{sensor}] {title} - {location} (báo qua: {delivery})"),
+            Event::Rekey {
+                reason,
+                prior_entries,
+                anchors_matched,
+            } => format!(
+                "THAY KHOÁ  {reason}: {prior_entries} mục trước chỉ còn kiểm bằng chuỗi băm ({anchors_matched} mốc neo khớp lúc thay)"
+            ),
         };
         println!("  #{:<5} {}  {}", entry.seq, local_time(entry.ts), text);
     }
@@ -136,6 +143,18 @@ pub fn print_integrity(integrity: &Integrity, path: &Path) {
     }
 }
 
+/// Lịch sử đã từng thay khoá (ADR-0008 mục 6): nói rõ đoạn nào chỉ kiểm bằng chuỗi băm.
+pub fn print_rekey(entry: Option<&tsuguard_core::history::Entry>) {
+    if let Some(entry) = entry {
+        println!(
+            "ℹ️  Khoá lịch sử đã được thay ở mục #{} ({}): các mục #1-#{} do khoá cũ (đã mất) ký, chỉ kiểm bằng chuỗi băm.",
+            entry.seq,
+            local_time(entry.ts),
+            entry.seq.saturating_sub(1)
+        );
+    }
+}
+
 /// Nơi giữ khoá HMAC lịch sử + lỗi mốc neo (ADR-0008).
 pub fn print_key_status(
     backend: Option<tsuguard_agent::keystore::Backend>,
@@ -146,6 +165,13 @@ pub fn print_key_status(
         println!(
             "\n🚨 KHÔNG MỞ ĐƯỢC KHOÁ LỊCH SỬ: {error}\n   Lần quét này KHÔNG được ghi vào lịch sử."
         );
+        if error.starts_with("DPAPI unprotect") {
+            println!(
+                "   Nếu Windows vừa được cài lại hoặc đổi tài khoản Windows, khoá cũ đã mất hẳn: chạy\n   \
+                 `tsuguard history rekey --confirm-lost-key` (giữ blob cũ, ghim lịch sử cũ vào khoá mới, ADR-0008 mục 6).\n   \
+                 Nếu KHÔNG có thay đổi nào như vậy: coi là dấu hiệu bị can thiệp, đừng thay khoá."
+            );
+        }
         return;
     }
     if let Some(backend) = backend {
