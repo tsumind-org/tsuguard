@@ -113,6 +113,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 👤 03/12/2026 - GitHub Actions KHÔNG khởi chạy run nào từ ~17:30 UTC 02/12 (commit `08d030d` của PR #11 và `8f72d0c`
+  của PR #12, cả khi đóng/mở lại PR; Actions vẫn bật, workflow `active`). Nghi hết phút Actions của org cho repo Private
+  hoặc lỗi phía GitHub - agent không có quyền `admin:org` để xem billing. Chủ dự án kiểm Settings → Billing của
+  `tsumind-org`; xong ⇒ đẩy lại / đóng-mở PR để chạy CI (#11, #12).
+
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
 
