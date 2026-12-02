@@ -26,8 +26,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       KHÔNG có ruleset/secret scanning/CodeQL cho Private (ADR-0010 mục 3.1, lớp bù: gitleaks CI + chỉ đổi `main` qua PR xanh)
 - [x] **Phase PN** - xong 02/12/2026 (PR #9): crypto-agility (lịch sử v2 + `alg`/`mac_alg`, tiêu đề tệp khoá, IPC `proto`,
       `[[allow]] fingerprint_alg`; ADR-0008 mục 7), 4 target fuzz 1 giờ sạch, THREAT_MODEL T-T8/T-W1/T-W2. SBOM ⏸ P7
-- [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR chờ CI): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
-      byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list`); S7 quét
+- [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR #10: CI xanh 5/5; chạm tệp nhạy cảm `scripts/check-standards.sh` + `.standards/` ⇒ 👤 chủ dự án duyệt, KHÔNG duyệt thay theo ADR-0005): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
+      byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list` 1 giờ: 4 194 238 lượt, 0 crash); S7 quét
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
 - [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
@@ -91,6 +91,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P6 | f5f55e8 | 02/12/2026 |
 | TG1 (push đầu lên `origin/main`) | b4e01dd | 02/12/2026 |
 | PN (commit mã, PR #9) | 30ac95d | 02/12/2026 |
+| PD (commit mã, PR #10) | 2e08a93 | 02/12/2026 |
 
 ## Đang thực hiện
 
