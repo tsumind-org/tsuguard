@@ -530,11 +530,17 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
 Bản debug, không ký, không phân phối - KHÔNG phải bản phát hành (ADR-0010 chỉ cấm khoá ký/build phát hành). Mục tiêu: biểu
 tượng Tsu Guard hiện trong khay Windows, nhận cảnh báo từ daemon WSL.
 
-- [ ] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` (ghim phiên bản; không cần cài VS Build Tools/quyền admin);
+- [~] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` (ghim phiên bản; không cần cài VS Build Tools/quyền admin);
       kiểm WebView2 có sẵn trên Windows 11
-- [ ] Khay Windows: AUMID `TsuDEV.TsuGuard`, biểu tượng `icons/icon.ico`, nối daemon WSL (ADR-0003 phương án D: IPC qua
+      - 03/12/2026: máy có clang-cl/llvm-lib/llvm-rc (LLVM 21) + target rustup; `cargo install cargo-xwin --version 0.24.2 --locked`
+        bị chặn quyền ⇒ 👤 chủ dự án cài (STATE)
+- [~] Khay Windows: AUMID `TsuDEV.TsuGuard`, biểu tượng `icons/icon.ico`, nối daemon WSL (ADR-0003 phương án D: IPC qua
       `wsl.exe -- tsuguard agent ...` hoặc cổng localhost chỉ 127.0.0.1 - chọn trong Phase, ghi ADR nếu đổi)
-- [ ] Đặt `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (ngoài repo), lối tắt Startup tuỳ chọn; gỡ = xoá thư mục + lối tắt
+      - 03/12/2026: chọn `wsl.exe` + `tsuguard agent ipc-relay` qua stdin/stdout, KHÔNG cổng mạng (ADR-0003 mục 7, THREAT_MODEL
+        T-W3); `ipc::relay` + `ipc::StdioClient` + 2 test; khay `cfg(windows)` dùng cầu nối, luôn `windows_subsystem`. Thử
+        relay với daemon thật OK. Còn: chạy thật trên Windows (cần `.exe`), AUMID
+- [~] Đặt `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (ngoài repo), lối tắt Startup tuỳ chọn; gỡ = xoá thư mục + lối tắt
+      - 03/12/2026: `scripts/tray-windows-dev.sh build|install [--startup]|run|uninstall` (chưa chạy được: chờ 👤 `cargo-xwin`)
 - [ ] Ảnh chụp khay Windows có biểu tượng + bấm mở cửa sổ cảnh báo; Vitest/Playwright khay vẫn xanh
 
 ## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)

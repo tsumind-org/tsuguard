@@ -1,7 +1,8 @@
 //! Tsu Guard - ứng dụng khay (P4a). Chỉ là giao diện: mọi dữ liệu đọc qua IPC socket của daemon (đã che), mọi thao
 //! tác ghi do daemon thực hiện (daemon tự lấy đường dẫn từ cảnh báo; khay chỉ gửi `id`). Không đọc SQLite/lịch sử
 //! trực tiếp, không cầm khoá nào.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Windows: luôn là ứng dụng GUI (kể cả bản dev P4b-dev) - không bật cửa sổ console cạnh khay.
+#![cfg_attr(any(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use serde_json::Value;
 use tauri::menu::{Menu, MenuItem};
@@ -12,8 +13,59 @@ use tsuguard_agent::revoke;
 
 const MAX_ALERTS: usize = 200;
 
+/// Linux/WSLg: nói thẳng với Unix socket của daemon.
+#[cfg(unix)]
+fn transport(request: &Request) -> std::io::Result<Value> {
+    ipc::request(&ipc::socket_path(), request)
+}
+
+/// Windows (P4b-dev, ADR-0003 mục 7): Windows không nối được Unix socket trong WSL2 ⇒ giữ một tiến trình
+/// `wsl.exe` chạy `tsuguard agent ipc-relay`, nói cùng giao thức qua stdin/stdout. Không mở cổng mạng nào.
+#[cfg(windows)]
+fn transport(request: &Request) -> std::io::Result<Value> {
+    use std::sync::{Mutex, OnceLock};
+    static CLIENT: OnceLock<Mutex<ipc::StdioClient>> = OnceLock::new();
+    let client = CLIENT.get_or_init(|| Mutex::new(ipc::StdioClient::new(wsl::relay_command)));
+    let mut client = client
+        .lock()
+        .map_err(|_| std::io::Error::other("cầu nối WSL bị khoá hỏng"))?;
+    client.request(request)
+}
+
+#[cfg(windows)]
+mod wsl {
+    use std::os::windows::process::CommandExt;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    /// Không mở cửa sổ console cho `wsl.exe`.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    /// Kịch bản cố định (không ghép dữ liệu nào vào): tìm `tsuguard` theo ADR-0011 (`~/.local/bin`) rồi bản tự dựng
+    /// (`~/.cargo/bin`); `XDG_RUNTIME_DIR` thiếu ⇒ đặt như phiên đăng nhập để ra đúng đường dẫn socket của daemon.
+    const RELAY_SCRIPT: &str = r#": "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"; export XDG_RUNTIME_DIR; for b in "$HOME/.local/bin/tsuguard" "$HOME/.cargo/bin/tsuguard"; do [ -x "$b" ] && exec "$b" agent ipc-relay; done; exec tsuguard agent ipc-relay"#;
+
+    pub fn relay_command() -> Command {
+        // Đường dẫn tuyệt đối tới wsl.exe của hệ thống (không tra PATH).
+        let root = std::env::var_os("SystemRoot")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        let mut cmd = Command::new(root.join("System32").join("wsl.exe"));
+        // Bản WSL khác bản mặc định: đặt TSUGUARD_WSL_DISTRO (chỉ nhận tên hợp lệ, không phải tham số).
+        if let Some(distro) = std::env::var("TSUGUARD_WSL_DISTRO").ok().filter(|d| {
+            !d.is_empty()
+                && d.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        }) {
+            cmd.args(["--distribution", &distro]);
+        }
+        cmd.args(["--exec", "sh", "-c", RELAY_SCRIPT]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
+    }
+}
+
 fn ask(request: Request) -> Result<Value, String> {
-    let reply = ipc::request(&ipc::socket_path(), &request).map_err(|e| {
+    let reply = transport(&request).map_err(|e| {
         format!("Không kết nối được daemon Tsu Guard ({e}). Chạy `tsuguard daemon` hoặc `systemctl --user start tsuguard`.")
     })?;
     if let Some(error) = reply.get("error").and_then(Value::as_str) {

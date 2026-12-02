@@ -208,6 +208,142 @@ pub fn request(path: &Path, request: &Request) -> std::io::Result<serde_json::Va
     check_reply(reply)
 }
 
+/// Trả lời lỗi đã gắn `proto` (relay dùng: client bên kia vẫn kiểm `proto` như với daemon).
+fn relay_error(message: String) -> serde_json::Value {
+    stamp(serde_json::json!({ "error": message }))
+}
+
+/// Cầu nối stdio ⇄ socket (Phase P4b-dev, ADR-0003 mục 7): khay Windows không nối được Unix socket của WSL2 nên chạy
+/// `wsl.exe ... tsuguard agent ipc-relay` và nói cùng giao thức dòng JSON qua stdin/stdout. Không mở cổng mạng nào.
+/// Mỗi dòng vào được kiểm như daemon kiểm (giới hạn 64 KiB, `proto`, đúng lược đồ) rồi mới chuyển tiếp; daemon lỗi ⇒
+/// trả lỗi trên dòng đó và chạy tiếp. Hết stdin hoặc dòng quá dài ⇒ dừng.
+#[cfg(unix)]
+pub fn relay(path: &Path, input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
+    let mut input = input;
+    loop {
+        let mut line = String::new();
+        let read = (&mut input).take(MAX_REQUEST + 1).read_line(&mut line)?;
+        if read == 0 {
+            return Ok(());
+        }
+        if read as u64 > MAX_REQUEST {
+            writeln!(output, "{}", relay_error("yêu cầu quá 64 KiB".into()))?;
+            output.flush()?;
+            return Ok(());
+        }
+        if line.trim().is_empty() {
+            continue;
+        }
+        let reply = match parse_request(&line) {
+            Ok(req) => request(path, &req).unwrap_or_else(|e| {
+                relay_error(format!(
+                    "Không kết nối được daemon Tsu Guard trong WSL ({e}). Chạy `systemctl --user start tsuguard`."
+                ))
+            }),
+            Err(error) => stamp(error),
+        };
+        writeln!(output, "{reply}")?;
+        output.flush()?;
+    }
+}
+
+/// Client nói giao thức IPC qua stdin/stdout của một tiến trình con (khay Windows ⇒ `wsl.exe` chạy `ipc-relay`).
+/// Giữ tiến trình con sống giữa các yêu cầu (khởi động WSL tốn ~0,3-2 s); hỏng ⇒ dựng lại một lần rồi thử lại.
+pub struct StdioClient {
+    spawn: Box<dyn Fn() -> std::process::Command + Send>,
+    child: Option<StdioChild>,
+}
+
+struct StdioChild {
+    process: std::process::Child,
+    stdin: std::process::ChildStdin,
+    stdout: BufReader<std::process::ChildStdout>,
+}
+
+impl Drop for StdioChild {
+    fn drop(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+    }
+}
+
+impl StdioClient {
+    pub fn new(spawn: impl Fn() -> std::process::Command + Send + 'static) -> Self {
+        Self {
+            spawn: Box::new(spawn),
+            child: None,
+        }
+    }
+
+    fn start(&self) -> std::io::Result<StdioChild> {
+        use std::process::Stdio;
+        let mut process = (self.spawn)()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let (Some(stdin), Some(stdout)) = (process.stdin.take(), process.stdout.take()) else {
+            let _ = process.kill();
+            return Err(std::io::Error::other(
+                "không mở được ống stdin/stdout của cầu nối",
+            ));
+        };
+        Ok(StdioChild {
+            process,
+            stdin,
+            stdout: BufReader::new(stdout),
+        })
+    }
+
+    fn exchange(child: &mut StdioChild, body: &str) -> std::io::Result<serde_json::Value> {
+        writeln!(child.stdin, "{body}")?;
+        child.stdin.flush()?;
+        let mut line = String::new();
+        let read = (&mut child.stdout)
+            .take(16 * 1024 * 1024)
+            .read_line(&mut line)?;
+        if read == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "cầu nối WSL đã thoát (Tsu Guard đã cài trong WSL chưa? `cargo install --path crates/tsuguard-cli`)",
+            ));
+        }
+        let reply = serde_json::from_str(&line)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
+        check_reply(reply)
+    }
+
+    /// Gửi một yêu cầu, nhận một trả lời (cùng hợp đồng với [`request`]).
+    pub fn request(&mut self, request: &Request) -> std::io::Result<serde_json::Value> {
+        let mut body =
+            serde_json::to_value(request).map_err(|e| std::io::Error::other(e.to_string()))?;
+        if let Some(map) = body.as_object_mut() {
+            map.insert("proto".into(), PROTO.into());
+        }
+        let body = body.to_string();
+        let mut last = None;
+        for _ in 0..2 {
+            let child = match self.child.as_mut() {
+                Some(child) => child,
+                None => self.child.insert(self.start()?),
+            };
+            match Self::exchange(child, &body) {
+                Ok(reply) => return Ok(reply),
+                // Lệch giao thức không tự khỏi khi dựng lại ⇒ trả ngay.
+                Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+                    self.child = None;
+                    return Err(e);
+                }
+                Err(e) => {
+                    self.child = None;
+                    last = Some(e);
+                }
+            }
+        }
+        Err(last.unwrap_or_else(|| std::io::Error::other("cầu nối WSL không trả lời")))
+    }
+}
+
 #[cfg(not(unix))]
 pub fn serve(
     _path: &Path,
@@ -314,6 +450,85 @@ mod tests {
         );
         stop.store(true, Ordering::Relaxed);
         let _ = thread.join();
+        Ok(())
+    }
+
+    #[test]
+    fn relay_forwards_validates_and_survives_daemon_down() -> std::io::Result<()> {
+        let dir = std::env::temp_dir().join(format!("tsuguard-relay-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("agent.sock");
+        // Daemon chưa chạy ⇒ lỗi có `proto` trên đúng dòng đó, relay chạy tiếp.
+        let mut out = Vec::new();
+        relay(&path, &b"{\"cmd\":\"ping\",\"proto\":1}\n"[..], &mut out)?;
+        let down: serde_json::Value = serde_json::from_slice(&out)?;
+        assert!(down["error"].as_str().is_some_and(|e| e.contains("WSL")));
+        assert_eq!(down["proto"], PROTO);
+
+        let stop = Arc::new(AtomicBool::new(false));
+        let handler: Handler = Arc::new(|req| match req {
+            Request::Alerts { limit } => serde_json::json!({"limit": limit}),
+            _ => serde_json::json!({"pong": true}),
+        });
+        let thread = serve(&path, handler, Arc::clone(&stop))?;
+        let input = b"{\"cmd\":\"ping\",\"proto\":1}\n\n{rac\n{\"cmd\":\"ping\",\"proto\":9}\n{\"cmd\":\"alerts\",\"limit\":4}\n";
+        let mut out = Vec::new();
+        relay(&path, &input[..], &mut out)?;
+        let lines: Vec<serde_json::Value> = String::from_utf8_lossy(&out)
+            .lines()
+            .map(serde_json::from_str)
+            .collect::<Result<_, _>>()?;
+        assert_eq!(lines.len(), 4, "{lines:?}");
+        assert_eq!(lines[0]["pong"], true);
+        assert!(lines[1]["error"].is_string());
+        assert!(
+            lines[2]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("giao thức IPC 9"))
+        );
+        assert_eq!(lines[3]["limit"], 4);
+        assert!(lines.iter().all(|l| l["proto"] == PROTO));
+        // Dòng quá 64 KiB ⇒ báo lỗi rồi dừng (không đọc tiếp rác).
+        let mut big = vec![b'a'; (MAX_REQUEST + 10) as usize];
+        big.extend_from_slice(b"\n{\"cmd\":\"ping\"}\n");
+        let mut out = Vec::new();
+        relay(&path, &big[..], &mut out)?;
+        assert_eq!(String::from_utf8_lossy(&out).lines().count(), 1);
+        stop.store(true, Ordering::Relaxed);
+        let _ = thread.join();
+        Ok(())
+    }
+
+    #[test]
+    fn stdio_client_keeps_child_and_restarts_once() -> std::io::Result<()> {
+        // Tiến trình giả: trả `n` = số dòng đã nhận ⇒ thấy được tiến trình con có được giữ lại không.
+        let script = r#"n=0; while read -r l; do n=$((n+1)); echo "{\"proto\":1,\"n\":$n}"; done"#;
+        let mut client = StdioClient::new(move || {
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", script]);
+            cmd
+        });
+        assert_eq!(client.request(&Request::Ping)?["n"], 1);
+        assert_eq!(client.request(&Request::Status)?["n"], 2);
+        // Tiến trình con chết ⇒ dựng lại một lần, yêu cầu vẫn thành công.
+        if let Some(child) = client.child.as_mut() {
+            child.process.kill()?;
+            child.process.wait()?;
+        }
+        assert_eq!(client.request(&Request::Ping)?["n"], 1);
+
+        // Bên kia nói giao thức khác ⇒ lỗi rõ ràng, không thử lại.
+        let mut old = StdioClient::new(|| {
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", r#"read -r l; echo '{"pong":true}'"#]);
+            cmd
+        });
+        let err = old.request(&Request::Ping).err().map(|e| e.to_string());
+        assert!(err.is_some_and(|e| e.contains("bản cũ")));
+        // Lệnh không tồn tại ⇒ lỗi, không treo.
+        let mut missing =
+            StdioClient::new(|| std::process::Command::new("/khong-co/tsuguard-relay"));
+        assert!(missing.request(&Request::Ping).is_err());
         Ok(())
     }
 }

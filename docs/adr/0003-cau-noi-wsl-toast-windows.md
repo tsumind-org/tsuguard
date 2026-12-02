@@ -76,3 +76,18 @@ Chọn **A ở chế độ thường trực** cho P3, chuyển sang **D** khi �
 
 Nếu PowerShell bị chặn (AppLocker/WDAC, Constrained Language Mode): chuyển ngay sang D (khay Tauri, P4), hoặc tạm thời
 build một `tsuguard-notify.exe` từ chính repo (crate `windows`), ký cùng khoá phát hành sau P-1.
+
+## 7. Bổ sung 03/12/2026 (Phase P4b-dev): kênh IPC khay Windows ⇄ daemon WSL
+
+Khay Windows (phương án D) cần đọc cảnh báo của daemon chạy trong WSL2, nhưng tiến trình Windows KHÔNG nối được Unix
+socket bên trong WSL2 (AF_UNIX interop chỉ có ở WSL1). Hai cách PLAN nêu:
+
+| Cách | Ưu | Nhược |
+| --- | --- | --- |
+| **Chọn**: `wsl.exe --exec sh -c <kịch bản cố định>` ⇒ `tsuguard agent ipc-relay`, cùng giao thức dòng JSON qua stdin/stdout | Không mở cổng mạng (ADR-0008 bộ quy ước, `network-egress.json` không đổi); chỉ tiến trình cùng người dùng chạy được `wsl.exe` - cùng ranh giới tin cậy với socket 600; relay kiểm từng dòng như daemon (64 KiB, `proto`, lược đồ) | Mỗi lần khay mở cầu nối tốn ~0,5 s (đo `wsl.exe --exec` 0,53 s) ⇒ giữ tiến trình con sống, hỏng thì dựng lại một lần |
+| Cổng `127.0.0.1` | Không phụ thuộc `wsl.exe` | Mở cổng nghe (mọi tiến trình mọi người dùng trên máy nối được) ⇒ phải thêm xác thực; lệch "không cổng mạng" của sản phẩm |
+
+Chi tiết: `ipc::relay` (WSL) + `ipc::StdioClient` (khay Windows) trong `crates/tsuguard-agent/src/ipc.rs`; `wsl.exe` gọi
+bằng đường dẫn tuyệt đối `%SystemRoot%\System32\wsl.exe`, cờ `CREATE_NO_WINDOW`; kịch bản không ghép dữ liệu ngoài, tìm
+`tsuguard` ở `~/.local/bin` (ADR-0011) rồi `~/.cargo/bin`; bản WSL khác mặc định chọn bằng `TSUGUARD_WSL_DISTRO` (chỉ nhận
+`[A-Za-z0-9._-]`). Bản Windows gốc không có WSL (P4b/P7): named pipe có DACL như dòng T-W2 của `THREAT_MODEL.md`.

@@ -40,6 +40,7 @@ Cách dùng:
   tsuguard agent status | alerts [--limit N] [--json] | test-notify
   tsuguard agent gitignore ID | false-positive ID   Xử lý cảnh báo S4 qua daemon (ghi nhật ký kiểm toán)
                                             Hỏi daemon đang chạy; thử kênh thông báo
+  tsuguard agent ipc-relay                  Cầu nối stdin/stdout ⇄ socket daemon cho khay Windows (qua wsl.exe)
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
   tsuguard history rekey --confirm-lost-key [--reason LÝ_DO]
                                             Thay khoá HMAC khi khoá DPAPI cũ mất hẳn (cài lại Windows), ADR-0008 mục 6

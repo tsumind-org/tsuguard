@@ -113,10 +113,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
-- 👤 03/12/2026 - GitHub Actions KHÔNG khởi chạy run nào từ ~17:30 UTC 02/12 (commit `08d030d` của PR #11 và `8f72d0c`
-  của PR #12, cả khi đóng/mở lại PR; Actions vẫn bật, workflow `active`). Nghi hết phút Actions của org cho repo Private
-  hoặc lỗi phía GitHub - agent không có quyền `admin:org` để xem billing. Chủ dự án kiểm Settings → Billing của
-  `tsumind-org`; xong ⇒ đẩy lại / đóng-mở PR để chạy CI (#11, #12).
+- 03/12/2026 - **Phase P4b-dev đang làm** (nhánh `feat/p4b-dev-khay-windows`, tách từ `feat/brand-logo` vì cần `icon.ico`):
+  cầu nối IPC Windows ⇄ WSL xong + test; script `scripts/tray-windows-dev.sh`. **👤 Chặn**: agent bị từ chối quyền cài
+  công cụ mới ⇒ chủ dự án gõ `! cargo install cargo-xwin --version 0.24.2 --locked` (lần dựng đầu cargo-xwin tải CRT/SDK MSVC
+  của Microsoft về `~/.cache/cargo-xwin`, tức chấp nhận giấy phép của Microsoft cho bản dev). Sau đó: `scripts/tray-windows-dev.sh
+  install` → chạy → ảnh chụp khay + AUMID.
+- 03/12/2026 - GitHub Actions chạy lại (PR #12 CI 5/5 xanh lúc 01:2x); PR #11 đóng/mở lại để kích CI cho `08d030d`.
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
