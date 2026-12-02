@@ -1,10 +1,13 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v3.0.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.0.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái tsudev, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
 > Ký hiệu mức độ: `MUST` = bắt buộc, `SHOULD` = nên, `MAY` = tùy chọn.
+>
+> **v4.0.0** (02/12/2026, bộ quy ước v12.0.0, ADR-0009, phiếu `UT1`): mục 5.3 viết lại - thứ tự TUYỆT ĐỐI Website → Windows →
+> Android; Linux/macOS/iOS **dừng ngay**, chỉ làm khi chủ dự án ấn định thời gian (riêng Lotus Share làm Linux song song).
 >
 > **v3.0.0** (02/12/2026, bộ quy ước v11.0.0, phiếu `NN1`): mục 5.2 ngôn ngữ mạnh theo định hướng sản phẩm + kiến trúc
 > bảo mật từ bản đầu; mục 5.3 thứ tự nền tảng theo giai đoạn (Web/Windows/Android → Linux → macOS/iOS); mục 6, 9 thêm bước.
@@ -17,7 +20,7 @@
 - [4. Ứng dụng di động](#4-ứng-dụng-di-động)
 - [5. Phần mềm desktop và công cụ](#5-phần-mềm-desktop-và-công-cụ)
 - [5.2. Ngôn ngữ mạnh và kiến trúc bảo mật](#52-ngôn-ngữ-mạnh-và-kiến-trúc-bảo-mật-theo-định-hướng-sản-phẩm-từ-v300)
-- [5.3. Thứ tự nền tảng theo giai đoạn](#53-thứ-tự-nền-tảng-theo-giai-đoạn-từ-v300)
+- [5.3. Thứ tự nền tảng: Website → Windows → Android](#53-thứ-tự-nền-tảng-website--windows--android-v400-adr-0009)
 - [6. Quy trình trước khi khởi tạo project](#6-quy-trình-trước-khi-khởi-tạo-project)
 - [7. Quy trình ngoại lệ](#7-quy-trình-ngoại-lệ)
 - [8. Yêu cầu riêng cho agent AI](#8-yêu-cầu-riêng-cho-agent-ai)
@@ -236,38 +239,38 @@ kiểu tĩnh chặt, công cụ phân tích tĩnh trưởng thành, cảnh báo 
    mang **số phiên bản + tên thuật toán** (crypto-agility) để thay thuật toán mà không làm vỡ dữ liệu cũ; theo dõi mật mã
    hậu lượng tử (ML-KEM/ML-DSA, FIPS 203/204) và chuyển sang chế độ lai khi thư viện Rust/nền tảng đạt ổn định.
 
-## 5.3. Thứ tự nền tảng theo giai đoạn (từ v3.0.0)
+## 5.3. Thứ tự nền tảng: Website → Windows → Android (v4.0.0, ADR-0009)
 
-Chủ dự án chốt 02/12/2026 (phiếu `NN1`): **không làm đại trà mọi nền tảng cùng lúc**. Mỗi sản phẩm đi theo giai đoạn,
-nền tảng nhiều người dùng của đúng loại sản phẩm đi trước, để bản đầu tới đúng người dùng với chất lượng cao nhất.
-Thứ tự chung: **Web / Windows / Android → Linux → macOS / iOS**.
+Chủ dự án chốt 02/12/2026 (thay bản v3.0.0 "GĐ1 Web/Windows/Android → GĐ2 Linux → GĐ3 macOS/iOS"). Mọi lập trình viên và agent
+`MUST` tuân thủ **tuyệt đối**; chi tiết, lý do và lịch ngoại lệ ở [`adr/0009-thu-tu-nen-tang-website-windows-android.md`](adr/0009-thu-tu-nen-tang-website-windows-android.md).
 
-| Loại sản phẩm | Giai đoạn 1 (GĐ1) | Giai đoạn 2 (GĐ2) | Giai đoạn 3 (GĐ3) |
-| --- | --- | --- | --- |
-| App điện thoại | Android | Bản máy tính nếu có nhu cầu thật (Windows trước, rồi Linux) | iOS (và macOS nếu có bản máy tính) |
-| Phần mềm / công cụ máy tính | Windows | Linux | macOS |
-| Web app, dịch vụ web | Web (PWA cài được trên Windows/Android) | - | Kiểm kỹ Safari / PWA trên iOS, macOS |
-| Sản phẩm đa nền tảng (máy tính + điện thoại) | Web hoặc Windows + Android | Linux | macOS + iOS |
-| Công cụ dòng lệnh | Windows + Linux (CI Linux sẵn, 0 đồng) | - | macOS |
-| Trò chơi | Web (trình duyệt) + Android | Windows | iOS, macOS |
-
-Website sản phẩm có từ GĐ1 với mọi loại (`PRODUCT_POLICY.md` mục 5.1).
+| Định hướng sản phẩm | Thứ tự bắt buộc |
+| --- | --- |
+| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** trước/cùng bản đầu: chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản, bố cục và khối tính năng không trùng sản phẩm khác (`PRODUCT_POLICY.md` 5.1) |
+| Chỉ Windows | Website → phần mềm Windows **hoàn thiện**: tệp cài `.exe` (theo người dùng, ký) + lệnh cài qua terminal (`winget install --id <id> -e`, `scoop install tsumind/<app>`) + cập nhật một chạm + đủ quy ước hệ |
+| Windows + Android | Website → Windows (hoàn thiện, qua cổng) → Android |
+| Windows + Android + iOS/macOS/Linux | Website → Windows → Android → **DỪNG, hỏi chủ dự án** ngày bắt đầu từng nền tảng còn lại |
+| Chỉ Android | Website → Android (bản máy tính nếu có: Windows trước) |
+| Web app, trò chơi trình duyệt | Website + bản web/PWA; bản cài (nếu có): Windows trước Android |
+| Công cụ dòng lệnh | Website (hoặc trang trong website hệ) → Windows |
 
 **Quy tắc:**
 
-1. Giai đoạn chỉ hoãn **dựng, phát hành, kiểm thử trên thiết bị** - không hoãn **khả năng chuyển nền tảng**. Lõi `MUST`
-   không phụ thuộc nền tảng; `MUST NOT` gọi API riêng của một hệ điều hành ở lõi; định danh (bundle id, app id) chốt từ
-   đầu cho mọi nền tảng để GĐ sau không phải đổi định danh (bẫy thư mục dữ liệu `TSUMIND_MIGRATION.md` mục 0.5.1).
-2. **Cổng sang giai đoạn kế** (`MUST`, ghi vào `docs/ARCHITECTURE.md` mục "Nền tảng theo giai đoạn"): GĐ hiện tại đã phát
-   hành ổn định trên kênh chính (Google Play bản chính thức / Microsoft Store hoặc winget / web production), 0 lỗi mức
-   cao đang mở, đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`, `docs/THREAT_MODEL.md` đã rà cho nền tảng mới.
-3. `MUST NOT` thêm job CI dựng/kiểm cho nền tảng chưa tới giai đoạn (tiết kiệm phút CI, nhất là runner macOS tính ×10
-   ở repo riêng tư - `FREE_TIER_STACK.md`). Job "dựng được" rẻ đã có `MAY` giữ.
-4. Sản phẩm **đã** có bản ở nền tảng của GĐ sau (đã phát hành Linux, đã có `ios/`...): giữ nguyên, không gỡ, không làm
-   người dùng hiện có mất cập nhật; việc mới ưu tiên nền tảng GĐ1.
-5. GĐ3 Apple bắt đầu sớm nhất khi có máy Mac + Apple Developer Program (dự kiến đầu 2027, `PRODUCT_POLICY.md` mục 2.1).
-6. Chủ dự án `MAY` đảo thứ tự cho một sản phẩm khi có lý do người dùng rõ (vd. công cụ chỉ dành cho macOS) - ghi quyết
-   định vào `docs/ARCHITECTURE.md` + AKB `decision`.
+1. **Linux, macOS, iOS dừng ngay từ 02/12/2026** (trừ Lotus Share - Linux song song): không dựng, ký, công chứng, kiểm thử trên thiết bị
+   hay phát hành; gỡ/tắt job CI macOS/iOS/đóng gói Linux (cổng `check-standards.sh` 5g). Job CI chạy test/lint trên runner Linux mặc
+   định KHÔNG phải nền tảng - giữ.
+2. **Không gỡ bản đã phát hành**: Release/gói APT/RPM/Homebrew giữ; bản kê phiên bản đặt `paused: true` cho nền tảng đang dừng
+   (`APP_INTEGRITY.md` 2.1.1); website ghi "Tạm dừng phát triển". Lỗi bảo mật mức cao ở bản đó ⇒ báo chủ dự án quyết.
+3. **Cổng Windows → Android**: bản Windows phát hành ổn định trên winget hoặc Microsoft Store + Release GitHub, 0 lỗi mức cao, đạt
+   `APP_INTEGRITY.md` 8.1 + cổng egress (ADR-0008); ghi ngày đạt vào `docs/ARCHITECTURE.md` mục "Nền tảng". Sản phẩm đã có Android
+   phát hành: giữ bảo trì/vá, tính năng mới làm Windows trước tới khi qua cổng.
+4. **Hỏi chủ dự án, không tự chọn ngày**: tới lúc cần nền tảng đang dừng ⇒ `AskUserQuestion`; có ngày ⇒ thêm Phase `⏰ <ngày>` vào
+   `docs/PLAN.md` của repo, dòng `Lịch nền tảng (ADR-0009): <Linux|macOS|iOS> từ DD/MM/YYYY` vào `docs/ARCHITECTURE.md`, gửi phiếu để
+   phiên điều phối ghi vào ADR-0009 mục 4.
+5. **Khả năng chuyển giữ từ đầu**: lõi không phụ thuộc nền tảng, `MUST NOT` gọi API riêng một hệ điều hành ở lõi; định danh
+   (`com.tsumind.<x>`, bundle id) chốt sẵn để sau này không phải đổi (bẫy `TSUMIND_MIGRATION.md` 0.5.1). Mã `ios/`/`macos/`/`linux/`
+   đã có `MAY` giữ trong repo, không dựng.
+6. Ngoại lệ thứ tự (vd. sản phẩm chỉ có ý nghĩa trên điện thoại) ⇒ chủ dự án quyết, ghi vào ADR-0009 mục 4.
 
 ## 6. Quy trình trước khi khởi tạo project
 
@@ -277,7 +280,7 @@ Mọi project mới `MUST` đi hết 8 bước sau **trước khi** viết dòng
 2. **Xác định ràng buộc nghiệp vụ**: dữ liệu ở mức phân loại nào? có yêu cầu
    thời gian thực không? đội hiện có kỹ năng gì? vòng đời dự kiến bao lâu?
 3. **Chọn ngôn ngữ/framework** theo bảng mục 2 và bảng định hướng mục 5.2, ưu tiên mức ⭐; xác định
-   **nền tảng GĐ1/GĐ2/GĐ3** theo mục 5.3.
+   **thứ tự nền tảng** theo mục 5.3 (Website → Windows → Android; nền tảng đang dừng ghi "chờ chủ dự án ấn định").
 4. **Đối chiếu hạn mức 0 đồng** theo [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md)
    mục 4 - trả lời đủ 6 câu hỏi ở đó.
 5. **Ghi quyết định** vào `docs/ARCHITECTURE.md`: đã chọn gì, vì sao, đã cân
@@ -340,7 +343,7 @@ Dùng trước khi khởi tạo hoặc rà soát một project mới:
 - [ ] Đã tra bảng mục 2 và chọn ngôn ngữ/framework phù hợp.
 - [ ] Ngôn ngữ mạnh đúng mục 5.2: `strict`, cảnh báo = lỗi trong CI, mã mới đọc dữ liệu không tin cậy an toàn bộ nhớ + fuzz,
       Rust `forbid(unsafe_code)` ở lõi, định dạng/giao thức mới có số phiên bản + tên thuật toán.
-- [ ] `docs/ARCHITECTURE.md` có mục "Nền tảng theo giai đoạn" (GĐ1/GĐ2/GĐ3 + cổng chuyển, mục 5.3); CI không dựng nền tảng chưa tới GĐ.
+- [ ] `docs/ARCHITECTURE.md` có mục "Nền tảng" (Website → Windows → Android, ngày qua cổng Windows, dòng `Lịch nền tảng (ADR-0009)` nếu chủ dự án đã ấn định); CI không dựng macOS/iOS/đóng gói Linux khi chưa có lịch (mục 5.3).
 - [ ] Có `docs/THREAT_MODEL.md` và website sản phẩm riêng (`PRODUCT_POLICY.md` mục 5.1).
 - [ ] Lựa chọn đã ghi vào `docs/ARCHITECTURE.md` kèm lý do và phương án thay thế.
 - [ ] Đã đối chiếu hạn mức 0 đồng và ghi mục "Hạn mức đang dùng".

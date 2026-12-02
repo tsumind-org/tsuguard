@@ -5,7 +5,7 @@
 ## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
 Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
-trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v11.9.0).
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v12.1.0).
 
 | Cần gì | Đọc file nào |
 | --- | --- |
@@ -38,7 +38,7 @@ tsumind-standards). ADR-0010 (02/12/2026):
 
 - **Loại**: phần mềm desktop chạy ngầm + CLI (Windows, kể cả WSL của máy Windows)
 - **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
-- **Nền tảng** (ADR-0009 bộ quy ước v12.0.0): Website → Windows (`.exe` + winget/Scoop; kèm phần chạy trong WSL); Linux, macOS
+- **Nền tảng** (ADR-0009 bộ quy ước v12.1.0, WSL theo mục 2.4.1 + ADR-0011): Website → Windows (`.exe` + winget/Scoop; kèm phần chạy trong WSL); Linux, macOS
   **tạm dừng - chờ chủ dự án ấn định ngày**, KHÔNG job `macos-*`/đóng gói Linux. Chưa phát hành (`docs/ARCHITECTURE.md` mục 6)
 - **Mạng** (ADR-0008 bộ quy ước): không client mạng nào trong sản phẩm; khai `network-egress.json`
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7

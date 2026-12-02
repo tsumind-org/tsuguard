@@ -1,5 +1,8 @@
 # TRẠM ĐIỀU HÀNH VÀ CỔNG XÁC THỰC TẬP TRUNG (v2.0.0)
 
+> **v12.0.0 ([ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md))**: cổng `id.`/OIDC KHÔNG phục vụ người dùng sản phẩm; `console.` và
+> Access giữ cho chủ dự án/quản trị. Sản phẩm không gọi API nào của trạm điều hành (chỉ E1-E5).
+
 > **Bắt buộc cho mọi website, dịch vụ, API của hệ TsuDEV** (chủ dự án 26/11/2026, bộ quy ước v7.2.0). Mục tiêu: mọi
 > thao tác quản trị trên thông tin, dữ liệu, tài nguyên của hệ sinh thái đi qua **một** trạm điều hành nằm sau nhiều
 > lớp khoá độc lập, và mọi lượt đăng nhập đi qua **một** cổng xác thực có luật khắt khe riêng - để website công khai

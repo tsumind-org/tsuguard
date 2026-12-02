@@ -1,7 +1,7 @@
 # PHIẾU - UT1: thứ tự nền tảng TUYỆT ĐỐI Website → Windows → Android; DỪNG ngay iOS/macOS/Linux
 
 - **Mã phiếu**: 20261202-UT1 - **Từ**: phiên điều phối `tsudev-standards` - **Đến**: phiên của repo `tsuguard`
-- **Trạng thái**: ĐANG LÀM (còn sync v12.0.0 - tag chưa phát hành) - **Mức**: CAO (chủ dự án yêu cầu trực tiếp 02/12/2026, áp NGAY) - **Chuẩn**: bộ quy ước `v12.0.0`,
+- **Trạng thái**: HOÀN THÀNH (03/12/2026) - **Mức**: CAO (chủ dự án yêu cầu trực tiếp 02/12/2026, áp NGAY) - **Chuẩn**: bộ quy ước `v12.0.0`,
   `docs/adr/0009-thu-tu-nen-tang-website-windows-android.md`, `LANGUAGE_SELECTION.md` v4.0.0 mục 5.3, `PRODUCT_POLICY.md` v5.0.0 mục 2
 
 ## 1. Yêu cầu chủ dự án (nguyên ý)
@@ -46,4 +46,5 @@ Riêng **Lotus Share** làm song song Linux.
   (macOS/APT/RPM/Homebrew `[⏸]`).
 - Điểm cần phiên điều phối xác nhận: CLI/daemon/hook chạy TRONG WSL được coi là một phần bản Windows (dự án người dùng Windows
   nằm trong WSL - đúng máy này), không phải "nền tảng Linux" ⇒ vẫn làm tiếp. Khay Linux (P4a) giữ mã, không phát hành.
-- CÒN: sync `v12.0.0` + cổng 5g - tag `v12.0.0` chưa có (PR tsumind-standards#190 chờ duyệt), làm khi có tag.
+- Kênh phân phối bản WSL: ADR-0011 (thành mẫu chung ADR-0009 mục 2.4.1).
+- 03/12/2026: sync thẳng `v12.1.0`; `check-standards.sh` đạt (5g đạt, 5 lưu ý cũ).

@@ -500,7 +500,7 @@ lúc chạy, cấu hình từ xa. Đường duy nhất ra ngoài: khay mở trì
 chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_browser`.
 
 - [x] `network-egress.json` ở gốc repo (kiểm kê + khai)
-- [ ] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.0.0 (3 dương tính giả `user:pass@` ở `policy.rs` đã được
+- [x] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.1.0 (03/12/2026) (3 dương tính giả `user:pass@` ở `policy.rs` đã được
       bộ quy ước sửa, commit 71d129b)
 - [ ] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy
 - [ ] Test chế độ máy bay + đo proxy trên Windows trước phát hành: 0 yêu cầu ngoài E1-E5 (trừ mở trình duyệt do người dùng bấm)

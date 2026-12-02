@@ -29,9 +29,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR #10: CI xanh 5/5; chạm tệp nhạy cảm `scripts/check-standards.sh` + `.standards/` ⇒ 👤 chủ dự án duyệt, KHÔNG duyệt thay theo ADR-0005): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
       byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list` 1 giờ: 4 194 238 lượt, 0 crash); S7 quét
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
-- [~] **Phiếu UT1 + NB1R** (02/12/2026, nhánh `docs/ut1-nb1r`): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux,
-      macOS tạm dừng), `network-egress.json` + Phase PE. CÒN: sync bộ quy ước `v12.1.0` khi có tag (rồi ghi vào ADR-0011 "theo ADR-0009 mục 2.4.1 bộ quy ước" - KN1 đã thành mẫu chung) (PR tsumind-standards#190) + cổng
-      5f/5g; 3 dương tính giả của cổng egress: bộ quy ước đã sửa (71d129b, vào tag v12.0.0) ⇒ hết sau sync
+- [x] **Phiếu UT1 + NB1R** - xong 03/12/2026 (PR #11): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux, macOS tạm
+      dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
 - [ ] **Phase P4b-dev** ⇐ **TIẾP THEO**: khay Windows bản dev (biểu tượng trong khay) - PLAN; sau đó chặng 2 chờ XK3
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**

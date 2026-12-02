@@ -412,6 +412,58 @@ PY
   else
     pass "không có workflow phát hành sản phẩm"
   fi
+
+  # 5f. Dữ liệu tuyệt đối ở thiết bị (ADR-0008 mục 2.6). Có tệp khai ⇒ cổng TRƯỢT được; repo phát hành chưa khai ⇒ LƯU Ý
+  #     (hạn chót = bản phát hành kế tiếp, phiếu con NB1R).
+  echo
+  echo "5f. Đường mạng của sản phẩm - network-egress.json (ADR-0008)"
+  EGRESS_GATE="$STD_DIR/scripts/check-network-egress.sh"
+  if [[ -f network-egress.json ]]; then
+    if [[ ! -f "$EGRESS_GATE" ]]; then
+      fail "có network-egress.json nhưng thiếu $EGRESS_GATE - chạy ./scripts/sync-standards.sh"
+    elif eg_out="$(bash "$EGRESS_GATE" --root "$ROOT" 2>&1)"; then
+      pass "chỉ dùng đường mạng đã khai (E1-E5)"
+    else
+      fail "cổng egress: $(printf '%s' "$eg_out" | tail -6 | tr '\n' ' ')"
+    fi
+  elif [[ -n "$rel_wf" ]]; then
+    warn "có workflow phát hành ($rel_wf) mà thiếu network-egress.json - bản kế tiếp phải khai (ADR-0008, mẫu templates/network-egress.json)"
+  else
+    pass "không có workflow phát hành sản phẩm"
+  fi
+
+  # 5g. Thứ tự nền tảng (ADR-0009 mục 2.5): macOS/iOS dừng từ 02/12/2026 - job CI macOS/iOS TRƯỢT trừ khi ARCHITECTURE có lịch
+  #     chủ dự án ấn định đã tới ngày; đóng gói Linux LƯU Ý (Lotus Share được miễn).
+  echo
+  echo "5g. Thứ tự nền tảng Website → Windows → Android (ADR-0009)"
+  arch_doc="docs/ARCHITECTURE.md"
+  today="$(date +%Y%m%d)"
+  lich_ok() { # lich_ok <nền tảng> ⇒ 0 khi ARCHITECTURE có "Lịch nền tảng (ADR-0009): <nền tảng> từ DD/MM/YYYY" và ngày đã tới
+    local line d
+    [[ -f "$arch_doc" ]] || return 1
+    line="$(grep -iE "Lịch nền tảng \(ADR-0009\): *$1 từ [0-9]{2}/[0-9]{2}/[0-9]{4}" "$arch_doc" | head -1)" || return 1
+    d="$(printf '%s' "$line" | grep -oE '[0-9]{2}/[0-9]{2}/[0-9]{4}' | head -1 | awk -F/ '{print $3$2$1}')"
+    [[ -n "$d" && "$d" -le "$today" ]]
+  }
+  apple_wf="$(grep -lE 'runs-on:.*macos|xcodebuild|xcrun +(notarytool|altool)|flutter build (ios|ipa|macos)|--target +[a-z0-9_]+-apple-' \
+              .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null | tr '\n' ' ' || true)"
+  if [[ -n "$apple_wf" ]]; then
+    if lich_ok macOS || lich_ok iOS; then
+      pass "job macOS/iOS có lịch chủ dự án ấn định ($arch_doc)"
+    else
+      fail "workflow dựng macOS/iOS ($apple_wf) - dừng từ 02/12/2026 (ADR-0009 2.4): gỡ/tắt job, hoặc chờ chủ dự án ấn định lịch"
+    fi
+  else
+    pass "không có job dựng macOS/iOS"
+  fi
+  linux_wf="$(grep -lE 'cargo[- ]deb|cargo generate-rpm|appimagetool|linuxdeploy|flatpak-builder|nfpm|dpkg-deb|rpmbuild|flutter build linux|--bundles +[a-z,]*(deb|rpm|appimage)|rid: *linux-(x64|arm64|musl)|(-r|--runtime) +linux-(x64|arm64)|target: *(x86_64|aarch64)-unknown-linux' \
+              .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null | tr '\n' ' ' || true)"
+  repo_url="$(git remote get-url origin 2>/dev/null || true)"
+  if [[ -n "$linux_wf" && "$repo_url" != *lotus-share* ]] && ! lich_ok Linux; then
+    warn "workflow đóng gói Linux ($linux_wf) - Linux tạm dừng (ADR-0009 2.4) trừ Lotus Share; tắt job hoặc chờ lịch chủ dự án"
+  elif [[ -n "$linux_wf" ]]; then
+    pass "đóng gói Linux được phép (Lotus Share hoặc đã có lịch)"
+  fi
 fi
 
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.

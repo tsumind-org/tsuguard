@@ -1,7 +1,7 @@
 # PHIẾU - NB1R: dữ liệu tuyệt đối ở thiết bị - kiểm kê đường mạng, gỡ tài khoản/báo lỗi mạng, khai `network-egress.json`
 
 - **Mã phiếu**: 20261202-NB1R - **Từ**: phiên điều phối `tsudev-standards` - **Đến**: phiên của repo `tsuguard`
-- **Trạng thái**: ĐANG LÀM (Phase PE trong PLAN) - **Mức**: CAO - **Chuẩn**: bộ quy ước `v12.0.0`, `docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md`,
+- **Trạng thái**: HOÀN THÀNH phần kiểm kê + khai báo (03/12/2026); việc trước phát hành theo dõi ở Phase PE trong PLAN - **Mức**: CAO - **Chuẩn**: bộ quy ước `v12.0.0`, `docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md`,
   `PRODUCT_POLICY.md` v5.0.0 mục 7, `APP_INTEGRITY.md` v2.0.0, `SECURITY_BASELINE.md` 12.8
 - **Hạn**: trước bản phát hành kế tiếp của repo (cổng `check-standards.sh` 5f đang LƯU Ý, sẽ TRƯỢT khi có `network-egress.json`)
 
@@ -51,4 +51,5 @@ test), `rules/*` (liên kết nguồn quy tắc gitleaks), `spikes/*`, `fuzz/*`,
 - `network-egress.json` đã thêm. Cổng (bản v12 trên nhánh `nb1-ut1-v12`): còn 3 **dương tính giả** ở `crates/tsuguard-core/src/policy.rs:741,756`
   - URL test có userinfo `https://user:tok@GitHub.com/...`, `https://u:secret@host/...`: cổng lấy phần trước `:` làm tên máy chủ
   (`user`, `u`, `host`). Đề nghị cổng bỏ `userinfo@` trước khi lấy host. Không lách bằng `neutral_hosts`.
+- 03/12/2026 sau sync `v12.1.0`: `check-network-egress.sh` ĐẠT (3 dương tính giả đã hết nhờ bản sửa 71d129b), cổng 5f đạt.
 - Phase PE trong `docs/PLAN.md`: test máy bay + đo proxy trên Windows, `/privacy` (PW), updater chỉ E1/E2 (P7).

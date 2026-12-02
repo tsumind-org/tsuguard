@@ -258,7 +258,9 @@ Ngôn ngữ thiết kế (tham khảo supabase.com, không chép logo/chữ/ản
 - Hero canh giữa, tiêu đề `font-semibold`, một cụm chữ xanh lơ → xanh dương tĩnh; nhãn nhỏ kiểu mono chữ hoa màu liên kết.
 - Icon trong nút/ô nền đặc ăn màu chữ của nút (`currentColor`); biểu tượng app trên ô nền xanh nhạt, chênh ≥ 4.5:1.
 
-### 4.3. Khu vực tài khoản ở header (từ v3.2.0)
+### 4.3. (LỊCH SỬ từ v12.0.0) Khu vực tài khoản ở header (từ v3.2.0)
+
+> Bỏ theo ADR-0008: website/sản phẩm không có tài khoản người dùng ⇒ không header tài khoản (`PRODUCT_POLICY.md` 5.1 điểm 2).
 
 Site có đăng nhập:
 

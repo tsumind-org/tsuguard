@@ -1,6 +1,6 @@
 # ADR-0011: Bản chạy trong WSL đi kèm gói Windows - không có gói/tệp Linux riêng
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN
+- **Trạng thái**: ĐÃ CHẤP NHẬN - theo ADR-0009 mục 2.4.1 bộ quy ước (v12.1.0, mẫu chung lấy từ ADR này qua phiếu KN1)
 - **Ngày**: 02/12/2026
 - **Người quyết định**: phiên `tsuguard` theo ủy quyền toàn phần của chủ dự án (02/12/2026: "tự chọn phương án chuyên nghiệp,
   hiện đại, tối ưu và tự thực hiện"); câu hỏi do phiên điều phối `tsumind-standards` nêu (phiếu UT1)
