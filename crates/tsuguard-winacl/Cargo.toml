@@ -1,0 +1,24 @@
+[package]
+name = "tsuguard-winacl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Tsu Guard: đọc DACL tệp trên Windows (S7) - crate DUY NHẤT có unsafe, cô lập theo ADR-0012"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }
+
+# Không kế thừa `[workspace.lints]` (forbid không gỡ được ở mức module): unsafe = deny cả crate, chỉ `src/ffi.rs` được
+# phép, mỗi khối buộc có `// SAFETY:` (ADR-0012).
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"

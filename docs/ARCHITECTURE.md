@@ -32,6 +32,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow` | P1-P2 |
 | `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
 | `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8: IOC, mốc task/autorun, Defender, GAC), `audit` (S7), `hygiene` (S9), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
+| `crates/tsuguard-winacl` | Chỉ Windows: đọc DACL cho S7 - crate DUY NHẤT có `unsafe` (FFI `windows-sys`, ADR-0012) | P4b |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
 | `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
 | `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
@@ -40,6 +41,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 ## 4. Quy tắc bảo mật của mã (bắt buộc, kiểm bằng review + test)
 
 1. `#![forbid(unsafe_code)]` ở `tsuguard-core`; crate khác cần unsafe (FFI Windows) thì cô lập trong một module có ADR.
+   Hiện chỉ có `crates/tsuguard-winacl/src/ffi.rs` (ADR-0012); mọi crate còn lại `forbid`.
 2. Giá trị secret chỉ sống trong `secret::Secret` (không `Clone`/`Display`/`Serialize`, `Debug` chỉ in độ dài,
    `zeroize` khi drop); thoát ra ngoài chỉ qua `Masked::of()` (tiền tố công khai + độ dài) và
    `FingerprintKey::fingerprint()` (HMAC-SHA256, 128 bit).

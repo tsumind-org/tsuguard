@@ -33,6 +33,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
 - [x] **Phase P4b-dev** - xong 03/12/2026 (nhánh `feat/p4b-dev-khay-windows`): khay Windows bản dev chạy, biểu tượng trong khay,
       dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
+- [ ] **Phase P4b** (nhánh `feat/p4b-windows-msvc`, PR #14) - đã xong: engine/CLI trên MSVC, 11 bộ test Windows gốc
+      (`scripts/test-windows.sh`), S7 ACL Windows (03/12/2026, ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒
+      👤 nên rà `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR). Còn: khay Windows qua IPC (AUMID), P0-1/P0-3 trên Windows
+      sạch, ADR-0011 `wsl install|uninstall|sync`. Mới phát hiện: `tsuguard.exe audit --no-history --no-write` trên hồ sơ
+      Windows thật chạy > 5 phút (bị cắt, chưa rõ bước nào - nghi duyệt cả `%USERPROFILE%` hoặc ổ gắn ngoài) ⇒ điều tra ở P4b
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 

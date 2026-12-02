@@ -56,9 +56,11 @@ const KNOWN_SECRET_FILES: &[&str] = &[
     ".pgpass",
     ".my.cnf",
 ];
-/// Thư mục chứa bí mật phải là 700.
+/// Thư mục chứa bí mật phải là 700 (Windows: chỉ chủ sở hữu theo ACL).
 #[cfg(unix)]
 const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", ".config/tsumind", ".config/tsudev"];
+#[cfg(windows)]
+const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", "AppData/Roaming/gnupg"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -460,7 +462,8 @@ fn in_repo(path: &Path) -> Option<(PathBuf, String)> {
     Some((root, rel))
 }
 
-/// Tệp bí mật nhóm/người khác đọc được ⇒ cao. Chỉ Unix (NTFS qua `/mnt/*` bỏ qua chmod - khi đó báo vị trí sai).
+/// Tệp bí mật nhóm/người khác đọc được ⇒ cao. Unix: mode (NTFS qua `/mnt/*` bỏ qua chmod - khi đó báo vị trí sai);
+/// Windows: DACL cho nhóm rộng đọc (ADR-0012).
 fn permissions_item(path: &Path, what: &str, items: &mut Vec<AuditItem>) {
     #[cfg(unix)]
     {
@@ -480,8 +483,36 @@ fn permissions_item(path: &Path, what: &str, items: &mut Vec<AuditItem>) {
             });
         }
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    if let Some(item) = acl_item(path, what, Severity::High) {
+        items.push(item);
+    }
+    #[cfg(not(any(unix, windows)))]
     let _ = (path, what, items);
+}
+
+/// Windows: nhóm rộng (Everyone, Users...) đọc được theo DACL ⇒ mục cảnh báo. Không đọc được ACL ⇒ im lặng (như
+/// `symlink_metadata` lỗi ở nhánh Unix).
+#[cfg(windows)]
+fn acl_item(path: &Path, what: &str, severity: Severity) -> Option<AuditItem> {
+    let readers = tsuguard_winacl::broad_readers_of(path).ok()?;
+    if readers.is_empty() {
+        return None;
+    }
+    let shown = path.display().to_string();
+    Some(AuditItem {
+        kind: AuditKind::SecretPermissions,
+        severity,
+        subject: shown.clone(),
+        detail: format!(
+            "{what} cho nhóm {} đọc được (ACL) - cần chỉ chủ sở hữu",
+            readers.join(", ")
+        ),
+        // cmd.exe; PowerShell thay `%USERNAME%` bằng `$env:USERNAME`. Tsu Guard không tự sửa ACL.
+        suggestion: Some(format!(
+            "icacls \"{shown}\" /inheritance:r /grant:r \"%USERNAME%:F\""
+        )),
+    })
 }
 
 fn check_known_secrets(opts: &AuditOptions, report: &mut AuditReport) {
@@ -508,6 +539,15 @@ fn check_known_secrets(opts: &AuditOptions, report: &mut AuditReport) {
                 detail: format!("thư mục chứa bí mật có quyền {mode:o} - cần 700"),
                 suggestion: Some(format!("chmod 700 {}", sh_quote(&shown))),
             });
+        }
+    }
+    #[cfg(windows)]
+    for rel in SECRET_DIRS {
+        let dir = opts.home.join(rel);
+        if dir.is_dir()
+            && let Some(item) = acl_item(&dir, "thư mục chứa bí mật", Severity::Medium)
+        {
+            report.items.push(item);
         }
     }
 }

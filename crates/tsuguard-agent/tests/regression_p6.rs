@@ -30,7 +30,18 @@ impl Tmp {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).ok();
         }
-        #[cfg(not(unix))]
+        // Windows: `mode` rộng (nhóm/người khác) ⇒ cấp Everyone đọc qua ACL (S7 đọc DACL - ADR-0012); %TEMP% mặc định
+        // chỉ chủ sở hữu.
+        #[cfg(windows)]
+        if mode & 0o077 != 0 {
+            let ok = Command::new("icacls")
+                .arg(&p)
+                .args(["/grant", "*S-1-1-0:R"])
+                .output()
+                .is_ok_and(|o| o.status.success());
+            assert!(ok, "icacls {}", p.display());
+        }
+        #[cfg(not(any(unix, windows)))]
         let _ = mode;
         p
     }
@@ -137,13 +148,12 @@ fn r3_signing_keys_scattered_in_home() {
     assert!(items_for(items, &debug).is_empty());
     assert!(items_for(items, &vault).is_empty());
 
-    // Quyền tệp kiểu Unix; Windows (ACL) chưa kiểm - PLAN P4b.
+    // Unix: mode 644; Windows: ACL cho Everyone đọc (`Tmp::write`).
     let loose = items_for(items, &loose_ssh);
-    if cfg!(unix) {
-        assert_eq!(loose.len(), 1);
-        assert_eq!(loose[0].kind, AuditKind::SecretPermissions);
-    } else {
-        assert!(loose.is_empty(), "{loose:#?}");
+    assert_eq!(loose.len(), 1, "{loose:#?}");
+    assert_eq!(loose[0].kind, AuditKind::SecretPermissions);
+    if cfg!(windows) {
+        assert!(loose[0].detail.contains("Everyone"), "{loose:#?}");
     }
 
     let up = items_for(items, &updater);
@@ -218,12 +228,10 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::DatabaseDump),
         "{items:#?}"
     );
-    // Quyền tệp kiểu Unix; Windows (ACL) chưa kiểm - PLAN P4b.
-    assert_eq!(
+    assert!(
         items_for(items, &dump)
             .iter()
-            .any(|i| i.kind == AuditKind::SecretPermissions),
-        cfg!(unix)
+            .any(|i| i.kind == AuditKind::SecretPermissions)
     );
     assert!(
         items_for(items, &migration).is_empty(),
@@ -235,10 +243,9 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::DatabaseDump)
     );
     let e = items_for(items, &env);
-    assert_eq!(
+    assert!(
         e.iter()
             .any(|i| i.kind == AuditKind::SecretPermissions && i.severity == Severity::High),
-        cfg!(unix),
         "{e:#?}"
     );
     let gap = items_for(items, &repo);

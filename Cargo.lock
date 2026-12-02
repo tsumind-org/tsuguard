@@ -720,6 +720,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tsuguard-core",
+ "tsuguard-winacl",
  "walkdir",
  "zeroize",
 ]
@@ -743,6 +744,13 @@ dependencies = [
  "toml",
  "walkdir",
  "zeroize",
+]
+
+[[package]]
+name = "tsuguard-winacl"
+version = "0.1.0"
+dependencies = [
+ "windows-sys",
 ]
 
 [[package]]

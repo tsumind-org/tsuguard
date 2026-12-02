@@ -560,8 +560,12 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
       của `canonicalize`) mà `sh` của Git for Windows không chạy được; nay `paths::current_exe()` bỏ tiền tố + lệnh hook dùng
       `C:/.../tsuguard.exe`; (3) `audit` worktree phụ nhận `C:/a/b` từ Git ⇒ chuẩn hoá theo thành phần. Còn: job CI
       `windows-latest` (👤 duyệt vì chạm workflow - gợi ý trong STATE)
-- [ ] S7 quyền tệp bí mật trên Windows (ACL): hiện chỉ kiểm mode Unix ⇒ trên Windows không báo `.env`/khoá SSH mở cho nhóm
-      `Users`/`Everyone` (test P6 ghi rõ nhánh Windows). Đọc DACL qua `windows-sys` (`GetNamedSecurityInfoW`), không gọi `icacls`
+- [x] S7 quyền tệp bí mật trên Windows (ACL) (03/12/2026, ADR-0012): crate `tsuguard-winacl` (DUY NHẤT có `unsafe`, cô lập
+      ở `ffi.rs`, mỗi khối một thao tác + `// SAFETY:`) đọc DACL qua `GetNamedSecurityInfoW`; hàm thuần `broad_readers` báo
+      Everyone/Users/Authenticated Users/... đọc được (duyệt ACE theo thứ tự, bỏ chỉ-kế-thừa, DACL NULL). `audit` báo tệp bí
+      mật (cao) + `.ssh`/gnupg (trung bình), gợi ý `icacls`. Test thuần 8/8, `acl_windows` 2/2 trên NTFS, test P6 cùng khẳng
+      định cho Unix + Windows; 11 bộ test Windows xanh. Ghi nhận: `tsuguard.exe audit` trên hồ sơ Windows thật chạy > 5 phút
+      (chưa rõ bước nào - xem STATE)
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
 - [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
