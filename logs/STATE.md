@@ -81,7 +81,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P3 | 26cbedb | 27/11/2026 |
 | P4a | 7d45dc1 | 02/12/2026 |
 | P5 | aaa8c6e | 02/12/2026 |
-| P6 | (điền sau commit) | 02/12/2026 |
+| P6 | f5f55e8 | 02/12/2026 |
 
 ## Đang thực hiện
 
