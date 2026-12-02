@@ -18,6 +18,9 @@
 # Mẫu sai cú pháp BRE (vd. `\(` không đóng) làm cổng thoát 2 (fail-closed) thay vì âm thầm bỏ qua vi phạm; mẫu
 # viết kiểu ERE `(a|b)` là BRE hợp lệ nhưng khớp chữ nguyên văn => cổng in cảnh báo (phiếu TM7X).
 # Quét cả tệp mới chưa commit (`git grep --untracked`, vẫn tôn trọng .gitignore).
+# Tệp UTF-16 có BOM (`FF FE`/`FE FF`: .rc, .reg, .ini Windows) bị `git grep -I` coi là nhị phân => chuyển mã sang UTF-8
+# (`iconv`) rồi quét cùng mẫu, in dạng `<tệp>:<số dòng>:` để allowlist/TMNC-EXCEPTION áp như tệp thường (phiếu TM7U).
+# Chuyển mã lỗi => thoát 2 (fail-closed).
 # Bản sao chỉ-đọc `.standards/` không bao giờ bị quét (nó chứa chính các biến thể để định nghĩa quy tắc).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -42,12 +45,32 @@ allow=()
 
 regex=$(IFS='|'; echo "${patterns[*]}")
 rc=0
-hits=$(git grep --untracked -nIP "$regex" -- . ':!*.lock' ':!package-lock.json' ':!MANIFEST.sha256' \
-  ':!docs/NAMING_CONVENTION.md' ':!scripts/check-naming.sh' ':!.standards/' ':!allowlist-legacy.txt') || rc=$?
+spec=(-- . ':!*.lock' ':!package-lock.json' ':!MANIFEST.sha256' \
+  ':!docs/NAMING_CONVENTION.md' ':!scripts/check-naming.sh' ':!.standards/' ':!allowlist-legacy.txt')
+hits=$(git grep --untracked -nIP "$regex" "${spec[@]}") || rc=$?
 if (( rc > 1 )); then
   echo "check-naming: git grep lỗi (mã $rc) - không kết luận được, coi là thất bại." >&2
   exit 2
 fi
+
+# Tệp UTF-16 có BOM (phiếu TM7U): git ls-files tôn trọng cùng pathspec + .gitignore như git grep ở trên.
+mapfile -d '' utf16 < <(git ls-files -z --cached --others --exclude-standard "${spec[@]}" | sort -zu |
+  perl -0ne 'chomp; next if -l $_ || ! -f _; open(my $f, "<:raw", $_) or next; read($f, my $b, 2);
+    print "$_\0" if defined $b && ($b eq "\xFF\xFE" || $b eq "\xFE\xFF")')
+for f in "${utf16[@]}"; do
+  if ! txt=$(iconv -f UTF-16 -t UTF-8 -- "$f" 2>/dev/null); then
+    echo "check-naming: không chuyển mã được tệp UTF-16 '$f' - không kết luận được, coi là thất bại." >&2
+    exit 2
+  fi
+  rc=0
+  h=$(printf '%s\n' "$txt" | sed 's/\r$//' | grep -nP -- "$regex") || rc=$?
+  if (( rc > 1 )); then
+    echo "check-naming: grep lỗi (mã $rc) khi quét tệp UTF-16 '$f'." >&2
+    exit 2
+  fi
+  [[ -z "$h" ]] && continue
+  while IFS= read -r l; do hits+=$'\n'"$f:$l"; done <<<"$h"
+done
 hits=$(printf '%s\n' "$hits" | grep -v 'TMNC-EXCEPTION' || true)
 for a in "${allow[@]:-}"; do
   [[ -z "$a" ]] && continue

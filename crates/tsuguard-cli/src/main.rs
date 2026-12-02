@@ -196,11 +196,12 @@ fn rekey_history(args: &[String]) -> Result<ExitCode, String> {
         reason,
     )?;
     println!(
-        "🔑 Đã thay khoá lịch sử (lý do khoá cũ hỏng: {}).\n   {} mục cũ được ghim vào mục thay khoá; {} mốc neo khớp lúc thay.\n   Blob cũ giữ tại {} (không xoá).",
+        "🔑 Đã thay khoá lịch sử (lý do khoá cũ hỏng: {}).\n   {} mục cũ được ghim vào mục thay khoá; {} mốc neo khớp lúc thay.\n   Blob cũ giữ tại {} (không xoá).\n   Lịch sử cũ lưu chỉ-đọc tại {} (+ .label.txt).",
         report.dpapi_error,
         report.outcome.prior_entries,
         report.outcome.anchors_matched,
-        report.old_blob.display()
+        report.old_blob.display(),
+        report.outcome.archive.display()
     );
     for error in &report.outcome.anchor_errors {
         println!("⚠️  Không ghi được mốc neo {error}");

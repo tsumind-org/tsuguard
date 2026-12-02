@@ -397,6 +397,8 @@ pub fn active_rekey<'e>(entries: &'e [Entry], key: &ChainKey) -> Option<&'e Entr
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RekeyOutcome {
     pub prior_entries: u64,
+    /// Bản lưu chỉ-đọc của lịch sử trước khi thay khoá (bằng chứng; không xoá) + tệp nhãn đi kèm.
+    pub archive: std::path::PathBuf,
     pub anchors_matched: usize,
     pub anchor_errors: Vec<String>,
 }
@@ -503,6 +505,7 @@ fn rekey_locked(
             anchors_matched += 1;
         }
     }
+    let archive = archive_prior(path, now, reason, len)?;
     let prev = entries
         .last()
         .map_or_else(|| GENESIS.to_owned(), |e| e.hash.clone());
@@ -535,6 +538,7 @@ fn rekey_locked(
     }
     Ok(RekeyOutcome {
         prior_entries: len,
+        archive,
         anchors_matched,
         anchor_errors,
     })
@@ -594,6 +598,53 @@ fn open_for_append(path: &Path) -> Result<File, HistoryError> {
     let file = options.open(path)?;
     restrict_permissions(path, 0o600)?;
     Ok(file)
+}
+
+/// Chép nguyên văn lịch sử (đang giữ khoá độc quyền) sang `<tệp>.pre-rekey-<now>` chế độ 0400 + tệp nhãn
+/// `<bản lưu>.label.txt` ghi rõ "không xác minh được bằng MAC", lý do và SHA-256 của bản lưu. Không ghi đè bản có sẵn.
+fn archive_prior(
+    path: &Path,
+    now: i64,
+    reason: &str,
+    entries: u64,
+) -> Result<std::path::PathBuf, RekeyError> {
+    let name = path.file_name().map_or_else(
+        || "history.jsonl".into(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    let archive = path.with_file_name(format!("{name}.pre-rekey-{now}"));
+    let label = path.with_file_name(format!("{name}.pre-rekey-{now}.label.txt"));
+    if archive.exists() || label.exists() {
+        return Err(RekeyError::Refused(format!(
+            "{} đã tồn tại - không ghi đè bản lưu",
+            archive.display()
+        )));
+    }
+    let bytes = std::fs::read(path)?;
+    write_read_only(&archive, &bytes)?;
+    let text = format!(
+        "tsuguard - bản lưu lịch sử trước khi thay khoá (ADR-0008 mục 6)\n\
+         trạng thái: KHÔNG XÁC MINH ĐƯỢC BẰNG MAC - khoá HMAC cũ đã mất; chỉ kiểm được chuỗi băm SHA-256\n\
+         lý do: {reason}\n\
+         thời điểm (unix): {now}\n\
+         số mục: {entries}\n\
+         sha256 bản lưu: {}\n\
+         giữ làm bằng chứng sự cố - KHÔNG xoá, KHÔNG sửa\n",
+        sha256_hex(&bytes)
+    );
+    write_read_only(&label, text.as_bytes())?;
+    Ok(archive)
+}
+
+fn write_read_only(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o400);
+    let mut file = options.open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    restrict_permissions(path, 0o400)
 }
 
 #[cfg(unix)]
@@ -982,6 +1033,24 @@ mod tests {
         let outcome = rekey(&path, 300, &new_auth, "cài lại Windows")?;
         assert_eq!(outcome.prior_entries, 4);
         assert_eq!(outcome.anchors_matched, 2);
+        // Bản lưu chỉ-đọc = nguyên văn lịch sử trước khi thay khoá + nhãn có SHA-256 khớp.
+        let archived = std::fs::read(&outcome.archive)?;
+        assert_eq!(
+            archived
+                .split(|b| *b == b'\n')
+                .filter(|l| !l.is_empty())
+                .count(),
+            4
+        );
+        let label = std::fs::read_to_string(format!("{}.label.txt", outcome.archive.display()))?;
+        assert!(label.contains("KHÔNG XÁC MINH ĐƯỢC BẰNG MAC"));
+        assert!(label.contains(&sha256_hex(&archived)));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&outcome.archive)?.permissions().mode() & 0o777;
+            assert_eq!(mode, 0o400);
+        }
         assert!(outcome.anchor_errors.is_empty());
         let (entries, after) = load_verified(&path, &new_auth)?;
         assert_eq!(after, Integrity::Ok { entries: 5 });

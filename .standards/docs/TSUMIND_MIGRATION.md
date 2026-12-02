@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
+| Phiên bản | 1.3 (bộ quy ước `v11.1.1`: mục 0.6.4 TM7U). 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
 | Ngày lập | 2026-11-27 |
 | Chủ sở hữu | Nguyễn Trang Tình Sử (An Giang, Việt Nam) |
 | Phạm vi | Tên miền `tsumind.com` (Cloudflare) + chuyển đổi toàn bộ hệ sinh thái TsuDEV → TsuMIND |
@@ -266,6 +266,14 @@ trước ⇒ MỌI PR đang mở của repo treo. Vì vậy **không đổi mộ
 Đo 01/12/2026 (`--kiem`): 8 check tên cũ ở 6 repo - `tsumind-ui-flutter` (`Quy ước tsudev`, `Gói Flutter (tsudev_ui)`),
 `lotus-share` (`Cổng kiểm quy ước tsudev`, `Website lotus.tsudev.com (build + kiểm tra)`), `qulythuchi`, `tsuscan`,
 `tsulink`, `sound-db` (`Quy ước tsudev`). TsuGameLabs: không có. Ruleset cấp org chưa đo (token thiếu `admin:org`).
+
+#### 0.6.4. Nghiệm thu tên trong tệp UTF-16 (phiếu TM7U, v11.1.1)
+
+`git grep -I` coi tệp UTF-16 là nhị phân nên trước `v11.1.1` `check-naming.sh` bỏ qua `.rc`/`.reg`/`.ini` Windows UTF-16 ⇒ cổng
+xanh giả (tsutramon: `.rc` còn tên cũ, build MSVC gãy). Từ `v11.1.1` cổng tự chuyển mã tệp UTF-16 có BOM (`FF FE`/`FE FF`) sang
+UTF-8 rồi quét cùng mẫu, in `<tệp>:<số dòng>:` để allowlist/`TMNC-EXCEPTION` áp như tệp thường; chuyển mã lỗi ⇒ thoát 2.
+Repo có `.rc` (C++/MFC/Win32) `MUST` nghiệm thu TM7 bằng `check-naming.sh` từ `v11.1.1` trở lên; bước CI quét `.rc` riêng (mẫu
+tsutramon) gỡ được sau khi đồng bộ. Tệp UTF-16 **không** BOM không được nhận ra - `SHOULD` lưu `.rc` kèm BOM (mặc định Visual Studio).
 
 ### 0.7. Token chủ dự án cấp cho phiên điều phối
 

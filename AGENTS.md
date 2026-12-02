@@ -5,7 +5,7 @@
 ## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
 Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
-trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v11.1.0).
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v11.3.1).
 
 | Cần gì | Đọc file nào |
 | --- | --- |
@@ -22,16 +22,17 @@ trước. Bản quy ước đang dùng: [`.standards-version`](.standards-versio
 
 ## Phần B - Riêng của repo này
 
-### B.0. ⛔ Chặn đầu (ADR-0002), đọc trước mọi việc
+### B.0. ⛔ Chặn đầu (ADR-0002, gỡ một phần bởi ADR-0010), đọc trước mọi việc
 
-Máy dev đang bị coi là đã bị chiếm quyền (mã độc Infatica, xem `docs/INCIDENT-RUNBOOK.md` mục 0). Cho đến khi P-1 trong
-`docs/PLAN.md` tick hết:
+Windows đã cài lại 29/11/2026 (posture 0 IOC) nhưng giai đoạn B (xoay bí mật từ thiết bị sạch) CHƯA xong (phiếu XK3 của
+tsumind-standards). ADR-0010 (02/12/2026):
 
-- `MUST NOT` thêm remote, push, tạo repo GitHub, dùng token cho repo này; `MUST NOT` sinh/đặt khoá ký; `MUST NOT` build
-  bản phát hành.
-- Được: git cục bộ, tài liệu, mã + test chỉ với dữ liệu giả, spike không cần bí mật.
-- Đầu phiên kiểm: `/mnt/c/Windows/System32/tasklist.exe | grep -i infatica` và
-  `/mnt/c/Windows/System32/schtasks.exe /query /tn '\infatica'`. Còn chạy ⇒ báo chủ dự án ngay.
+- Được: repo **Private** `tsumind-org/tsuguard`, push qua PR, CI trên GitHub Actions.
+- `MUST NOT` (tới khi XK3 đóng): sinh/đặt khoá ký; build bản phát hành trên máy; chuyển repo Public; gắn token nền tảng
+  khác GitHub cho repo này.
+- Đầu phiên kiểm: `/mnt/c/Windows/System32/tasklist.exe | grep -i infatica`,
+  `/mnt/c/Windows/System32/schtasks.exe /query /tn '\infatica'` và `cargo run -q -p tsuguard -- posture` (mốc 0). Có IOC ⇒
+  dừng, báo chủ dự án, làm theo ADR-0010 mục 5.
 
 ### B.1. Repo này là gì
 

@@ -5,8 +5,8 @@
 
 ## ⛔ Chặn đầu
 
-Máy dev **còn nhiễm mã độc** (`docs/INCIDENT-RUNBOOK.md` mục 0) ⇒ ADR-0002: chỉ phát triển cục bộ, không remote/push/
-token/khoá ký. Đầu phiên chạy kiểm Infatica theo `AGENTS.md` B.0.
+ADR-0002 gỡ MỘT PHẦN bởi ADR-0010 (02/12/2026): repo Private + push qua PR + CI được phép; khoá ký, build phát hành trên
+máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
 ## Hàng đợi task (làm từ trên xuống)
 

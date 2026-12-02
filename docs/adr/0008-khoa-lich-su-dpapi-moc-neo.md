@@ -76,3 +76,14 @@ nhưng không có đường ra nên lịch sử dừng vĩnh viễn.
 
 **Giới hạn**: kẻ chạy dưới cùng người dùng có thể xoá/hỏng blob rồi tự chạy `rekey` - như giới hạn mục 5, nhưng để lại
 mục `Rekey` vĩnh viễn trong lịch sử và blob `.lost-*`. Mốc neo ngoài máy (P7) mới chống được hẳn.
+
+### 6.1. Đã thực hiện 02/12/2026 15:22 (phiếu TG1)
+
+- Lý do: khoá DPAPI cũ mất do cài lại Windows 29/11/2026 (DPAPI trả `MethodInvocationException`). Lệnh:
+  `tsuguard history rekey --confirm-lost-key --reason "khoá DPAPI cũ mất do cài lại Windows 29/11/2026 (phiếu TG1)"`.
+- Kết quả: 20 mục cũ ghim vào mục `Rekey` #21; 2/2 mốc neo khớp; `history --verify` toàn vẹn 21 mục.
+- Bổ sung mã trước khi chạy (yêu cầu TG1 1.1): `rekey` giờ chép nguyên văn lịch sử cũ (đang giữ khoá độc quyền, sau khi
+  mọi kiểm tra đạt) sang `history.jsonl.pre-rekey-<giây>` chế độ 0400 + `….label.txt` 0400 ghi "KHÔNG XÁC MINH ĐƯỢC
+  BẰNG MAC", lý do, số mục, SHA-256 bản lưu. Không ghi đè bản có sẵn. Test `rekey_after_lost_key_pins_old_prefix`.
+- Nơi lưu (dữ liệu tsuguard, thư mục 700): `history.jsonl.pre-rekey-1796199763` (+ `.label.txt`),
+  blob cũ `history.key.dpapi.lost-1796199763`. Giữ làm bằng chứng sự cố - không xoá.

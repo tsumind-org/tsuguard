@@ -1,0 +1,7 @@
+# Danh sách tài khoản máy (ADR-0004, ADR-0005). Đặt bản dùng ở ~/.local/share/tsumind/tai-khoan-may.tsv - CHỈ siêu dữ liệu, không token.
+# Cột cách nhau bằng TAB. Kiểm: scripts/kiem-tai-khoan-may.sh
+login	nhan_gh	vai_tro	pham_vi	ghi_chu
+tsumind-tsudev	tsudev-tsudev	agent	tsumind-org,TsuGameLabs	tài khoản agent: tạo PR, tự gộp PR của máy (ADR-0002/0004)
+tsudev-tsudev	b4djl1h	cam	-	tài khoản GIỮ TÊN (D-19): không dùng
+dieuhanhcongviecxanuicam	dieuhanhcongviecxanuicam	ngoai-pham-vi	UBND	hệ UBND; không bao giờ dùng cho repo TsuMIND
+nguyentrangtinhsu	nguyentrangtinhsu	nguoi-duyet	tsumind-org,TsuGameLabs	người duyệt code owner: đăng nhập, KHÔNG BAO GIỜ active; chỉ gh pr review --approve theo ADR-0005

@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.4.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.5.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -537,18 +537,21 @@ suất và chống lạm dụng mọi API công khai; mã hoá khi truyền và 
 thời - `MUST` dừng, viết ADR nêu rủi ro và chờ chủ dự án duyệt. Phát hiện điểm yếu kiến trúc ngoài task: báo theo mục 12
 ý 7, không tự sửa ngoài phạm vi.
 
-### 12.5. Tài khoản phê duyệt tách khỏi máy agent (MUST - DUY1, 01/12/2026)
+### 12.5. Tài khoản phê duyệt trên máy agent (MUST - DUY1 01/12/2026, sửa bởi ADR-0005 02/12/2026)
 
-- Tài khoản trong `nguoi_duyet` của cổng "Bảo vệ bản quyền" (`nguyentrangtinhsu`) `MUST NOT` đăng nhập ở `gh`, git credential,
-  trình duyệt hay công cụ nào mà agent điều khiển trên máy agent. Chủ dự án duyệt trên web/GitHub Mobile, tài khoản có 2FA.
-- Agent `MUST NOT` Approve, Request changes hay bấm duyệt thay chủ dự án bằng bất kỳ tài khoản nào trong `nguoi_duyet`, kể cả
-  khi PR "do agent/máy này tạo" - tác giả và người duyệt phải tách nhau (ADR-0001).
-- Agent thấy tài khoản duyệt trong `gh auth status` (chỉ xem tên tài khoản, không `-t`) hay token của nó trên máy ⇒ báo chủ dự án
-  theo mục 12.3 (đề nghị `gh auth logout --user <tk>` + Revoke "GitHub CLI" ở Authorized OAuth Apps); không tự dùng.
+- Tài khoản người duyệt (`nguyentrangtinhsu`, vai trò `nguoi-duyet`) ĐƯỢC đăng nhập trong `gh` trên máy agent (chủ dự án chọn,
+  ADR-0005) nhưng `MUST NOT` là tài khoản active, `MUST NOT` ở git credential, trình duyệt hay công cụ khác agent điều khiển. Tài
+  khoản có 2FA; chủ dự án duyệt tệp nhạy cảm trên web/GitHub Mobile.
+- Agent chỉ Approve bằng tài khoản đó trong rào chắn ADR-0005 (PR tác giả `agent`, check xanh, đã đọc toàn diff, không tệp nhạy cảm
+  theo `kiem-tai-khoan-may.sh --tep-nhay-cam`, không phải cổng bản quyền). `MUST NOT` Request changes, tạo PR, push, gộp hay sửa
+  cài đặt bằng nó; `MUST NOT` Approve PR do chính nó hay tài khoản ngoài máy tạo.
+- `kiem-tai-khoan-may.sh` báo tài khoản lạ hoặc active không phải `agent` ⇒ dừng tự gộp/duyệt, báo chủ dự án theo mục 12.3 (có thể là
+  dấu hiệu máy bị chiếm). Đảo lại khi cần: `gh auth logout --user nguyentrangtinhsu` + Revoke "GitHub CLI" ở Authorized OAuth Apps.
 - Giảm lượt duyệt chỉ bằng cơ chế TẤT ĐỊNH chạy trong CI với cấu hình ở nhánh gốc (`doi_ten_duoc_phep`, `templates/ban-quyen/`),
   không bằng bypass ruleset hay tài khoản agent trong danh sách duyệt.
 - Ruleset không đòi review (0 lượt): agent được tự merge PR do chính tài khoản agent của máy tạo khi mọi check xanh, theo rào chắn
   ADR-0002 (`AGENT_PROTOCOL.md` mục 6.3). Đó không phải "Approve thay": không tài khoản nào đóng vai người duyệt.
+  Tài khoản người duyệt đăng nhập nhưng không active, kiểm bằng `scripts/kiem-tai-khoan-may.sh` (ADR-0004, ADR-0005).
 
 
 ### 12.6. Phân tầng thông tin xác thực nền tảng (MUST - ADR-0003 ĐÃ CHẤP NHẬN 02/12/2026)

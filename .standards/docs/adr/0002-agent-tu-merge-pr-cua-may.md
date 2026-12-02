@@ -5,6 +5,9 @@
 - **Người quyết định**: chủ dự án; phiên điều phối soạn rào chắn
 - **Thay thế một phần**: ADR-0001 mục 3 câu "Bác bỏ A" (agent không bao giờ Approve). Phần còn lại của ADR-0001 (miễn trừ tất định
   trong cổng bản quyền, hàng đợi) GIỮ NGUYÊN.
+- **Mở rộng bởi**: ADR-0004 (02/12/2026: danh sách tài khoản máy, Dependabot vá/minor). Mục 4 ý `nguyentrangtinhsu` "không có
+  trên máy" nay là quy tắc `MUST`, kiểm bằng `scripts/kiem-tai-khoan-may.sh`. ADR-0005 (02/12/2026, chiều) đảo ý đó: người duyệt
+  đăng nhập (không active), agent Approve code owner thay có rào chắn; mục 3 vẫn cấm Approve bằng mọi tài khoản khác.
 - **Liên quan**: `AGENT_PROTOCOL.md` mục 6.2, `SECURITY_BASELINE.md` mục 12.4-12.5, `GIT_WORKFLOW.md`, D-19
 
 ## 1. Bối cảnh

@@ -1,6 +1,6 @@
 # ADR-0002: Khi máy trạm còn nhiễm mã độc, chỉ phát triển cục bộ: không remote, không token, không khoá ký
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN
+- **Trạng thái**: ĐÃ CHẤP NHẬN - thay MỘT PHẦN bởi ADR-0010 (02/12/2026): remote Private, push, CI được phép; khoá ký, build phát hành, Public vẫn cấm
 - **Ngày**: 26/11/2026
 - **Người quyết định**: chủ dự án (uỷ quyền chọn phương án cho agent, 26/11/2026)
 - **Liên quan**: `docs/PLAN.md` mục 0, `docs/INCIDENT-RUNBOOK.md`, `docs/THREAT_MODEL.md` (T-SC1..T-SC4)
