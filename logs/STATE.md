@@ -49,15 +49,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       sang chặng 2 sớm hơn 02/2027 không. Mốc posture cũ "11" không còn dùng - mốc mới 0.
 
 - [x] Gói GitHub: chốt 02/12/2026 (agent theo ủy quyền) giữ Free + lớp bù, sau XK3 + P-1b chuyển Public - ADR-0010 mục 3.2
-- [ ] 👤 Git test ≥ 2.54 đã mất cùng lần cài lại (`~/.local/opt/git-2.56.1`): chạy `scripts/build-test-git.sh` (hoặc cho
-      phép agent chạy - phiên 02/12 bị bộ phân quyền chặn lệnh build) hoặc nâng Git WSL ≥ 2.54; đến lúc đó `tests/gate.rs`
-      (P2) đỏ vì môi trường
-- [ ] 👤 Cài `zsh` (`sudo apt install zsh`) để test `zsh_keeps_secret_line_out_of_history` (P5) chạy thật - hiện tự bỏ
-      qua khi không có zsh; bộ phân quyền không cho agent chạy zsh tải về
-- [ ] 👤 Xem bằng mắt cửa sổ khay: `cd apps/tray && npm run tauri dev` (cần daemon chạy để có dữ liệu) - từ P5 xem
-      thêm mục "Quyền riêng tư" + hộp đồng ý clipboard (bật thử rồi tắt; chép một chuỗi giả để thấy cảnh báo S6)
-- [ ] 👤 Cài `cargo-machete` (`cargo install cargo-machete --locked`) - B.2 yêu cầu, máy cài lại chưa có; P5 chỉ chạy được
-      `cargo audit` (sạch)
+- [x] Git test ≥ 2.54: dựng lại 02/12/2026 (`~/.local/opt/git-2.56.1`, chữ ký + sha256 khớp); `gate.rs` 9/9 xanh cục bộ và trên
+      CI. Script thêm máy chủ/khoá dự phòng (PR #7) vì kernel.org trả 502 chập chờn
+- [ ] 👤 Cài `zsh`: cần mật khẩu sudo ⇒ chủ dự án gõ `! sudo apt install -y zsh` (agent không có/không nên có sudo); tới lúc đó
+      test `zsh_keeps_secret_line_out_of_history` (P5) tự bỏ qua
+- [x] Soát giao diện khay 02/12/2026 bằng ảnh chụp Playwright sáng/tối (dữ liệu giả): bố cục, tiếng Việt, DD/MM/YYYY, tương
+      phản ổn; sửa mock không nhất quán (PR #7). Còn tuỳ chọn 👤: `cd apps/tray && npm run tauri dev` với daemon thật
+- [x] `cargo-machete` 0.10.1 cài 02/12/2026: không có phụ thuộc thừa
 - [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
 - [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
       `[posture] project_roots` không (mặc định KHÔNG, như P2)
