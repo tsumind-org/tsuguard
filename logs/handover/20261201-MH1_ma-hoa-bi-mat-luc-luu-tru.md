@@ -25,4 +25,8 @@
 
 ## 4. Kết quả (agent repo điền)
 
--
+- 02/12/2026 (phiên điều phối, chỉ siêu dữ liệu): `~/.config/tsuguard/history.anchor.json` (600, thư mục 700) chỉ có khoá `hash`, `mac`, `seq` -
+  mốc toàn vẹn chuỗi lịch sử, KHÔNG phải bí mật. Thư mục dữ liệu `~/.local/share/tsuguard` 700, mọi tệp 600: khoá lịch sử đã bọc DPAPI
+  (`history.key.dpapi`, không còn `history.key` bản rõ); `fingerprint.key` 32 byte 600 trên ổ Linux - đạt 12.2 (khoá cục bộ, không rời máy).
+  Không có khoá ký phát hành, không sao lưu bản rõ trên `/mnt/e`.
+- **Trạng thái: XONG** - không có việc mã hoá thêm.
