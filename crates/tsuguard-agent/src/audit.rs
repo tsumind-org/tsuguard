@@ -676,6 +676,7 @@ pub fn linked_worktrees(repo: &Path) -> Vec<PathBuf> {
 }
 
 /// Phân tích `git worktree list --porcelain`: khối đầu là worktree chính (bỏ), khối `bare`/`prunable` bỏ.
+/// Git for Windows in `C:/a/b` ⇒ dựng lại theo thành phần để có dấu phân cách gốc (`C:\a\b`), khớp đường dẫn khác.
 pub fn parse_worktrees(text: &str) -> Vec<PathBuf> {
     text.split("\n\n")
         .filter(|b| !b.trim().is_empty())
@@ -684,7 +685,7 @@ pub fn parse_worktrees(text: &str) -> Vec<PathBuf> {
         .filter_map(|b| {
             b.lines()
                 .find_map(|l| l.strip_prefix("worktree "))
-                .map(PathBuf::from)
+                .map(|p| Path::new(p).components().collect::<PathBuf>())
         })
         .collect()
 }
@@ -788,9 +789,7 @@ impl Weekly {
 
 /// Tuỳ chọn mặc định từ cấu hình người dùng: gốc = `[posture] project_roots` hoặc `~/projects`.
 pub fn default_options(config: &tsuguard_core::config::Config) -> (AuditOptions, u64) {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = crate::paths::home_dir();
     let expand = |s: &String| match s.strip_prefix("~/") {
         Some(rest) => home.join(rest),
         None => PathBuf::from(s),

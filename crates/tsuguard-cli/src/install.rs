@@ -69,12 +69,15 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     Ok(o)
 }
 
-/// Lệnh gọi lại chính tệp thực thi này (đường dẫn tuyệt đối, trích dẫn kiểu sh).
+/// Lệnh gọi lại chính tệp thực thi này (đường dẫn tuyệt đối, trích dẫn kiểu sh). Windows: dấu `/` (`C:/a/tsuguard.exe`)
+/// chạy được cả trong `sh` của Git for Windows lẫn PowerShell/cmd.
 fn self_command(sub: &str) -> Result<String, String> {
-    let exe = std::env::current_exe()
+    let exe = tsuguard_agent::paths::current_exe()
         .map_err(|e| format!("không xác định được đường dẫn tsuguard: {e}"))?;
-    let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
-    let s = exe.display().to_string();
+    let mut s = exe.display().to_string();
+    if cfg!(windows) {
+        s = s.replace('\\', "/");
+    }
     Ok(format!("'{}' {sub}", s.replace('\'', "'\\''")))
 }
 
@@ -102,9 +105,7 @@ fn git(bin: &str, args: &[&str]) -> Result<String, String> {
 }
 
 fn home() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default()
+    tsuguard_agent::paths::home_dir()
 }
 
 /// Tệp mà `git config --global` sẽ ghi (theo đúng thứ tự của Git).

@@ -71,9 +71,12 @@ fn fake_pem(label: &str) -> String {
     )
 }
 
+/// So theo `Path` (Windows: `a\\b` == `a/b`), không theo chuỗi.
 fn items_for<'a>(items: &'a [audit::AuditItem], path: &Path) -> Vec<&'a audit::AuditItem> {
-    let shown = path.display().to_string();
-    items.iter().filter(|i| i.subject == shown).collect()
+    items
+        .iter()
+        .filter(|i| Path::new(&i.subject) == path)
+        .collect()
 }
 
 #[test]
@@ -134,9 +137,14 @@ fn r3_signing_keys_scattered_in_home() {
     assert!(items_for(items, &debug).is_empty());
     assert!(items_for(items, &vault).is_empty());
 
+    // Quyền tệp kiểu Unix; Windows (ACL) chưa kiểm - PLAN P4b.
     let loose = items_for(items, &loose_ssh);
-    assert_eq!(loose.len(), 1);
-    assert_eq!(loose[0].kind, AuditKind::SecretPermissions);
+    if cfg!(unix) {
+        assert_eq!(loose.len(), 1);
+        assert_eq!(loose[0].kind, AuditKind::SecretPermissions);
+    } else {
+        assert!(loose.is_empty(), "{loose:#?}");
+    }
 
     let up = items_for(items, &updater);
     assert!(
@@ -210,10 +218,12 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::DatabaseDump),
         "{items:#?}"
     );
-    assert!(
+    // Quyền tệp kiểu Unix; Windows (ACL) chưa kiểm - PLAN P4b.
+    assert_eq!(
         items_for(items, &dump)
             .iter()
-            .any(|i| i.kind == AuditKind::SecretPermissions)
+            .any(|i| i.kind == AuditKind::SecretPermissions),
+        cfg!(unix)
     );
     assert!(
         items_for(items, &migration).is_empty(),
@@ -225,9 +235,10 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::DatabaseDump)
     );
     let e = items_for(items, &env);
-    assert!(
+    assert_eq!(
         e.iter()
             .any(|i| i.kind == AuditKind::SecretPermissions && i.severity == Severity::High),
+        cfg!(unix),
         "{e:#?}"
     );
     let gap = items_for(items, &repo);
@@ -236,7 +247,8 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::GitignoreGap && i.detail.contains(".env")),
         "{gap:#?}"
     );
-    assert_eq!(report.repos, vec![repo.display().to_string()]);
+    let repos: Vec<&Path> = report.repos.iter().map(Path::new).collect();
+    assert_eq!(repos, vec![repo.as_path()]);
 }
 
 #[test]
@@ -251,7 +263,7 @@ fn r7_build_dirs_over_threshold_are_reported_not_deleted() {
     let (items, total) = hygiene::build_dirs(&[home.0.join("p")], 128 * 1024);
     assert_eq!(items.len(), 1, "{items:#?}");
     assert_eq!(items[0].kind, AuditKind::BuildDir);
-    assert!(items[0].subject.ends_with("rust/target"));
+    assert!(Path::new(&items[0].subject).ends_with("rust/target"));
     assert!(
         items[0]
             .suggestion

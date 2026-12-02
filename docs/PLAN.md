@@ -551,10 +551,17 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
       đang khoá (Windows khoá cứng) ⇒ `posture` không ghi được lịch sử trên Windows. Nay mở kèm `read` + đọc qua chính handle đang
       khoá (`read_locked`); kiểm thật: `tsuguard.exe posture` ×2 + `history --verify` = toàn vẹn 2 mục + mốc neo. `tests/daemon.rs`
       chỉ Unix (daemon ở WSL)
-- [ ] Cổng test tích hợp chạy được trên Windows gốc: `gate.rs`, `shell.rs`, `regression_p6.rs`, `regression_pd.rs` còn giả định
-      Unix (so đường dẫn bằng `/`, quyền `0o600`, `bash`, `chmod`, `env!("CARGO_TARGET_TMPDIR")` nhúng đường dẫn Linux lúc dựng chéo
-      ⇒ chạy từ `\\wsl.localhost` bị Git chặn "dubious ownership"). Tách phần Unix bằng `cfg`, so đường dẫn theo `components()`;
-      kiểm thật bằng job CI `windows-latest` (👤 duyệt vì chạm workflow - gợi ý trong STATE)
+- [x] Cổng test tích hợp chạy được trên Windows gốc (03/12/2026): `scripts/test-windows.sh` dựng chéo, chép `.exe` test sang
+      `%TEMP%` (NTFS) và chạy qua interop - **9 bộ xanh** (lõi 64 + 8, agent 27 + P6 3 + PD 4, CLI 12 + `gate` 10 với Git for
+      Windows 2.56.1 + `shell` 6). Test: thư mục tạm `%TEMP%` trên Windows, `CARGO_BIN_EXE_tsuguard` đọc lúc chạy, `PATH` nối bằng
+      `join_paths`, git giả `.bat`, so đường dẫn theo `Path` (không theo chuỗi); test bash/zsh chỉ Unix (`bash` trên Windows là của
+      WSL). **Lỗi thật đã sửa**: (1) `install`/`audit`/`posture`/`publish` chỉ đọc `HOME` ⇒ Windows gốc (không đặt `HOME`) ghi vào
+      đường dẫn rỗng; nay `paths::home_dir()` dự phòng `USERPROFILE`; (2) lệnh hook Git/Claude ghi `'\\?\C:\...'` (tiền tố verbatim
+      của `canonicalize`) mà `sh` của Git for Windows không chạy được; nay `paths::current_exe()` bỏ tiền tố + lệnh hook dùng
+      `C:/.../tsuguard.exe`; (3) `audit` worktree phụ nhận `C:/a/b` từ Git ⇒ chuẩn hoá theo thành phần. Còn: job CI
+      `windows-latest` (👤 duyệt vì chạm workflow - gợi ý trong STATE)
+- [ ] S7 quyền tệp bí mật trên Windows (ACL): hiện chỉ kiểm mode Unix ⇒ trên Windows không báo `.env`/khoá SSH mở cho nhóm
+      `Users`/`Everyone` (test P6 ghi rõ nhánh Windows). Đọc DACL qua `windows-sys` (`GetNamedSecurityInfoW`), không gọi `icacls`
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
 - [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng

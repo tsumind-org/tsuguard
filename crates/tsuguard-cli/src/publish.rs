@@ -441,9 +441,7 @@ pub fn in_command_line(cmd: &str, cwd: &Path) -> Vec<(Target, PathBuf)> {
             Some("cd" | "pushd") => {
                 if let Some(d) = argv.get(1).filter(|d| !d.starts_with('-')) {
                     dir = if d.starts_with('~') {
-                        std::env::var_os("HOME")
-                            .map(PathBuf::from)
-                            .unwrap_or_default()
+                        tsuguard_agent::paths::home_dir()
                             .join(d.trim_start_matches('~').trim_start_matches('/'))
                     } else {
                         dir.join(d)

@@ -103,9 +103,7 @@ pub fn status(project_roots: &[String]) -> GateStatus {
             })
         })
         .unwrap_or(false);
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = tsuguard_agent::paths::home_dir();
     let roots: Vec<PathBuf> = if project_roots.is_empty() {
         vec![home.join("projects")]
     } else {

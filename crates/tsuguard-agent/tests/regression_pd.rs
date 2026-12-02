@@ -10,8 +10,13 @@ use tsuguard_agent::watch::FileWatch;
 use tsuguard_core::ioc::Severity;
 
 fn tmp(name: &str) -> PathBuf {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("pd-{name}-{}", std::process::id()));
+    // Windows: `%TEMP%` - `CARGO_TARGET_TMPDIR` nhúng lúc dựng chéo (cargo xwin) là đường dẫn Linux.
+    let root = if cfg!(windows) {
+        std::env::temp_dir().join("tsuguard-test")
+    } else {
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+    };
+    let d = root.join(format!("pd-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).ok();
     d
@@ -89,7 +94,7 @@ fn pd_env_copied_to_removable_drive_is_reported() {
             );
             let rel = Path::new(&i.subject)
                 .strip_prefix(&usb)
-                .map(|p| p.display().to_string());
+                .map(|p| p.display().to_string().replace('\\', "/"));
             (rel.unwrap_or_default(), i.severity)
         })
         .collect();
@@ -241,7 +246,7 @@ fn pd_audit_finds_token_in_linked_worktree_docs() -> Result<(), String> {
         .collect();
     assert_eq!(items.len(), 1, "{:#?}", w.audit.items);
     let it = items[0];
-    assert_eq!(it.subject, wt.display().to_string());
+    assert_eq!(Path::new(&it.subject), wt.as_path());
     assert!(
         it.detail.contains("docs/PHASE_2.md") && it.detail.contains("1 trong tài liệu/test"),
         "{}",

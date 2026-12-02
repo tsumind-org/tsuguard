@@ -120,6 +120,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - 03/12/2026 - **Phase P4b** (nhánh `feat/p4b-windows-msvc`, tách từ `feat/p4b-dev-khay-windows`): mục 1 xong - engine + CLI
   dựng/clippy/test trên Windows MSVC; sửa lỗi lịch sử không ghi được trên Windows (khoá `LockFileEx`). Bước tiếp: cổng test tích
   hợp chạy trên Windows gốc, rồi `tsuguard.exe wsl install|uninstall|sync` (ADR-0011).
+  Mục 2 xong 03/12/2026: `scripts/test-windows.sh` - 9 bộ test xanh trên Windows gốc; sửa 3 lỗi thật chỉ lộ trên Windows (`HOME`
+  ⇒ dự phòng `USERPROFILE`; lệnh hook `\\?\C:\` ⇒ `C:/`; đường dẫn worktree `C:/a/b`). Bước tiếp: `tsuguard.exe wsl install|
+  uninstall|sync` (ADR-0011) hoặc S7 ACL Windows (mục mới trong PLAN P4b).
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
