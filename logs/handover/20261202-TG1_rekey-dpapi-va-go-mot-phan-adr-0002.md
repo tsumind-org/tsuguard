@@ -1,7 +1,7 @@
 # PHIẾU - TG1: rekey lịch sử DPAPI + gỡ MỘT PHẦN ADR-0002 (repo Private, push được; khoá ký/phát hành vẫn cấm)
 
 - **Mã phiếu**: 20261202-TG1 - **Từ**: phiên điều phối `tsumind-standards` - **Đến**: phiên `tsuguard`
-- **Trạng thái**: MỞ - **Mức**: cao
+- **Trạng thái**: ĐÓNG 02/12/2026 (phiên tsuguard) - **Mức**: cao
 - **Căn cứ**: chủ dự án 02/12/2026 ủy quyền phiên điều phối "chọn phương án/giải pháp tối ưu nhất cho tsuguard về việc quyết có
   rekey lịch sử DPAPI không và gỡ ADR-0002 của repo đó". Mục "Chờ chủ dự án" trong `logs/STATE.md` (Windows cài lại 29/11).
 
@@ -40,15 +40,25 @@ mềm bảo mật** là rủi ro chuỗi cung ứng lớn nhất nên vẫn kho�
 
 ## 2. Việc của phiên tsuguard
 
-- [ ] Rekey (1.1) + cập nhật ADR-0008, STATE
-- [ ] ADR-0010 (thay một phần ADR-0002), sửa "⛔ Chặn đầu" trong STATE và AGENTS.md cho khớp
-- [ ] Rà lịch sử (1.2 điểm 1) → tạo repo Private → push → bật bảo mật repo → CI
-- [ ] 👤 còn lại ghi STATE: xác nhận giai đoạn B (để gỡ phần cấm còn lại); Git test ≥ 2.54; `zsh`
-- [ ] Điền mục 3, nhắn phiên điều phối
+- [x] Rekey (1.1) + cập nhật ADR-0008, STATE
+- [x] ADR-0010 (thay một phần ADR-0002), sửa "⛔ Chặn đầu" trong STATE và AGENTS.md cho khớp
+- [x] Rà lịch sử (1.2 điểm 1) → tạo repo Private → push → bật bảo mật repo (giới hạn gói Free, xem mục 3) → CI
+- [x] 👤 còn lại ghi STATE: XK3/giai đoạn B; gói GitHub; Git test ≥ 2.54 (CI đã tự dựng); `zsh`
+- [x] Điền mục 3, nhắn phiên điều phối
 
 ## 3. Kết quả (phiên tsuguard điền)
 
--
+- Rekey 02/12/2026 15:22: mã thêm bản lưu chỉ-đọc trước khi ghi (`history.jsonl.pre-rekey-1796199763` 0400 + `.label.txt`
+  "KHÔNG XÁC MINH ĐƯỢC BẰNG MAC" + SHA-256), test; 20 mục cũ ghim vào mục Rekey #21, 2/2 mốc neo khớp, `--verify` toàn vẹn.
+  ADR-0008 mục 6.1. Posture 0.
+- ADR-0010 (ghi cả kết quả rà lịch sử); ADR-0002 trạng thái "thay một phần"; AGENTS B.0, STATE.
+- Rà: 9/9 mã băm Phase là tổ tiên `HEAD`, lịch sử thẳng, 1 tác giả, gitleaks `--all` sạch, `kiem-tai-khoan-may.sh` OK.
+- Repo **Private** `tsumind-org/tsuguard` (tên mới, không thuộc danh sách tên cũ). CI 5 check xanh (gitleaks ghim sha256,
+  Rust lõi + `gate.rs` với Git 2.56.1 dựng từ kernel.org có kiểm GPG, audit/deny, khay). Dependabot alerts + `dependabot.yml`.
+- **Giới hạn**: org gói Free ⇒ Private không có ruleset (403), secret scanning/push protection (422), CodeQL. Lớp bù ADR-0010
+  mục 3.1. 👤 quyết gói (STATE). Không chuyển Public (cấm tới XK3).
+- **Lỗi phát hiện nhờ CI** (áp cho mọi repo): mẫu `.gitignore` `*secret*`/`.npmrc` của bộ quy ước đã giấu `src/secret.rs` khỏi
+  git từ P1 - AKB `ISS-20261202-1539-38b3`; đề xuất bộ quy ước: `check-standards.sh` cảnh báo tệp mã nguồn bị ignore.
 
 ## 4. Bổ sung 02/12/2026 12:40 (phiên điều phối)
 

@@ -40,6 +40,19 @@ rủi ro đáng kể. Ngược lại, khoá ký + bản phát hành của một 
 - Rà tay: `apps/tray/src-tauri/build.rs` (chỉ khai báo lệnh ACL), `scripts/*.sh` (chỉ tải mã nguồn Git từ kernel.org có kiểm
   chữ ký, tải bộ quy ước từ codeload GitHub), `package.json` không có `preinstall`/`postinstall`/`prepare`.
 
+## 3.1. Thực hiện 02/12/2026 - giới hạn gói Free của `tsumind-org`
+
+Repo `tsumind-org/tsuguard` (Private) tạo và push 02/12/2026. Org đang gói **Free** ⇒ với repo Private GitHub từ chối:
+secret scanning + push protection (HTTP 422 "not available"), ruleset/bảo vệ nhánh (HTTP 403 "Upgrade to GitHub Pro"),
+CodeQL code scanning (cần GitHub Code Security). Không chuyển Public để có các tính năng này (mục 2 cấm).
+
+Lớp bù (không hạ bảo mật so với trước ADR-0010, khi repo chưa có remote nào):
+- Job CI `gitleaks` quét toàn lịch sử mỗi PR/push (binary ghim sha256) thay secret scanning.
+- Quy trình agent: chỉ đổi `main` qua PR, gộp khi mọi check xanh (giống ruleset nhưng do kỷ luật, chưa do máy ép).
+- Dependabot alerts + `dependabot.yml` thay một phần chuỗi cung ứng; `cargo audit`/`deny` trong CI.
+- Gỡ: khi có gói Team (hoặc Public sau XK3 + P-1b) ⇒ bật ruleset `main` (PR + 4 check bắt buộc, cấm force-push/xoá), secret
+  scanning + push protection, CodeQL; việc 👤 ghi STATE.
+
 ## 4. Hệ quả
 
 **Tích cực:** có bản sao ngoài máy, CI + secret scanning chạy cho mọi PR.
