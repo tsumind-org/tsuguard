@@ -225,7 +225,8 @@ pub fn mark_false_positive(path: &str, fingerprint: &str) -> Result<ActionResult
         });
     }
     let block = format!(
-        "\n[[allow]]\nfingerprint = \"{fingerprint}\"\nreason = \"dương tính giả - đánh dấu qua Tsu Guard ({})\"\n",
+        "\n[[allow]]\nfingerprint = \"{fingerprint}\"\nfingerprint_alg = \"{}\"\nreason = \"dương tính giả - đánh dấu qua Tsu Guard ({})\"\n",
+        tsuguard_core::secret::FINGERPRINT_ALG,
         relative.replace(['"', '\\'], "_")
     );
     let text = append_block(&existing, &block);
@@ -365,6 +366,10 @@ mod tests {
         let mut config = tsuguard_core::config::Config::default();
         config.merge_toml(&text, "t")?;
         assert_eq!(text.matches("[[allow]]").count(), 1);
+        assert!(
+            text.contains("fingerprint_alg = \"hmac-sha256-128\""),
+            "{text}"
+        );
         // Tệp cấu hình hỏng ⇒ không ghi thêm.
         std::fs::write(root.join(".tsuguard.toml"), "[[allow\n").map_err(|e| e.to_string())?;
         let other = "fedcba9876543210fedcba9876543210";

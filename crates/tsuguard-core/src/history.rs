@@ -5,6 +5,11 @@
 //! kho khoá hệ điều hành (DPAPI trên WSL/Windows) nên viết lại cả chuỗi cần khoá. Cắt đuôi bị bắt bằng **mốc neo**
 //! (`Anchor`: số thứ tự + băm của mục cuối, có MAC) lưu ở ít nhất hai nơi tách biệt. Mục cũ không có `mac` (P1a) chỉ
 //! được phép là tiền tố trước mục có `mac` đầu tiên.
+//!
+//! Phase PN (crypto-agility, ADR-0008 mục 7): mục mới mang `v` = 2, `alg` = `sha256`, `mac_alg` = `hmac-sha256`, và
+//! băm của mục v2 phủ cả ba trường đó (đổi/bỏ trường để "hạ cấp" ⇒ băm lệch). Mục không có `v` là v1 (trước PN, ngầm
+//! định SHA-256 + HMAC-SHA256) và chỉ được phép là tiền tố trước mục v2 đầu tiên. Phiên bản/thuật toán lạ ⇒ báo hỏng
+//! rõ ràng (bản mới hơn đã ghi?), không đoán.
 
 use crate::hash::sha256_hex;
 use crate::posture::Finding;
@@ -18,6 +23,13 @@ use std::path::Path;
 use zeroize::{Zeroize, Zeroizing};
 
 pub const GENESIS: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+/// Phiên bản định dạng mục mà bản này ghi. Đọc được: 1 (ngầm định, không có trường `v`) và 2.
+pub const ENTRY_VERSION: u32 = 2;
+/// Thuật toán băm chuỗi.
+pub const HASH_ALG: &str = "sha256";
+/// Thuật toán MAC của mục.
+pub const MAC_ALG: &str = "hmac-sha256";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -64,15 +76,55 @@ pub enum Event {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
+    /// Phiên bản định dạng mục; `None` = v1 (trước Phase PN).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub v: Option<u32>,
     pub seq: u64,
     /// Giây Unix (UTC).
     pub ts: i64,
     pub event: Event,
     pub prev: String,
     pub hash: String,
+    /// Thuật toán băm (`sha256`); bắt buộc từ v2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alg: Option<String>,
     /// HMAC của `hash` (P3). `None` chỉ hợp lệ ở phần tiền tố cũ (P1a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mac: Option<String>,
+    /// Thuật toán MAC (`hmac-sha256`); bắt buộc từ v2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mac_alg: Option<String>,
+}
+
+impl Entry {
+    /// Phiên bản định dạng hiệu lực (thiếu trường ⇒ 1).
+    pub fn version(&self) -> u32 {
+        self.v.unwrap_or(1)
+    }
+
+    /// Mục mới theo định dạng hiện hành, đã băm + ký.
+    fn sealed(
+        key: &ChainKey,
+        seq: u64,
+        ts: i64,
+        event: Event,
+        prev: String,
+    ) -> Result<Self, HistoryError> {
+        let mut entry = Self {
+            v: Some(ENTRY_VERSION),
+            seq,
+            ts,
+            event,
+            prev,
+            hash: String::new(),
+            alg: Some(HASH_ALG.to_owned()),
+            mac: None,
+            mac_alg: Some(MAC_ALG.to_owned()),
+        };
+        entry.hash = entry_hash(&entry)?;
+        entry.mac = Some(key.entry_mac(&entry.hash));
+        Ok(entry)
+    }
 }
 
 pub const CHAIN_KEY_LEN: usize = 32;
@@ -214,10 +266,49 @@ pub struct Auth<'a> {
     pub anchors: &'a [Box<dyn AnchorStore>],
 }
 
-fn entry_hash(seq: u64, ts: i64, event: &Event, prev: &str) -> Result<String, HistoryError> {
-    let body = serde_json::to_string(&(seq, ts, event, prev))
-        .map_err(|e| HistoryError::Format(e.to_string()))?;
+/// Băm của mục (không gồm `hash`/`mac`). v1: `(seq, ts, event, prev)`; v2 phủ thêm `v`, `alg`, `mac_alg`.
+fn entry_hash(entry: &Entry) -> Result<String, HistoryError> {
+    let (seq, ts, event, prev) = (entry.seq, entry.ts, &entry.event, entry.prev.as_str());
+    let body = match entry.v {
+        None => serde_json::to_string(&(seq, ts, event, prev)),
+        Some(v) => serde_json::to_string(&(v, &entry.alg, &entry.mac_alg, seq, ts, event, prev)),
+    }
+    .map_err(|e| HistoryError::Format(e.to_string()))?;
     Ok(sha256_hex(format!("{prev}\n{body}").as_bytes()))
+}
+
+/// Kiểm phiên bản + thuật toán của một mục; `Err` = lý do (tiếng Việt).
+fn check_format(entry: &Entry, seen_v2: bool) -> Result<(), String> {
+    match entry.v {
+        None if seen_v2 => Err("mục định dạng cũ (v1) sau mục v2 (hạ cấp/chèn)".into()),
+        None => {
+            if entry.alg.is_some() || entry.mac_alg.is_some() {
+                return Err("mục v1 không được mang alg/mac_alg".into());
+            }
+            Ok(())
+        }
+        Some(ENTRY_VERSION) => {
+            if entry.alg.as_deref() != Some(HASH_ALG) {
+                return Err(format!(
+                    "thuật toán băm lạ {:?} (bản này chỉ hiểu {HASH_ALG})",
+                    entry.alg.as_deref().unwrap_or("")
+                ));
+            }
+            if entry.mac_alg.as_deref() != Some(MAC_ALG) {
+                return Err(format!(
+                    "thuật toán MAC lạ {:?} (bản này chỉ hiểu {MAC_ALG})",
+                    entry.mac_alg.as_deref().unwrap_or("")
+                ));
+            }
+            if entry.mac.is_none() {
+                return Err("mục v2 thiếu MAC".into());
+            }
+            Ok(())
+        }
+        Some(v) => Err(format!(
+            "phiên bản mục lạ v{v} (bản này đọc v1-v{ENTRY_VERSION}; bản Tsu Guard mới hơn đã ghi?)"
+        )),
+    }
 }
 
 #[derive(Debug)]
@@ -259,9 +350,14 @@ pub fn load(path: &Path) -> Result<(Vec<Entry>, Integrity), HistoryError> {
         }
         Err(e) => return Err(e.into()),
     };
+    parse(BufReader::new(file))
+}
+
+/// Phân tích JSON Lines + kiểm chuỗi băm (đầu vào có thể bị sửa trộm - target fuzz `history_line`).
+pub fn parse(reader: impl BufRead) -> Result<(Vec<Entry>, Integrity), HistoryError> {
     let mut entries = Vec::new();
     let mut integrity = None;
-    for (index, line) in BufReader::new(file).lines().enumerate() {
+    for (index, line) in reader.lines().enumerate() {
         let line = line?;
         if line.trim().is_empty() {
             continue;
@@ -282,18 +378,23 @@ pub fn load(path: &Path) -> Result<(Vec<Entry>, Integrity), HistoryError> {
 
 pub fn verify(entries: &[Entry]) -> Integrity {
     let mut prev = GENESIS.to_owned();
+    let mut seen_v2 = false;
     for (index, entry) in entries.iter().enumerate() {
         let broken = |reason: &str| Integrity::Broken {
             line: index + 1,
             reason: reason.to_owned(),
         };
+        if let Err(reason) = check_format(entry, seen_v2) {
+            return broken(&reason);
+        }
+        seen_v2 |= entry.v.is_some_and(|v| v >= 2);
         if entry.seq != index as u64 + 1 {
             return broken("số thứ tự không liên tục (mục bị xoá hoặc chèn)");
         }
         if entry.prev != prev {
             return broken("không nối với mục trước (mục trước bị sửa/xoá)");
         }
-        match entry_hash(entry.seq, entry.ts, &entry.event, &entry.prev) {
+        match entry_hash(entry) {
             Ok(hash) if hash == entry.hash => prev = hash,
             _ => return broken("nội dung bị sửa (băm không khớp)"),
         }
@@ -515,15 +616,8 @@ fn rekey_locked(
         prior_entries: len,
         anchors_matched,
     };
-    let hash = entry_hash(seq, now, &event, &prev)?;
-    let entry = Entry {
-        seq,
-        ts: now,
-        event,
-        prev,
-        mac: Some(auth.key.entry_mac(&hash)),
-        hash: hash.clone(),
-    };
+    let entry = Entry::sealed(auth.key, seq, now, event, prev)?;
+    let hash = entry.hash.clone();
     let mut line =
         serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?;
     line.push('\n');
@@ -693,15 +787,8 @@ where
     let mut buffer = String::new();
     for event in events {
         seq += 1;
-        let hash = entry_hash(seq, now, &event, &prev)?;
-        let entry = Entry {
-            seq,
-            ts: now,
-            event,
-            prev,
-            mac: Some(auth.key.entry_mac(&hash)),
-            hash: hash.clone(),
-        };
+        let entry = Entry::sealed(auth.key, seq, now, event, prev)?;
+        let hash = entry.hash.clone();
         buffer.push_str(
             &serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?,
         );
@@ -876,7 +963,7 @@ mod tests {
             entry.event =
                 serde_json::from_str(&text).map_err(|e| HistoryError::Format(e.to_string()))?;
             entry.prev = prev.clone();
-            entry.hash = entry_hash(entry.seq, entry.ts, &entry.event, &entry.prev)?;
+            entry.hash = entry_hash(&entry)?;
             prev = entry.hash.clone();
             out.push_str(
                 &serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?,
@@ -960,6 +1047,125 @@ mod tests {
         Ok(())
     }
 
+    /// Viết lại lịch sử thành định dạng v1 (trước Phase PN): bỏ `v`/`alg`/`mac_alg`, băm lại chuỗi; `key` = có MAC v1
+    /// (như dữ liệu thật P3-P6) hoặc không (như P1a). Cập nhật mốc neo khi có khoá.
+    fn downgrade_to_v1(
+        path: &Path,
+        key: Option<&ChainKey>,
+        anchors: &[Box<dyn AnchorStore>],
+    ) -> Result<(), HistoryError> {
+        let (entries, _) = load(path)?;
+        let mut prev = GENESIS.to_owned();
+        let mut out = String::new();
+        let mut last = None;
+        for mut entry in entries {
+            entry.v = None;
+            entry.alg = None;
+            entry.mac_alg = None;
+            entry.prev = prev.clone();
+            entry.hash = entry_hash(&entry)?;
+            entry.mac = key.map(|k| k.entry_mac(&entry.hash));
+            prev = entry.hash.clone();
+            last = Some((entry.seq, entry.hash.clone()));
+            out.push_str(
+                &serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?,
+            );
+            out.push('\n');
+        }
+        std::fs::write(path, out)?;
+        if let (Some(k), Some((seq, hash))) = (key, last) {
+            for store in anchors {
+                store.save(&Anchor::new(k, seq, &hash))?;
+            }
+        }
+        Ok(())
+    }
+
+    fn rewrite_last(path: &Path, edit: impl FnOnce(&mut Entry)) -> Result<(), HistoryError> {
+        let text = std::fs::read_to_string(path)?;
+        let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+        if let Some(last) = lines.last_mut() {
+            let mut entry: Entry =
+                serde_json::from_str(last).map_err(|e| HistoryError::Format(e.to_string()))?;
+            edit(&mut entry);
+            *last =
+                serde_json::to_string(&entry).map_err(|e| HistoryError::Format(e.to_string()))?;
+        }
+        std::fs::write(path, lines.join("\n") + "\n")?;
+        Ok(())
+    }
+
+    fn reason_of(integrity: &Integrity) -> String {
+        match integrity {
+            Integrity::Broken { reason, .. } => reason.clone(),
+            Integrity::Ok { .. } => String::new(),
+        }
+    }
+
+    #[test]
+    fn pre_pn_history_stays_readable_and_new_entries_are_versioned() -> Result<(), HistoryError> {
+        let path = temp_path("crypto-agility");
+        let (k, a) = (key(), anchors(&path));
+        let auth = Auth {
+            key: &k,
+            anchors: &a,
+        };
+        record_scan(&path, &[sample("a")], &[], 100, &auth)?;
+        // Dữ liệu thật trước PN: v1 có MAC.
+        downgrade_to_v1(&path, Some(&k), &a)?;
+        assert!(!std::fs::read_to_string(&path)?.contains("\"v\""));
+        assert!(matches!(
+            load_verified(&path, &auth)?.1,
+            Integrity::Ok { entries: 2 }
+        ));
+        record_scan(&path, &[], &[], 200, &auth)?;
+        let (entries, integrity) = load_verified(&path, &auth)?;
+        assert!(
+            matches!(integrity, Integrity::Ok { entries: 4 }),
+            "{integrity:?}"
+        );
+        assert_eq!(entries.first().map(Entry::version), Some(1));
+        let newest = entries.last().ok_or(HistoryError::Format("rỗng".into()))?;
+        assert_eq!(newest.v, Some(ENTRY_VERSION));
+        assert_eq!(newest.alg.as_deref(), Some(HASH_ALG));
+        assert_eq!(newest.mac_alg.as_deref(), Some(MAC_ALG));
+        let pristine = std::fs::read_to_string(&path)?;
+
+        // Hạ cấp mục v2 thành v1 (bỏ trường) ⇒ bị bắt.
+        rewrite_last(&path, |e| {
+            e.v = None;
+            e.alg = None;
+            e.mac_alg = None;
+        })?;
+        let r = reason_of(&load_verified(&path, &auth)?.1);
+        assert!(r.contains("hạ cấp"), "{r}");
+        // Bỏ chỉ `v`: cũng bị bắt (v1 không được mang alg).
+        std::fs::write(&path, &pristine)?;
+        rewrite_last(&path, |e| e.v = None)?;
+        assert!(!reason_of(&load_verified(&path, &auth)?.1).is_empty());
+        // Thuật toán lạ ⇒ nêu rõ.
+        std::fs::write(&path, &pristine)?;
+        rewrite_last(&path, |e| e.alg = Some("sha3-256".into()))?;
+        let r = reason_of(&load_verified(&path, &auth)?.1);
+        assert!(r.contains("thuật toán băm lạ"), "{r}");
+        std::fs::write(&path, &pristine)?;
+        rewrite_last(&path, |e| e.mac_alg = Some("hmac-blake3".into()))?;
+        let r = reason_of(&load_verified(&path, &auth)?.1);
+        assert!(r.contains("thuật toán MAC lạ"), "{r}");
+        // Phiên bản tương lai ⇒ nêu rõ, không đoán.
+        std::fs::write(&path, &pristine)?;
+        rewrite_last(&path, |e| e.v = Some(3))?;
+        let r = reason_of(&load_verified(&path, &auth)?.1);
+        assert!(r.contains("v3"), "{r}");
+        // Bản gốc vẫn kiểm đạt.
+        std::fs::write(&path, &pristine)?;
+        assert!(matches!(
+            load_verified(&path, &auth)?.1,
+            Integrity::Ok { entries: 4 }
+        ));
+        Ok(())
+    }
+
     #[test]
     fn legacy_prefix_without_mac_is_accepted_then_required() -> Result<(), HistoryError> {
         let path = temp_path("legacy");
@@ -969,16 +1175,8 @@ mod tests {
             anchors: &a,
         };
         record_scan(&path, &[sample("a")], &[], 100, &auth)?;
-        // Giả lập lịch sử P1a: bỏ MAC khỏi mọi mục, rồi ghi tiếp bằng P3.
-        let (entries, _) = load(&path)?;
-        let legacy: String = entries
-            .into_iter()
-            .map(|mut e| {
-                e.mac = None;
-                serde_json::to_string(&e).unwrap_or_default() + "\n"
-            })
-            .collect();
-        std::fs::write(&path, &legacy)?;
+        // Giả lập lịch sử P1a: định dạng v1, không MAC, rồi ghi tiếp bằng bản hiện hành.
+        downgrade_to_v1(&path, None, &a)?;
         for store in &a {
             let _ = std::fs::remove_file(store.name());
         }

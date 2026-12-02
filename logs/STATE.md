@@ -24,8 +24,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phiếu TG1** - xong 02/12/2026: rekey thật (20 mục cũ ghim vào #21, bản lưu chỉ-đọc `history.jsonl.pre-rekey-1796199763`
       + nhãn), ADR-0010, rà lịch sử, repo **Private** `tsumind-org/tsuguard`, CI Linux 5 check xanh, Dependabot. Gói Free ⇒
       KHÔNG có ruleset/secret scanning/CodeQL cho Private (ADR-0010 mục 3.1, lớp bù: gitleaks CI + chỉ đổi `main` qua PR xanh)
-- [ ] Phase PN ⇐ **TIẾP THEO** (làm trên nhánh + PR, không commit thẳng `main`) - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
-      hình) - phiếu `20261202-NN1`
+- [x] **Phase PN** - xong 02/12/2026 (PR #9): crypto-agility (lịch sử v2 + `alg`/`mac_alg`, tiêu đề tệp khoá, IPC `proto`,
+      `[[allow]] fingerprint_alg`; ADR-0008 mục 7), 4 target fuzz 1 giờ sạch, THREAT_MODEL T-T8/T-W1/T-W2. SBOM ⏸ P7
+- [ ] Phase PD ⇐ **TIẾP THEO** (nhánh + PR) - an toàn ổ đĩa/VHDX/WSL, phiếu `20261128-WR1-GUARD` (cần sync bộ quy ước
+      `v11.5.0` trước)
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
@@ -81,6 +83,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P5 | aaa8c6e | 02/12/2026 |
 | P6 | f5f55e8 | 02/12/2026 |
 | TG1 (push đầu lên `origin/main`) | b4e01dd | 02/12/2026 |
+| PN (commit mã, PR #9) | 30ac95d | 02/12/2026 |
 
 ## Đang thực hiện
 
@@ -88,6 +91,14 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - Phase PN (agent-tsuguard, PR #9): mục lịch sử v2 (`v`, `alg=sha256`, `mac_alg=hmac-sha256` nằm trong băm;
+  v1 chỉ là tiền tố ⇒ chống hạ cấp), mô-đun `keyfile` (tiêu đề `tsuguard-key v=1 kind alg wrap`; tệp cũ nâng nguyên tử sau
+  khi mở được), IPC `proto` hai chiều, `[[allow]] fingerprint_alg`. **Dữ liệu thật**: 39 mục v1 + v2 #40 toàn vẹn; blob DPAPI
+  262→331 byte, `fingerprint.key` 32→96 byte; bản lưu trước nâng `*.pre-pn-1796212843` (600, thư mục dữ liệu - xoá được
+  sau vài tuần ổn). Fuzz 1 giờ × 4 target sạch. CI 5 check xanh. Posture đầu phiên: lần 1 báo 1 mục mốc (task
+  `\Mozilla\Firefox Developer Edition Background Update`, Firefox tự tạo rồi tự gỡ ~40 s sau) - không phải IOC, tự đóng;
+  posture về 0. Gợi ý cho PD/S8: Firefox dựng/gỡ task cập nhật nền thường xuyên ⇒ cân nhắc lọc theo nhà phát hành đã ký.
 
 - 02/12/2026 - Phiếu TG1 (tsuguard-fa): `history::rekey` thêm bản lưu chỉ-đọc 0400 + nhãn SHA-256 (test), rekey thật (DPAPI
   `MethodInvocationException`; 21 mục toàn vẹn; blob cũ `.lost-1796199763`); posture 0. ADR-0010 + ADR-0008 6.1 + ADR-0002
