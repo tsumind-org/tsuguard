@@ -86,9 +86,13 @@ pub enum Gate {
     ClaudeBash,
     ClaudeWrite,
     ClaudePrompt,
+    /// Dòng lệnh shell tương tác (S3): chỉ cảnh báo + giữ dòng khỏi lịch sử (không chặn được lệnh đã gõ).
+    Shell,
+    /// Lệnh phát hành gói/ảnh/tệp (S5: npm/cargo publish, docker push, gh release upload).
+    Publish,
 }
 
-pub const GATES: [Gate; 8] = [
+pub const GATES: [Gate; 10] = [
     Gate::PreCommit,
     Gate::PushPublic,
     Gate::PushPrivate,
@@ -97,6 +101,8 @@ pub const GATES: [Gate; 8] = [
     Gate::ClaudeBash,
     Gate::ClaudeWrite,
     Gate::ClaudePrompt,
+    Gate::Shell,
+    Gate::Publish,
 ];
 
 const SEVERITIES: [Severity; 5] = [
@@ -118,6 +124,8 @@ impl Gate {
             Self::ClaudeBash => "claude_bash",
             Self::ClaudeWrite => "claude_write",
             Self::ClaudePrompt => "claude_prompt",
+            Self::Shell => "shell",
+            Self::Publish => "publish",
         }
     }
 
@@ -145,7 +153,7 @@ impl Gate {
             return Action::Off;
         }
         match self {
-            Self::PushPublic | Self::ClaudeBashEgress | Self::ClaudePrompt
+            Self::PushPublic | Self::ClaudeBashEgress | Self::ClaudePrompt | Self::Publish
                 if matches!(s, High | Critical) =>
             {
                 Action::Block
@@ -173,6 +181,8 @@ pub(crate) struct RawPolicy {
     claude_bash: Option<RawTable>,
     claude_write: Option<RawTable>,
     claude_prompt: Option<RawTable>,
+    shell: Option<RawTable>,
+    publish: Option<RawTable>,
     #[serde(default)]
     rule: Vec<RawRule>,
     #[serde(default)]
@@ -241,8 +251,8 @@ pub struct Classified {
 #[derive(Debug, Clone, Default)]
 pub struct Policy {
     /// `[gate][severity]` của lớp người dùng (None = mặc định) và lớp repo.
-    user: [[Option<Action>; 5]; 8],
-    repo: [[Option<Action>; 5]; 8],
+    user: [[Option<Action>; 5]; GATES.len()],
+    repo: [[Option<Action>; 5]; GATES.len()],
     rules: Vec<RuleOverride>,
     destinations: Vec<Destination>,
 }
@@ -350,6 +360,8 @@ impl Policy {
             (Gate::ClaudeBash, raw.claude_bash),
             (Gate::ClaudeWrite, raw.claude_write),
             (Gate::ClaudePrompt, raw.claude_prompt),
+            (Gate::Shell, raw.shell),
+            (Gate::Publish, raw.publish),
         ];
         for (gate, table) in tables {
             let Some(t) = table else { continue };
@@ -601,6 +613,11 @@ mod tests {
         assert_eq!(a(Gate::PushPrivate, Severity::High), Action::Warn);
         assert_eq!(a(Gate::PushPrivate, Severity::Critical), Action::Block);
         assert_eq!(a(Gate::PushLocal, Severity::Critical), Action::Warn);
+        assert_eq!(a(Gate::Publish, Severity::High), Action::Block);
+        assert_eq!(a(Gate::Publish, Severity::Medium), Action::Warn);
+        assert_eq!(a(Gate::Shell, Severity::Critical), Action::Warn);
+        assert_eq!(a(Gate::Shell, Severity::Info), Action::Off);
+        assert_eq!(Gate::parse("publish"), Some(Gate::Publish));
         assert_eq!(a(Gate::ClaudePrompt, Severity::High), Action::Block);
         assert_eq!(a(Gate::ClaudeBash, Severity::Critical), Action::Warn);
         assert_eq!(a(Gate::ClaudeBashEgress, Severity::High), Action::Block);

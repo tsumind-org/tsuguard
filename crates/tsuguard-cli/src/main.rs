@@ -7,8 +7,10 @@ mod gate_status;
 mod hook;
 mod install;
 mod policy_cmd;
+mod publish;
 mod report;
 mod scan;
+mod shell;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -37,8 +39,14 @@ Cách dùng:
   tsuguard hook git [pre-commit | pre-push <remote> <url>]
                                             Cổng Git (Git gọi qua [hook \"tsuguard\"]); chặn ⇒ mã 1, lỗi nội bộ ⇒ cho qua
   tsuguard hook claude                      Hook Claude Code (JSON trên stdin); chặn ⇒ mã 2
-  tsuguard install|uninstall [--git] [--claude] [--dry-run] [--git-bin GIT]
-                                            Cài/gỡ cổng (sao lưu + sha256; gỡ khôi phục đúng từng byte)
+  tsuguard hook shell [--shell SHELL]       S3: một dòng lệnh trên stdin; có secret ⇒ cảnh báo + mã 1 (giữ khỏi lịch sử)
+  tsuguard hook publish -- LỆNH ĐỐI_SỐ...   S5: quét nội dung sắp phát hành (npm/cargo publish, docker push,
+                                            gh release upload|create); chặn ⇒ mã 1
+  tsuguard shell init bash|zsh|pwsh [--bin ĐƯỜNG_DẪN]
+                                            In đoạn tích hợp shell (S3 + S5) để nạp từ ~/.bashrc, ~/.zshrc, $PROFILE
+  tsuguard install|uninstall [--git] [--claude] [--shell bash|zsh|pwsh] [--rc TỆP] [--dry-run] [--git-bin GIT]
+                                            Cài/gỡ cổng (sao lưu + sha256; gỡ khôi phục đúng từng byte).
+                                            Không cờ = --git --claude; shell (S3, đọc mọi dòng lệnh) chỉ khi chọn rõ --shell
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
@@ -213,10 +221,13 @@ fn main() -> ExitCode {
         Some("uninstall") => install::run(&args[1..], true),
         Some("daemon") => agent_cmd::run_daemon(&args[1..]),
         Some("agent") => agent_cmd::run_agent(&args[1..]),
+        Some("shell") => shell::run(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
             Some("git") => Ok(hook::run_git(&args[2..])),
             Some("claude") => Ok(claude::run()),
-            _ => Err("cách dùng: tsuguard hook git|claude".into()),
+            Some("shell") => Ok(shell::run_hook(&args[2..])),
+            Some("publish") => Ok(publish::run_hook(&args[2..])),
+            _ => Err("cách dùng: tsuguard hook git|claude|shell|publish".into()),
         },
         Some("--version" | "-V") => {
             println!("tsuguard {}", env!("CARGO_PKG_VERSION"));

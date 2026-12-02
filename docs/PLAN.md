@@ -409,10 +409,17 @@ Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → th
 
 ## Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in (chặng 1)
 
-- [ ] S3: bash/zsh `preexec` + PowerShell `PSReadLine AddToHistoryHandler`: cảnh báo, giữ dòng có secret khỏi history
-      (test bằng `HOME` tạm, không sửa profile thật)
-- [ ] S5: bắt `npm publish`, `cargo publish`, `docker push`, `gh release upload` qua S2/S3; quét đúng nội dung sắp phát
-      hành (`npm pack --dry-run`, `cargo package --list`); chặn khi độ tin cậy cao
+- [x] S3: bash/zsh `preexec` + PowerShell `PSReadLine AddToHistoryHandler`: cảnh báo, giữ dòng có secret khỏi history
+      (test bằng `HOME` tạm, không sửa profile thật) - 02/12: `tsuguard shell init bash|zsh|pwsh`, `hook shell` (dòng lệnh
+      qua stdin, cổng `shell`), `install --shell` (chỉ khi chọn rõ; gỡ trả đúng từng byte). bash: bẫy DEBUG lắp ở dấu
+      nhắc đầu (bash giấu bẫy DEBUG trong `source`/hàm), nối bẫy sẵn có + bash-preexec, `history -d`; zsh: `zshaddhistory`
+      trả 1; PowerShell: nối handler cũ. Test: bash thật, PowerShell 5.1 thật (WSL interop), zsh ⏸ máy chưa có zsh (👤)
+- [x] S5: bắt `npm publish`, `cargo publish`, `docker push`, `gh release upload` qua S2/S3; quét đúng nội dung sắp phát
+      hành (`npm pack --dry-run`, `cargo package --list`); chặn khi độ tin cậy cao - 02/12: `hook publish`, cổng `publish`
+      (cao/nghiêm trọng ⇒ chặn, chế độ nghiêm). npm: đóng thật `npm pack --ignore-scripts` rồi bung; cargo: `package
+      --list`; docker: `docker save` (cấu hình + lịch sử + từng lớp, > 2 GB chỉ cấu hình/lịch sử); gh: tệp đính kèm (bung
+      kho nén) + tiêu đề/ghi chú. S3 = hàm bọc trong shell; S2 = tách lệnh Bash (`cd`, `&&`, `sudo`...). Quét không xét
+      ngữ cảnh git (`Scanner::scan_detached`)
 - [ ] S6: clipboard **tắt mặc định**, bật qua màn hình đồng ý riêng trong khay; đối chiếu phiếu SEC1
 - [ ] `PRIVACY.md` (dữ liệu nào đọc, giữ gì, không gửi gì) + màn hình đồng ý
 - [-] Agent AI khác (Codex CLI, Copilot CLI): BỎ - chủ dự án chốt chỉ Claude Code (mục 8.3, 26/11/2026)

@@ -200,14 +200,29 @@ impl Scanner {
 
     /// Quét thư mục (hoặc một tệp). Ngữ cảnh git (tracked/ignored) lấy theo repo gần nhất chứa tệp.
     pub fn scan_dir(&self, root: &Path) -> Report {
+        self.scan_tree(root, true)
+    }
+
+    /// Quét nội dung sắp rời máy đã bung ra thư mục tạm (gói npm, crate, lớp ảnh Docker - S5): KHÔNG xét ngữ cảnh
+    /// git. Thư mục tạm có thể nằm trong một repo đã gitignore nó, nhưng nội dung này sắp được phát hành nên không
+    /// được hạ mức như tệp "chỉ nằm trên máy".
+    pub fn scan_detached(&self, root: &Path) -> Report {
+        self.scan_tree(root, false)
+    }
+
+    fn scan_tree(&self, root: &Path, git_context: bool) -> Report {
         let walk = fs::walk(root, &self.config);
-        let mut roots: Vec<PathBuf> = walk.repos.clone();
+        let mut roots: Vec<PathBuf> = if git_context {
+            walk.repos.clone()
+        } else {
+            Vec::new()
+        };
         let base = if root.is_file() {
             root.parent().unwrap_or(root)
         } else {
             root
         };
-        if let Some(top) = git::toplevel(base) {
+        if let Some(top) = git_context.then(|| git::toplevel(base)).flatten() {
             roots.push(top);
         }
         roots.sort();

@@ -14,13 +14,9 @@ use regex::Regex;
 use serde_json::Value;
 use tsuguard_core::finding::Finding;
 use tsuguard_core::policy::{Action, Gate};
-use tsuguard_core::rules::Engine;
-use tsuguard_core::scan::Scanner;
-use tsuguard_core::secret::FingerprintKey;
 
 use crate::gate::{self, Decision};
-use crate::paths;
-use crate::scan::{load_config, safe};
+use crate::scan::safe;
 
 /// Giới hạn dữ liệu đọc từ stdin (lệnh/tệp lớn hơn chỉ quét phần đầu).
 const MAX_INPUT: u64 = 8 << 20;
@@ -153,7 +149,7 @@ pub fn run() -> ExitCode {
     }
     let timeout = gate::hook_timeout();
     match gate::with_timeout(timeout, move || evaluate(&raw)) {
-        Some(Ok(Some((decision, t)))) => respond(&decision, &t),
+        Some(Ok(Some((decision, t, notes)))) => respond(&decision, &t, &notes),
         Some(Ok(None)) => ExitCode::SUCCESS,
         Some(Err(e)) => {
             warn_json(&format!(
@@ -169,7 +165,10 @@ pub fn run() -> ExitCode {
     }
 }
 
-fn evaluate(raw: &str) -> Result<Option<(Decision, Target)>, String> {
+/// (quyết định, phần đã quét, lưu ý kèm theo).
+type Evaluated = (Decision, Target, Vec<String>);
+
+fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
     let input: Value =
         serde_json::from_str(raw).map_err(|_| "JSON hook không hợp lệ".to_owned())?;
     let Some(t) = target(&input) else {
@@ -181,12 +180,7 @@ fn evaluate(raw: &str) -> Result<Option<(Decision, Target)>, String> {
         .map(PathBuf::from)
         .filter(|p| p.is_dir())
         .unwrap_or_else(|| PathBuf::from("."));
-    let config = load_config(&cwd, None)?;
-    let policy = config.policy.clone();
-    let (engine, _) = Engine::builtin()?;
-    let key = FingerprintKey::load_or_create(&paths::data_dir().join("fingerprint.key"))
-        .map_err(|e| format!("khoá vân tay: {e}"))?;
-    let scanner = Scanner::new(engine, key, config);
+    let (scanner, policy) = gate::scanner_for(&cwd, false)?;
     let mut findings: Vec<Finding> = Vec::new();
     for (path, data) in &t.parts {
         findings.extend(scanner.scan_bytes(path, data.as_bytes()));
@@ -195,9 +189,27 @@ fn evaluate(raw: &str) -> Result<Option<(Decision, Target)>, String> {
         findings.extend(scanner.scan_bytes(p, b""));
     }
     findings.retain(|f| !scanner.config.is_allowed(f));
-    let decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
+    let mut decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
     gate::log_bypasses(&decision, t.gate, &cwd.display().to_string(), "")?;
-    Ok(Some((decision, t)))
+    // S5: lệnh phát hành trong lệnh Bash ⇒ quét đúng nội dung sắp phát hành (cổng `publish`).
+    let mut notes = Vec::new();
+    if matches!(t.gate, Gate::ClaudeBash | Gate::ClaudeBashEgress) {
+        let cmd = t.parts.first().map(|p| p.1.as_str()).unwrap_or_default();
+        for (target, dir) in crate::publish::in_command_line(cmd, &cwd) {
+            match crate::publish::check(&target, &dir) {
+                Ok(ch) => {
+                    decision.items.extend(ch.decision.items);
+                    decision.repo_suppressed += ch.decision.repo_suppressed;
+                }
+                Err(e) => notes.push(format!(
+                    "Tsu Guard: không kiểm được nội dung {} ({}) - cho qua, hãy tự kiểm.",
+                    target.label(),
+                    safe(&e)
+                )),
+            }
+        }
+    }
+    Ok(Some((decision, t, notes)))
 }
 
 /// Thông điệp không có giá trị hay bản che.
@@ -242,11 +254,18 @@ fn warn_json(msg: &str) {
     println!("{}", serde_json::json!({ "systemMessage": msg }));
 }
 
-fn respond(d: &Decision, t: &Target) -> ExitCode {
+fn respond(d: &Decision, t: &Target, notes: &[String]) -> ExitCode {
     if d.items.is_empty() {
+        if !notes.is_empty() {
+            warn_json(&notes.join("\n"));
+        }
         return ExitCode::SUCCESS;
     }
-    let msg = message(d, t);
+    let mut msg = message(d, t);
+    for n in notes {
+        msg.push('\n');
+        msg.push_str(n);
+    }
     if d.items.iter().any(|i| i.action == Action::Block) {
         eprintln!("{msg}");
         ExitCode::from(2)

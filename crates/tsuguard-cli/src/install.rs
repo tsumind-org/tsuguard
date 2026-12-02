@@ -5,6 +5,8 @@
 //! - Gỡ: nếu tệp vẫn đúng sha256 ngay sau khi cài ⇒ trả lại bản sao lưu **đúng từng byte** (tệp ban đầu không có ⇒
 //!   xoá). Người dùng đã sửa sau khi cài ⇒ chỉ gỡ phần của Tsu Guard, báo lệch, giữ bản sao lưu.
 //! - Git: chỉ khối `[hook "tsuguard"]`, không đụng `core.hooksPath`; Git < 2.54 ⇒ từ chối (Git cũ bỏ qua im lặng).
+//! - Shell (S3/S5, `--shell bash|zsh|pwsh`): một khối có đánh dấu trong `~/.bashrc`, `${ZDOTDIR:-~}/.zshrc` hoặc
+//!   `$PROFILE`, nạp `tsuguard shell init`. Không bao giờ cài khi không chọn rõ (đọc mọi dòng lệnh - PRIVACY.md).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -13,6 +15,7 @@ use serde_json::{Map, Value, json};
 use tsuguard_core::hash::sha256_hex;
 
 use crate::paths;
+use crate::shell::Shell;
 
 pub const MIN_GIT: (u32, u32) = (2, 54);
 const CLAUDE_MATCHER: &str = "Bash|Write|Edit|MultiEdit|NotebookEdit";
@@ -20,6 +23,9 @@ const CLAUDE_MATCHER: &str = "Bash|Write|Edit|MultiEdit|NotebookEdit";
 struct Opts {
     git: bool,
     claude: bool,
+    shells: Vec<Shell>,
+    /// Tệp khởi động shell thay cho mặc định (chỉ khi chọn đúng một shell).
+    rc: Option<PathBuf>,
     dry_run: bool,
     git_bin: String,
 }
@@ -28,6 +34,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut o = Opts {
         git: false,
         claude: false,
+        shells: Vec::new(),
+        rc: None,
         dry_run: false,
         git_bin: "git".into(),
     };
@@ -36,12 +44,25 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         match a.as_str() {
             "--git" => o.git = true,
             "--claude" => o.claude = true,
+            "--shell" => {
+                for name in it.next().ok_or("--shell cần bash|zsh|pwsh")?.split(',') {
+                    let sh = Shell::parse(name.trim())
+                        .ok_or_else(|| format!("shell không hỗ trợ: {name} (bash|zsh|pwsh)"))?;
+                    if !o.shells.contains(&sh) {
+                        o.shells.push(sh);
+                    }
+                }
+            }
+            "--rc" => o.rc = Some(PathBuf::from(it.next().ok_or("--rc cần đường dẫn tệp")?)),
             "--dry-run" => o.dry_run = true,
             "--git-bin" => o.git_bin = it.next().ok_or("--git-bin cần đường dẫn")?.clone(),
             s => return Err(format!("tuỳ chọn không hợp lệ: {s}")),
         }
     }
-    if !o.git && !o.claude {
+    if o.rc.is_some() && o.shells.len() != 1 {
+        return Err("--rc chỉ dùng cùng đúng một --shell".into());
+    }
+    if !o.git && !o.claude && o.shells.is_empty() {
         o.git = true;
         o.claude = true;
     }
@@ -401,6 +422,138 @@ fn install_claude(o: &Opts) -> Result<String, String> {
     ))
 }
 
+// ---------------------------------------------------------------- Shell (S3/S5)
+
+const SHELL_BEGIN: &str = "# >>> tsuguard shell";
+const SHELL_END: &str = "# <<< tsuguard shell <<<";
+
+fn shell_rc(sh: Shell, o: &Opts) -> Result<PathBuf, String> {
+    if let Some(rc) = &o.rc {
+        return Ok(rc.clone());
+    }
+    match sh {
+        Shell::Bash => Ok(home().join(".bashrc")),
+        Shell::Zsh => Ok(std::env::var_os("ZDOTDIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(home)
+            .join(".zshrc")),
+        Shell::Pwsh => {
+            let candidates: &[&str] = if cfg!(windows) {
+                &["pwsh", "powershell"]
+            } else {
+                &["pwsh"]
+            };
+            for exe in candidates {
+                let out = Command::new(exe)
+                    .args([
+                        "-NoLogo",
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-Command",
+                        "$PROFILE.CurrentUserCurrentHost",
+                    ])
+                    .stdin(Stdio::null())
+                    .stderr(Stdio::null())
+                    .output();
+                if let Ok(out) = out {
+                    let p = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+                    if out.status.success() && !p.is_empty() {
+                        return Ok(PathBuf::from(p));
+                    }
+                }
+            }
+            Err("không tìm thấy PowerShell để hỏi $PROFILE - chỉ rõ tệp bằng --rc".into())
+        }
+    }
+}
+
+/// Khối nạp tích hợp shell (có đánh dấu để gỡ được khi tệp đã bị sửa).
+pub fn shell_block(sh: Shell, exe: &str) -> String {
+    let q = sh.quote(exe);
+    let body = match sh {
+        Shell::Bash | Shell::Zsh => {
+            format!(
+                "if [ -x {q} ]; then eval \"$({q} shell init {})\"; fi",
+                sh.key()
+            )
+        }
+        Shell::Pwsh => format!(
+            "if (Test-Path -LiteralPath {q}) {{ (& {q} shell init pwsh) -join \"`n\" | Invoke-Expression }}"
+        ),
+    };
+    format!(
+        "{SHELL_BEGIN} (S3/S5, PRIVACY.md) - gỡ: tsuguard uninstall --shell {} >>>\n{body}\n{SHELL_END}\n",
+        sh.key()
+    )
+}
+
+/// Bỏ khối của Tsu Guard (kể cả dòng trống ngay trước do lúc cài thêm vào).
+pub fn remove_shell_block(text: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    let mut inside = false;
+    for line in text.split_inclusive('\n') {
+        if !inside && line.starts_with(SHELL_BEGIN) {
+            inside = true;
+            if out.last().is_some_and(|l| l.trim().is_empty()) {
+                out.pop();
+            }
+            continue;
+        }
+        if inside {
+            if line.starts_with(SHELL_END) {
+                inside = false;
+            }
+            continue;
+        }
+        out.push(line);
+    }
+    out.concat()
+}
+
+fn install_shell(sh: Shell, o: &Opts) -> Result<String, String> {
+    let target = format!("shell-{}", sh.key());
+    let file = shell_rc(sh, o)?;
+    let fs = file.display().to_string();
+    let before = read_opt(&file)?;
+    let text = String::from_utf8(before.clone().unwrap_or_default())
+        .map_err(|_| format!("{fs}: không phải UTF-8 - không sửa"))?;
+    if text.lines().any(|l| l.starts_with(SHELL_BEGIN)) {
+        if active_install(&target)?.is_some() {
+            return Ok(format!(
+                "Shell {}: đã cài trong {fs} (giữ nguyên).",
+                sh.key()
+            ));
+        }
+        return Err(format!(
+            "{fs} đã có khối tsuguard nhưng không có trong nhật ký cài đặt - không ghi đè."
+        ));
+    }
+    let exe = crate::shell::self_exe()?;
+    let block = shell_block(sh, &exe);
+    if o.dry_run {
+        return Ok(format!("[dry-run] sẽ thêm vào cuối {fs}:\n{block}"));
+    }
+    let mut data = text;
+    if !data.is_empty() {
+        if !data.ends_with('\n') {
+            data.push('\n');
+        }
+        data.push('\n');
+    }
+    data.push_str(&block);
+    let (existed, sha_before, backup_path) = backup(&target, &file)?;
+    write_atomic(&file, data.as_bytes())?;
+    log(json!({
+        "ts": now(), "action": "install", "target": target, "file": fs, "existed": existed,
+        "sha256_before": sha_before, "sha256_after": sha256_hex(data.as_bytes()), "backup": backup_path,
+    }))?;
+    Ok(format!(
+        "Shell {}: đã thêm khối nạp vào {fs}. Mở shell mới để có hiệu lực. Dòng lệnh có secret sẽ bị cảnh báo + giữ khỏi lịch sử; \
+         npm/pnpm/yarn/cargo publish, docker push, gh release upload|create được kiểm trước khi chạy. Tắt tạm: TSUGUARD_SHELL=off.",
+        sh.key()
+    ))
+}
+
 // ---------------------------------------------------------------- Gỡ
 
 fn uninstall_target(target: &str, o: &Opts) -> Result<String, String> {
@@ -464,6 +617,12 @@ fn uninstall_target(target: &str, o: &Opts) -> Result<String, String> {
         format!("{target}: đã khôi phục {fs} đúng từng byte như trước khi cài.")
     } else {
         match target {
+            t if t.starts_with("shell-") => {
+                if let Some(b) = &current {
+                    let text = String::from_utf8_lossy(b);
+                    write_atomic(&file, remove_shell_block(&text).as_bytes())?;
+                }
+            }
             "git" => {
                 if current.is_some() {
                     let _ = git(
@@ -521,6 +680,22 @@ pub fn run(args: &[String], uninstall: bool) -> Result<ExitCode, String> {
             install_claude(&o)
         });
     }
+    let mut shells = o.shells.clone();
+    // `uninstall` không cờ: gỡ cả tích hợp shell đang cài.
+    if uninstall && o.git && o.claude && shells.is_empty() {
+        for sh in [Shell::Bash, Shell::Zsh, Shell::Pwsh] {
+            if active_install(&format!("shell-{}", sh.key()))?.is_some() {
+                shells.push(sh);
+            }
+        }
+    }
+    for sh in shells {
+        out(if uninstall {
+            uninstall_target(&format!("shell-{}", sh.key()), &o)
+        } else {
+            install_shell(sh, &o)
+        });
+    }
     Ok(if failed {
         ExitCode::from(2)
     } else {
@@ -541,6 +716,25 @@ mod tests {
         );
         assert!(parse_git_version("git version 2.53.0").is_some_and(|v| v < MIN_GIT));
         assert_eq!(parse_git_version("rác"), None);
+    }
+
+    #[test]
+    fn shell_block_roundtrip() {
+        let original = "export A=1\n# >>> tsuguard-like comment of user\nalias x=y\n";
+        let block = shell_block(Shell::Bash, "/opt/tsu guard/tsuguard");
+        assert!(
+            block.contains("eval \"$('/opt/tsu guard/tsuguard' shell init bash)\""),
+            "{block}"
+        );
+        let installed = format!("{original}\n{block}");
+        assert_eq!(remove_shell_block(&installed), original);
+        let edited = format!("{installed}echo sau\n");
+        assert_eq!(remove_shell_block(&edited), format!("{original}echo sau\n"));
+        let ps = shell_block(Shell::Pwsh, r"C:\T G\tsuguard.exe");
+        assert!(
+            ps.contains(r"Test-Path -LiteralPath 'C:\T G\tsuguard.exe'"),
+            "{ps}"
+        );
     }
 
     #[test]

@@ -19,8 +19,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
-- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` ⇐ **BƯỚC TIẾP THEO**
-      (phiếu `logs/handover/20261202-04_p4a-xong-sang-p5.md`)
+- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` ⇐ **ĐANG LÀM** (02/12: S3 + S5 xong;
+      còn S6 clipboard + màn hình đồng ý khay + `PRIVACY.md` + ADR-0009) (phiếu `logs/handover/20261202-04_p4a-xong-sang-p5.md`)
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
 - [ ] Phase PN - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
       hình) - phiếu `20261202-NN1`
@@ -47,6 +47,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] 👤 Git test ≥ 2.54 đã mất cùng lần cài lại (`~/.local/opt/git-2.56.1`): chạy `scripts/build-test-git.sh` (hoặc cho
       phép agent chạy - phiên 02/12 bị bộ phân quyền chặn lệnh build) hoặc nâng Git WSL ≥ 2.54; đến lúc đó `tests/gate.rs`
       (P2) đỏ vì môi trường
+- [ ] 👤 Cài `zsh` (`sudo apt install zsh`) để test `zsh_keeps_secret_line_out_of_history` (P5) chạy thật - hiện tự bỏ
+      qua khi không có zsh; bộ phân quyền không cho agent chạy zsh tải về
 - [ ] 👤 Xem bằng mắt cửa sổ khay: `cd apps/tray && npm run tauri dev` (cần daemon chạy để có dữ liệu)
 - [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
 - [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai

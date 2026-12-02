@@ -5,9 +5,13 @@ use std::collections::HashSet;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use std::path::Path;
+
 use tsuguard_core::finding::Finding;
 use tsuguard_core::policy::{Action, Gate, Policy};
-use tsuguard_core::secret::Fingerprint;
+use tsuguard_core::rules::Engine;
+use tsuguard_core::scan::Scanner;
+use tsuguard_core::secret::{Fingerprint, FingerprintKey};
 
 use crate::paths;
 
@@ -32,6 +36,18 @@ impl Decision {
     pub fn blocked(&self) -> bool {
         self.items.iter().any(|d| d.action == Action::Block)
     }
+}
+
+/// Bộ quét + chính sách hiệu lực cho thư mục `cwd` (cấu hình người dùng + `.tsuguard.toml` của repo gần nhất).
+/// `strict` = đích coi như public: cấu hình repo không nới được (ADR-0007 mục 5).
+pub fn scanner_for(cwd: &Path, strict: bool) -> Result<(Scanner, Policy), String> {
+    let mut config = crate::scan::load_config(cwd, None)?;
+    config.strict = strict;
+    let policy = config.policy.clone();
+    let (engine, _) = Engine::builtin()?;
+    let key = FingerprintKey::load_or_create(&paths::data_dir().join("fingerprint.key"))
+        .map_err(|e| format!("khoá vân tay: {e}"))?;
+    Ok((Scanner::new(engine, key, config), policy))
 }
 
 /// Vân tay trong `TSUGUARD_ALLOW` (phân tách bằng dấu phẩy/khoảng trắng; chỉ nhận vân tay đầy đủ 32 hex).
