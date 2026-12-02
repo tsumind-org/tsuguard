@@ -75,6 +75,8 @@ struct RawScan {
 #[serde(deny_unknown_fields)]
 struct RawAllow {
     fingerprint: Option<String>,
+    /// Thuật toán của `fingerprint` (Phase PN). Thiếu = `hmac-sha256-128` (mọi vân tay trước PN).
+    fingerprint_alg: Option<String>,
     rule: Option<String>,
     path: Option<String>,
     #[allow(dead_code)]
@@ -166,6 +168,19 @@ impl Config {
             ));
         }
         for a in raw.allow {
+            if let Some(alg) = a.fingerprint_alg.as_deref()
+                && alg != crate::secret::FINGERPRINT_ALG
+            {
+                return Err(format!(
+                    "{origin}: allow.fingerprint_alg = {alg:?} lạ (bản này chỉ hiểu {:?}) - không dùng mục này",
+                    crate::secret::FINGERPRINT_ALG
+                ));
+            }
+            if a.fingerprint_alg.is_some() && a.fingerprint.is_none() {
+                return Err(format!(
+                    "{origin}: allow.fingerprint_alg cần đi kèm fingerprint"
+                ));
+            }
             let fingerprint =
                 match a.fingerprint.as_deref() {
                     Some(f) => Some(Fingerprint::parse(f).ok_or_else(|| {
@@ -317,6 +332,28 @@ mod tests {
             "t",
         )?;
         assert!(c.is_allowed(&finding(&other)));
+        // Thuật toán vân tay: đúng ⇒ nhận; lạ ⇒ lỗi rõ; thiếu ⇒ mặc định (dữ liệu cũ).
+        let mut d = Config::default();
+        d.merge_toml(
+            &format!("[[allow]]\nfingerprint = \"{fp}\"\nfingerprint_alg = \"hmac-sha256-128\"\n"),
+            "t",
+        )?;
+        assert!(d.is_allowed(&finding(&fp)));
+        let alien = d
+            .merge_toml(
+                &format!("[[allow]]\nfingerprint = \"{fp}\"\nfingerprint_alg = \"blake3-128\"\n"),
+                "t",
+            )
+            .err()
+            .unwrap_or_default();
+        assert!(alien.contains("lạ"), "{alien}");
+        assert!(
+            d.merge_toml(
+                "[[allow]]\nrule = \"x\"\nfingerprint_alg = \"hmac-sha256-128\"\n",
+                "t"
+            )
+            .is_err()
+        );
         let mut c = Config::default();
         c.gitleaks_ignore.insert("docs/a.md:github-pat:3".into());
         assert!(c.is_allowed(&finding(&other)));

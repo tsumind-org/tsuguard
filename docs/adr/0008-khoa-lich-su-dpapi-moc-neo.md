@@ -87,3 +87,25 @@ mục `Rekey` vĩnh viễn trong lịch sử và blob `.lost-*`. Mốc neo ngoà
   BẰNG MAC", lý do, số mục, SHA-256 bản lưu. Không ghi đè bản có sẵn. Test `rekey_after_lost_key_pins_old_prefix`.
 - Nơi lưu (dữ liệu tsuguard, thư mục 700): `history.jsonl.pre-rekey-1796199763` (+ `.label.txt`),
   blob cũ `history.key.dpapi.lost-1796199763`. Giữ làm bằng chứng sự cố - không xoá.
+
+## 7. Bổ sung 02/12/2026 - phiên bản + tên thuật toán trong mọi định dạng (Phase PN, `LANGUAGE_SELECTION.md` 5.2 quy tắc 6)
+
+Mục tiêu: sau này đổi được thuật toán (vd. SHA-3, HMAC khác, khoá dài hơn) mà không đoán dữ liệu cũ, và không ai "hạ cấp"
+được dữ liệu mới thành định dạng cũ để né kiểm tra.
+
+| Định dạng | Phiên bản + thuật toán | Dữ liệu cũ (trước PN) | Gặp bản/thuật toán lạ |
+| --- | --- | --- | --- |
+| Mục `history.jsonl` | `v: 2`, `alg: "sha256"`, `mac_alg: "hmac-sha256"`; băm v2 phủ cả `(v, alg, mac_alg, seq, ts, event, prev)` | Không có `v` ⇒ v1 (SHA-256 + HMAC-SHA256 ngầm định), chỉ được là **tiền tố** trước mục v2 đầu tiên | Báo hỏng ở đúng dòng, nêu phiên bản/thuật toán; không đoán |
+| `history.key.dpapi`, `history.key`, `fingerprint.key` | Dòng đầu `tsuguard-key v=1 kind=<history\|fingerprint> alg=<hmac-sha256\|hmac-sha256-128> wrap=<dpapi-currentuser\|none>` rồi tới phần tải (blob DPAPI / khoá thô) | Không tiêu đề ⇒ đọc như cũ; sau khi **mở thành công** thì nâng định dạng tại chỗ (cùng khoá, cùng blob; ghi nguyên tử tệp tạm 600 + đổi tên) | Lỗi rõ; KHÔNG tự sinh khoá mới; `rekey` từ chối (không coi là "khoá mất") |
+| IPC daemon ↔ CLI/khay | `proto: 1` trong mỗi yêu cầu (client gắn) và mỗi trả lời (daemon gắn) | Yêu cầu thiếu `proto` được nhận như v1; **trả lời** thiếu `proto` (daemon cũ) bị client từ chối | Daemon trả lỗi "giao thức IPC n" và không chạy lệnh; client từ chối trả lời |
+| `[[allow]]` trong `.tsuguard.toml`/`config.toml` | `fingerprint_alg = "hmac-sha256-128"` (khay ghi khi đánh dấu dương tính giả) | Thiếu ⇒ `hmac-sha256-128` | Lỗi cấu hình có nhãn nguồn (cấu hình bị bỏ, người dùng phải biết) |
+
+Chống hạ cấp: bỏ `v` khỏi mục v2 ⇒ hoặc vi phạm quy tắc tiền tố (mục v1 sau v2), hoặc băm v1 không khớp; đổi
+`alg`/`mac_alg` ⇒ băm v2 lệch (và cần khoá để giả MAC). Test: `history::tests::pre_pn_history_stays_readable_and_new_entries_are_versioned`,
+`keystore::tests::legacy_blob_and_plain_key_are_upgraded_with_header`, `secret::tests::key_file_created_private_and_reloaded`,
+`keyfile::tests`, `ipc::proto_tests`, `config::tests::allow_by_fingerprint_rule_path_and_gitleaksignore`. Fuzz: `history_line`,
+`key_header`, `ipc_request`, `repo_config`.
+
+Ngoài phạm vi: blob DPAPI tự mang định danh thuật toán của Windows (không đổi); entropy DPAPI giữ
+`TsuDEV.TsuGuard.history-key.v1` (đổi = mất khoá). CSDL SQLite cảnh báo (`store.rs`) không chứa dữ liệu mật mã,
+hiện nâng lược đồ bằng dò cột (test `upgrades_p3_schema_in_place`); thêm `PRAGMA user_version` khi đổi lược đồ lần tới.

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Chạy 3 target fuzz song song, mỗi target $1 giây (mặc định 3600). Log ở fuzz/logs/.
+# Chạy các target fuzz song song, mỗi target $1 giây (mặc định 3600). Log ở fuzz/logs/.
 set -u
 cd "$(dirname "$0")"
 T=${1:-3600}
-for t in scan_bytes rules_toml parse_patch; do
+# Phase PN thêm 4 target: ipc_request, history_line, repo_config, key_header (mã mới đọc dữ liệu không tin cậy).
+TARGETS=${TARGETS:-"scan_bytes rules_toml parse_patch ipc_request history_line repo_config key_header"}
+for t in $TARGETS; do
   cargo +nightly fuzz run -O "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \
     > "logs/$t.log" 2>&1 &
 done
 wait
-for t in scan_bytes rules_toml parse_patch; do
+for t in $TARGETS; do
   printf '%s: ' "$t"; grep -E 'Done [0-9]+ runs|ERROR|crash-|deadly signal|timeout' "logs/$t.log" | tail -1
 done

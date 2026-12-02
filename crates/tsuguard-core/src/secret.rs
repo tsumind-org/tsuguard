@@ -13,6 +13,12 @@ use serde::Serialize;
 use sha2::Sha256;
 use zeroize::{Zeroize, Zeroizing};
 
+use crate::keyfile;
+
+/// Thuật toán vân tay: HMAC-SHA256 cắt 128 bit đầu (32 ký tự hex). Ghi trong tiêu đề `fingerprint.key` và có thể
+/// ghi trong `[[allow]] fingerprint_alg` (ADR-0008 mục 7).
+pub const FINGERPRINT_ALG: &str = "hmac-sha256-128";
+
 /// Giá trị bí mật. Không `Clone`, không `Display`, không `Serialize`.
 pub struct Secret(Zeroizing<Vec<u8>>);
 
@@ -157,6 +163,7 @@ impl FingerprintKey {
     }
 
     /// Đọc khoá; chưa có thì sinh ngẫu nhiên và ghi với quyền 600 (thư mục 700). Quyền rộng hơn thì siết lại.
+    /// Tệp bản cũ (32 byte thô, trước Phase PN) được nâng lên định dạng có tiêu đề (`keyfile`) bằng ghi nguyên tử.
     pub fn load_or_create(path: &Path) -> io::Result<Self> {
         if let Some(dir) = path.parent() {
             create_private_dir(dir)?;
@@ -164,24 +171,38 @@ impl FingerprintKey {
         match std::fs::OpenOptions::new().read(true).open(path) {
             Ok(mut file) => {
                 tighten(path)?;
-                let mut buf = Zeroizing::new(Vec::with_capacity(KEY_LEN + 1));
+                let mut buf = Zeroizing::new(Vec::with_capacity(KEY_LEN + 128));
                 Read::by_ref(&mut file)
-                    .take(KEY_LEN as u64 + 1)
+                    .take(KEY_LEN as u64 + 512)
                     .read_to_end(&mut buf)?;
-                let bytes: [u8; KEY_LEN] = buf.as_slice().try_into().map_err(|_| {
+                let invalid = |detail: String| {
                     io::Error::new(
                         io::ErrorKind::InvalidData,
-                        format!(
-                            "tệp khoá vân tay {} hỏng (phải đúng {KEY_LEN} byte)",
-                            path.display()
-                        ),
+                        format!("tệp khoá vân tay {}: {detail}", path.display()),
                     )
-                })?;
-                Ok(Self(Zeroizing::new(bytes)))
+                };
+                let (payload, legacy) = keyfile::expect(&buf, &Self::header()).map_err(invalid)?;
+                let bytes: [u8; KEY_LEN] = payload
+                    .try_into()
+                    .map_err(|_| invalid(format!("hỏng (phần khoá phải đúng {KEY_LEN} byte)")))?;
+                let key = Self(Zeroizing::new(bytes));
+                if legacy {
+                    // Nâng định dạng: cùng khoá, thêm tiêu đề. Lỗi ghi không chặn việc dùng khoá.
+                    let _ = keyfile::write_atomic_private(
+                        path,
+                        &keyfile::encode(&Self::header(), key.0.as_slice()),
+                    );
+                }
+                Ok(key)
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Self::create(path),
             Err(e) => Err(e),
         }
+    }
+
+    /// Tiêu đề tệp khoá vân tay (ADR-0008 mục 7).
+    pub fn header() -> keyfile::Header {
+        keyfile::Header::new("fingerprint", FINGERPRINT_ALG, "none")
     }
 
     fn create(path: &Path) -> io::Result<Self> {
@@ -198,7 +219,8 @@ impl FingerprintKey {
         }
         match options.open(path) {
             Ok(mut file) => {
-                file.write_all(key.0.as_slice())?;
+                let encoded = Zeroizing::new(keyfile::encode(&Self::header(), key.0.as_slice()));
+                file.write_all(&encoded)?;
                 file.sync_all()?;
                 Ok(key)
             }
@@ -301,6 +323,40 @@ mod tests {
         assert_eq!(mode(&path)?, 0o600);
         let s = Secret::new(b"x-NOT-REAL");
         assert_eq!(k1.fingerprint(&s), k2.fingerprint(&s));
+        // Tệp mới có tiêu đề phiên bản/thuật toán.
+        assert!(
+            std::fs::read(&path)?
+                .starts_with(b"tsuguard-key v=1 kind=fingerprint alg=hmac-sha256-128 wrap=none\n")
+        );
+        // Tệp bản cũ (32 byte thô) đọc được, cùng vân tay, và được nâng lên có tiêu đề (vẫn 600).
+        let legacy = sub.join("legacy.key");
+        std::fs::write(&legacy, [9u8; 32])?;
+        std::fs::set_permissions(&legacy, std::fs::Permissions::from_mode(0o600))?;
+        let k3 = FingerprintKey::load_or_create(&legacy)?;
+        assert_eq!(
+            k3.fingerprint(&s),
+            FingerprintKey::from_bytes([9; 32]).fingerprint(&s)
+        );
+        let upgraded = std::fs::read(&legacy)?;
+        assert!(upgraded.starts_with(b"tsuguard-key v=1 "));
+        assert_eq!(
+            upgraded.len(),
+            32 + upgraded.iter().position(|&b| b == b'\n').unwrap_or(0) + 1
+        );
+        assert_eq!(mode(&legacy)?, 0o600);
+        assert_eq!(
+            FingerprintKey::load_or_create(&legacy)?.fingerprint(&s),
+            k3.fingerprint(&s)
+        );
+        // Thuật toán lạ ⇒ lỗi, không đoán.
+        std::fs::write(
+            &legacy,
+            keyfile::encode(
+                &keyfile::Header::new("fingerprint", "blake3-128", "none"),
+                &[9; 32],
+            ),
+        )?;
+        assert!(FingerprintKey::load_or_create(&legacy).is_err());
         std::fs::write(&path, b"short")?;
         assert!(FingerprintKey::load_or_create(&path).is_err());
         std::fs::remove_dir_all(&dir)

@@ -451,16 +451,22 @@ Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
 `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` (khay), clippy `-D warnings` cục bộ, `cargo deny`,
 `docs/THREAT_MODEL.md` (STRIDE), fuzz 3 target lõi (P1), ACL Tauri + CSP chặt, lockfile + phiên bản ghim. Khoảng trống:
 
-- [ ] Quy tắc 6 (crypto-agility): mục lịch sử `history.jsonl` thêm `v` + `alg` (`sha256`, `hmac-sha256`) - đọc được mục
+- [x] Quy tắc 6 (crypto-agility): mục lịch sử `history.jsonl` thêm `v` + `alg` (`sha256`, `hmac-sha256`) - đọc được mục
       cũ không trường (coi là v1); blob khoá `history.key.dpapi` + `fingerprint.key` có tiêu đề phiên bản/thuật toán;
       giao thức IPC có `proto` trong `ping`/mỗi trả lời (khay từ chối bản lạ); `.tsuguard.toml` `[[allow]]` ghi thuật
-      toán vân tay. Test đọc dữ liệu cũ + mới. Cập nhật ADR-0008 + THREAT_MODEL.
+      toán vân tay. Test đọc dữ liệu cũ + mới. Cập nhật ADR-0008 + THREAT_MODEL. - xong 02/12/2026: ADR-0008 mục 7
+      (băm v2 phủ `v`/`alg`/`mac_alg`, mục v1 chỉ là tiền tố ⇒ chống hạ cấp; `mac_alg` tách riêng), mô-đun `keyfile`,
+      THREAT_MODEL T-T8. Dữ liệu thật: 39 mục v1 + mục v2 #40 toàn vẹn; blob DPAPI + `fingerprint.key` đã nâng tiêu đề
+      (bản lưu `*.pre-pn-1796212843`, 600, cùng thư mục dữ liệu)
 - [ ] Quy tắc 2 (fuzz mã mới đọc dữ liệu không tin cậy): target `ipc_request` (JSON từ socket, P3/P4a), `history_line`
       (dòng JSONL), `repo_config` (`.tsuguard.toml` của repo lạ, `config.toml`); thêm vào `fuzz/run.sh`, 1 giờ không crash.
-- [ ] Quy tắc 4 (cảnh báo = lỗi trong CI): dồn vào P-1b khi tạo CI - job `cargo clippy -D warnings`, `cargo audit`/`deny`,
-      `npm run typecheck`, `npm test` của khay; chỉ job Linux + Windows (không macOS trước GĐ3). Cục bộ hiện đã 0 cảnh báo.
-- [ ] Quy tắc 5 (chuỗi cung ứng): SBOM (`cargo cyclonedx` + `npm sbom`) - dồn vào P7 cùng ký + attestation.
-- [ ] THREAT_MODEL: thêm mục khay Tauri (webview, ACL, mở URL thu hồi) nếu chưa đủ.
+- [x] Quy tắc 4 (cảnh báo = lỗi trong CI): job Linux có từ TG1 (`RUSTFLAGS=-D warnings`, clippy `-D warnings` lõi + khay,
+      `cargo audit`/`deny`, `npm run typecheck`/`test`/`audit`). Job Windows dồn P4b (GĐ1, cùng build MSVC); không macOS
+      trước GĐ3. Job fuzz ngắn trên CI dồn P-1b (sửa workflow = tệp nhạy cảm, chờ chủ dự án duyệt).
+- [⏸] Quy tắc 5 (chuỗi cung ứng): SBOM (`cargo cyclonedx` + `npm sbom`) - dồn vào P7 cùng ký + attestation (hoãn có
+      chủ đích: SBOM đi cùng bản phát hành, mà build phát hành bị ADR-0010 cấm tới khi XK3 đóng).
+- [x] THREAT_MODEL: thêm mục khay Tauri (webview, ACL, mở URL thu hồi) nếu chưa đủ. - xong 02/12/2026: T-W1 (chèn
+      script qua dữ liệu cảnh báo ⇒ CSP + ACL 7 lệnh + lệnh ghi chỉ nhận `id` + URL thu hồi cố định), T-W2 (giả daemon).
 
 Nghiệm thu: dữ liệu lịch sử thật đọc được sau nâng cấp (toàn vẹn), test định dạng cũ/mới xanh, 3 target fuzz mới 1 giờ
 không crash.

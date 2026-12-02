@@ -6,6 +6,7 @@ pub mod finding;
 pub mod hash;
 pub mod history;
 pub mod ioc;
+pub mod keyfile;
 pub mod policy;
 pub mod posture;
 pub mod rules;

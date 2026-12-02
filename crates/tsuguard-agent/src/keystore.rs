@@ -12,7 +12,8 @@ use base64::Engine as _;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use tsuguard_core::history::{AnchorStore, Auth, ChainKey, FileAnchor};
+use tsuguard_core::history::{AnchorStore, Auth, ChainKey, FileAnchor, MAC_ALG};
+use tsuguard_core::keyfile::{self, Header};
 use zeroize::Zeroizing;
 
 const BLOB: &str = "history.key.dpapi";
@@ -48,6 +49,24 @@ try {
 }
 [Console]::Out.Flush()
 "#;
+
+/// Tiêu đề tệp khoá lịch sử (ADR-0008 mục 7): blob DPAPI hoặc tệp thô 600. Tệp không tiêu đề (trước Phase PN) đọc
+/// được và được nâng định dạng (cùng khoá, cùng blob) sau khi mở thành công.
+fn dpapi_header() -> Header {
+    Header::new("history", MAC_ALG, "dpapi-currentuser")
+}
+
+fn plain_header() -> Header {
+    Header::new("history", MAC_ALG, "none")
+}
+
+/// Đọc blob DPAPI, tách tiêu đề. Trả (blob đã bọc, có phải bản cũ không tiêu đề).
+fn read_blob(blob: &Path) -> Result<(Zeroizing<Vec<u8>>, bool), String> {
+    let raw = std::fs::read(blob).map_err(|e| format!("{}: {e}", blob.display()))?;
+    let (wrapped, legacy) =
+        keyfile::expect(&raw, &dpapi_header()).map_err(|e| format!("{}: {e}", blob.display()))?;
+    Ok((Zeroizing::new(wrapped.to_vec()), legacy))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
@@ -144,10 +163,15 @@ pub fn open(
         });
     };
     let (key, local_appdata) = if blob.exists() {
-        let wrapped = std::fs::read(&blob).map_err(|e| format!("{}: {e}", blob.display()))?;
+        let (wrapped, legacy) = read_blob(&blob)?;
         let (dir, bytes) = dpapi(&ps, "unprotect", &wrapped)?;
         let key = ChainKey::from_slice(&bytes)
             .ok_or_else(|| format!("khoá trong {} sai độ dài", blob.display()))?;
+        if legacy {
+            // Đã mở được ⇒ nâng định dạng: cùng blob, thêm tiêu đề (ghi nguyên tử). Lỗi ghi không chặn việc dùng.
+            let _ =
+                keyfile::write_atomic_private(&blob, &keyfile::encode(&dpapi_header(), &wrapped));
+        }
         (key, dir)
     } else {
         // Lần đầu, hoặc chuyển từ tệp 600 (đường lùi trước đó) sang DPAPI.
@@ -162,7 +186,7 @@ pub fn open(
         if check.as_slice() != key.expose() {
             return Err("DPAPI trả khoá khác sau khi bọc - không ghi".into());
         }
-        write_private_new(&blob, &wrapped)?;
+        write_private_new(&blob, &keyfile::encode(&dpapi_header(), &wrapped))?;
         if plain.exists() {
             std::fs::remove_file(&plain).map_err(|e| format!("{}: {e}", plain.display()))?;
         }
@@ -207,16 +231,14 @@ pub fn rekey_lost(
         "không gọi được PowerShell Windows - không xác minh được khoá cũ đã mất; không thay khoá",
     )?;
     let blob = data_dir.join(BLOB);
-    let wrapped = match std::fs::read(&blob) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Err(format!(
-                "không có {} - không có khoá nào để thay",
-                blob.display()
-            ));
-        }
-        Err(e) => return Err(format!("{}: {e}", blob.display())),
-    };
+    if !blob.exists() {
+        return Err(format!(
+            "không có {} - không có khoá nào để thay",
+            blob.display()
+        ));
+    }
+    // Tiêu đề lạ (bản mới hơn ghi) ⇒ lỗi ở đây, không bao giờ coi là "khoá mất".
+    let (wrapped, _) = read_blob(&blob)?;
     let dpapi_error = match dpapi(&ps, "unprotect", &wrapped) {
         Ok(_) => return Err("khoá cũ vẫn mở được - không cần thay khoá".into()),
         Err(e) if e.starts_with(DPAPI_ERR_PREFIX) => e,
@@ -312,11 +334,20 @@ fn load_or_create_plain(path: &Path) -> Result<ChainKey, String> {
                 use std::os::unix::fs::PermissionsExt;
                 let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
             }
-            ChainKey::from_slice(&bytes).ok_or_else(|| format!("tệp khoá {} hỏng", path.display()))
+            let (payload, legacy) = keyfile::expect(&bytes, &plain_header())
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            let key = ChainKey::from_slice(payload)
+                .ok_or_else(|| format!("tệp khoá {} hỏng", path.display()))?;
+            if legacy {
+                let encoded = Zeroizing::new(keyfile::encode(&plain_header(), key.expose()));
+                let _ = keyfile::write_atomic_private(path, &encoded);
+            }
+            Ok(key)
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let key = ChainKey::generate().map_err(|e| format!("không sinh được khoá: {e}"))?;
-            write_private_new(path, key.expose())?;
+            let encoded = Zeroizing::new(keyfile::encode(&plain_header(), key.expose()));
+            write_private_new(path, &encoded)?;
             Ok(key)
         }
         Err(e) => Err(format!("{}: {e}", path.display())),
@@ -415,6 +446,55 @@ mod tests {
         assert!(err.contains("DPAPI unprotect lỗi"), "{err}");
         let err = open(&data, &data, None, false).err().unwrap_or_default();
         assert!(err.contains("Không tự sinh khoá mới"), "{err}");
+        Ok(())
+    }
+
+    #[test]
+    fn legacy_blob_and_plain_key_are_upgraded_with_header() -> Result<(), String> {
+        let root = temp("header");
+        let data = root.join("data");
+        let history_path = data.join("history.jsonl");
+        // Tệp thô cũ (không tiêu đề) ⇒ đọc được, được nâng định dạng, cùng khoá.
+        std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
+        std::fs::write(data.join(PLAIN), [5u8; 32]).map_err(|e| e.to_string())?;
+        let plain = open(&data, &data, None, false)?;
+        assert_eq!(plain.key.expose(), &[5u8; 32]);
+        let text = std::fs::read(data.join(PLAIN)).map_err(|e| e.to_string())?;
+        assert!(text.starts_with(b"tsuguard-key v=1 kind=history alg=hmac-sha256 wrap=none\n"));
+        history::record_scan(&history_path, &[], &[], 1, &plain.auth())
+            .map_err(|e| e.to_string())?;
+        // Bọc DPAPI: blob mới có tiêu đề.
+        let ps = fake_ps(&root.join("bin"), false).map_err(|e| e.to_string())?;
+        let wrapped = open(&data, &data, Some(ps.clone()), false)?;
+        let blob = std::fs::read(data.join(BLOB)).map_err(|e| e.to_string())?;
+        assert!(blob.starts_with(
+            b"tsuguard-key v=1 kind=history alg=hmac-sha256 wrap=dpapi-currentuser\n"
+        ));
+        // Blob cũ không tiêu đề (dữ liệu thật trước PN) ⇒ mở được, được nâng, chuỗi vẫn kiểm đạt.
+        let header_len = blob.iter().position(|&b| b == b'\n').map_or(0, |i| i + 1);
+        std::fs::write(data.join(BLOB), blob.get(header_len..).unwrap_or_default())
+            .map_err(|e| e.to_string())?;
+        let reopened = open(&data, &data, Some(ps.clone()), false)?;
+        assert_eq!(reopened.key.expose(), wrapped.key.expose());
+        assert_eq!(std::fs::read(data.join(BLOB)).ok(), Some(blob.clone()));
+        let (_, integrity) =
+            history::load_verified(&history_path, &reopened.auth()).map_err(|e| e.to_string())?;
+        assert!(matches!(integrity, Integrity::Ok { .. }), "{integrity:?}");
+        // Thuật toán lạ ⇒ lỗi rõ, không tự sinh khoá, rekey cũng từ chối.
+        let alien = keyfile::encode(
+            &Header::new("history", "hmac-sha3-256", "dpapi-currentuser"),
+            blob.get(header_len..).unwrap_or_default(),
+        );
+        std::fs::write(data.join(BLOB), &alien).map_err(|e| e.to_string())?;
+        let err = open(&data, &data, Some(ps.clone()), false)
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("thuật toán lạ"), "{err}");
+        let err = rekey_lost(&data, &data, Some(ps), false, &history_path, 2, "x")
+            .err()
+            .unwrap_or_default();
+        assert!(err.contains("thuật toán lạ"), "{err}");
+        assert_eq!(std::fs::read(data.join(BLOB)).ok(), Some(alien));
         Ok(())
     }
 

@@ -1,5 +1,8 @@
 //! IPC cục bộ của daemon: Unix socket quyền 600 trong thư mục 700 (Windows named pipe có ACL: P4b). Giao thức: một dòng
 //! JSON yêu cầu ⇒ một dòng JSON trả lời. Chỉ trả dữ liệu đã che. Yêu cầu tối đa 64 KiB; mỗi kết nối có thời hạn chờ.
+//!
+//! Phiên bản giao thức (Phase PN, ADR-0008 mục 7): client gửi `proto` trong mỗi yêu cầu, daemon gắn `proto` vào mỗi
+//! trả lời. Hai bên khác phiên bản ⇒ từ chối rõ ràng (cập nhật cho cùng bản), không đoán nghĩa của trường lạ.
 
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -9,6 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 const MAX_REQUEST: u64 = 64 * 1024;
+/// Phiên bản giao thức IPC mà bản này nói.
+pub const PROTO: u64 = 1;
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +44,48 @@ pub enum Request {
 }
 
 pub type Handler = Arc<dyn Fn(Request) -> serde_json::Value + Send + Sync>;
+
+/// Phân tích một dòng yêu cầu (đầu vào không tin cậy từ socket). `Err` = trả lời lỗi đã dựng sẵn. Yêu cầu không có
+/// `proto` được nhận như v1 (client trước Phase PN); `proto` khác ⇒ từ chối.
+pub fn parse_request(line: &str) -> Result<Request, serde_json::Value> {
+    let invalid = || serde_json::json!({ "error": "yêu cầu không hợp lệ" });
+    let value: serde_json::Value = serde_json::from_str(line.trim()).map_err(|_| invalid())?;
+    match value.get("proto") {
+        None => {}
+        Some(p) if p.as_u64() == Some(PROTO) => {}
+        Some(p) => {
+            return Err(serde_json::json!({
+                "error": format!("client nói giao thức IPC {p}, daemon nói {PROTO} - cập nhật Tsu Guard cho cùng bản")
+            }));
+        }
+    }
+    serde_json::from_value(value).map_err(|_| invalid())
+}
+
+/// Gắn `proto` vào trả lời (mọi trả lời là đối tượng JSON).
+fn stamp(mut reply: serde_json::Value) -> serde_json::Value {
+    match reply.as_object_mut() {
+        Some(map) => {
+            map.insert("proto".into(), PROTO.into());
+            reply
+        }
+        None => serde_json::json!({ "proto": PROTO, "result": reply }),
+    }
+}
+
+/// Kiểm trả lời của daemon: thiếu `proto` (daemon cũ) hoặc khác ⇒ lỗi rõ ràng.
+pub fn check_reply(reply: serde_json::Value) -> std::io::Result<serde_json::Value> {
+    match reply.get("proto").and_then(serde_json::Value::as_u64) {
+        Some(PROTO) => Ok(reply),
+        other => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!(
+                "daemon nói giao thức IPC {}, bản này nói {PROTO} - khởi động lại daemon sau khi cập nhật Tsu Guard",
+                other.map_or_else(|| "không rõ (bản cũ)".to_owned(), |p| p.to_string())
+            ),
+        )),
+    }
+}
 
 /// Đường dẫn socket: `$XDG_RUNTIME_DIR/tsuguard/agent.sock`; với `TSUGUARD_HOME` (test, bản di động) là
 /// `$XDG_RUNTIME_DIR/tsuguard-<băm thư mục dữ liệu>/agent.sock` - ngắn (Unix socket giới hạn ~108 byte) và tách biệt.
@@ -131,10 +178,10 @@ fn handle(stream: std::os::unix::net::UnixStream, handler: &Handler) -> std::io:
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
     let mut line = String::new();
     BufReader::new((&stream).take(MAX_REQUEST)).read_line(&mut line)?;
-    let reply = match serde_json::from_str::<Request>(line.trim()) {
+    let reply = stamp(match parse_request(&line) {
         Ok(request) => handler(request),
-        Err(_) => serde_json::json!({ "error": "yêu cầu không hợp lệ" }),
-    };
+        Err(error) => error,
+    });
     let mut writer = &stream;
     writeln!(writer, "{reply}")?;
     writer.flush()
@@ -147,16 +194,18 @@ pub fn request(path: &Path, request: &Request) -> std::io::Result<serde_json::Va
     let stream = std::os::unix::net::UnixStream::connect(path)?;
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
+    let mut body =
+        serde_json::to_value(request).map_err(|e| std::io::Error::other(e.to_string()))?;
+    if let Some(map) = body.as_object_mut() {
+        map.insert("proto".into(), PROTO.into());
+    }
     let mut writer = &stream;
-    writeln!(
-        writer,
-        "{}",
-        serde_json::to_string(request).map_err(|e| std::io::Error::other(e.to_string()))?
-    )?;
+    writeln!(writer, "{body}")?;
     let mut line = String::new();
-    BufReader::new(&stream).read_line(&mut line)?;
-    serde_json::from_str(&line)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))
+    BufReader::new((&stream).take(16 * 1024 * 1024)).read_line(&mut line)?;
+    let reply = serde_json::from_str(&line)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
+    check_reply(reply)
 }
 
 #[cfg(not(unix))]
@@ -175,6 +224,32 @@ pub fn request(_path: &Path, _request: &Request) -> std::io::Result<serde_json::
     Err(std::io::Error::other(
         "IPC named pipe trên Windows: Phase P4b",
     ))
+}
+
+#[cfg(test)]
+mod proto_tests {
+    use super::*;
+
+    #[test]
+    fn request_versioning_and_reply_check() {
+        assert_eq!(parse_request(r#"{"cmd":"ping"}"#), Ok(Request::Ping));
+        assert_eq!(
+            parse_request(r#"{"cmd":"ping","proto":1}"#),
+            Ok(Request::Ping)
+        );
+        assert!(parse_request(r#"{"cmd":"ping","proto":"1"}"#).is_err());
+        assert!(parse_request(r#"{"cmd":"status","proto":99}"#).is_err());
+        assert!(parse_request("[]").is_err());
+        assert!(parse_request(r#"{"cmd":"alerts","limit":-1}"#).is_err());
+        assert_eq!(stamp(serde_json::json!({"a":1}))["proto"], PROTO);
+        assert_eq!(stamp(serde_json::json!([1]))["result"][0], 1);
+        assert!(check_reply(serde_json::json!({"proto": PROTO})).is_ok());
+        let old = check_reply(serde_json::json!({"pong": true}))
+            .err()
+            .map(|e| e.to_string());
+        assert!(old.is_some_and(|e| e.contains("bản cũ")));
+        assert!(check_reply(serde_json::json!({"proto": 2})).is_err());
+    }
 }
 
 #[cfg(all(test, unix))]
@@ -204,7 +279,9 @@ mod tests {
             0o600
         );
         assert_eq!(std::fs::metadata(&dir)?.permissions().mode() & 0o777, 0o700);
-        assert_eq!(request(&path, &Request::Ping)?["pong"], true);
+        let pong = request(&path, &Request::Ping)?;
+        assert_eq!(pong["pong"], true);
+        assert_eq!(pong["proto"], PROTO);
         assert_eq!(request(&path, &Request::Alerts { limit: 3 })?["limit"], 3);
         assert_eq!(request(&path, &Request::AddGitignore { id: 7 })?["id"], 7);
         // Trường lạ (vd. client cố gửi đường dẫn) bị bỏ qua: chỉ `id` có nghĩa.
@@ -225,6 +302,16 @@ mod tests {
         let mut reply = String::new();
         BufReader::new(&stream).read_line(&mut reply)?;
         assert!(reply.contains("error"));
+        assert!(reply.contains("\"proto\":1"), "{reply}");
+        // Client giao thức khác ⇒ từ chối rõ ràng, handler không chạy.
+        let stream = std::os::unix::net::UnixStream::connect(&path)?;
+        (&stream).write_all(b"{\"cmd\":\"ping\",\"proto\":2}\n")?;
+        let mut reply = String::new();
+        BufReader::new(&stream).read_line(&mut reply)?;
+        assert!(
+            reply.contains("giao thức IPC 2") && !reply.contains("pong"),
+            "{reply}"
+        );
         stop.store(true, Ordering::Relaxed);
         let _ = thread.join();
         Ok(())
