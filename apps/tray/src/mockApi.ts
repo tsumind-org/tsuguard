@@ -51,7 +51,16 @@ export function mockAlerts(): Alert[] {
     }),
   ];
   for (let id = 4; id <= 14; id += 1) {
-    list.push(alert(id, { severity: "trung bình", resolution: id % 2 ? "gitignored" : null, resolved_at: NOW }));
+    // Giống daemon thật (store.rs `resolve`): resolution và resolved_at luôn đi cùng nhau; mô tả khớp mức độ.
+    const resolved = id % 2 === 1;
+    list.push(
+      alert(id, {
+        severity: "trung bình",
+        body: "GitHub Personal Access Token ghp_…[40] - mức trung bình. Thêm tệp vào .gitignore hoặc chuyển secret ra .env.",
+        resolution: resolved ? "gitignored" : null,
+        resolved_at: resolved ? NOW : null,
+      }),
+    );
   }
   return list;
 }
