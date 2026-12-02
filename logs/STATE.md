@@ -118,6 +118,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đã hoàn thành (mới nhất trên cùng)
 
+- 03/12/2026 - Bộ nhận diện Tsu Guard (logo riêng, BRAND_ASSETS mục 15; chủ dự án giao `logo-tsuguard.png`): ảnh gốc về
+  `assets/brand/source/` (SHA-256 trong `assets/brand/README.md`), dây chuyền duy nhất `tools/brand/build-brand.mjs`
+  (khớp nền chuyển sắc ⇒ bỏ chữ TSUGUARD/nền xám/dấu ✦; vector hoá `vtracer` 0.6.4; SVG Tối/Sáng/adaptive, icon app
+  vector, `.ico` 7 lớp, web AVIF/WebP/PNG + favicon + PWA maskable + apple-touch), 43 tệp sinh, `--check` khớp từng byte;
+  job CI `brand`. Khay: icon Tauri mới, header đổi logo theo `data-theme`, gỡ `icon.svg` cũ + `icon.icns` (macOS dừng).
+  Còn nợ: `og-image.png` + ảnh mở đầu bộ cài (làm cùng website PW / bộ cài P4b-P7). Phiếu WEB gửi website chính.
+
 - 02/12/2026 - Phase PN (agent-tsuguard, PR #9): mục lịch sử v2 (`v`, `alg=sha256`, `mac_alg=hmac-sha256` nằm trong băm;
   v1 chỉ là tiền tố ⇒ chống hạ cấp), mô-đun `keyfile` (tiêu đề `tsuguard-key v=1 kind alg wrap`; tệp cũ nâng nguyên tử sau
   khi mở được), IPC `proto` hai chiều, `[[allow]] fingerprint_alg`. **Dữ liệu thật**: 39 mục v1 + v2 #40 toàn vẹn; blob DPAPI
@@ -190,6 +197,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - 26/11/2026 - P-1 một phần (tsuguard-a6): thu bằng chứng, dừng `infatica_agent.exe` (10 kết nối proxy cổng 8886).
 
 ## Quyết định quan trọng
+
+- 03/12/2026 - Chủ dự án: Tsu Guard dùng **logo riêng** (`assets/brand/source/logo-tsuguard.png`) làm bộ nhận diện
+  (BRAND_ASSETS mục 15 - đổi nhận diện ghi tại đây theo mục 13). Bỏ chữ + nền của ảnh gốc, chỉ giữ biểu tượng.
 
 - 27/11/2026 - Chủ dự án: remote pre-push chưa khai báo ⇒ xử như public; `UserPromptSubmit` chặn secret mức cao trở lên
   (ADR-0007, PLAN S2 cập nhật).

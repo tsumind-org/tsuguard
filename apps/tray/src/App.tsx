@@ -182,7 +182,9 @@ export function App({ api }: { api: Api }) {
       </a>
       <header className="topbar">
         <div className="brand">
-          <img src="/icon.svg" alt="" width={28} height={28} />
+          {/* Logo sinh bởi tools/brand (BRAND_ASSETS mục 15): bản nền Tối + bản nền Sáng, CSS chọn theo data-theme. */}
+          <img className="brand-mark brand-mark-dark" src="/brand/tsuguard-mark.svg" alt="" aria-hidden="true" width={28} height={28} />
+          <img className="brand-mark brand-mark-light" src="/brand/tsuguard-mark-light.svg" alt="" aria-hidden="true" width={28} height={28} />
           <h1>Tsu Guard</h1>
         </div>
         <DaemonBadge status={status} error={loadError} loaded={loaded} />

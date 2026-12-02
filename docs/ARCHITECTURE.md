@@ -170,6 +170,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
   triển" theo mục 6, không thu email chờ) → câu hỏi thường gặp (khác antivirus thế nào - PLAN mục 7) → nhật ký phiên bản → khối "Thuộc
   hệ sinh thái TsuMIND" → chân trang pháp lý (`/privacy`, `/terms`).
 - **Điểm nhấn riêng**: bảng màu tối kiểu terminal làm mặc định của hero, chuyển động "chặn" ngắn ở dòng thời gian.
+- **Nhận diện**: favicon, PWA, apple-touch, logo `<picture>` lấy nguyên từ `assets/brand/web/` (sinh bởi
+  `tools/brand/build-brand.mjs`, `assets/brand/README.md`); chỉ còn thiếu `og-image.png` - làm cùng website.
 - **Kỹ thuật** (điểm 5): Astro tĩnh trên Cloudflare Pages; LCP ≤ 2,5 s, JS ≤ 170 KB (terminal mô phỏng là đảo Astro
   duy nhất); CSP không `unsafe-inline` cho script, HSTS, `nosniff`, `frame-ancestors 'none'`, `Permissions-Policy` tối
   thiểu; `canonical`, `/og.png`, `sitemap.xml`, `hreflang` vi/en, JSON-LD `SoftwareApplication`; WCAG theo

@@ -1,0 +1,61 @@
+{
+  "_ghi_chu": "Cấu hình dây chuyền nhận diện Tsu Guard (tools/brand/build-brand.mjs, BRAND_ASSETS mục 15). Đổi logo: thay ảnh ở source/, sửa sha256 + toạ độ dưới đây, chạy `npm --prefix tools/brand run build`, soát ảnh trên nền Sáng và Tối rồi commit. CI chạy `--check`.",
+  "id": "tsuguard",
+  "name": "Tsu Guard",
+  "shortName": "Tsu Guard",
+  "source": "source/logo-tsuguard.png",
+  "sha256": "2053532db5b767fd1e67a1373a5a15d630af18d831f4805b06c797aba4fdb1f6",
+  "_ghi_chu_tile": "Ô nền xanh trong ảnh gốc: [trái, trên, cạnh] đo bằng điểm ảnh xanh (B - R > 80), bán kính bo góc theo tỉ lệ cạnh.",
+  "tile": {
+    "x": 456,
+    "y": 136,
+    "size": 496,
+    "radius": 0.165
+  },
+  "_ghi_chu_emblem": "Vùng tìm biểu tượng [trái, trên, rộng, cao]: giữa ô nền, dừng trên dòng chữ TSUGUARD (y >= 535) - bỏ chữ, góc bo và dấu ✦ của công cụ tạo ảnh ở góc ảnh gốc.",
+  "emblem": [
+    530,
+    170,
+    350,
+    350
+  ],
+  "colors": 3,
+  "traceScale": 4,
+  "_ghi_chu_scale": "Cạnh lớn nhất của biểu tượng so với cạnh ô: app = icon ứng dụng/favicon (ô bo góc), maskable = vùng an toàn 80% của Android/PWA.",
+  "markScale": {
+    "app": 0.7,
+    "maskable": 0.52,
+    "touch": 0.64
+  },
+  "appSizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256,
+    512,
+    1024
+  ],
+  "icoSizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256
+  ],
+  "webLogoSizes": [
+    128,
+    256,
+    512
+  ],
+  "backgroundColor": "#0A0A0A",
+  "shadowLum": 0.2,
+  "smooth": {
+    "outline": 0.9,
+    "tones": 2.2
+  }
+}
