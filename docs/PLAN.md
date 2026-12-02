@@ -493,6 +493,19 @@ nông ổ ngoài; (b) S7 quét cây làm việc worktree phụ (kể cả ngoài
 
 Nghiệm thu: ca test chép `.env` ra ổ rời có cảnh báo; commit có tệp toàn 0 bị chặn kèm giải thích; clippy/test xanh.
 
+## Phase PE - Dữ liệu tuyệt đối ở thiết bị (phiếu NB1R, ADR-0008 bộ quy ước; trước bản phát hành đầu)
+
+Kiểm kê 02/12/2026: sản phẩm KHÔNG có client HTTP/WebSocket, SDK mạng, tài khoản, telemetry, báo lỗi qua mạng, phông/CDN
+lúc chạy, cấu hình từ xa. Đường duy nhất ra ngoài: khay mở trình duyệt tới trang thu hồi khoá (`revoke.rs`, danh sách cố định,
+chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_browser`.
+
+- [x] `network-egress.json` ở gốc repo (kiểm kê + khai)
+- [ ] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.0.0 (còn 3 dương tính giả do cổng chưa bỏ `user:pass@`
+      trong URL test `policy.rs` - đã báo phiên điều phối)
+- [ ] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy
+- [ ] Test chế độ máy bay + đo proxy trên Windows trước phát hành: 0 yêu cầu ngoài E1-E5 (trừ mở trình duyệt do người dùng bấm)
+- [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
 `[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
@@ -532,11 +545,11 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
 
-## Phase P7 - macOS, đóng gói, ký số, website (chặng 2)
+## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
-- [ ] Đóng gói winget, Scoop, APT/RPM, Homebrew theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
-- [ ] macOS (GĐ3 - chỉ sau cổng GĐ1→GĐ2→GĐ3, `docs/ARCHITECTURE.md` mục 6) theo PLAN mục 8.1: nộp xin ngoại lệ phí Apple Developer; không được duyệt ⇒ CLI không notarize qua Homebrew
+- [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.

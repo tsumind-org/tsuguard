@@ -36,10 +36,11 @@ tsumind-standards). ADR-0010 (02/12/2026):
 
 ### B.1. Repo này là gì
 
-- **Loại**: phần mềm desktop chạy ngầm + CLI (Windows/Linux/macOS/WSL)
+- **Loại**: phần mềm desktop chạy ngầm + CLI (Windows, kể cả WSL của máy Windows)
 - **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
-- **Nền tảng theo giai đoạn** (`LANGUAGE_SELECTION.md` 5.3): GĐ1 Windows (+ CLI Linux) → GĐ2 Linux (khay) → GĐ3 macOS; đang ở
-  trước GĐ1 (chưa phát hành; dev cục bộ trên WSL theo ADR-0002, `docs/ARCHITECTURE.md` mục 6)
+- **Nền tảng** (ADR-0009 bộ quy ước v12.0.0): Website → Windows (`.exe` + winget/Scoop; kèm phần chạy trong WSL); Linux, macOS
+  **tạm dừng - chờ chủ dự án ấn định ngày**, KHÔNG job `macos-*`/đóng gói Linux. Chưa phát hành (`docs/ARCHITECTURE.md` mục 6)
+- **Mạng** (ADR-0008 bộ quy ước): không client mạng nào trong sản phẩm; khai `network-egress.json`
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7
 - **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
 - **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)

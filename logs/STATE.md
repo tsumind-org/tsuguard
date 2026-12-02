@@ -29,7 +29,30 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR #10: CI xanh 5/5; chạm tệp nhạy cảm `scripts/check-standards.sh` + `.standards/` ⇒ 👤 chủ dự án duyệt, KHÔNG duyệt thay theo ADR-0005): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
       byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list` 1 giờ: 4 194 238 lượt, 0 crash); S7 quét
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
+- [~] **Phiếu UT1 + NB1R** (02/12/2026, nhánh `docs/ut1-nb1r`): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux,
+      macOS tạm dừng), `network-egress.json` + Phase PE. CÒN: sync bộ quy ước `v12.0.0` khi có tag (PR tsumind-standards#190) + cổng
+      5f/5g; 3 dương tính giả của cổng egress đã báo phiên điều phối
 - [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
+
+**Vì sao Tsu Guard CHƯA bảo vệ được các dự án trên máy Windows này (chẩn đoán 02/12/2026, chỉ đọc):**
+
+1. **Chưa cài gì cả**: không cổng Git (`~/.gitconfig` không có `[hook "tsuguard"]`), không hook Claude Code (`~/.claude/settings.json`
+   không có `tsuguard`), không daemon (`~/.config/systemd/user/` không tồn tại), không binary trên PATH. `install` mặc định KHÔNG
+   (PLAN P2 ⏸) - chờ 👤 quyết.
+2. **Git trong WSL 2.53 < 2.54** ⇒ `tsuguard install` tự TỪ CHỐI cài cổng Git (Git cũ bỏ qua `[hook]` im lặng). Mọi dự án ở
+   `~/projects` dùng Git WSL này. Git Windows đã 2.56.1 nhưng chưa có bản `tsuguard.exe` cho nó gọi. ⇒ 👤 `! sudo add-apt-repository
+   ppa:git-core/ppa && sudo apt install git` (agent không có sudo).
+3. **Chưa có bản Windows**: chưa build MSVC (P4b), máy Windows không có Rust; cấm build phát hành/ký trên máy tới khi XK3 đóng
+   (ADR-0010) ⇒ không có `.exe`, khay Windows, winget/Scoop (P7). Bản chạy được duy nhất là `target/debug/tsuguard` trong WSL.
+4. **Cài từ bản debug trong repo là chỗ yếu**: hook trỏ `target/debug/tsuguard` ⇒ `cargo clean`/build hỏng là mất bảo vệ, và mọi phiên
+   agent sửa repo này sửa luôn mã đang canh mình. Nên cài bản `cargo install --path crates/tsuguard-cli --locked` (bản cục bộ dùng riêng,
+   KHÔNG phải bản phát hành) vào `~/.cargo/bin` rồi `tsuguard install --git-bin ...` - 👤 duyệt.
+5. **Chưa khai `[posture] project_roots`/`[[policy.destination]]`** ⇒ posture không quét dự án; remote chưa khai bị coi là public (sẽ
+   chặn nhầm khi cài cổng Git) - cần khai `tsumind-org/*` private trước khi cài.
+6. Còn mở: `audit` 02/12 thấy bí mật dạng rõ trên `E:` (mục 👤 dưới).
+
+Thứ tự đề xuất cho 👤: (a) nâng Git WSL; (b) duyệt `cargo install` bản cục bộ + khai `config.toml`; (c) agent chạy `tsuguard install
+--git --claude` (sao lưu + gỡ khôi phục đúng byte); (d) bật daemon `systemd --user`; (e) Windows gốc: chờ P4b/P7 sau XK3.
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
