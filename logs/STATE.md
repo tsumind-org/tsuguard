@@ -31,7 +31,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
 - [~] **Phiếu UT1 + NB1R** (02/12/2026, nhánh `docs/ut1-nb1r`): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux,
       macOS tạm dừng), `network-egress.json` + Phase PE. CÒN: sync bộ quy ước `v12.0.0` khi có tag (PR tsumind-standards#190) + cổng
-      5f/5g; 3 dương tính giả của cổng egress đã báo phiên điều phối
+      5f/5g; 3 dương tính giả của cổng egress: bộ quy ước đã sửa (71d129b, vào tag v12.0.0) ⇒ hết sau sync
 - [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
 
 **Vì sao Tsu Guard CHƯA bảo vệ được các dự án trên máy Windows này (chẩn đoán 02/12/2026, chỉ đọc):**
@@ -67,6 +67,10 @@ Thứ tự đề xuất cho 👤: (a) nâng Git WSL; (b) duyệt `cargo install`
       RA_SOAT_DANG_NHAP.
 
 **Chờ chủ dự án (không chặn chặng 1):**
+
+- [ ] 👤 **Bản WSL phân phối bằng kênh nào?** (phiếu UT1, phiên điều phối 02/12/2026) - bộ cài Windows tự đặt binary Linux vào
+      WSL, hay asset `linux-*` riêng trong Release? Phát triển + test phần chạy trong WSL tiếp tục (thuộc bản Windows); mọi gói/tệp
+      Linux đưa ra ngoài (`.deb`/`.rpm`, asset `linux-*`, AppImage, kho APT) vẫn DỪNG tới khi chủ dự án chốt
 
 - [ ] 👤 **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
       khẩu kho khoá của quansu (phiếu `quansu-xanuicam/logs/handover/20261202-XK1_*`), khoá riêng PEM của app-la-ban (phiếu
