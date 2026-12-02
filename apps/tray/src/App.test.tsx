@@ -91,4 +91,64 @@ describe("khay Tsu Guard", () => {
     await user.click(first);
     await waitFor(() => expect(screen.getByText(/Không thực hiện được: tệp nằm ngoài repo/)).toBeInTheDocument());
   });
+  describe("quyền riêng tư: clipboard (S6)", () => {
+    it("mặc định tắt; không bật được khi chưa tick đồng ý", async () => {
+      const api = createMockApi();
+      const spy = vi.spyOn(api, "setConsent");
+      const { user } = setup(api);
+      const panel = await screen.findByRole("region", { name: "Quyền riêng tư" });
+      expect(within(panel).getByText("Đang tắt")).toBeInTheDocument();
+      await user.click(within(panel).getByRole("button", { name: "Bật theo dõi clipboard…" }));
+      const dialog = screen.getByRole("dialog", { name: "Bật theo dõi clipboard?" });
+      const confirm = within(dialog).getByRole("button", { name: "Đồng ý và bật" });
+      expect(confirm).toBeDisabled();
+      await user.click(confirm);
+      expect(spy).not.toHaveBeenCalled();
+      // Huỷ ⇒ vẫn tắt, không gọi daemon.
+      await user.click(within(dialog).getByRole("button", { name: "Huỷ" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("tick đồng ý ⇒ gửi đúng phiên bản văn bản; tắt lại không cần phiên bản", async () => {
+      const api = createMockApi();
+      const spy = vi.spyOn(api, "setConsent");
+      const { user } = setup(api);
+      const panel = await screen.findByRole("region", { name: "Quyền riêng tư" });
+      await user.click(within(panel).getByRole("button", { name: "Bật theo dõi clipboard…" }));
+      const dialog = screen.getByRole("dialog", { name: "Bật theo dõi clipboard?" });
+      expect(dialog.textContent).toContain("không");
+      expect(dialog.textContent).toContain("Gửi bất cứ thứ gì ra khỏi máy");
+      await user.click(within(dialog).getByRole("checkbox", { name: /Tôi đã đọc và đồng ý/ }));
+      await user.click(within(dialog).getByRole("button", { name: "Đồng ý và bật" }));
+      expect(spy).toHaveBeenCalledWith("clipboard", true, 1);
+      expect(await within(panel).findByText("Đang bật")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await user.click(within(panel).getByRole("button", { name: "Tắt theo dõi clipboard" }));
+      expect(spy).toHaveBeenLastCalledWith("clipboard", false, undefined);
+      expect(await within(panel).findByText("Đang tắt")).toBeInTheDocument();
+    });
+
+    it("daemon từ chối (văn bản cũ) ⇒ báo lỗi, giữ trạng thái tắt", async () => {
+      const api = createMockApi();
+      vi.spyOn(api, "setConsent").mockRejectedValue("văn bản đồng ý đã cũ (phiên bản 1, hiện hành 2)");
+      const { user } = setup(api);
+      const panel = await screen.findByRole("region", { name: "Quyền riêng tư" });
+      await user.click(within(panel).getByRole("button", { name: "Bật theo dõi clipboard…" }));
+      const dialog = screen.getByRole("dialog", { name: "Bật theo dõi clipboard?" });
+      await user.click(within(dialog).getByRole("checkbox"));
+      await user.click(within(dialog).getByRole("button", { name: "Đồng ý và bật" }));
+      expect(await screen.findByText(/Không đổi được quyền: văn bản đồng ý đã cũ/)).toBeInTheDocument();
+      expect(within(panel).getByText("Đang tắt")).toBeInTheDocument();
+    });
+
+    it("daemon cũ không có lệnh đồng ý ⇒ ẩn mục riêng tư, cảnh báo vẫn hiện", async () => {
+      const api = createMockApi();
+      vi.spyOn(api, "consent").mockRejectedValue("yêu cầu không hợp lệ");
+      setup(api);
+      await screen.findByRole("list", { name: "Danh sách cảnh báo" });
+      await waitFor(() => expect(api.consent).toHaveBeenCalled());
+      expect(screen.queryByRole("region", { name: "Quyền riêng tư" })).not.toBeInTheDocument();
+    });
+  });
 });

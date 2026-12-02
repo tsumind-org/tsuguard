@@ -1,0 +1,81 @@
+# Quyền riêng tư của Tsu Guard
+
+**Phiên bản văn bản: 1** (02/12/2026). Số này phải khớp `PRIVACY_VERSION` trong
+`crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
+phải đọc lại và đồng ý lại.
+
+## 1. Tóm tắt
+
+- Tsu Guard chạy **hoàn toàn trên máy bạn**. Không gửi dữ liệu, số liệu sử dụng hay báo lỗi tự động đi đâu. Không có máy
+  chủ của Tsu Guard.
+- Tsu Guard **nhìn thấy** secret của bạn lúc quét nhưng **không bao giờ lưu bản gốc**. Thứ được lưu chỉ là bản che
+  (vd. `ghp_…[40]`) và vân tay HMAC (một chiều, khoá nằm trên máy bạn).
+- Cảm biến xâm phạm riêng tư nhất, **S6 clipboard, tắt mặc định**. Nó chỉ chạy khi bạn tự bật trong màn hình đồng ý của
+  ứng dụng khay.
+
+## 2. Mỗi cảm biến đọc gì
+
+| Cảm biến | Đọc gì | Khi nào | Bật/tắt |
+| --- | --- | --- | --- |
+| S1 cổng Git | Dòng được thêm trong commit/push | Mỗi lần `git commit`/`git push` | `tsuguard install --git` / `uninstall --git` |
+| S2 hook Claude Code | Lệnh, nội dung tệp sắp ghi, prompt mà Claude Code gửi cho hook | Mỗi lần Claude Code gọi hook | `tsuguard install --claude` / `uninstall --claude` |
+| S3 shell | **Mọi dòng lệnh bạn gõ** trong bash/zsh/PowerShell (qua stdin, không qua tệp) | Ngay trước khi lệnh chạy hoặc được ghi vào lịch sử | Chỉ khi cài rõ `tsuguard install --shell bash,zsh,pwsh`; tạm tắt: `TSUGUARD_SHELL=off` |
+| S4 theo dõi tệp | Tệp trong các thư mục dự án bạn khai trong `project_roots` | Khi tệp đổi | Cấu hình `~/.config/tsuguard/config.toml` |
+| S5 phát hành | **Đúng nội dung sắp phát hành**: gói `npm pack`, danh sách tệp `cargo package`, image `docker save`, tệp đính kèm và ghi chú `gh release` | Khi bạn chạy `npm/pnpm/yarn publish`, `cargo publish`, `docker push`, `gh release upload/create` qua shell đã tích hợp hoặc Claude Code | Đi cùng S2/S3 |
+| S6 clipboard | **Nội dung chữ của clipboard** (tối đa 1 MiB; không đọc ảnh/tệp) | Mỗi 2 giây; chỉ quét khi nội dung đổi | **Tắt mặc định.** Chỉ bật qua màn hình đồng ý của khay |
+| S8 tư thế máy | Danh sách tiến trình, tác vụ hẹn giờ, mục tự khởi động, trạng thái Defender (Windows, chỉ đọc) | Định kỳ và khi chạy `tsuguard posture` | `tsuguard daemon --no-posture` |
+
+S7 (kiểm định kỳ) và S9 (vệ sinh dev) chưa có. Khi thêm, chúng sẽ được ghi vào bảng này và văn bản sẽ tăng phiên bản.
+
+Chi tiết riêng:
+
+- **S3**: dòng lệnh được truyền qua ống (stdin) cho `tsuguard hook shell`, được quét trong bộ nhớ rồi bỏ đi. Có secret thì
+  Tsu Guard cảnh báo và **giữ dòng đó khỏi tệp lịch sử shell**. Lệnh của bạn vẫn chạy, Tsu Guard không chặn.
+- **S5**: nội dung được giải nén vào một thư mục riêng quyền 700
+  (`$TSUGUARD_HOME/tmp/publish-*`). Thư mục này bị xoá ngay sau khi quét; thư mục sót lại quá 1 ngày bị dọn ở lần
+  chạy sau.
+- **S6**: nội dung clipboard không được ghi ra đĩa hay nhật ký. Trong bộ nhớ chỉ giữ dấu băm SHA-256 của nội dung gần
+  nhất (để biết khi nào nội dung đổi) và vân tay của secret đã báo (để không báo lặp lại). Tsu Guard **không sửa, không
+  xoá** clipboard.
+
+## 3. Lưu gì, ở đâu
+
+Thư mục dữ liệu: `~/.local/share/tsuguard/` (Linux/WSL), `%LOCALAPPDATA%\TsuGuard\` (Windows), hoặc `$TSUGUARD_HOME`.
+Các tệp có quyền 600 và nằm trong thư mục 700.
+
+| Tệp | Nội dung | Chứa secret gốc? |
+| --- | --- | --- |
+| `history.jsonl` | Lịch sử phát hiện + thao tác (kể cả bật/tắt đồng ý), chuỗi băm HMAC chống sửa | Không, chỉ bản che + vân tay |
+| `agent.sqlite` | Cảnh báo của daemon (tiêu đề, bản che, vị trí tệp, trạng thái xử lý) | Không |
+| `consent.json` | Bạn đã đồng ý S6 chưa, lúc nào, theo văn bản phiên bản mấy | Không |
+| `bypass.jsonl` | Các lần bạn cho qua bằng `TSUGUARD_ALLOW=<vân tay>` | Không |
+| `install-log.jsonl` + bản sao lưu | Tệp cấu hình Tsu Guard đã sửa khi cài (gitconfig, `settings.json`, tệp rc của shell) + sha256 | Không |
+| `fingerprint.key`, khoá lịch sử | Khoá HMAC sinh ngẫu nhiên trên máy (Windows bọc DPAPI) | Không (là khoá của Tsu Guard) |
+
+Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không ghi log gỡ lỗi chứa nội dung bạn gõ hay chép.
+
+## 4. Không làm gì
+
+- Không gửi gì ra mạng. Tính năng duy nhất mở trình duyệt là nút "hướng dẫn thu hồi", và nút đó chỉ mở trang của nhà
+  cung cấp (GitHub, AWS...) khi bạn bấm.
+- Không lưu, không sao lưu, không đồng bộ giá trị secret.
+- Không đọc clipboard khi chưa có đồng ý. Không đọc lịch sử clipboard (Win+V).
+- Không tự xoá tệp, không tự sửa mã của bạn. Thêm `.gitignore` hay đánh dấu dương tính giả chỉ xảy ra khi bạn bấm.
+
+## 5. Đồng ý cho S6 clipboard
+
+- Bật: trong ứng dụng khay, vào mục **Quyền riêng tư**, bấm **Bật theo dõi clipboard…**, đọc nội dung, tick ô đồng ý, rồi
+  bấm **Đồng ý và bật**. Khay gửi kèm số phiên bản văn bản vừa hiển thị. Daemon từ chối nếu số đó không khớp văn bản hiện
+  hành.
+- CLI chỉ xem hoặc rút đồng ý, không bật được: `tsuguard agent consent`,
+  `tsuguard agent consent revoke clipboard`.
+- Tắt: bấm **Tắt theo dõi clipboard** trong khay hoặc dùng lệnh trên. Daemon ngừng đọc ngay.
+- Mọi lần bật/tắt, kể cả lần bị từ chối, được ghi vào `history.jsonl` để bạn kiểm tra lại.
+- Cảnh báo S6 chỉ là thông báo. Nếu bạn **cố ý** chép secret để dán vào trang quản trị (ví dụ quy trình
+  `tsu-nhan-bi-mat --dua-vao-clipboard`), cứ dán xong rồi xoá clipboard và mục trong lịch sử Win+V.
+
+## 6. Gỡ bỏ
+
+- `tsuguard uninstall` gỡ cổng Git, hook Claude Code và đoạn tích hợp shell. Các tệp cấu hình được khôi phục đúng từng
+  byte theo bản sao lưu.
+- Muốn xoá dữ liệu: dừng daemon rồi xoá thư mục dữ liệu ở mục 3.

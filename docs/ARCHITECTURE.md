@@ -103,6 +103,18 @@ Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + V
   (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
   bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.
 
+Phase P5 (02/12/2026): S3 shell, S5 phát hành, S6 clipboard (ADR-0009, `PRIVACY.md`).
+- Lõi: cổng mới `shell` (mặc định cảnh báo) và `publish` (cao/nghiêm trọng ⇒ chặn, chế độ nghiêm);
+  `Scanner::scan_detached` quét nội dung tách khỏi ngữ cảnh git.
+- CLI: `shell.rs` (`tsuguard shell init`, `hook shell`; mẫu `src/shell/tsuguard.{bash,zsh,ps1}`) và `publish.rs`
+  (nhận diện lệnh phát hành trong argv/dòng lệnh, dựng lại nội dung bằng chính công cụ phát hành, giải nén vào
+  `$TSUGUARD_HOME/tmp/publish-*` 700, xoá khi xong). `hook claude` gọi S5 cho lệnh Bash. `install --shell` thêm khối có
+  đánh dấu vào tệp rc (không cài mặc định).
+- Daemon: `consent.rs` (`consent.json` 600, gắn `PRIVACY_VERSION`), `clipboard.rs` (vòng 2 giây, chỉ chạy khi có đồng ý,
+  nguồn `wl-paste`/`xclip`/`TSUGUARD_CLIPBOARD_CMD`). IPC `consent`/`set_consent`: bật cần `privacy_version` khớp; mọi
+  thay đổi ghi `Event::Action` vào lịch sử HMAC. CLI chỉ xem/rút đồng ý.
+- Khay: mục "Quyền riêng tư" + hộp đồng ý (bắt buộc tick), lệnh Tauri `consent`, `set_consent`; ACL tăng lên 7 lệnh.
+
 ## 6. Nền tảng theo giai đoạn (`LANGUAGE_SELECTION.md` v3.0.0 mục 5.3, phiếu NN1)
 
 Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (khay Tauri + daemon + CLI).

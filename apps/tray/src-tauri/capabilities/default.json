@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Cửa sổ chính chỉ gọi được 5 lệnh riêng của Tsu Guard; không fs/shell/http, không mở URL tuỳ ý.",
+  "description": "Cửa sổ chính chỉ gọi được 7 lệnh riêng của Tsu Guard; không fs/shell/http, không mở URL tuỳ ý.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -9,6 +9,8 @@
     "allow-alerts",
     "allow-add-gitignore",
     "allow-mark-false-positive",
-    "allow-open-guide"
+    "allow-open-guide",
+    "allow-consent",
+    "allow-set-consent"
   ]
 }

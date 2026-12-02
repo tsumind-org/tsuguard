@@ -37,6 +37,21 @@ export interface Status {
   last_posture: number | null;
   last_posture_findings: number | null;
   errors: string[];
+  /** Trạng thái S6 (vd. "tắt (chưa đồng ý)", "bật (wl-paste)"). Daemon cũ không có trường này. */
+  clipboard?: string;
+}
+
+/** Đồng ý cho cảm biến xâm phạm riêng tư (ADR-0009). Mặc định TẮT. */
+export interface ConsentState {
+  /** Phiên bản văn bản quyền riêng tư daemon đang áp dụng; bật phải gửi đúng số này. */
+  privacy_version: number;
+  clipboard: {
+    active: boolean;
+    granted_at: number | null;
+    granted_version: number | null;
+    /** Máy có công cụ đọc clipboard (wl-paste/xclip) hay không. */
+    available: boolean;
+  };
 }
 
 export interface ActionResult {

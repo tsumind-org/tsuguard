@@ -30,7 +30,8 @@ Phát hiện ở P1: `.tsuguard.toml`/`.gitleaksignore` nằm **trong** repo b�
 Chọn **A**.
 
 1. **Hành động** `off < warn < block`. **Cổng**: `pre_commit`, `push_public`, `push_private`, `push_local`,
-   `claude_bash_egress` (lệnh Bash có dấu hiệu gửi ra ngoài), `claude_bash`, `claude_write`, `claude_prompt`.
+   `claude_bash_egress` (lệnh Bash có dấu hiệu gửi ra ngoài), `claude_bash`, `claude_write`, `claude_prompt`; từ P5 (ADR-0009) thêm
+   `shell` (S3, dòng lệnh gõ trong shell) và `publish` (S5, nội dung sắp phát hành).
 2. **Mặc định** (mức `info` luôn `off`):
 
    | Cổng | critical | high | medium | low |
@@ -42,6 +43,8 @@ Chọn **A**.
    | claude_bash_egress | **block** | **block** | warn | warn |
    | claude_bash, claude_write | warn | warn | warn | warn |
    | claude_prompt | **block** | **block** | warn | warn |
+   | shell (S3; chỉ cảnh báo + giữ khỏi lịch sử, không chặn lệnh) | warn | warn | warn | warn |
+   | publish (S5) | **block** | **block** | warn | warn |
 
 3. **Phân loại đích** bằng `[[policy.destination]] pattern = "github.com/tsudev-org/*" visibility = "public|private|local"`
    trên URL đã chuẩn hoá (`host/owner/repo`, bỏ thông tin đăng nhập, cổng, `.git`). Remote không khớp mẫu nào ⇒

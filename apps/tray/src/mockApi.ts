@@ -3,7 +3,7 @@
  * Bản build thật không nạp tệp này (chỉ import động khi VITE_TSUGUARD_MOCK=1).
  */
 import type { Api } from "./api";
-import type { Alert, Status } from "./types";
+import type { Alert, ConsentState, Status } from "./types";
 
 const NOW = 1_796_200_000; // 02/12/2026
 
@@ -71,6 +71,11 @@ export function createMockApi(): Api {
     last_posture: NOW - 300,
     last_posture_findings: 0,
     errors: [],
+    clipboard: "tắt (chưa đồng ý)",
+  };
+  const consent: ConsentState = {
+    privacy_version: 1,
+    clipboard: { active: false, granted_at: null, granted_version: null, available: true },
   };
   const resolve = (id: number, resolution: "gitignored" | "false_positive") => {
     const found = alerts.find((a) => a.id === id);
@@ -93,5 +98,17 @@ export function createMockApi(): Api {
     addGitignore: (id) => resolve(id, "gitignored"),
     markFalsePositive: (id) => resolve(id, "false_positive"),
     openGuide: () => Promise.resolve(),
+    consent: () => Promise.resolve(structuredClone(consent)),
+    setConsent: (sensor, granted, privacyVersion) => {
+      if (sensor !== "clipboard") return Promise.reject(`cảm biến không cần đồng ý: ${sensor}`);
+      if (granted && privacyVersion !== consent.privacy_version) {
+        return Promise.reject(`văn bản quyền riêng tư đã đổi (v${consent.privacy_version}); đọc lại rồi đồng ý`);
+      }
+      consent.clipboard = granted
+        ? { ...consent.clipboard, active: true, granted_at: NOW, granted_version: consent.privacy_version }
+        : { ...consent.clipboard, active: false, granted_at: null, granted_version: null };
+      status.clipboard = granted ? "bật (wl-paste)" : "tắt (chưa đồng ý)";
+      return Promise.resolve(structuredClone(consent));
+    },
   };
 }

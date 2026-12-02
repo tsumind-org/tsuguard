@@ -33,6 +33,28 @@ for (const theme of ["light", "dark"] as const) {
       await expect(dialog).toBeHidden();
       await expect(trigger).toBeFocused();
     });
+
+    test("màn hình đồng ý clipboard đạt WCAG, bắt buộc tick trước khi bật", async ({ page }) => {
+      await page.goto("/");
+      const panel = page.getByRole("region", { name: "Quyền riêng tư" });
+      await expect(panel.getByText("Đang tắt")).toBeVisible();
+      const trigger = panel.getByRole("button", { name: "Bật theo dõi clipboard…" });
+      await trigger.click();
+      const dialog = page.getByRole("dialog", { name: "Bật theo dõi clipboard?" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Huỷ" })).toBeFocused();
+      const confirm = dialog.getByRole("button", { name: "Đồng ý và bật" });
+      await expect(confirm).toBeDisabled();
+      await audit(page);
+      await dialog.getByRole("checkbox", { name: /Tôi đã đọc và đồng ý/ }).check();
+      await expect(confirm).toBeEnabled();
+      await audit(page);
+      await confirm.click();
+      await expect(dialog).toBeHidden();
+      await expect(panel.getByText("Đang bật")).toBeVisible();
+      await expect(page.getByRole("status")).toContainText("Đã bật theo dõi clipboard");
+      await audit(page);
+    });
   });
 }
 

@@ -8,7 +8,7 @@ import {
   formatDateTime,
   severityOf,
 } from "./format";
-import type { Alert, Status } from "./types";
+import type { Alert, ConsentState, Status } from "./types";
 
 const REFRESH_MS = 5000;
 const PAGE_SIZES = [10, 20, 50, 100, 200] as const;
@@ -49,6 +49,9 @@ export function App({ api }: { api: Api }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [consent, setConsent] = useState<ConsentState | null>(null);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentBusy, setConsentBusy] = useState(false);
   const noticeId = useRef(0);
 
   useEffect(() => {
@@ -83,7 +86,37 @@ export function App({ api }: { api: Api }) {
     } finally {
       setLoaded(true);
     }
+    // Đồng ý đọc riêng: daemon cũ chưa có lệnh này thì chỉ ẩn phần riêng tư, không làm hỏng danh sách cảnh báo.
+    try {
+      setConsent(await api.consent());
+    } catch {
+      setConsent(null);
+    }
   }, [api]);
+
+  const changeConsent = useCallback(
+    async (granted: boolean) => {
+      if (granted && !consent) return;
+      setConsentBusy(true);
+      try {
+        const next = await api.setConsent("clipboard", granted, granted ? consent?.privacy_version : undefined);
+        setConsent(next);
+        setConsentOpen(false);
+        notify(
+          "success",
+          granted
+            ? "Đã bật theo dõi clipboard. Tắt bất cứ lúc nào ở mục Quyền riêng tư."
+            : "Đã tắt theo dõi clipboard. Tsu Guard ngừng đọc clipboard ngay.",
+        );
+        await refresh();
+      } catch (error) {
+        notify("danger", `Không đổi được quyền: ${errorText(error)}`);
+      } finally {
+        setConsentBusy(false);
+      }
+    },
+    [api, consent, notify, refresh],
+  );
 
   useEffect(() => {
     void refresh();
@@ -170,6 +203,15 @@ export function App({ api }: { api: Api }) {
 
       <main id="main" className="content" tabIndex={-1}>
         {status && <Summary status={status} open={counts.open} />}
+
+        {consent && (
+          <PrivacyPanel
+            consent={consent}
+            busy={consentBusy}
+            onEnable={() => setConsentOpen(true)}
+            onDisable={() => void changeConsent(false)}
+          />
+        )}
 
         {loadError && (
           <div className="banner banner-danger" role="alert">
@@ -286,6 +328,15 @@ export function App({ api }: { api: Api }) {
         </ConfirmDialog>
       )}
 
+      {consentOpen && consent && (
+        <ClipboardConsentDialog
+          privacyVersion={consent.privacy_version}
+          busy={consentBusy}
+          onCancel={() => setConsentOpen(false)}
+          onConfirm={() => void changeConsent(true)}
+        />
+      )}
+
       <div className="toasts" role="status" aria-live="polite">
         {notices.map((n) => (
           <div key={n.id} className={`toast toast-${n.tone}`}>
@@ -323,6 +374,108 @@ function Summary({ status, open }: { status: Status; open: number }) {
         <dd>{status.key_backend}</dd>
       </div>
     </dl>
+  );
+}
+
+function PrivacyPanel({
+  consent,
+  busy,
+  onEnable,
+  onDisable,
+}: {
+  consent: ConsentState;
+  busy: boolean;
+  onEnable: () => void;
+  onDisable: () => void;
+}) {
+  const clip = consent.clipboard;
+  const headingId = useId();
+  return (
+    <section className="panel privacy" aria-labelledby={headingId}>
+      <h2 id={headingId}>Quyền riêng tư</h2>
+      <div className="privacy-row">
+        <div>
+          <h3>Theo dõi clipboard (S6)</h3>
+          <p className="privacy-state">
+            {clip.active ? (
+              <span className="badge badge-warning">Đang bật</span>
+            ) : (
+              <span className="badge badge-info">Đang tắt</span>
+            )}{" "}
+            {clip.active && clip.granted_at
+              ? `Bạn đồng ý lúc ${formatDateTime(clip.granted_at)} (văn bản phiên bản ${clip.granted_version ?? "?"}).`
+              : "Mặc định tắt. Tsu Guard không đọc clipboard khi chưa có đồng ý của bạn."}
+          </p>
+          {!clip.available && (
+            <p className="privacy-note">
+              Máy này chưa có công cụ đọc clipboard (<code>wl-paste</code> hoặc <code>xclip</code>), nên bật cũng chưa
+              chạy được.
+            </p>
+          )}
+        </div>
+        {clip.active ? (
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={onDisable}>
+            Tắt theo dõi clipboard
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={onEnable}>
+            Bật theo dõi clipboard…
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ClipboardConsentDialog({
+  privacyVersion,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  privacyVersion: number;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <ConfirmDialog
+      title="Bật theo dõi clipboard?"
+      confirmLabel="Đồng ý và bật"
+      confirmTone="primary"
+      confirmDisabled={!agreed || busy}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <p>Nếu bật, Tsu Guard sẽ:</p>
+      <ul>
+        <li>
+          Đọc <strong>nội dung chữ</strong> của clipboard mỗi 2 giây, chỉ quét khi nội dung đổi (tối đa 1 MiB, không đọc
+          ảnh/tệp).
+        </li>
+        <li>
+          Chỉ báo khi thấy secret mức trung bình trở lên, hiển thị <strong>bản che</strong> (vd. <code>ghp_…[40]</code>
+          ), mỗi secret một lần.
+        </li>
+      </ul>
+      <p>Tsu Guard sẽ không:</p>
+      <ul>
+        <li>Lưu nội dung clipboard ra đĩa hay nhật ký (chỉ giữ dấu băm trong bộ nhớ để biết nội dung đã đổi).</li>
+        <li>Gửi bất cứ thứ gì ra khỏi máy.</li>
+        <li>Sửa hay xoá clipboard của bạn.</li>
+      </ul>
+      <p>
+        Trên Windows, lịch sử clipboard (<kbd>Win</kbd>+<kbd>V</kbd>) có thể vẫn giữ secret sau khi bạn dán; khi có cảnh
+        báo, hãy xoá mục đó trong <kbd>Win</kbd>+<kbd>V</kbd>. Bạn tắt lại được bất cứ lúc nào ở mục Quyền riêng tư hoặc
+        bằng lệnh <code>tsuguard agent consent revoke clipboard</code>. Chi tiết: <code>PRIVACY.md</code> (phiên bản{" "}
+        {privacyVersion}).
+      </p>
+      <label className="consent-check">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+        <span>Tôi đã đọc và đồng ý cho Tsu Guard đọc clipboard như mô tả ở trên (văn bản phiên bản {privacyVersion}).</span>
+      </label>
+    </ConfirmDialog>
   );
 }
 
@@ -390,12 +543,16 @@ function AlertRow({
 function ConfirmDialog({
   title,
   confirmLabel,
+  confirmTone = "danger",
+  confirmDisabled = false,
   children,
   onCancel,
   onConfirm,
 }: {
   title: string;
   confirmLabel: string;
+  confirmTone?: "danger" | "primary";
+  confirmDisabled?: boolean;
   children: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
@@ -440,7 +597,7 @@ function ConfirmDialog({
         <button type="button" className="btn btn-secondary" onClick={onCancel} ref={cancelRef}>
           Huỷ
         </button>
-        <button type="button" className="btn btn-danger" onClick={onConfirm}>
+        <button type="button" className={`btn btn-${confirmTone}`} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </footer>

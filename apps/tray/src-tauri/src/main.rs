@@ -93,6 +93,29 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Trạng thái đồng ý (S6 clipboard) + phiên bản văn bản quyền riêng tư hiện hành của daemon.
+#[tauri::command]
+async fn consent() -> Result<Value, String> {
+    blocking(|| ask(Request::Consent)).await
+}
+
+/// Bật/tắt đồng ý. Bật phải kèm phiên bản văn bản đã hiển thị; daemon từ chối nếu lệch (ADR-0009).
+#[tauri::command]
+async fn set_consent(
+    sensor: String,
+    granted: bool,
+    privacy_version: Option<u32>,
+) -> Result<Value, String> {
+    blocking(move || {
+        ask(Request::SetConsent {
+            sensor,
+            granted,
+            privacy_version,
+        })
+    })
+    .await
+}
+
 fn main() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -101,7 +124,9 @@ fn main() {
             alerts,
             add_gitignore,
             mark_false_positive,
-            open_guide
+            open_guide,
+            consent,
+            set_consent
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Mở Tsu Guard", true, None::<&str>)?;

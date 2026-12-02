@@ -420,8 +420,13 @@ Nghiệm thu: WCAG 2.1 AA đạt trên bản Linux; luồng "phát hiện → th
       --list`; docker: `docker save` (cấu hình + lịch sử + từng lớp, > 2 GB chỉ cấu hình/lịch sử); gh: tệp đính kèm (bung
       kho nén) + tiêu đề/ghi chú. S3 = hàm bọc trong shell; S2 = tách lệnh Bash (`cd`, `&&`, `sudo`...). Quét không xét
       ngữ cảnh git (`Scanner::scan_detached`)
-- [ ] S6: clipboard **tắt mặc định**, bật qua màn hình đồng ý riêng trong khay; đối chiếu phiếu SEC1
-- [ ] `PRIVACY.md` (dữ liệu nào đọc, giữ gì, không gửi gì) + màn hình đồng ý
+- [x] S6: clipboard **tắt mặc định**, bật qua màn hình đồng ý riêng trong khay; đối chiếu phiếu SEC1 - 02/12: daemon
+      `clipboard.rs` (2 giây, chỉ khi nội dung đổi, giữ dấu băm trong bộ nhớ, mức ≥ trung bình, mỗi vân tay một lần;
+      `wl-paste`/`xclip`), `consent.rs` (`consent.json` 600 gắn `PRIVACY_VERSION`; IPC bật phải kèm phiên bản khớp; CLI
+      chỉ xem/rút; mọi thay đổi vào lịch sử HMAC). SEC1: S6 không sửa clipboard, cảnh báo nhắc xoá Win+V - khớp quy trình
+      `tsu-nhan-bi-mat --dua-vao-clipboard` (ADR-0009 mục 2.3)
+- [x] `PRIVACY.md` (dữ liệu nào đọc, giữ gì, không gửi gì) + màn hình đồng ý - 02/12: `PRIVACY.md` v1; khay mục "Quyền
+      riêng tư" + hộp đồng ý bắt buộc tick, gửi `privacy_version`; ADR-0009; THREAT_MODEL T-I6, T-I7, T-E3
 - [-] Agent AI khác (Codex CLI, Copilot CLI): BỎ - chủ dự án chốt chỉ Claude Code (mục 8.3, 26/11/2026)
 
 Nghiệm thu (PLAN mục 6): màn hình đồng ý + `PRIVACY.md`; test cho từng cảm biến; clipboard không chạy khi chưa đồng ý.

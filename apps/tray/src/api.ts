@@ -1,4 +1,4 @@
-import type { ActionResult, Alert, Status } from "./types";
+import type { ActionResult, Alert, ConsentState, Status } from "./types";
 
 export interface Api {
   status(): Promise<Status>;
@@ -6,6 +6,9 @@ export interface Api {
   addGitignore(id: number): Promise<ActionResult>;
   markFalsePositive(id: number): Promise<ActionResult>;
   openGuide(provider: string): Promise<void>;
+  consent(): Promise<ConsentState>;
+  /** Bật cần `privacyVersion` của văn bản vừa hiển thị; tắt không cần. */
+  setConsent(sensor: "clipboard", granted: boolean, privacyVersion?: number): Promise<ConsentState>;
 }
 
 /** Lời gọi tới phần Rust của khay (Tauri). Lỗi từ Rust là chuỗi tiếng Việt. */
@@ -17,6 +20,9 @@ export async function createTauriApi(): Promise<Api> {
     addGitignore: (id) => invoke<ActionResult>("add_gitignore", { id }),
     markFalsePositive: (id) => invoke<ActionResult>("mark_false_positive", { id }),
     openGuide: (provider) => invoke<void>("open_guide", { provider }),
+    consent: () => invoke<ConsentState>("consent"),
+    setConsent: (sensor, granted, privacyVersion) =>
+      invoke<ConsentState>("set_consent", { sensor, granted, privacyVersion: privacyVersion ?? null }),
   };
 }
 

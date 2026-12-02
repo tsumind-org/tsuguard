@@ -19,9 +19,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
-- [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` ⇐ **ĐANG LÀM** (02/12: S3 + S5 xong;
-      còn S6 clipboard + màn hình đồng ý khay + `PRIVACY.md` + ADR-0009) (phiếu `logs/handover/20261202-04_p4a-xong-sang-p5.md`)
-- [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
+- [x] **Phase P5** - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` (ADR-0009) - xong 02/12/2026
+- [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo) ⇐ **TIẾP THEO**
+      (phiếu `logs/handover/20261202-05_p5-xong-sang-p6.md`)
 - [ ] Phase PN - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
       hình) - phiếu `20261202-NN1`
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
@@ -49,7 +49,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       (P2) đỏ vì môi trường
 - [ ] 👤 Cài `zsh` (`sudo apt install zsh`) để test `zsh_keeps_secret_line_out_of_history` (P5) chạy thật - hiện tự bỏ
       qua khi không có zsh; bộ phân quyền không cho agent chạy zsh tải về
-- [ ] 👤 Xem bằng mắt cửa sổ khay: `cd apps/tray && npm run tauri dev` (cần daemon chạy để có dữ liệu)
+- [ ] 👤 Xem bằng mắt cửa sổ khay: `cd apps/tray && npm run tauri dev` (cần daemon chạy để có dữ liệu) - từ P5 xem
+      thêm mục "Quyền riêng tư" + hộp đồng ý clipboard (bật thử rồi tắt; chép một chuỗi giả để thấy cảnh báo S6)
+- [ ] 👤 Cài `cargo-machete` (`cargo install cargo-machete --locked`) - B.2 yêu cầu, máy cài lại chưa có; P5 chỉ chạy được
+      `cargo audit` (sạch)
 - [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
 - [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
       `[posture] project_roots` không (mặc định KHÔNG, như P2)
@@ -72,6 +75,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P2 | 6639774 | 27/11/2026 |
 | P3 | 26cbedb | 27/11/2026 |
 | P4a | 7d45dc1 | 02/12/2026 |
+| P5 | (commit P5) | 02/12/2026 |
 
 ## Đang thực hiện
 
@@ -79,6 +83,14 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - Phase P5 (tsuguard-p5): S3 (`shell init`/`hook shell`/`install --shell`; bash bẫy DEBUG + `history -d`,
+  zsh `zshaddhistory`, PowerShell AddToHistoryHandler nối chuỗi), S5 (`hook publish` + S2 tách lệnh Bash; dựng lại nội
+  dung bằng `npm pack --ignore-scripts`/`cargo package --list`/`docker save`/tệp gh release; cổng `publish` chặn cao),
+  S6 (clipboard tắt mặc định, đồng ý gắn `PRIVACY_VERSION`, chỉ khay bật, kiểm toán HMAC), khay mục "Quyền riêng tư",
+  `PRIVACY.md` v1, ADR-0009, ADR-0007 thêm 2 cổng. Nghiệm thu: clippy sạch; test lõi 51, agent 31, daemon 2 (gồm
+  `s6_clipboard_needs_consent`), shell 9 (zsh tự bỏ qua - 👤), Vitest 13/13, Playwright + axe 9/9, `npm audit` 0,
+  `cargo audit` sạch. `tests/gate.rs` đỏ vì môi trường (Git ≥ 2.54 mất khi cài lại - 👤 cũ).
 
 - 02/12/2026 - Phase P4a (tsuguard-p4a): IPC ghi (`add_gitignore`, `mark_false_positive`, chỉ nhận `id`, nhật ký
   kiểm toán HMAC); khay `apps/tray` Tauri 2 + React/TS (danh sách cảnh báo đã che, thêm `.gitignore`, dương tính giả, hướng

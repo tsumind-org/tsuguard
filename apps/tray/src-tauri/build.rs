@@ -6,6 +6,8 @@ fn main() {
         "add_gitignore",
         "mark_false_positive",
         "open_guide",
+        "consent",
+        "set_consent",
     ];
     let attributes = tauri_build::Attributes::new()
         .app_manifest(tauri_build::AppManifest::new().commands(commands));
