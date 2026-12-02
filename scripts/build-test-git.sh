@@ -6,7 +6,8 @@ set -euo pipefail
 
 VERSION=${1:-2.56.1}
 PREFIX="$HOME/.local/opt/git-$VERSION"
-BASE="https://mirrors.edge.kernel.org/pub/software/scm/git"
+# Hai máy chủ kernel.org (edge từng trả 502 riêng cho tarball); chữ ký GPG + sha256 bảo đảm toàn vẹn dù tải từ đâu.
+MIRRORS=("https://mirrors.edge.kernel.org/pub/software/scm/git" "https://cdn.kernel.org/pub/software/scm/git")
 # Khoá "Kernel.org checksum autosigner" (công khai, https://www.kernel.org/signature.html).
 AUTOSIGNER=B8868C80BA62A1FFFAF5FDA9632D3A06589DA6B1
 
@@ -23,10 +24,20 @@ trap 'rm -rf "$work"' EXIT
 gnupg="$work/gnupg"
 mkdir -m 700 "$gnupg"
 
-curl -fsSL --proto '=https' --tlsv1.2 -o "$work/git-$VERSION.tar.xz" "$BASE/git-$VERSION.tar.xz"
-curl -fsSL --proto '=https' --tlsv1.2 -o "$work/sha256sums.asc" "$BASE/sha256sums.asc"
-curl -fsSL --proto '=https' --tlsv1.2 -o "$work/autosigner.asc" \
-    "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/632D3A06589DA6B1.asc"
+fetch() { # $1 = tên tệp: thử lần lượt từng máy chủ
+    for base in "${MIRRORS[@]}"; do
+        curl -fsSL --retry 2 --proto '=https' --tlsv1.2 -o "$work/$1" "$base/$1" && return 0
+    done
+    return 1
+}
+fetch "git-$VERSION.tar.xz"
+fetch sha256sums.asc
+# Khoá công khai: git.kernel.org (từng trả 502 chập chờn) rồi keys.openpgp.org; vân tay ghim ở AUTOSIGNER nên nguồn nào cũng an toàn.
+for url in "https://git.kernel.org/pub/scm/docs/kernel/pgpkeys.git/plain/keys/632D3A06589DA6B1.asc" \
+           "https://keys.openpgp.org/vks/v1/by-fingerprint/$AUTOSIGNER"; do
+    curl -fsSL --retry 2 --proto '=https' --tlsv1.2 -o "$work/autosigner.asc" "$url" && break
+done
+[ -s "$work/autosigner.asc" ] || { echo "không tải được khoá công khai kernel.org" >&2; exit 2; }
 
 GNUPGHOME="$gnupg" gpg --batch --quiet --import "$work/autosigner.asc"
 fpr=$(GNUPGHOME="$gnupg" gpg --batch --with-colons --fingerprint 2>/dev/null | awk -F: '/^fpr/ {print $10; exit}')
