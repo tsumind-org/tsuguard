@@ -1,0 +1,19 @@
+# Dependabot (ADR-0004 bộ quy ước): vá/minor gom nhóm; MAJOR ⇒ PR nâng cấp riêng.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly }
+    groups: { cargo-minor: { update-types: [minor, patch] } }
+  - package-ecosystem: cargo
+    directory: /apps/tray/src-tauri
+    schedule: { interval: weekly }
+    groups: { tray-cargo-minor: { update-types: [minor, patch] } }
+  - package-ecosystem: npm
+    directory: /apps/tray
+    schedule: { interval: weekly }
+    groups: { npm-minor: { update-types: [minor, patch] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { update-types: [minor, patch] } }
