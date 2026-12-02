@@ -57,6 +57,7 @@ const KNOWN_SECRET_FILES: &[&str] = &[
     ".my.cnf",
 ];
 /// Thư mục chứa bí mật phải là 700.
+#[cfg(unix)]
 const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", ".config/tsumind", ".config/tsudev"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]

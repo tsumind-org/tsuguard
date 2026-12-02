@@ -43,6 +43,13 @@ build() {
   have="$(cargo xwin --version | awk '{print $2}')"
   [[ "$have" == "$XWIN_VERSION" ]] || die "cargo-xwin $have, cần đúng $XWIN_VERSION (ghim)"
   rustup target list --installed | grep -qx "$TARGET" || die "thiếu target: rustup target add $TARGET"
+  # Ubuntu chỉ đặt clang/clang-cl lên PATH; llvm-ar/llvm-lib/llvm-rc nằm trong /usr/lib/llvm-<N>/bin (cc-rs cần).
+  if ! command -v llvm-ar >/dev/null; then
+    local llvm
+    llvm="$(find /usr/lib -maxdepth 2 -path '/usr/lib/llvm-*/bin' -type d 2>/dev/null | sort -V | tail -1)"
+    [[ -n "$llvm" && -x "$llvm/llvm-ar" ]] || die "thiếu llvm-ar (gói llvm)"
+    export PATH="$llvm:$PATH"
+  fi
   # Vỏ giao diện dựng trước (tsc + vite) rồi nhúng vào .exe qua custom-protocol - không cần máy chủ dev.
   (cd "$TRAY" && npm run build >/dev/null)
   (cd "$TRAY/src-tauri" && cargo xwin build --locked --target "$TARGET" --features tauri/custom-protocol)
@@ -71,7 +78,8 @@ run() {
   local exe
   exe="$(win_localappdata)/TsuGuard-dev/tsuguard-tray.exe"
   [[ -f "$exe" ]] || die "chưa cài - chạy: $0 install"
-  "$WIN/cmd.exe" /d /c start "" "$(wslpath -w "$exe")" >/dev/null 2>&1
+  # Mở qua explorer.exe: khay không kế thừa ống stdout của WSL (cmd.exe start làm lệnh này treo tới khi khay thoát).
+  "/mnt/c/Windows/explorer.exe" "$(wslpath -w "$exe")" </dev/null >/dev/null 2>&1 || true
   echo "✅ Đã mở khay (biểu tượng ở khay hệ thống Windows)"
 }
 

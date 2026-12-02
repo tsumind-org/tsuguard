@@ -8,12 +8,16 @@ use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+#[cfg(unix)]
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+#[cfg_attr(not(unix), allow(dead_code))]
 const MAX_REQUEST: u64 = 64 * 1024;
 /// Phiên bản giao thức IPC mà bản này nói.
 pub const PROTO: u64 = 1;
+#[cfg_attr(not(unix), allow(dead_code))]
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +67,7 @@ pub fn parse_request(line: &str) -> Result<Request, serde_json::Value> {
 }
 
 /// Gắn `proto` vào trả lời (mọi trả lời là đối tượng JSON).
+#[cfg_attr(not(unix), allow(dead_code))]
 fn stamp(mut reply: serde_json::Value) -> serde_json::Value {
     match reply.as_object_mut() {
         Some(map) => {
@@ -209,6 +214,7 @@ pub fn request(path: &Path, request: &Request) -> std::io::Result<serde_json::Va
 }
 
 /// Trả lời lỗi đã gắn `proto` (relay dùng: client bên kia vẫn kiểm `proto` như với daemon).
+#[cfg(unix)]
 fn relay_error(message: String) -> serde_json::Value {
     stamp(serde_json::json!({ "error": message }))
 }

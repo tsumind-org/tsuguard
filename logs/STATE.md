@@ -31,7 +31,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
 - [x] **Phiếu UT1 + NB1R** - xong 03/12/2026 (PR #11): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux, macOS tạm
       dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
-- [ ] **Phase P4b-dev** ⇐ **TIẾP THEO**: khay Windows bản dev (biểu tượng trong khay) - PLAN; sau đó chặng 2 chờ XK3
+- [x] **Phase P4b-dev** - xong 03/12/2026 (nhánh `feat/p4b-dev-khay-windows`): khay Windows bản dev chạy, biểu tượng trong khay,
+      dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
+- [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay - nhánh `cfg(windows)` hiện chỉ
+      kiểm trên máy bằng `cargo xwin clippy`
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
@@ -113,17 +116,17 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
-- 03/12/2026 - **Phase P4b-dev đang làm** (nhánh `feat/p4b-dev-khay-windows`, tách từ `feat/brand-logo` vì cần `icon.ico`):
-  cầu nối IPC Windows ⇄ WSL xong + test; script `scripts/tray-windows-dev.sh`. **👤 Chặn**: agent bị từ chối quyền cài
-  công cụ mới ⇒ chủ dự án gõ `! cargo install cargo-xwin --version 0.24.2 --locked` (lần dựng đầu cargo-xwin tải CRT/SDK MSVC
-  của Microsoft về `~/.cache/cargo-xwin`, tức chấp nhận giấy phép của Microsoft cho bản dev). Sau đó: `scripts/tray-windows-dev.sh
-  install` → chạy → ảnh chụp khay + AUMID.
 - 03/12/2026 - GitHub Actions chạy lại (PR #12 CI 5/5 xanh lúc 01:2x); PR #11 đóng/mở lại để kích CI cho `08d030d`.
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - Phase P4b-dev: `tsuguard-tray.exe` (debug, không ký) dựng chéo bằng `cargo-xwin` 0.24.2, đặt ở
+  `%LOCALAPPDATA%\TsuGuard-dev\`; khay giữ một `wsl.exe --exec sh -c <hằng>` ⇒ `~/.cargo/bin/tsuguard agent ipc-relay` (đã cài lại
+  binary từ nhánh để có lệnh này). Bẫy: `cc-rs` không thấy `llvm-ar` (Ubuntu không đặt lên PATH); `cmd.exe start` từ WSL treo tới khi
+  khay thoát ⇒ mở qua `explorer.exe`. Gỡ: `scripts/tray-windows-dev.sh uninstall`.
 
 - 03/12/2026 - Bộ nhận diện Tsu Guard (logo riêng, BRAND_ASSETS mục 15; chủ dự án giao `logo-tsuguard.png`): ảnh gốc về
   `assets/brand/source/` (SHA-256 trong `assets/brand/README.md`), dây chuyền duy nhất `tools/brand/build-brand.mjs`
