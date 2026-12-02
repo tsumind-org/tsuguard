@@ -26,8 +26,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       KHÔNG có ruleset/secret scanning/CodeQL cho Private (ADR-0010 mục 3.1, lớp bù: gitleaks CI + chỉ đổi `main` qua PR xanh)
 - [x] **Phase PN** - xong 02/12/2026 (PR #9): crypto-agility (lịch sử v2 + `alg`/`mac_alg`, tiêu đề tệp khoá, IPC `proto`,
       `[[allow]] fingerprint_alg`; ADR-0008 mục 7), 4 target fuzz 1 giờ sạch, THREAT_MODEL T-T8/T-W1/T-W2. SBOM ⏸ P7
-- [ ] Phase PD ⇐ **TIẾP THEO** (nhánh + PR) - an toàn ổ đĩa/VHDX/WSL, phiếu `20261128-WR1-GUARD` (cần sync bộ quy ước
-      `v11.5.0` trước)
+- [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR chờ CI): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
+      byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list`); S7 quét
+      worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
+- [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
@@ -42,6 +44,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       RA_SOAT_DANG_NHAP.
 
 **Chờ chủ dự án (không chặn chặng 1):**
+
+- [ ] 👤 **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
+      khẩu kho khoá của quansu (phiếu `quansu-xanuicam/logs/handover/20261202-XK1_*`), khoá riêng PEM của app-la-ban (phiếu
+      `app-la-ban/logs/handover/20261202-XK3_*`); `~/ubnd-luu-tru/kiosk.zip` có `.env` không mã hoá (chưa rõ repo sở hữu - chưa có phiếu).
+      Hai phiếu CHƯA commit ở repo đích. Khoá ký: agent không xoay
 
 - [ ] 👤 (câu (1) và (2) dưới đây đã được phiên điều phối trả lời thay theo ủy quyền của chủ dự án - phiếu TG1: rekey CÓ,
       gỡ một phần ADR-0002. TG1 mục 4: ổ WSL KHÔNG bị xoá khi cài lại ⇒ khoá ký/token trước 29/11 còn nguyên, giai đoạn B CHƯA
