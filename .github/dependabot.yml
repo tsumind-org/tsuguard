@@ -12,6 +12,10 @@ updates:
   - package-ecosystem: npm
     directory: /apps/tray
     schedule: { interval: weekly }
+    # @types/node bám bản Node chạy thật (CI 22 LTS); nâng major cùng lúc đổi runtime, bằng PR riêng.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups: { npm-minor: { update-types: [minor, patch] } }
   - package-ecosystem: github-actions
     directory: /
