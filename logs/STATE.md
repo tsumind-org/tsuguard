@@ -21,11 +21,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
 - [x] **Phase P5** - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` (ADR-0009) - xong 02/12/2026
 - [x] **Phase P6** - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo - xong 02/12/2026
-- [ ] **Phiếu TG1** (phiên điều phối, mức cao) ⇐ **TIẾP THEO**: rekey lịch sử DPAPI (giữ tệp cũ làm bằng chứng) + ADR-0010
-      gỡ MỘT PHẦN ADR-0002 (rà lịch sử ⇒ repo **Private** `tsumind-org/tsuguard` ⇒ push ⇒ secret scanning/ruleset/CI);
-      khoá ký, build phát hành, Public vẫn cấm. Chi tiết `logs/handover/20261202-TG1_rekey-dpapi-va-go-mot-phan-adr-0002.md`;
-      chạy `kiem-tai-khoan-may.sh` (bộ quy ước v11.2.0, đồng bộ trước) trước khi push
-- [ ] Phase PN - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
+- [x] **Phiếu TG1** - xong 02/12/2026: rekey thật (20 mục cũ ghim vào #21, bản lưu chỉ-đọc `history.jsonl.pre-rekey-1796199763`
+      + nhãn), ADR-0010, rà lịch sử, repo **Private** `tsumind-org/tsuguard`, CI Linux 5 check xanh, Dependabot. Gói Free ⇒
+      KHÔNG có ruleset/secret scanning/CodeQL cho Private (ADR-0010 mục 3.1, lớp bù: gitleaks CI + chỉ đổi `main` qua PR xanh)
+- [ ] Phase PN ⇐ **TIẾP THEO** (làm trên nhánh + PR, không commit thẳng `main`) - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
       hình) - phiếu `20261202-NN1`
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
@@ -49,6 +48,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       KHÔNG ghi lịch sử); (2) cho biết giai đoạn A/B (xoay bí mật từ thiết bị sạch) đã làm chưa và có gỡ chặn ADR-0002 /
       sang chặng 2 sớm hơn 02/2027 không. Mốc posture cũ "11" không còn dùng - mốc mới 0.
 
+- [ ] 👤 Quyết gói GitHub cho `tsumind-org` (Free ⇒ repo Private không có ruleset/secret scanning/CodeQL). Gợi ý: giữ Free +
+      lớp bù tới P-1b/XK3, rồi Public (tính năng miễn phí) - hoặc Team nếu muốn ép PR/check ngay. ADR-0010 mục 3.1
 - [ ] 👤 Git test ≥ 2.54 đã mất cùng lần cài lại (`~/.local/opt/git-2.56.1`): chạy `scripts/build-test-git.sh` (hoặc cho
       phép agent chạy - phiên 02/12 bị bộ phân quyền chặn lệnh build) hoặc nâng Git WSL ≥ 2.54; đến lúc đó `tests/gate.rs`
       (P2) đỏ vì môi trường
@@ -82,6 +83,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P4a | 7d45dc1 | 02/12/2026 |
 | P5 | aaa8c6e | 02/12/2026 |
 | P6 | f5f55e8 | 02/12/2026 |
+| TG1 (push đầu lên `origin/main`) | b4e01dd | 02/12/2026 |
 
 ## Đang thực hiện
 
@@ -89,6 +91,14 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - Phiếu TG1 (tsuguard-fa): `history::rekey` thêm bản lưu chỉ-đọc 0400 + nhãn SHA-256 (test), rekey thật (DPAPI
+  `MethodInvocationException`; 21 mục toàn vẹn; blob cũ `.lost-1796199763`); posture 0. ADR-0010 + ADR-0008 6.1 + ADR-0002
+  trạng thái; AGENTS B.0; bộ quy ước v11.3.1. Rà trước push: 9/9 mã băm Phase là tổ tiên `HEAD`, 1 tác giả, gitleaks toàn
+  lịch sử sạch, rà tay `build.rs`/scripts/package.json. Repo Private tạo + push; CI (gitleaks, Rust lõi có `gate.rs` với Git
+  2.56.1 dựng trong CI, audit/deny, khay). **Lỗi lớn CI bắt được**: `crates/tsuguard-core/src/secret.rs` + `apps/tray/.npmrc`
+  bị mẫu `.gitignore` `*secret*`/`.npmrc` giấu khỏi git từ P1 (PR #1, AKB `ISS-20261202-1539-38b3`). Gói Free: AKB
+  `LES-20261202-1540-0fb8`.
 
 - 02/12/2026 - Phase P6 (tsuguard-p6): S8 đầy đủ (`schtasks /xml` ⇒ posture ~5 s thay ~13 s; mốc task/autorun
   `posture-baseline.json` + `--accept-baseline`; Defender; IOC `proxyware-pup` + IOC bổ sung chưa ký `<cấu hình>/ioc/`), S7
