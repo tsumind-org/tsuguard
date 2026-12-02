@@ -1,4 +1,4 @@
-# QUY TẮC DUY TRÌ `.gitignore` - mọi repo tsudev (v2.0.0)
+# QUY TẮC DUY TRÌ `.gitignore` - mọi repo tsudev (v2.1.0)
 
 > `.gitignore` là hàng rào bảo mật rẻ nhất và bị bỏ quên nhiều nhất. Một dòng
 > thiếu ở đây tốn nhiều công hơn mọi thứ khác trong bộ quy ước này.
@@ -121,5 +121,23 @@ Mẫu đầy đủ: `templates/standards-allow.example`.
 - `.gitignore` có chứa đủ mọi dòng của bản chuẩn không.
 - Cây làm việc có file nào khớp mẫu nhạy cảm mà **đang được git theo dõi** không
   (trừ những gì đã khai ở `.standards-allow` theo mục 6).
+- (LƯU Ý, mục 3c của script) tệp mã nguồn bị `.gitignore` gốc giấu - xem mục 8.
 
 Cổng này `MUST` chạy trong CI của mọi repo con và chặn merge khi thất bại.
+
+## 8. Mẫu theo tên đừng nuốt mã nguồn (GI1, 02/12/2026)
+
+Mẫu chặn theo TÊN (`*secret*`, `.npmrc`, `*credential*`) bắt cả tệp mã nguồn trùng chữ. Ca thật: tsuguard có `src/secret.rs` (kiểu
+`Secret`/`Masked`, không chứa bí mật) và `apps/tray/.npmrc` (chỉ `ignore-scripts`) chưa từng vào git - build cục bộ xanh suốt 6 Phase,
+`git add -A` không báo gì, chỉ CI (clone sạch) mới đỏ.
+
+1. **Ưu tiên đổi tên** tệp mã nguồn tránh chữ `secret`, `credential`, `password`, `token` trong tên tệp (vd. `secret.rs` -> `masked.rs`,
+   `console-secrets.sh` -> `console-env-sync.sh`). Tên mô-đun/kiểu bên trong không bị ảnh hưởng.
+2. Không đổi được thì thêm **ngoại lệ hẹp theo đúng đường dẫn**, đặt **SAU** mẫu chặn (gitignore áp dòng cuối cùng khớp):
+   `!crates/tsuguard-core/src/secret.rs`. CẤM ngoại lệ rộng kiểu `!**/*secret*.rs` hay `!src/**`.
+3. Tệp trùng tên nhưng THẬT SỰ chứa giá trị bí mật: KHÔNG thêm ngoại lệ - tách giá trị ra `~/.config/tsumind/<tên>.env` (SECURITY_BASELINE
+   12.1-12.2) rồi mới commit phần mã.
+4. Push lần đầu, chuyển máy, đổi `.gitignore`: **build + test thử từ một bản `git clone` sạch** trước khi tin build cục bộ.
+5. Cổng kiểm mục 3c báo LƯU Ý (chưa TRƯỢT) khi tệp mã nguồn dưới `src/ lib/ crates/ app(s)/ packages/ tools/ scripts/ workers/...` bị một
+   luật ở `.gitignore` GỐC giấu. `.gitignore` con do công cụ sinh (Flutter, Gradle) không xét - chúng ignore tệp sinh có chủ đích.
+

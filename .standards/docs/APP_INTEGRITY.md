@@ -1,4 +1,4 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v1.1.0)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v1.2.0)
 
 > **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba |
 
@@ -69,11 +69,40 @@
 - **Chốt chặn theo kênh (`MUST`):** `latest` của một kênh chỉ được nâng **sau khi** bản đó tải được thật trên kênh
   đó (đã qua duyệt cửa hàng, đã lên Release, winget/Scoop/APT đã có). Pipeline phát hành đo URL tải rồi mới ký bản kê.
   Nâng sớm ⇒ người dùng bị khoá mà không có bản để cập nhật - lỗi nghiêm trọng nhất của chuẩn này.
+- **Chốt chặn theo nền tảng (`MUST`, mục 2.1.1):** một kênh phục vụ nhiều hệ điều hành mà các nền tảng không luôn ra bản cùng lúc
+  ⇒ khai `platforms`; không có bản cho một nền tảng thì nền tảng đó KHÔNG bị khoá.
 - Máy chủ sản phẩm/tsudev.com đọc cùng bản kê. Mọi lượt gọi API của app gửi header
   `X-Tsu-App: <ma-san-pham>/<phiên bản>/<kênh>`; phiên bản < `latest` của kênh ⇒ `426`
   `{"error":"update_required","latest":"<phiên bản>","url":"<url>"}`. Header thiếu/sai ⇒ `400`.
 
-### 2.2. Hành vi của app
+### 2.1.1. `latest` theo kênh + nền tảng (từ v1.2.0, phiếu CN1)
+
+Kênh `github` (và mọi kênh dùng chung cho Windows/Linux/macOS: `winget` chỉ Windows nên không cần) có MỘT `latest`. Khi một nền tảng
+tạm dừng phát hành (vd. TsuFiles tạm dừng macOS tới Q1/2027, ADR-0005 của tsufiles), nâng `latest` cho Windows/Linux sẽ khoá bản macOS
+mà không có gì để cập nhật. Cách khai:
+
+```json
+"github": {
+  "latest": "26.11.2501",
+  "url": "https://github.com/tsumind-org/<repo>/releases/latest",
+  "platforms": {
+    "windows": { "latest": "26.12.0101" },
+    "linux":   { "latest": "26.12.0101" },
+    "macos":   { "latest": "26.11.2501", "paused": true, "url": "https://github.com/tsumind-org/<repo>/releases/tag/v26.11.2501" }
+  }
+}
+```
+
+- Tên nền tảng cố định: `windows`, `linux`, `macos`, `android`, `ios`, `web`. App biết nền tảng của mình lúc dựng.
+- App (bản có cổng từ v1.2.0) đọc `platforms.<nền tảng>` nếu có; không có ⇒ dùng `latest` của kênh. `url` cấp nền tảng (nếu có) thay `url`
+  của kênh cho nút **Cập nhật ngay**.
+- **Tương thích ngược (`MUST`):** bản đã phát hành chỉ đọc `latest` cấp kênh. Khi có `platforms`, `latest` cấp kênh `MUST` bằng phiên bản
+  **NHỎ NHẤT** trong mọi `platforms.*.latest` (kể cả nền tảng `paused`) - bản cũ không bao giờ bị khoá vì một nền tảng khác ra bản. Pipeline ký
+  bản kê kiểm điều này, sai ⇒ không ký.
+- `paused: true`: pipeline KHÔNG nâng `latest` của nền tảng đó; bỏ `paused` khi nền tảng có bản mới đã đo tải được (mục 2.1).
+- Máy chủ: header `X-Tsu-App: <ma-san-pham>/<phiên bản>/<kênh>[/<nền tảng>]` - phần nền tảng tuỳ chọn; có ⇒ so với `platforms.<nền tảng>`,
+  không có ⇒ so với `latest` cấp kênh. Nền tảng lạ ⇒ `400`.
+
 
 - Kiểm khi mở app, khi quay lại sau ≥ 30 phút ở nền, và mỗi 6 giờ khi đang chạy; thời hạn 5 giây; lỗi mạng ⇒ dùng bản
   kê đã đệm (còn hạn chữ ký), không chặn.
@@ -109,6 +138,24 @@ thức** (mở trang tải trên tsudev.com) và **Xuất dữ liệu**.
 | Thân | Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuMIND. Hãy tải bản chính thức tại tsudev.com. | This app has been modified or was not downloaded from an official source, so it cannot connect to TsuMIND. Please download the official version from tsudev.com. |
 | Nút chính | Tải bản chính thức | Download official version |
 | Nút phụ | Xuất dữ liệu | Export data |
+
+### 2.4. Bản đã phát hành TRƯỚC khi có cổng (không hứa điều không làm được)
+
+Bản đã cài không có mã kiểm bản kê thì không thể tự hiện modal. Thứ tự biện pháp:
+
+1. App có gọi API của hệ ⇒ máy chủ trả `426` (mục 2.1) - bản cũ hiện lỗi chung của nó; ghi chú phát hành + website nói rõ cách cập nhật.
+2. Kênh tự nâng cấp (Play, Microsoft Store, winget/Scoop/APT/Homebrew khi người dùng chạy lệnh nâng cấp): đảm bảo bản mới có trên kênh.
+3. Không gọi API, không kênh tự nâng ⇒ thông báo ở website sản phẩm, ghi chú phát hành và trang Release. Không ghi trong tài liệu/website rằng
+   "bản cũ sẽ tự thông báo".
+
+### 2.5. Chuyển tiếp sản phẩm có cơ chế riêng
+
+Sản phẩm đã có cơ chế riêng nhẹ hơn chuẩn (vd. TsuFiles `files.tsudev.com/phien-ban.json` chỉ khoá dưới `toiThieu`, thẻ nhắc có "Để sau"):
+
+- `MUST` giữ đường cũ phục vụ được cho bản đã cài (không 404, không đổi định dạng) tới khi Phase TM11 gỡ tài nguyên cũ; nâng `toiThieu`
+  của đường cũ cùng lúc với bản kê chung.
+- **Bản phát hành kế tiếp** `MUST` đọc bản kê chung và hiện modal khoá theo mục 2.2 + 2.1.1. Không có ân hạn: Q-I1 "khoá ngay" giữ nguyên
+  (phiếu CN1 hỏi lại 27/11; chủ dự án ủy quyền chọn 02/12 - chọn giữ, chỉ thêm điều kiện theo nền tảng).
 
 ## 3. Chứng thực app và thiết bị
 
@@ -179,14 +226,18 @@ hệ thống khi người dùng chưa chọn (`DISTRIBUTION_TRUST` mục 3).
 
 - Cổng phiên bản: bản kê chữ ký sai ⇒ bỏ; hết hạn ⇒ bỏ; `issued_at` cũ hơn bản đệm ⇒ bỏ; có bản mới ⇒ modal khoá, không
   đóng được, hai nút đúng nguyên văn vi/en; `426` từ máy chủ ⇒ modal khoá; ngoại tuyến + bản đệm cũ ⇒ không chặn; chốt
-  chặn theo kênh (bản kê có `latest` mới ở `play` không ảnh hưởng bản `github`).
+  chặn theo kênh (bản kê có `latest` mới ở `play` không ảnh hưởng bản `github`); chốt chặn theo nền tảng (nâng `platforms.windows` không
+  khoá bản macOS; nền tảng `paused` không bị khoá; thiếu `platforms` ⇒ dùng `latest` của kênh).
+- **"Bản cũ thấy yêu cầu cập nhật"** (`MUST`, mỗi bản phát hành): chạy bản vừa dựng với phiên bản giả lập thấp hơn (biến dựng/cờ test)
+  trên bản kê test có `latest` cao hơn ⇒ modal khoá hiện, hai nút đúng nguyên văn. Đây là test cổng phát hành mục 8.1.
 - Máy chủ: thiếu/sai `X-Tsu-App` ⇒ 400; phiên bản cũ ⇒ 426; chứng thực sai gói/chữ ký/nonce/boot state ⇒ 403 + thu hồi
   `jkt`; giá trị client gửi vượt miền ⇒ 422, không ghi.
 - Bản PRIVATE: mục 5.4 chạy trong CI hoặc script phát hành cục bộ (repo private, 0 đồng).
 
 ## 7. Triển khai
 
-Phiếu toàn hệ `20261125-INT1`. Thứ tự: (1) tsudev.com: bản kê có chữ ký + mô-đun chứng thực + `426`/`403`; (2) thư viện
+Phiếu toàn hệ `20261125-INT1`. **Hạn chót mỗi repo = bản phát hành kế tiếp** (phiếu CN1): không phát hành bản mới thiếu cổng.
+Pipeline phát hành thêm/nâng mục sản phẩm trong bản kê chỉ SAU KHI đo URL tải được (mục 2.1). Thứ tự: (1) tsudev.com: bản kê có chữ ký + mô-đun chứng thực + `426`/`403`; (2) thư viện
 dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumind/ui` (modal web/PWA), .NET/Rust dùng chung;
 (3) từng repo. App iOS dùng App Attest khi có H1.
 
@@ -197,3 +248,26 @@ dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumin
 - [ ] Android: Key Attestation trước khi cấp khoá thiết bị; kênh Play thêm Play Integrity.
 - [ ] Không SDK bên thứ ba gửi dữ liệu (I5).
 - [ ] OPEN: gia cố mục 5.2. PRIVATE: làm rối mục 5.2 + cổng 5.4 đạt.
+- [ ] Bản kê theo nền tảng mục 2.1.1 nếu kênh phục vụ nhiều hệ điều hành; cổng phát hành 8.1 đạt.
+
+### 8.1. Cổng phát hành (`MUST`, từ v1.2.0 - phiếu CN1)
+
+Không phát hành bản mới trên BẤT KỲ kênh nào khi bản đó chưa có cổng phiên bản (mục 2) và test "bản cũ thấy yêu cầu cập nhật" (mục 6)
+chưa đạt. Repo có sản phẩm phát hành khai tệp gốc `app-integrity.json`:
+
+```json
+{
+  "v": 1,
+  "product": "<ma-san-pham trong bản kê>",
+  "channels": ["github", "winget", "scoop", "play"],
+  "platforms": ["windows", "linux"],
+  "update_gate": { "since": "<phiên bản đầu tiên có cổng>", "test": "<đường dẫn test bản cũ thấy modal>" },
+  "legacy_mechanism": "<URL cơ chế riêng còn giữ theo mục 2.5, hoặc null>"
+}
+```
+
+Workflow phát hành `MUST` chạy test `update_gate.test` trước khi tạo Release/đẩy lên cửa hàng. Thư viện, bộ quy ước, gói chỉ chứa
+manifest (scoop-bucket, homebrew-tap, linux-packages) không có sản phẩm chạy được ⇒ không cần tệp này.
+
+**Checklist phát hành (một dòng mọi agent phải tự hỏi):** *"Bản cũ mở lên có thấy yêu cầu cập nhật không?"* - không trả lời "có" kèm test ⇒
+chưa phát hành.

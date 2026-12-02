@@ -477,7 +477,7 @@ không crash.
 Chuẩn `.standards/docs/DISK_AND_WSL_SAFETY.md` v1.0.0 (cần đồng bộ bộ quy ước lên `v11.5.0` trước). Không chạy
 `wsl --shutdown`/`--terminate` distro của chính mình khi thử (chuẩn mục 2.1).
 
-- [ ] Đồng bộ bộ quy ước lên `v11.5.0`; đọc `DISK_AND_WSL_SAFETY.md` + phiếu gốc WR1 (tsumind-standards)
+- [x] Đồng bộ bộ quy ước (lên thẳng `v11.9.0`, 02/12/2026); đọc `DISK_AND_WSL_SAFETY.md` + phiếu gốc WR1 (tsumind-standards)
 - [ ] (a) Cảnh báo bí mật (`.env*`, `*.jks`, `*.keystore`, khoá SSH/GPG, `updater.key`) bị chép KHÔNG mã hoá ra ổ rời
       (exFAT/FAT32/USB, `/mnt/<ổ>` không phải ổ hệ thống) hoặc vào bản nén - mở rộng S4 theo dõi tệp + S7 (`SECURITY_BASELINE` 12.2)
 - [ ] (b) Quét worktree (`git worktree list`) tìm token lộ trong tài liệu/test - mở rộng S7 `audit`
