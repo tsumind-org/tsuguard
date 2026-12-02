@@ -61,10 +61,16 @@ impl Severity {
 }
 
 /// Bộ IOC đóng gói sẵn trong tệp nhị phân (không tải từ mạng).
-pub const BUILTIN_IOC_SOURCES: &[(&str, &str)] = &[(
-    "infatica-kmspico-2026.toml",
-    include_str!("../../../rules/ioc/infatica-kmspico-2026.toml"),
-)];
+pub const BUILTIN_IOC_SOURCES: &[(&str, &str)] = &[
+    (
+        "infatica-kmspico-2026.toml",
+        include_str!("../../../rules/ioc/infatica-kmspico-2026.toml"),
+    ),
+    (
+        "proxyware-pup.toml",
+        include_str!("../../../rules/ioc/proxyware-pup.toml"),
+    ),
+];
 
 #[derive(Debug)]
 pub struct IocError {
@@ -119,7 +125,8 @@ mod tests {
     #[test]
     fn builtin_sets_parse() -> Result<(), IocError> {
         let sets = builtin_ioc_sets()?;
-        assert_eq!(sets.len(), 1);
+        assert_eq!(sets.len(), 2);
+        assert_eq!(sets[1].id, "proxyware-pup");
         assert_eq!(sets[0].severity, Severity::Critical);
         assert!(sets[0].remote_ports.contains(&8886));
         assert_eq!(sets[0].hashes.len(), 3);

@@ -1,6 +1,6 @@
 # Quyền riêng tư của Tsu Guard
 
-**Phiên bản văn bản: 1** (02/12/2026). Số này phải khớp `PRIVACY_VERSION` trong
+**Phiên bản văn bản: 2** (02/12/2026; v1 cùng ngày, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -23,9 +23,9 @@ phải đọc lại và đồng ý lại.
 | S4 theo dõi tệp | Tệp trong các thư mục dự án bạn khai trong `project_roots` | Khi tệp đổi | Cấu hình `~/.config/tsuguard/config.toml` |
 | S5 phát hành | **Đúng nội dung sắp phát hành**: gói `npm pack`, danh sách tệp `cargo package`, image `docker save`, tệp đính kèm và ghi chú `gh release` | Khi bạn chạy `npm/pnpm/yarn publish`, `cargo publish`, `docker push`, `gh release upload/create` qua shell đã tích hợp hoặc Claude Code | Đi cùng S2/S3 |
 | S6 clipboard | **Nội dung chữ của clipboard** (tối đa 1 MiB; không đọc ảnh/tệp) | Mỗi 2 giây; chỉ quét khi nội dung đổi | **Tắt mặc định.** Chỉ bật qua màn hình đồng ý của khay |
-| S8 tư thế máy | Danh sách tiến trình, tác vụ hẹn giờ, mục tự khởi động, trạng thái Defender (Windows, chỉ đọc) | Định kỳ và khi chạy `tsuguard posture` | `tsuguard daemon --no-posture` |
-
-S7 (kiểm định kỳ) và S9 (vệ sinh dev) chưa có. Khi thêm, chúng sẽ được ghi vào bảng này và văn bản sẽ tăng phiên bản.
+| S7 kiểm định kỳ | **Duyệt cây thư mục `~`** (tên tệp, quyền, kích thước; bỏ qua bộ nhớ đệm/phụ thuộc như `node_modules`, `target`, `.cache`); đọc **tối đa 64 KB đầu** của tệp có đuôi nghi là khoá/dump (`.key`, `.pem`, `.asc`, `.sql`...) để phân loại; **lịch sử git** mọi repo trong thư mục dự án (`project_roots`, mặc định `~/projects`). Tệp bí mật đã biết (`.env`, `~/.aws/credentials`, `~/.netrc`...) **chỉ đọc quyền, không đọc nội dung** | Mỗi 7 ngày trong daemon, và khi chạy `tsuguard audit` | `tsuguard daemon --no-audit` |
+| S8 tư thế máy | Danh sách tiến trình, tác vụ hẹn giờ (tên + lệnh), mục tự khởi động, kết nối mạng, trạng thái Defender (Windows, chỉ đọc) | Định kỳ và khi chạy `tsuguard posture` | `tsuguard daemon --no-posture` |
+| S9 vệ sinh dev | Kích thước thư mục build (`target`, `node_modules`...) trong thư mục dự án; danh sách bản WSL + cờ sparse của tệp VHDX (Windows, chỉ đọc) | Cùng S7, và khi chạy `tsuguard hygiene` | Cùng S7 |
 
 Chi tiết riêng:
 
@@ -34,6 +34,10 @@ Chi tiết riêng:
 - **S5**: nội dung được giải nén vào một thư mục riêng quyền 700
   (`$TSUGUARD_HOME/tmp/publish-*`). Thư mục này bị xoá ngay sau khi quét; thư mục sót lại quá 1 ngày bị dọn ở lần
   chạy sau.
+- **S7/S9**: chỉ báo và gợi ý lệnh, **không tự xoá, sửa quyền hay di chuyển** gì. Báo cáo chỉ chứa đường dẫn + mô tả
+  (vd. "khoá ký nằm ngoài kho an toàn"); nội dung tệp và giá trị secret không bao giờ vào báo cáo. Phần kiểm repo
+  public/private qua `gh` chưa bật.
+- **S8**: mốc task/autorun chỉ lưu dấu băm SHA-256 của `tên|lệnh`, không lưu lệnh gốc.
 - **S6**: nội dung clipboard không được ghi ra đĩa hay nhật ký. Trong bộ nhớ chỉ giữ dấu băm SHA-256 của nội dung gần
   nhất (để biết khi nào nội dung đổi) và vân tay của secret đã báo (để không báo lặp lại). Tsu Guard **không sửa, không
   xoá** clipboard.
@@ -50,6 +54,8 @@ Các tệp có quyền 600 và nằm trong thư mục 700.
 | `consent.json` | Bạn đã đồng ý S6 chưa, lúc nào, theo văn bản phiên bản mấy | Không |
 | `bypass.jsonl` | Các lần bạn cho qua bằng `TSUGUARD_ALLOW=<vân tay>` | Không |
 | `install-log.jsonl` + bản sao lưu | Tệp cấu hình Tsu Guard đã sửa khi cài (gitconfig, `settings.json`, tệp rc của shell) + sha256 | Không |
+| `reports/audit-NGÀY.md` | Báo cáo kiểm định kỳ S7 + S9: đường dẫn tệp/repo, loại vấn đề, lệnh gợi ý | Không |
+| `posture-baseline.json` | Mốc S8: dấu băm SHA-256 của các task/autorun bạn đã chấp nhận | Không |
 | `fingerprint.key`, khoá lịch sử | Khoá HMAC sinh ngẫu nhiên trên máy (Windows bọc DPAPI) | Không (là khoá của Tsu Guard) |
 
 Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không ghi log gỡ lỗi chứa nội dung bạn gõ hay chép.

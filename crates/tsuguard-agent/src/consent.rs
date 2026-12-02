@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// Phiên bản văn bản quyền riêng tư (`PRIVACY.md` + màn hình đồng ý) mà đồng ý hiện hành phải khớp.
-pub const PRIVACY_VERSION: u32 = 1;
+pub const PRIVACY_VERSION: u32 = 2;
 
 pub const SENSORS: [&str; 1] = ["clipboard"];
 
@@ -107,6 +107,13 @@ pub fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn privacy_document_version_matches_constant() {
+        let doc = include_str!("../../../PRIVACY.md");
+        let marker = format!("**Phiên bản văn bản: {PRIVACY_VERSION}**");
+        assert!(doc.contains(&marker), "PRIVACY.md phải ghi {marker}");
+    }
 
     #[test]
     fn default_is_off_and_version_bound() -> Result<(), String> {

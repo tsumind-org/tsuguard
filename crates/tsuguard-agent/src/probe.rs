@@ -1,12 +1,13 @@
 //! Thu ảnh chụp tư thế máy Windows (chạy thẳng trên Windows hoặc từ WSL qua interop). CHỈ ĐỌC:
-//! chỉ gọi công cụ truy vấn (`tasklist`, `schtasks /query`, `netstat`, `reg query`) và đọc/băm tệp.
+//! chỉ gọi công cụ truy vấn (`tasklist`, `schtasks /query`, `netstat`, `reg query`, `sc query`) và đọc/băm tệp.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use tsuguard_core::hash::sha256_reader;
 use tsuguard_core::ioc::IocSet;
 use tsuguard_core::snapshot::{
-    FileObservation, HostSnapshot, IocPathHit, parse_netstat, parse_reg_query, parse_schtasks_csv,
+    DefenderStatus, FileObservation, HostSnapshot, IocPathHit, TaskInfo, parse_netstat,
+    parse_reg_dwords_set, parse_reg_query, parse_sc_state, parse_schtasks_csv, parse_schtasks_xml,
     parse_tasklist_csv,
 };
 
@@ -20,6 +21,17 @@ const RUN_KEYS: &[&str] = &[
     r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
     r"HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce",
     r"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
+];
+const DEFENDER_KEYS: &[&str] = &[
+    r"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender",
+    r"HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection",
+];
+const DEFENDER_OFF_VALUES: &[&str] = &[
+    "DisableAntiSpyware",
+    "DisableAntiVirus",
+    "DisableRealtimeMonitoring",
+    "DisableBehaviorMonitoring",
+    "DisableOnAccessProtection",
 ];
 const SKIP_USERS: &[&str] = &["Public", "Default", "Default User", "All Users"];
 
@@ -68,6 +80,29 @@ impl WindowsHost {
             return Err(format!("{exe} {} trả lỗi", args.join(" ")));
         }
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    }
+
+    /// Chạy một công cụ truy vấn chỉ đọc trong `System32` (có thời hạn chờ) - dùng cho S9.
+    pub fn query(&self, exe: &str, args: &[&str]) -> Result<String, String> {
+        self.run(exe, args)
+    }
+
+    /// `C:\a\b` ⇒ `/mnt/c/a/b` (WSL) hoặc giữ nguyên (Windows). Đường dẫn không có ổ đĩa ⇒ `None`.
+    pub fn local_path(&self, windows: &str) -> Option<PathBuf> {
+        if !self.via_wsl {
+            return Some(PathBuf::from(windows));
+        }
+        let (drive, rest) = windows.split_once(":\\")?;
+        let drive = drive.trim_start_matches(r"\\?\");
+        if drive.len() != 1 || !drive.chars().all(|c| c.is_ascii_alphabetic()) {
+            return None;
+        }
+        let mount = self.root.parent().unwrap_or(Path::new("/mnt"));
+        Some(
+            mount
+                .join(drive.to_ascii_lowercase())
+                .join(rest.replace('\\', "/")),
+        )
     }
 
     /// Đường dẫn hiển thị dạng Windows (`C:\ProgramData\...`) dù quét từ WSL.
@@ -124,29 +159,40 @@ impl WindowsHost {
         Vec::new()
     }
 
+    /// Các lệnh truy vấn chạy NỐI TIẾP: mở nhiều tiến trình interop WSL cùng lúc làm interop hỏng
+    /// (`UtilAcceptVsock ... 110`, thử 02/12/2026). Tăng tốc nhờ `schtasks /xml` (~1 s) thay `/fo csv /v` (~11-13 s).
     pub fn snapshot(&self, sets: &[IocSet]) -> HostSnapshot {
         let mut snapshot = HostSnapshot::default();
-        match self.run("tasklist.exe", &["/fo", "csv", "/nh"]) {
+        let processes = self.run("tasklist.exe", &["/fo", "csv", "/nh"]);
+        let tasks = self.tasks();
+        let connections = self.run("netstat.exe", &["-ano"]);
+        let autoruns: Vec<String> = RUN_KEYS
+            .iter()
+            // Khoá không tồn tại (vd. RunOnce rỗng) là bình thường, không coi là lỗi.
+            .filter_map(|key| self.run("reg.exe", &["query", key]).ok().map(|t| (key, t)))
+            .flat_map(|(key, text)| {
+                parse_reg_query(&text)
+                    .into_iter()
+                    .map(move |v| format!("{key}: {v}"))
+            })
+            .collect();
+        let defender = self.defender();
+        match processes {
             Ok(text) => snapshot.processes = parse_tasklist_csv(&text),
             Err(e) => snapshot.probe_errors.push(e),
         }
-        match self.run("schtasks.exe", &["/query", "/fo", "csv", "/v"]) {
-            Ok(text) => snapshot.tasks = parse_schtasks_csv(&text),
+        match tasks {
+            Ok(tasks) => snapshot.tasks = tasks,
             Err(e) => snapshot.probe_errors.push(e),
         }
-        match self.run("netstat.exe", &["-ano"]) {
+        match connections {
             Ok(text) => snapshot.connections = parse_netstat(&text),
             Err(e) => snapshot.probe_errors.push(e),
         }
-        for key in RUN_KEYS {
-            // Khoá không tồn tại (vd. RunOnce rỗng) là bình thường, không coi là lỗi.
-            if let Ok(text) = self.run("reg.exe", &["query", key]) {
-                snapshot.autoruns.extend(
-                    parse_reg_query(&text)
-                        .into_iter()
-                        .map(|v| format!("{key}: {v}")),
-                );
-            }
+        snapshot.autoruns = autoruns;
+        match defender {
+            Ok(status) => snapshot.defender = Some(status),
+            Err(e) => snapshot.probe_errors.push(e),
         }
         for set in sets {
             for template in &set.paths {
@@ -163,6 +209,39 @@ impl WindowsHost {
             }
         }
         snapshot
+    }
+
+    /// Danh sách task: `schtasks /xml ONE` (~1 s); XML không đọc được gì ⇒ dự phòng `/fo csv /v` (~11-13 s).
+    fn tasks(&self) -> Result<Vec<TaskInfo>, String> {
+        if let Ok(text) = self.run("schtasks.exe", &["/query", "/xml", "ONE"]) {
+            let tasks = parse_schtasks_xml(&text);
+            if !tasks.is_empty() {
+                return Ok(tasks);
+            }
+        }
+        self.run("schtasks.exe", &["/query", "/fo", "csv", "/v"])
+            .map(|text| parse_schtasks_csv(&text))
+    }
+
+    /// Defender: dịch vụ `WinDefend` + giá trị chính sách/registry tắt bảo vệ. Chỉ đọc.
+    fn defender(&self) -> Result<DefenderStatus, String> {
+        let sc = self.run("sc.exe", &["query", "WinDefend"])?;
+        let state = parse_sc_state(&sc).ok_or("sc query WinDefend: không đọc được STATE")?;
+        let mut disabled_by = Vec::new();
+        for key in DEFENDER_KEYS {
+            if let Ok(text) = self.run("reg.exe", &["query", key, "/s"]) {
+                disabled_by.extend(
+                    parse_reg_dwords_set(&text, DEFENDER_OFF_VALUES)
+                        .into_iter()
+                        .map(|v| format!("{key}: {v}")),
+                );
+            }
+        }
+        Ok(DefenderStatus {
+            service_running: state.eq_ignore_ascii_case("RUNNING"),
+            service_state: state,
+            disabled_by,
+        })
     }
 
     /// Băm tệp dưới một đường dẫn IOC. Không theo symlink, giới hạn độ sâu/số tệp/kích thước.
@@ -219,6 +298,12 @@ mod tests {
             "C:\\ProgramData\\lrpjava"
         );
         assert!(host.resolve_template("/etc/passwd").is_empty());
+        let mount = root.parent().map(Path::to_path_buf).unwrap_or_default();
+        assert_eq!(
+            host.local_path("D:\\wsl\\ext4.vhdx"),
+            Some(mount.join("d/wsl/ext4.vhdx"))
+        );
+        assert_eq!(host.local_path("relative\\x"), None);
         std::fs::remove_dir_all(&root)
     }
 }

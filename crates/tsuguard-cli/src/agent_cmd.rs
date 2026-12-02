@@ -14,6 +14,7 @@ const DEFAULT_POSTURE_MINUTES: u64 = 30;
 
 pub fn run_daemon(args: &[String]) -> Result<ExitCode, String> {
     let mut posture = Some(Duration::from_secs(DEFAULT_POSTURE_MINUTES * 60));
+    let mut audit = Some(Duration::from_secs(7 * 24 * 3600));
     let mut it = args.iter();
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -23,6 +24,7 @@ pub fn run_daemon(args: &[String]) -> Result<ExitCode, String> {
                 return Ok(ExitCode::SUCCESS);
             }
             "--no-posture" => posture = None,
+            "--no-audit" => audit = None,
             "--posture-minutes" => {
                 let minutes: u64 = it
                     .next()
@@ -47,6 +49,7 @@ pub fn run_daemon(args: &[String]) -> Result<ExitCode, String> {
     let options = daemon::Options {
         roots,
         posture_every: posture,
+        audit_every: audit,
         socket: ipc::socket_path(),
         store: data.join("agent.sqlite"),
         history: data.join("history.jsonl"),

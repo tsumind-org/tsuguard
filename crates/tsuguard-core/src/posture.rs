@@ -2,8 +2,9 @@
 
 use crate::hash::sha256_hex;
 use crate::ioc::{IocSet, Severity};
-use crate::snapshot::HostSnapshot;
+use crate::snapshot::{DefenderStatus, HostSnapshot};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -16,6 +17,12 @@ pub enum FindingKind {
     Network,
     /// Công cụ hệ thống mà Tsu Guard dựa vào bị hỏng/bị sửa (vd. DLL PowerShell trong GAC mất header MZ).
     Integrity,
+    /// Scheduled task chưa có trong mốc đã chấp nhận (S8: "autorun mới so với lần trước").
+    NewTask,
+    /// Giá trị Run chưa có trong mốc đã chấp nhận.
+    NewAutorun,
+    /// Microsoft Defender không chạy hoặc bị chính sách tắt.
+    Defender,
 }
 
 impl FindingKind {
@@ -28,6 +35,9 @@ impl FindingKind {
             FindingKind::Autorun => "tự khởi động (Run)",
             FindingKind::Network => "kết nối mạng",
             FindingKind::Integrity => "công cụ hệ thống bị hỏng",
+            FindingKind::NewTask => "scheduled task mới",
+            FindingKind::NewAutorun => "tự khởi động (Run) mới",
+            FindingKind::Defender => "Microsoft Defender",
         }
     }
 }
@@ -174,6 +184,139 @@ pub fn evaluate(sets: &[IocSet], snapshot: &HostSnapshot) -> Vec<Finding> {
     findings
 }
 
+/// Phiên bản định dạng mốc (crypto-agility, `LANGUAGE_SELECTION.md` 5.2 quy tắc 6).
+pub const BASELINE_VERSION: u32 = 1;
+
+/// Mốc task + autorun người dùng đã chấp nhận. Lưu vân tay SHA-256 của `loại|tên|lệnh` (chữ thường), không lưu lệnh gốc.
+/// Mục chưa có trong mốc ⇒ phát hiện, **còn đến khi người dùng chấp nhận** (`tsuguard posture --accept-baseline`), để một
+/// lần lỡ thông báo không làm mất dấu.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Baseline {
+    pub v: u32,
+    pub alg: String,
+    pub items: BTreeSet<String>,
+}
+
+fn task_key(name: &str, command: &str) -> String {
+    sha256_hex(format!("task|{}|{}", name.to_lowercase(), command.to_lowercase()).as_bytes())
+}
+
+fn autorun_key(value: &str) -> String {
+    sha256_hex(format!("autorun|{}", value.to_lowercase()).as_bytes())
+}
+
+impl Baseline {
+    pub fn from_snapshot(snapshot: &HostSnapshot) -> Self {
+        let mut items: BTreeSet<String> = snapshot
+            .tasks
+            .iter()
+            .map(|t| task_key(&t.name, &t.command))
+            .collect();
+        items.extend(snapshot.autoruns.iter().map(|a| autorun_key(a)));
+        Self {
+            v: BASELINE_VERSION,
+            alg: "sha256".into(),
+            items,
+        }
+    }
+
+    /// Gộp thêm mục hiện có (chấp nhận); không xoá mục cũ để task tạm vắng rồi quay lại không bị báo lại.
+    pub fn accept(&mut self, snapshot: &HostSnapshot) {
+        self.items.extend(Self::from_snapshot(snapshot).items);
+    }
+
+    /// Task/autorun mới so với mốc. Task dưới `\Microsoft\` (Windows Update hay thêm) mức thấp, còn lại trung bình.
+    /// `tasks_ok`/`autoruns_ok` = nguồn đọc được; không đọc được thì không kết luận gì.
+    pub fn new_items(&self, snapshot: &HostSnapshot, tasks_ok: bool) -> Vec<Finding> {
+        let mut out = Vec::new();
+        if tasks_ok {
+            for task in &snapshot.tasks {
+                if self.items.contains(&task_key(&task.name, &task.command)) {
+                    continue;
+                }
+                let microsoft = task.name.to_lowercase().starts_with("\\microsoft\\");
+                out.push(baseline_finding(
+                    FindingKind::NewTask,
+                    if microsoft {
+                        Severity::Low
+                    } else {
+                        Severity::Medium
+                    },
+                    task.name.clone(),
+                    format!("trạng thái {}; lệnh {}", task.status, task.command),
+                ));
+            }
+        }
+        for value in &snapshot.autoruns {
+            if !self.items.contains(&autorun_key(value)) {
+                out.push(baseline_finding(
+                    FindingKind::NewAutorun,
+                    Severity::Medium,
+                    value.clone(),
+                    "giá trị Run mới so với mốc đã chấp nhận".into(),
+                ));
+            }
+        }
+        out
+    }
+}
+
+fn baseline_finding(
+    kind: FindingKind,
+    severity: Severity,
+    subject: String,
+    detail: String,
+) -> Finding {
+    // Vân tay theo tên + lệnh: task đổi lệnh (bị chiếm) cũng là "mới".
+    let key = format!(
+        "baseline|{kind:?}|{}|{}",
+        subject.to_lowercase(),
+        detail.to_lowercase()
+    );
+    Finding {
+        id: sha256_hex(key.as_bytes())[..16].to_owned(),
+        ioc_id: "baseline".into(),
+        ioc_name: "Thay đổi so với mốc tư thế máy".into(),
+        severity,
+        kind,
+        subject,
+        detail: format!("{detail} - nếu là của bạn: tsuguard posture --accept-baseline"),
+    }
+}
+
+/// Defender tắt ⇒ cao. Dịch vụ dừng có thể do dùng antivirus khác - nói rõ trong chi tiết, không tự kết luận.
+pub fn defender_findings(status: &DefenderStatus) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let make = |subject: &str, detail: String| Finding {
+        id: sha256_hex(format!("defender|{subject}").as_bytes())[..16].to_owned(),
+        ioc_id: "defender".into(),
+        ioc_name: "Microsoft Defender".into(),
+        severity: Severity::High,
+        kind: FindingKind::Defender,
+        subject: subject.into(),
+        detail,
+    };
+    if !status.service_running {
+        out.push(make(
+            "WinDefend",
+            format!(
+                "dịch vụ Defender không chạy (trạng thái {}). Nếu bạn dùng antivirus khác thì bình thường; nếu không, mã độc có thể đã tắt nó",
+                if status.service_state.is_empty() { "không rõ" } else { &status.service_state }
+            ),
+        ));
+    }
+    if !status.disabled_by.is_empty() {
+        out.push(make(
+            "chính sách Defender",
+            format!(
+                "registry đang tắt Defender: {}",
+                status.disabled_by.join(", ")
+            ),
+        ));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +366,7 @@ mod tests {
                 path: "C:\\ProgramData\\lrpjava".into(),
             }],
             probe_errors: vec![],
+            defender: None,
         }
     }
 
@@ -286,5 +430,61 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(ids(&infected_snapshot()), ids(&second));
+    }
+
+    #[test]
+    fn baseline_reports_new_and_changed_items_until_accepted() {
+        let mut before = HostSnapshot::default();
+        before.tasks.push(TaskInfo {
+            name: "\\Updater".into(),
+            command: "C:\\a.exe".into(),
+            status: "Ready".into(),
+        });
+        before.autoruns.push("HKCU\\Run: X REG_SZ C:\\x.exe".into());
+        let mut base = Baseline::from_snapshot(&before);
+        assert!(base.new_items(&before, true).is_empty());
+        let mut after = before.clone();
+        after.tasks[0].command = "C:\\evil.exe".into(); // bị chiếm lệnh
+        after.tasks.push(TaskInfo {
+            name: "\\Microsoft\\Windows\\New".into(),
+            command: "x".into(),
+            status: "Ready".into(),
+        });
+        after.autoruns.push("HKCU\\Run: Y REG_SZ C:\\y.exe".into());
+        let found = base.new_items(&after, true);
+        assert_eq!(found.len(), 3);
+        assert_eq!(
+            found.iter().filter(|f| f.severity == Severity::Low).count(),
+            1
+        );
+        assert_eq!(
+            base.new_items(&after, false).len(),
+            1,
+            "chỉ autorun khi không đọc được task"
+        );
+        base.accept(&after);
+        assert!(base.new_items(&after, true).is_empty());
+        assert!(
+            base.new_items(&before, true).is_empty(),
+            "mục cũ vẫn nằm trong mốc"
+        );
+    }
+
+    #[test]
+    fn defender_off_is_reported() {
+        let on = DefenderStatus {
+            service_running: true,
+            service_state: "RUNNING".into(),
+            disabled_by: vec![],
+        };
+        assert!(defender_findings(&on).is_empty());
+        let off = DefenderStatus {
+            service_running: false,
+            service_state: "STOPPED".into(),
+            disabled_by: vec!["DisableAntiSpyware = 1".into()],
+        };
+        let found = defender_findings(&off);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|f| f.kind == FindingKind::Defender));
     }
 }

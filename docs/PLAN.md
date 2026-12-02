@@ -433,14 +433,15 @@ Nghiệm thu (PLAN mục 6): màn hình đồng ý + `PRIVACY.md`; test cho từ
 
 ## Phase P6 - S7 kiểm định kỳ, S8 tư thế máy đầy đủ, S9 vệ sinh dev (chặng 1)
 
-- [ ] S7: quét lịch sử mọi repo trong `~/projects` (chỉ đọc), quyền tệp bí mật, vị trí khoá ký (R3), dump CSDL (R5), độ phủ
+- [x] S7: quét lịch sử mọi repo trong `~/projects` (chỉ đọc), quyền tệp bí mật, vị trí khoá ký (R3), dump CSDL (R5), độ phủ
       `.gitignore`; trạng thái public/private qua `gh` **chỉ khi** đã có `gh` đăng nhập sẵn - ở chặng 1 bỏ qua phần `gh`
-      (ADR-0002); báo cáo tuần (Markdown cục bộ)
-- [ ] S8 đầy đủ: autorun/scheduled task mới so với lần trước, Defender bật không, bộ IOC cập nhật được (có chữ ký ở P7),
-      giảm thời gian quét (hiện ~13 s, chủ yếu `schtasks /v`)
-- [ ] S9: chỉ **báo + gợi ý lệnh** (thư mục build vượt ngưỡng, VHDX chưa sparse - R7); không tự xoá; ghi rõ phần dọn do
-      tsudisk/tsucwico lo
-- [ ] Test R3, R6, R7 bằng dữ liệu giả
+      (ADR-0002); báo cáo tuần (Markdown cục bộ) - `tsuguard audit` + daemon 7 ngày; thêm kiểm `insteadOf` (T-T4)
+- [x] S8 đầy đủ: autorun/scheduled task mới so với lần trước (mốc `posture-baseline.json`, `--accept-baseline`), Defender
+      bật không, bộ IOC cập nhật được (`<cấu hình>/ioc/*.toml`, chưa ký - chữ ký ở P7) + bộ `proxyware-pup`, giảm thời
+      gian quét 13 s ⇒ ~5 s (`schtasks /xml`; song song bị loại vì làm hỏng interop WSL)
+- [x] S9: chỉ **báo + gợi ý lệnh** (thư mục build vượt ngưỡng, VHDX chưa sparse - R7); không tự xoá; ghi rõ phần dọn do
+      tsudisk/tsucwico lo - `tsuguard hygiene` + trong báo cáo S7
+- [x] Test R3, R6, R7 bằng dữ liệu giả (`crates/tsuguard-agent/tests/regression_p6.rs`, `regression.rs` r6)
 
 Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
 

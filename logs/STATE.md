@@ -20,8 +20,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
 - [x] **Phase P5** - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` (ADR-0009) - xong 02/12/2026
-- [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo) ⇐ **TIẾP THEO**
-      (phiếu `logs/handover/20261202-05_p5-xong-sang-p6.md`)
+- [x] **Phase P6** - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo - xong 02/12/2026
+- [ ] **Phiếu TG1** (phiên điều phối, mức cao) ⇐ **TIẾP THEO**: rekey lịch sử DPAPI (giữ tệp cũ làm bằng chứng) + ADR-0010
+      gỡ MỘT PHẦN ADR-0002 (rà lịch sử ⇒ repo **Private** `tsumind-org/tsuguard` ⇒ push ⇒ secret scanning/ruleset/CI);
+      khoá ký, build phát hành, Public vẫn cấm. Chi tiết `logs/handover/20261202-TG1_rekey-dpapi-va-go-mot-phan-adr-0002.md`;
+      chạy `kiem-tai-khoan-may.sh` (bộ quy ước v11.2.0, đồng bộ trước) trước khi push
 - [ ] Phase PN - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
       hình) - phiếu `20261202-NN1`
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
@@ -39,7 +42,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 **Chờ chủ dự án (không chặn chặng 1):**
 
-- [ ] 👤 **Windows đã cài lại 29/11/2026** (agent kiểm `systeminfo` 02/12; posture 0 IOC, task `\infatica` đã hết). Cần chủ
+- [ ] 👤 (câu (1) và (2) dưới đây đã được phiên điều phối trả lời thay theo ủy quyền của chủ dự án - phiếu TG1: rekey CÓ,
+      gỡ một phần ADR-0002. TG1 mục 4: ổ WSL KHÔNG bị xoá khi cài lại ⇒ khoá ký/token trước 29/11 còn nguyên, giai đoạn B CHƯA
+      làm - phiếu tsumind-standards XK3; khoá ký/build phát hành/Public giữ cấm tới khi XK3 đóng) **Windows đã cài lại 29/11/2026** (agent kiểm `systeminfo` 02/12; posture 0 IOC, task `\infatica` đã hết). Cần chủ
       dự án: (1) xác nhận rồi cho chạy `tsuguard history rekey --confirm-lost-key` (khoá DPAPI cũ mất; đến lúc đó posture
       KHÔNG ghi lịch sử); (2) cho biết giai đoạn A/B (xoay bí mật từ thiết bị sạch) đã làm chưa và có gỡ chặn ADR-0002 /
       sang chặng 2 sớm hơn 02/2027 không. Mốc posture cũ "11" không còn dùng - mốc mới 0.
@@ -76,6 +81,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | P3 | 26cbedb | 27/11/2026 |
 | P4a | 7d45dc1 | 02/12/2026 |
 | P5 | aaa8c6e | 02/12/2026 |
+| P6 | (điền sau commit) | 02/12/2026 |
 
 ## Đang thực hiện
 
@@ -83,6 +89,17 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 02/12/2026 - Phase P6 (tsuguard-p6): S8 đầy đủ (`schtasks /xml` ⇒ posture ~5 s thay ~13 s; mốc task/autorun
+  `posture-baseline.json` + `--accept-baseline`; Defender; IOC `proxyware-pup` + IOC bổ sung chưa ký `<cấu hình>/ioc/`), S7
+  `tsuguard audit` + daemon 7 ngày (khoá ký R3, dump R5, quyền tệp bí mật, `.gitignore`, `insteadOf` T-T4, lịch sử git), S9
+  `tsuguard hygiene` (build > 5 GiB, VHDX chưa sparse - chỉ báo). `PRIVACY.md` v2. Nghiệm thu: clippy sạch, `cargo audit`
+  sạch; test lõi 55 + hồi quy 8 (R6), agent 38 + `regression_p6` 3 (R3, R5, R7), daemon 2, shell 9; `gate.rs` 9 đỏ do môi
+  trường (Git < 2.54, 👤 đã biết). **Chạy thật**: posture 0 phát hiện, mốc thử 205 mục; hygiene: 4 `target/` vượt ngưỡng
+  (≥ 89,8 GiB build), VHDX `Ubuntu` 147,9 GiB + `Ubuntu-24.04` chưa sparse (R7); audit 47 repo, 224 631 mục trong `~`
+  (4 phút 51 giây): 17 khoá ký ngoài kho an toàn (R3), 14 tệp bí mật quyền rộng, 17 repo có phát hiện trong lịch sử git
+  (9 cao), 36 repo `.gitignore` thiếu mẫu. Báo nhầm đã sửa: khoá mẫu trong test SDK Flutter, migration seed có INSERT.
+  Báo cáo: `~/.local/share/tsuguard/reports/audit-2026-12-02.md` (bản trước khi sửa báo nhầm; chạy lại `tsuguard audit`).
 
 - 02/12/2026 - Phase P5 (tsuguard-p5): S3 (`shell init`/`hook shell`/`install --shell`; bash bẫy DEBUG + `history -d`,
   zsh `zshaddhistory`, PowerShell AddToHistoryHandler nối chuỗi), S5 (`hook publish` + S2 tách lệnh Bash; dựng lại nội

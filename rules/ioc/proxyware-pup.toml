@@ -1,0 +1,21 @@
+# Phần mềm chia sẻ băng thông / proxy dân cư (proxyware) và PUP hay đi kèm crack - R6 (PLAN mục 1).
+# Nhiều app loại này hợp pháp nếu người dùng tự cài ("kiếm tiền từ băng thông"), nhưng biến máy thành nút proxy cho bên thứ
+# ba: trên máy dev có token/khoá ký thì KHÔNG chấp nhận được. Chỉ CHỈ BÁO, không xoá gì.
+# Infatica nằm ở bộ riêng (mức nghiêm trọng), không lặp ở đây.
+# So khớp chuỗi con (không phân biệt hoa thường) trong tên/lệnh scheduled task và giá trị Run; chỉ dùng tên thương hiệu
+# đặc trưng để tránh báo nhầm. Bổ sung bộ của riêng bạn: thả tệp .toml cùng định dạng vào <thư mục cấu hình>/ioc/.
+
+id = "proxyware-pup"
+name = "Phần mềm proxy dân cư / chia sẻ băng thông (proxyware)"
+severity = "medium"
+description = "Ứng dụng bán băng thông mạng của máy cho bên thứ ba; lưu lượng lạ đi qua máy bạn và IP của bạn."
+advice = "Nếu không phải bạn chủ động cài: gỡ cài đặt, kiểm tra nguồn cài (crack, bundle) và chạy quét Defender đầy đủ."
+
+task_patterns = [
+  "honeygain", "earnapp", "packetstream", "peer2profit", "traffmonetizer", "iproyal pawns", "pawnsapp",
+  "repocket", "proxyrack", "luminati", "brightdata", "bright data", "kmspico", "kmsauto",
+]
+autorun_patterns = [
+  "honeygain", "earnapp", "packetstream", "peer2profit", "traffmonetizer", "iproyal pawns", "pawnsapp",
+  "repocket", "proxyrack", "luminati", "brightdata", "bright data", "kmspico", "kmsauto",
+]

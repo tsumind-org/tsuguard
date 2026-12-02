@@ -1,6 +1,7 @@
 //! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
 mod agent_cmd;
+mod audit_cmd;
 mod claude;
 mod gate;
 mod gate_status;
@@ -25,8 +26,16 @@ Cách dùng:
                                             Quét thư mục/tệp tìm secret (mặc định: thư mục hiện tại)
   tsuguard scan --staged                    Quét dòng thêm mới trong vùng staged (trước commit)
   tsuguard scan --history [--all]           Quét dòng thêm mới trong lịch sử git (HEAD hoặc mọi ref)
-  tsuguard posture [--json] [--no-record]   Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử
-  tsuguard daemon [--no-posture] [--posture-minutes N] [--print-unit]
+  tsuguard posture [--json] [--no-record] [--accept-baseline]
+                                           Quét tư thế máy (Windows/WSL, chỉ đọc) và ghi lịch sử; task/autorun mới so
+                                           với mốc được báo tới khi chấp nhận (--accept-baseline). IOC bổ sung:
+                                           <cấu hình>/ioc/*.toml
+  tsuguard audit [--no-history] [--no-write] [--root DIR]... [--json]
+                                           S7 kiểm định kỳ + S9 (chỉ đọc): lịch sử git mọi repo, quyền tệp bí mật,
+                                           khoá ký ngoài kho an toàn, dump CSDL, .gitignore ⇒ báo cáo Markdown
+                                           <dữ liệu>/reports/audit-NGÀY.md. Thoát 1 = có mục cao/nghiêm trọng, 3 = mục thấp hơn
+  tsuguard hygiene [--root DIR]... [--json] S9: thư mục build vượt ngưỡng, VHDX WSL chưa sparse - chỉ báo + gợi ý lệnh
+  tsuguard daemon [--no-posture] [--no-audit] [--posture-minutes N] [--print-unit]
                                             Chạy daemon: S4 theo dõi tệp + S8 định kỳ + thông báo (systemd --user)
   tsuguard agent status | alerts [--limit N] [--json] | test-notify
   tsuguard agent gitignore ID | false-positive ID   Xử lý cảnh báo S4 qua daemon (ghi nhật ký kiểm toán)
@@ -65,12 +74,26 @@ fn now() -> i64 {
 fn posture(args: &[String]) -> Result<ExitCode, String> {
     let json = args.iter().any(|a| a == "--json");
     let record = !args.iter().any(|a| a == "--no-record");
+    let accept = args.iter().any(|a| a == "--accept-baseline");
+    if let Some(bad) = args
+        .iter()
+        .find(|a| !matches!(a.as_str(), "--json" | "--no-record" | "--accept-baseline"))
+    {
+        return Err(format!("posture: đối số lạ {bad}"));
+    }
+    use tsuguard_agent::sensor8::{BaselineMode, BaselineState};
+    let mode = match (accept, record) {
+        (true, _) => BaselineMode::Accept,
+        (false, true) => BaselineMode::CompareOrCreate,
+        (false, false) => BaselineMode::CompareOnly,
+    };
     let tsuguard_agent::sensor8::PostureRun {
         sets,
         findings,
         probe_errors,
+        baseline,
         ..
-    } = tsuguard_agent::sensor8::run()?;
+    } = tsuguard_agent::sensor8::run(mode)?;
     let mut user_config = tsuguard_core::config::Config::default();
     let roots = user_config
         .merge_file(&paths::config_dir().join("config.toml"))
@@ -104,7 +127,13 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
         None
     };
     if json {
-        let value = serde_json::json!({ "findings": findings, "probe_errors": probe_errors, "git_gate": gate });
+        let baseline = match baseline {
+            BaselineState::Skipped => "skipped",
+            BaselineState::Created => "created",
+            BaselineState::Compared => "compared",
+            BaselineState::Accepted => "accepted",
+        };
+        let value = serde_json::json!({ "findings": findings, "probe_errors": probe_errors, "git_gate": gate, "baseline": baseline });
         println!("{value:#}");
     } else {
         report::print_posture(
@@ -114,6 +143,16 @@ fn posture(args: &[String]) -> Result<ExitCode, String> {
             delta.as_ref(),
             &history_path(),
         );
+        match baseline {
+            BaselineState::Created => println!(
+                "Mốc task/autorun: vừa tạo lần đầu ({}). Từ lần sau, mục mới sẽ được báo.",
+                tsuguard_agent::sensor8::baseline_path().display()
+            ),
+            BaselineState::Accepted => {
+                println!("Mốc task/autorun: đã chấp nhận trạng thái hiện tại.")
+            }
+            BaselineState::Compared | BaselineState::Skipped => {}
+        }
         gate_status::print(&gate);
         report::print_key_status(key_backend, key_error.as_deref(), delta.as_ref());
     }
@@ -215,6 +254,8 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("scan") => scan::run(&args[1..]),
         Some("posture") => posture(&args[1..]),
+        Some("audit") => audit_cmd::run_audit(&args[1..]),
+        Some("hygiene") => audit_cmd::run_hygiene(&args[1..]),
         Some("history") => show_history(&args[1..]),
         Some("policy") => policy_cmd::run(&args[1..]),
         Some("install") => install::run(&args[1..], false),

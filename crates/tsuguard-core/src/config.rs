@@ -43,6 +43,16 @@ struct RawConfig {
     policy: RawPolicy,
     #[serde(default)]
     posture: RawPosture,
+    #[serde(default)]
+    audit: RawAudit,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawAudit {
+    #[serde(default)]
+    safe_dirs: Vec<String>,
+    build_dir_gb: Option<u64>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -95,6 +105,10 @@ pub struct Config {
     pub strict: bool,
     /// Thư mục gốc dự án để `posture` tìm repo tắt cổng Git (chỉ cấu hình người dùng).
     pub project_roots: Vec<String>,
+    /// S7: thư mục "kho an toàn" cho khoá ký, ngoài `~/.ssh`, `~/.gnupg` (chỉ cấu hình người dùng).
+    pub audit_safe_dirs: Vec<String>,
+    /// S9: ngưỡng một thư mục build (GiB); `None` = mặc định.
+    pub audit_build_dir_gb: Option<u64>,
 }
 
 impl Default for Config {
@@ -109,6 +123,8 @@ impl Default for Config {
             policy: Policy::default(),
             strict: false,
             project_roots: Vec::new(),
+            audit_safe_dirs: Vec::new(),
+            audit_build_dir_gb: None,
         }
     }
 }
@@ -138,6 +154,10 @@ impl Config {
         self.policy.merge(raw.policy, from, origin)?;
         if from != Origin::Repo {
             self.project_roots.extend(raw.posture.project_roots);
+            self.audit_safe_dirs.extend(raw.audit.safe_dirs);
+            if raw.audit.build_dir_gb.is_some() {
+                self.audit_build_dir_gb = raw.audit.build_dir_gb;
+            }
         }
         for p in raw.scan.exclude {
             self.exclude.push((

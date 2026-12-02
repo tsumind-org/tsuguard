@@ -1,4 +1,4 @@
-//! Hồi quy R1, R2, R4, R5 (PLAN mục 1) + đầu vào thù địch. Mọi secret là GIẢ, sinh lúc chạy test bằng PRNG cố định
+//! Hồi quy R1, R2, R4, R5, R6 (PLAN mục 1) + đầu vào thù địch. Mọi secret là GIẢ, sinh lúc chạy test bằng PRNG cố định
 //! (không có chuỗi giống secret nào nằm trong repo); xem `testdata/README.md`.
 
 use std::path::PathBuf;
@@ -364,4 +364,62 @@ fn scan_dir_accepts_single_file_and_non_repo() {
     assert_eq!(r.findings.len(), 1);
     assert_eq!(r.findings[0].path, "one.py");
     assert!(!r.findings[0].context.in_repo || r.findings[0].context.tracked == Some(false));
+}
+
+/// R6: proxyware chạy suốt nhiều tháng không ai biết. Ảnh chụp máy giả: autorun proxyware mới + task lạ mới + Defender bị
+/// chính sách tắt ⇒ cả ba được báo; sau khi chấp nhận mốc chỉ còn dấu hiệu IOC + Defender (không bao giờ tự "quen" với IOC).
+#[test]
+fn r6_proxyware_new_autorun_and_defender_off() {
+    use tsuguard_core::ioc::builtin_ioc_sets;
+    use tsuguard_core::posture::{Baseline, FindingKind, defender_findings, evaluate};
+    use tsuguard_core::snapshot::{DefenderStatus, HostSnapshot, TaskInfo};
+
+    let Ok(sets) = builtin_ioc_sets() else {
+        panic!("bộ IOC dựng sẵn lỗi")
+    };
+    let mut before = HostSnapshot::default();
+    before.tasks.push(TaskInfo {
+        name: "\\Microsoft\\Windows\\Defrag\\ScheduledDefrag".into(),
+        command: "%windir%\\system32\\defrag.exe -c".into(),
+        status: "Ready".into(),
+    });
+    let mut base = Baseline::from_snapshot(&before);
+
+    let mut after = before.clone();
+    after
+        .autoruns
+        .push("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run: HoneygainApp    REG_SZ    C:\\Users\\a\\AppData\\Local\\Honeygain\\Honeygain.exe -tray".into());
+    after.tasks.push(TaskInfo {
+        name: "\\OneDrive Sync Helper".into(),
+        command: "C:\\ProgramData\\x\\helper.exe".into(),
+        status: "Ready".into(),
+    });
+    after.defender = Some(DefenderStatus {
+        service_running: true,
+        service_state: "RUNNING".into(),
+        disabled_by: vec!["DisableRealtimeMonitoring = 1".into()],
+    });
+
+    let ioc = evaluate(&sets, &after);
+    assert!(
+        ioc.iter()
+            .any(|f| f.ioc_id == "proxyware-pup" && f.kind == FindingKind::Autorun),
+        "{ioc:#?}"
+    );
+    let new_items = base.new_items(&after, true);
+    let kinds: Vec<_> = new_items.iter().map(|f| f.kind).collect();
+    assert!(kinds.contains(&FindingKind::NewAutorun) && kinds.contains(&FindingKind::NewTask));
+    let defender = after
+        .defender
+        .as_ref()
+        .map(defender_findings)
+        .unwrap_or_default();
+    assert_eq!(defender.len(), 1);
+
+    base.accept(&after);
+    assert!(base.new_items(&after, true).is_empty());
+    assert!(
+        !evaluate(&sets, &after).is_empty(),
+        "chấp nhận mốc không làm mất dấu hiệu IOC"
+    );
 }

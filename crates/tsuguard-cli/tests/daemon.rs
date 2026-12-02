@@ -131,7 +131,7 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
 
     let mut child = env
         .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
-        .args(["daemon", "--no-posture"])
+        .args(["daemon", "--no-posture", "--no-audit"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
@@ -360,7 +360,7 @@ fn s6_clipboard_needs_consent() -> Result<(), Box<dyn std::error::Error>> {
     let child = env
         .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
         .env("TSUGUARD_CLIPBOARD_CMD", env.p("bin/fake-clip"))
-        .args(["daemon", "--no-posture"])
+        .args(["daemon", "--no-posture", "--no-audit"])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()?;

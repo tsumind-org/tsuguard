@@ -31,7 +31,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | `crates/tsuguard-core` | Mô hình phát hiện, kiểu `Secret` không in được, che + vân tay, chính sách. Không I/O mạng, không unsafe | P1 |
 | `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow` | P1-P2 |
 | `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
-| `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
+| `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8: IOC, mốc task/autorun, Defender, GAC), `audit` (S7), `hygiene` (S9), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
 | `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
 | `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
@@ -115,6 +115,18 @@ Phase P5 (02/12/2026): S3 shell, S5 phát hành, S6 clipboard (ADR-0009, `PRIVAC
   thay đổi ghi `Event::Action` vào lịch sử HMAC. CLI chỉ xem/rút đồng ý.
 - Khay: mục "Quyền riêng tư" + hộp đồng ý (bắt buộc tick), lệnh Tauri `consent`, `set_consent`; ACL tăng lên 7 lệnh.
 
+Phase P6 (02/12/2026): S7 kiểm định kỳ, S8 đầy đủ, S9 vệ sinh dev (`PRIVACY.md` v2).
+- S8: task đọc bằng `schtasks /query /xml ONE` (~1 s, thay `/fo csv /v` ~11-13 s; dự phòng CSV khi XML rỗng). Các lệnh
+  interop chạy **nối tiếp**: mở song song làm interop WSL hỏng (`UtilAcceptVsock 110`). Posture ~5 s (trước ~13 s).
+  Thêm: mốc task/autorun `posture-baseline.json` (v1, sha256 của `tên|lệnh`; mục mới báo tới khi `--accept-baseline`;
+  lần đầu tự tạo), Defender (`sc query WinDefend` + khoá chính sách), bộ IOC `proxyware-pup` đóng gói + IOC bổ sung chưa
+  ký ở `<cấu hình>/ioc/*.toml` (chữ ký P7).
+- S7 `tsuguard audit` + daemon mỗi 7 ngày (`--no-audit`): duyệt `~` (bỏ bộ nhớ đệm/phụ thuộc) tìm khoá ký ngoài kho an
+  toàn (`~/.ssh`, `~/.gnupg`, `[audit] safe_dirs`) - R3, dump CSDL - R5, quyền tệp/thư mục bí mật; mỗi repo dưới
+  `project_roots` (mặc định `~/projects`): `.gitignore` thiếu mẫu, `insteadOf` viết lại remote mạng (T-T4), lịch sử git
+  `--all`. Báo cáo Markdown `<dữ liệu>/reports/audit-NGÀY.md` (600). Phần `gh` public/private bỏ ở chặng 1.
+- S9 `tsuguard hygiene` (+ trong báo cáo S7): thư mục build > `[audit] build_dir_gb` (mặc định 5; đếm dừng ở 4× ngưỡng),
+  VHDX WSL chưa sparse (`reg query ...\Lxss` + `fsutil sparse queryflag`). Chỉ báo + gợi ý lệnh; dọn do tsudisk/tsucwico.
 ## 6. Nền tảng theo giai đoạn (`LANGUAGE_SELECTION.md` v3.0.0 mục 5.3, phiếu NN1)
 
 Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (khay Tauri + daemon + CLI).

@@ -39,6 +39,8 @@ pub struct Options {
     pub roots: Vec<PathBuf>,
     /// `None` = tắt S8 (test).
     pub posture_every: Option<Duration>,
+    /// S7 + S9 báo cáo tuần; `None` = tắt (test).
+    pub audit_every: Option<Duration>,
     pub socket: PathBuf,
     pub store: PathBuf,
     pub history: PathBuf,
@@ -68,6 +70,8 @@ pub struct Status {
     pub last_latency_ms: Option<u128>,
     pub last_posture: Option<i64>,
     pub last_posture_findings: Option<usize>,
+    pub last_audit: Option<i64>,
+    pub last_audit_items: Option<usize>,
     /// S6: `tắt (chưa đồng ý)` | `bật (<nguồn>)` | `đã đồng ý nhưng máy không đọc được clipboard`.
     pub clipboard: String,
     pub errors: Vec<String>,
@@ -96,6 +100,7 @@ pub fn run(options: Options) -> Result<(), String> {
     let Options {
         roots,
         posture_every,
+        audit_every,
         socket,
         store,
         history: history_path,
@@ -215,6 +220,14 @@ pub fn run(options: Options) -> Result<(), String> {
             every,
             history_path.clone(),
             Arc::clone(&auth),
+            tx.clone(),
+            Arc::clone(&status),
+            Arc::clone(&stop),
+        ));
+    }
+    if let Some(every) = audit_every {
+        threads.push(spawn_s7(
+            every,
             tx.clone(),
             Arc::clone(&status),
             Arc::clone(&stop),
@@ -567,7 +580,7 @@ fn spawn_s8(
     std::thread::spawn(move || {
         let mut tasks = TaskWatch::default();
         loop {
-            match sensor8::run() {
+            match sensor8::run(sensor8::BaselineMode::CompareOrCreate) {
                 Ok(run) => {
                     let mut alerts = tasks.update(&run);
                     match history::record_scan(
@@ -617,6 +630,81 @@ fn spawn_s8(
                 Err(e) => push_error(&status, format!("S8: {e}")),
             }
             let until = Instant::now() + every;
+            while Instant::now() < until {
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        }
+    })
+}
+
+/// S7 + S9: báo cáo tuần. Tới hạn = báo cáo mới nhất cũ hơn `every` (đếm cả lần chạy tay `tsuguard audit`). Một thông báo
+/// tóm tắt mỗi lần; chi tiết nằm trong tệp Markdown (600).
+fn spawn_s7(
+    every: Duration,
+    tx: Sender<Alert>,
+    status: Shared,
+    stop: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let dir = crate::audit::reports_dir();
+        loop {
+            let due_at = crate::audit::last_report_time(&dir)
+                .map_or(0, |t| t.saturating_add(every.as_secs() as i64));
+            if now() >= due_at {
+                let config = crate::config::user_config();
+                let (opts, threshold) = crate::audit::default_options(&config);
+                let mut scanner = tsuguard_core::rules::Engine::builtin()
+                    .ok()
+                    .zip(
+                        FingerprintKey::load_or_create(
+                            &crate::paths::data_dir().join("fingerprint.key"),
+                        )
+                        .ok(),
+                    )
+                    .map(|((engine, _), key)| {
+                        tsuguard_core::scan::Scanner::new(engine, key, config)
+                    });
+                if scanner.is_none() {
+                    push_error(
+                        &status,
+                        "S7: không mở được bộ quét/khoá vân tay - bỏ phần lịch sử git".into(),
+                    );
+                }
+                let weekly = crate::audit::weekly(&opts, threshold, scanner.as_mut());
+                let date = crate::audit::date_utc(now());
+                let text = crate::audit::render_markdown(&weekly, &date);
+                match crate::audit::write_report(&dir, &date, &text) {
+                    Ok(path) => {
+                        let high = weekly.count_at_least(tsuguard_core::ioc::Severity::High);
+                        let total = weekly.all_items().count();
+                        {
+                            let mut s = lock(&status);
+                            s.last_audit = Some(now());
+                            s.last_audit_items = Some(total);
+                        }
+                        if total > 0 {
+                            let mut alert = Alert::system(
+                                &format!("audit|{date}"),
+                                "Tsu Guard: báo cáo kiểm định kỳ",
+                                &format!(
+                                    "{total} mục ({high} cao/nghiêm trọng). Xem {}",
+                                    path.display()
+                                ),
+                            );
+                            alert.sensor = "S7".into();
+                            if tx.send(alert).is_err() {
+                                return;
+                            }
+                        }
+                    }
+                    Err(e) => push_error(&status, format!("S7: không ghi được báo cáo: {e}")),
+                }
+            }
+            // Kiểm lại mỗi giờ (máy ngủ/thức làm lệch đồng hồ đơn điệu); dừng nhanh khi có lệnh dừng.
+            let until = Instant::now() + Duration::from_secs(3600).min(every);
             while Instant::now() < until {
                 if stop.load(Ordering::Relaxed) {
                     return;
