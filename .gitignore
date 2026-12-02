@@ -27,6 +27,8 @@ secrets.yaml
 *password*
 !**/*secret*.example
 !**/*credential*.example
+# Mã nguồn tên chứa "secret" (kiểu Secret/Masked/Fingerprint) - KHÔNG phải bí mật; mẫu *secret* đã giấu nó khỏi git từ P1.
+!crates/tsuguard-core/src/secret.rs
 
 # --- 2. Khóa, chứng chỉ, token (lộ một lần là lộ vĩnh viễn) ---
 *.pem
@@ -58,6 +60,8 @@ firebase-adminsdk*.json
 google-services.json
 GoogleService-Info.plist
 .npmrc
+# Chỉ cấu hình an toàn (ignore-scripts, save-exact) - không token; gitleaks CI canh.
+!apps/tray/.npmrc
 .yarnrc.yml
 .pypirc
 .netrc
