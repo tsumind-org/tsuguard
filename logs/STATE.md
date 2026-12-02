@@ -48,8 +48,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       KHÔNG ghi lịch sử); (2) cho biết giai đoạn A/B (xoay bí mật từ thiết bị sạch) đã làm chưa và có gỡ chặn ADR-0002 /
       sang chặng 2 sớm hơn 02/2027 không. Mốc posture cũ "11" không còn dùng - mốc mới 0.
 
-- [ ] 👤 Quyết gói GitHub cho `tsumind-org` (Free ⇒ repo Private không có ruleset/secret scanning/CodeQL). Gợi ý: giữ Free +
-      lớp bù tới P-1b/XK3, rồi Public (tính năng miễn phí) - hoặc Team nếu muốn ép PR/check ngay. ADR-0010 mục 3.1
+- [x] Gói GitHub: chốt 02/12/2026 (agent theo ủy quyền) giữ Free + lớp bù, sau XK3 + P-1b chuyển Public - ADR-0010 mục 3.2
 - [ ] 👤 Git test ≥ 2.54 đã mất cùng lần cài lại (`~/.local/opt/git-2.56.1`): chạy `scripts/build-test-git.sh` (hoặc cho
       phép agent chạy - phiên 02/12 bị bộ phân quyền chặn lệnh build) hoặc nâng Git WSL ≥ 2.54; đến lúc đó `tests/gate.rs`
       (P2) đỏ vì môi trường

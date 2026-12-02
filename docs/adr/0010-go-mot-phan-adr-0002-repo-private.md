@@ -53,6 +53,13 @@ Lớp bù (không hạ bảo mật so với trước ADR-0010, khi repo chưa c�
 - Gỡ: khi có gói Team (hoặc Public sau XK3 + P-1b) ⇒ bật ruleset `main` (PR + 4 check bắt buộc, cấm force-push/xoá), secret
   scanning + push protection, CodeQL; việc 👤 ghi STATE.
 
+### 3.2. Quyết định gói GitHub (02/12/2026, agent theo ủy quyền chủ dự án chọn phương án)
+
+**Giữ gói Free + lớp bù mục 3.1**, không mua Team. Lý do: ràng buộc 0 đồng (ADR-0002 mục 1); lớp bù đã chặn được loại lỗi
+thực tế gặp (gitleaks, CI build bản clone sạch); thứ Team thêm (ép PR/check) chỉ chống kẻ đã có token ghi của máy - rủi ro
+này giảm bằng việc xoay token giai đoạn B (XK3), không bằng gói trả phí. Đích: sau XK3 + P-1b chuyển **Public** (ADR riêng) ⇒
+ruleset, secret scanning + push protection, CodeQL miễn phí; bật ngay lúc chuyển, đối chiếu ảnh chụp trước/sau.
+
 ## 4. Hệ quả
 
 **Tích cực:** có bản sao ngoài máy, CI + secret scanning chạy cho mọi PR.
