@@ -32,7 +32,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [~] **Phiếu UT1 + NB1R** (02/12/2026, nhánh `docs/ut1-nb1r`): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux,
       macOS tạm dừng), `network-egress.json` + Phase PE. CÒN: sync bộ quy ước `v12.1.0` khi có tag (rồi ghi vào ADR-0011 "theo ADR-0009 mục 2.4.1 bộ quy ước" - KN1 đã thành mẫu chung) (PR tsumind-standards#190) + cổng
       5f/5g; 3 dương tính giả của cổng egress: bộ quy ước đã sửa (71d129b, vào tag v12.0.0) ⇒ hết sau sync
-- [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
+- [ ] **Phase P4b-dev** ⇐ **TIẾP THEO**: khay Windows bản dev (biểu tượng trong khay) - PLAN; sau đó chặng 2 chờ XK3
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 

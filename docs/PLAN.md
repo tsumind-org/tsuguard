@@ -525,6 +525,18 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
 - [ ] ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
 
+## Phase P4b-dev - Khay Windows bản DEV chạy cục bộ trên máy chủ dự án (kéo lên trước, chủ dự án hỏi 02/12/2026)
+
+Bản debug, không ký, không phân phối - KHÔNG phải bản phát hành (ADR-0010 chỉ cấm khoá ký/build phát hành). Mục tiêu: biểu
+tượng Tsu Guard hiện trong khay Windows, nhận cảnh báo từ daemon WSL.
+
+- [ ] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` (ghim phiên bản; không cần cài VS Build Tools/quyền admin);
+      kiểm WebView2 có sẵn trên Windows 11
+- [ ] Khay Windows: AUMID `TsuDEV.TsuGuard`, biểu tượng `icons/icon.ico`, nối daemon WSL (ADR-0003 phương án D: IPC qua
+      `wsl.exe -- tsuguard agent ...` hoặc cổng localhost chỉ 127.0.0.1 - chọn trong Phase, ghi ADR nếu đổi)
+- [ ] Đặt `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (ngoài repo), lối tắt Startup tuỳ chọn; gỡ = xoá thư mục + lối tắt
+- [ ] Ảnh chụp khay Windows có biểu tượng + bấm mở cửa sổ cảnh báo; Vitest/Playwright khay vẫn xanh
+
 ## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)
 
 - [ ] Kiểm lại engine + CLI trên Windows MSVC (ADR-0004 mục 3: chưa build Windows)
