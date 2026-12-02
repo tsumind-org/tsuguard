@@ -1,4 +1,4 @@
-# KHO TRI THỨC DÙNG CHUNG CHO AGENT - AKB (v1.0.0)
+# KHO TRI THỨC DÙNG CHUNG CHO AGENT - AKB (v1.1.0)
 
 > Mọi dự án trên máy phát triển của tsudev `MUST` có một thư mục tri thức **ngoài repo**, do agent của dự án đó ghi
 > liên tục, để agent của **mọi** dự án khác đọc - tìm - đối chiếu - học lại lỗi đã gặp, cách sửa đã kiểm chứng, quyết
@@ -34,7 +34,7 @@
 
 ```
 AKB_ROOT   = ${AKB_ROOT:-$HOME/agent-kb}                       # kho chính, chmod 700, git
-remote     = github.com/tsudev-org/agent-kb  (PRIVATE)           # akb sync
+remote     = github.com/tsumind-org/agent-kb  (PRIVATE)           # akb sync
 AKB_MIRROR = ${AKB_MIRROR:-/mnt/e/tsudev-sao-luu/agent-kb}      # akb mirror (rsync), bỏ qua khi ổ chưa gắn
 ```
 
@@ -140,6 +140,7 @@ Bản thực thi chép tại `~/agent-kb/_protocol/AGENT_PROTOCOL.md`. Tóm tắ
 | Cuối phiên (cả khi bị cắt ngang) | điền `SES`, `akb close <SES-ID> "<tóm tắt>"`, `akb sync --project <slug>` |
 | Học chéo | chọn mục `resolved/validated` + `confidence` cao; đọc "Khi nào KHÔNG áp dụng"; kiểm chứng ở repo hiện tại; ghi `applied_from`; thất bại cũng ghi |
 | Bài học ≥ 2 dự án xác nhận | tạo `_global/lessons/GLS-*.md` (file mới, liệt kê `slug#LES-...`); muốn chỉnh ⇒ file mới `supersedes` |
+| **Nâng thành quy ước** (v1.1.0, phiếu `NN1`) | mọi cái hay (cách sửa, mẹo tối ưu, mẫu kiến trúc/bảo mật) ghi AKB ngay trong phiên; mục `GLS` hoặc mục có tác động toàn hệ (bảo mật, kiến trúc, cổng CI, chi phí) ⇒ agent viết phiếu `logs/handover/<ngày>-<mã>_*.md` vào **bộ quy ước** (phiên điều phối) kèm ID AKB + đề xuất tài liệu/mục cần sửa; phiên điều phối đưa vào bản quy ước kế tiếp hoặc ghi lý do không đưa |
 
 Đưa AKB vào từng repo: mục "Kho tri thức (AKB)" trong `~/.claude/CLAUDE.md` của máy (áp cho mọi phiên ngay) +
 [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 2 và 5 (repo nhận qua lần sync quy ước kế tiếp). Repo con **không** cần

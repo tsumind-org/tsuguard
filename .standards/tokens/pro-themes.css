@@ -1,5 +1,5 @@
 /* ============================================================
-   tsudev-pro-themes v1.0.0 - CHỦ ĐỀ PRO (Q2) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+   tsumind-pro-themes v1.0.0 - CHỦ ĐỀ PRO (Q2) - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
    Nguồn: tokens/pro-themes.json   Sinh lại: node scripts/gen-pro-themes.mjs && node scripts/build-tokens.mjs
    Cách dùng: nạp SAU products.css; CHỈ khi JWS quyền lợi có Pro mới đặt
    <html data-pro-theme="<id>">. Tương phản cao của hệ điều hành luôn thắng (khối @media).

@@ -1,6 +1,6 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v1.0.0)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v1.1.0)
 
-> **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuDEV** (chủ dự án 25/11/2026, bộ quy ước
+> **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
 > không quyền lợi, không tài nguyên, không dữ liệu của người khác. Ký hiệu `MUST`/`SHOULD`/`MAY` theo RFC 2119.
 > Liên quan: [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md), [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md),
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba |
 
@@ -21,7 +21,7 @@
   thái, kết quả tính toán do app gửi mà không kiểm) hoặc **không kiểm chứng thực app** ở máy chủ. Chuẩn này chặn cả hai.
 - Dự án **OPEN** công khai mã trên GitHub: không giấu được thuật toán, và không cần giấu - an toàn dựa vào khoá và máy
   chủ (nguyên lý Kerckhoffs). Giấy phép mã nguồn mở cho phép người dùng sửa và tự dựng bản của họ; ta không cấm việc đó,
-  ta **từ chối kết nối** bản đó với máy chủ TsuDEV.
+  ta **từ chối kết nối** bản đó với máy chủ TsuMIND.
 - Bản tải từ nguồn chính thức (website, GitHub Releases, cửa hàng) luôn công khai: ai cũng tải được bản **gốc chưa
   sửa** - đó là điều mong muốn. Điều chuẩn này bảo đảm: **bản đã bị sửa** không nhận được cập nhật qua kênh trong app,
   không kết nối được tài khoản/tài nguyên của hệ thống.
@@ -54,7 +54,7 @@
   "products": {
     "<ma-san-pham>": {
       "channels": {
-        "github": { "latest": "26.11.2501", "url": "https://github.com/tsudev-org/<repo>/releases/latest" },
+        "github": { "latest": "26.11.2501", "url": "https://github.com/tsumind-org/<repo>/releases/latest" },
         "play":   { "latest": "26.11.2501", "url": "https://play.google.com/store/apps/details?id=com.tsudev.<ma>" },
         "msstore": { "latest": "26.11.2501", "url": "ms-windows-store://pdp/?productid=<id>" },
         "web":    { "latest": "26.11.2501" }
@@ -106,7 +106,7 @@ thức** (mở trang tải trên tsudev.com) và **Xuất dữ liệu**.
 | | vi | en |
 | --- | --- | --- |
 | Tiêu đề | Phiên bản không chính thức | Unofficial version |
-| Thân | Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuDEV. Hãy tải bản chính thức tại tsudev.com. | This app has been modified or was not downloaded from an official source, so it cannot connect to TsuDEV. Please download the official version from tsudev.com. |
+| Thân | Ứng dụng này đã bị sửa đổi hoặc không được tải từ nguồn chính thức nên không thể kết nối với hệ thống TsuMIND. Hãy tải bản chính thức tại tsudev.com. | This app has been modified or was not downloaded from an official source, so it cannot connect to TsuMIND. Please download the official version from tsudev.com. |
 | Nút chính | Tải bản chính thức | Download official version |
 | Nút phụ | Xuất dữ liệu | Export data |
 
@@ -187,7 +187,7 @@ hệ thống khi người dùng chưa chọn (`DISTRIBUTION_TRUST` mục 3).
 ## 7. Triển khai
 
 Phiếu toàn hệ `20261125-INT1`. Thứ tự: (1) tsudev.com: bản kê có chữ ký + mô-đun chứng thực + `426`/`403`; (2) thư viện
-dùng chung: `tsudev_ui` (modal + kiểm bản kê + Key Attestation), `@tsudev/ui` (modal web/PWA), .NET/Rust dùng chung;
+dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumind/ui` (modal web/PWA), .NET/Rust dùng chung;
 (3) từng repo. App iOS dùng App Attest khi có H1.
 
 ## 8. Nghiệm thu (DoD từng repo)

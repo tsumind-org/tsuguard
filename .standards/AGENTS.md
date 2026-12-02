@@ -1,7 +1,7 @@
-# AGENTS.md - Bộ quy ước dùng chung tsudev (v3.5.0)
+# AGENTS.md - Bộ quy ước dùng chung tsudev (v10.7.0)
 
 > **ĐÂY LÀ NGUỒN CHÂN LÝ.** Bộ quy ước được biên tập tại repo
-> `tsudev-org/tsudev-standards`. Repo con mang một BẢN SAO CHỈ-ĐỌC tại
+> `tsumind-org/tsumind-standards`. Repo con mang một BẢN SAO CHỈ-ĐỌC tại
 > `.standards/` và đồng bộ xuống từ đây. Sửa quy ước thì sửa ở đây rồi mới đồng
 > bộ xuống, **KHÔNG sửa ngược**. Cơ chế: [`docs/SYNC.md`](docs/SYNC.md).
 >
@@ -39,6 +39,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | --- | --- |
 | Quy trình phiên, khóa file, bàn giao | [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md) |
 | **Bảo mật bắt buộc** | [`docs/SECURITY_BASELINE.md`](docs/SECURITY_BASELINE.md) |
+| **Pháp lý Việt Nam**: dữ liệu cá nhân (Luật 91/2025, NĐ 356/2025), TMĐT (NĐ 248/2026), an ninh mạng (Luật 116/2025); mẫu chính sách, hồ sơ Bộ Công an, thông báo website | [`docs/LEGAL_COMPLIANCE.md`](docs/LEGAL_COMPLIANCE.md), [`templates/legal/`](templates/legal/README.md) |
 | Quy tắc `.gitignore` | [`docs/GITIGNORE_POLICY.md`](docs/GITIGNORE_POLICY.md) |
 | Nhánh, commit, PR, phát hành | [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) |
 | Hạ tầng 0 đồng | [`docs/FREE_TIER_STACK.md`](docs/FREE_TIER_STACK.md) |
@@ -48,6 +49,9 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | Giao diện, token, component | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
 | Bảng bản ghi, bộ chọn số bản ghi | [`docs/DATA_TABLE.md`](docs/DATA_TABLE.md) |
 | Logo, favicon, icon ứng dụng | [`docs/BRAND_ASSETS.md`](docs/BRAND_ASSETS.md) |
+| **Sổ tay thương hiệu TsuMIND**: màu, phông, vùng an toàn, điều cấm | [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md) |
+| **Đặt tên** thương hiệu, repo, tệp, biến, hàm, định danh (TsuMIND) | [`docs/NAMING_CONVENTION.md`](docs/NAMING_CONVENTION.md) |
+| **Chuyển đổi TsuDEV → TsuMIND**: tên miền `tsumind.com`, Phase TM1-TM11 | [`docs/TSUMIND_MIGRATION.md`](docs/TSUMIND_MIGRATION.md), [`docs/PLAN.md`](docs/PLAN.md) |
 | tsudev.com, ảnh đại diện, trang hồ sơ | [`docs/ECOSYSTEM_IDENTITY.md`](docs/ECOSYSTEM_IDENTITY.md) |
 | Cấu trúc thư mục | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) |
 | Khả năng truy cập | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) |
@@ -61,7 +65,7 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | **Chính sách sản phẩm**: ngôn ngữ/giao diện theo hệ thống, KHÔNG quảng cáo, Pro + Ủng hộ, huy hiệu, iOS, website có hình/video, **dữ liệu chỉ ở thiết bị - không đồng bộ đám mây** | [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) |
 | **Toàn vẹn ứng dụng**: máy chủ tự quyết, **bắt buộc cập nhật bản mới nhất (modal khoá)**, chứng thực app, làm rối mã PRIVATE | [`docs/APP_INTEGRITY.md`](docs/APP_INTEGRITY.md) |
 | **Trạm điều hành + cổng xác thực tập trung**: `console.` sau Cloudflare Access, `id.` cho đăng nhập, website công khai CHỈ ĐỌC, website sản phẩm không có trang quản trị riêng | [`docs/CONTROL_PLANE.md`](docs/CONTROL_PLANE.md) |
-| **Đồng bộ giữa thiết bị** qua Wi-Fi nội bộ/Bluetooth/QR (Tsu Link), không internet | [`docs/LOCAL_SYNC.md`](docs/LOCAL_SYNC.md) |
+| **Đồng bộ giữa thiết bị** qua Wi-Fi nội bộ/Bluetooth/QR (TsuLink), không internet | [`docs/LOCAL_SYNC.md`](docs/LOCAL_SYNC.md) |
 | **Nộp duyệt** cửa hàng/antivirus: đề xuất phiên agent tự điền biểu mẫu | [`docs/STORE_SUBMISSION.md`](docs/STORE_SUBMISSION.md) |
 | **Kho tri thức agent (AKB)** ngoài repo: lỗi, mẹo, quyết định dùng chung mọi dự án - `akb start` / `akb search` | [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) |
 | Đồng bộ quy ước xuống repo con | [`docs/SYNC.md`](docs/SYNC.md) |
@@ -81,6 +85,17 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
   (`EnterPlanMode` hoặc subagent `model: "opus"`); một ngữ cảnh một Phase của
   `docs/PLAN.md`, xong Phase thì đánh `[x]`, cập nhật STATE, commit rồi dừng chờ `/clear`.
   Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md) mục 4.1-4.3.
+- **Nhiều tài khoản Claude** (từ `v9.1.0`): máy chủ dự án có lệnh `cc <số|tên>` đổi tài khoản tức thì, chủ dự án
+  tự chạy khi hết hạn mức. Agent không tự đổi/xoay tài khoản, không đụng `~/.claude-*`; phiên có thể bị cắt ngang
+  bất cứ lúc nào nên chốt tiến độ vào `PLAN.md`/`STATE.md` ngay mỗi mốc. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 4.4.
+
+- **Hệ sinh thái đổi tên thành TsuMIND** (từ `v10.0.0`, chủ dự án 27/11/2026): tên miền chính `tsumind.com`, mọi tên
+  mới `MUST` theo [`docs/NAMING_CONVENTION.md`](docs/NAMING_CONVENTION.md) (hiển thị `TsuMIND`, sản phẩm viết liền
+  `TsuCwico`; định danh code `TsuMind`/`tsuMind`/`tsu_mind`/`TSUMIND_`). Từ `v10.5.0` (D-15..D-17, 30/11/2026):
+  mọi `*.tsudev.com` → `*.tsumind.com` (cũ chỉ còn 301 vĩnh viễn); định danh app/gói đổi `com.tsudev.*` → `com.tsumind.*`
+  theo quy trình cầu nối (`TSUMIND_MIGRATION.md` mục 0.4-0.5); khoá ký và khoá updater `MUST NOT` đổi. Từ `v10.6.0`
+  (D-18): **mọi tên `tsudev` thành `tsumind`**, kể cả org `tsudev-org` → `tsumind-org` (đổi tên org, quy trình mục 0.6). Repo con làm phần của mình theo phiếu `TM7`, không tự đổi tên repo/org/tên
+  miền ngoài kế hoạch [`docs/PLAN.md`](docs/PLAN.md).
 
 ## 3. Đội ngũ agent và chống giẫm chân
 
@@ -128,18 +143,22 @@ Chi tiết: [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md).
 - **Bí mật lúc lưu trữ + xoay khoá** (từ `v8.3.0`): tệp bí mật `600`, thư mục `700`, không bản rõ trên ổ
   Windows/đám mây, sao lưu mã hoá `age`; thấy nguy cơ lộ -> báo ngay chủ dự án + phiếu `XK` (hook nhắc mọi phiên
   tới khi xoay); mọi task giữ hoặc nâng tư thế bảo mật. Chi tiết: `SECURITY_BASELINE.md` mục 12.2-12.4.
-- **Tên repo GitHub cũ là bất khả xâm phạm.** Repo hệ tsudev nằm trong Organization
-  `tsudev-org` (chuyển từ tài khoản `tsudev-tsudev` ngày 09/11/2026). `MUST NOT` tạo,
+- **Tên repo GitHub cũ là bất khả xâm phạm.** Repo hệ sinh thái nằm trong Organization
+  `tsumind-org` (đổi tên từ `tsudev-org` ngày 30/11/2026, D-18, `TSUMIND_MIGRATION.md` mục 0.6); quy tắc dưới đây áp cho cả org mới,
+  và mọi tên repo `tsudev*` vừa đổi đi cũng thành tên bất khả xâm phạm (chuyển từ tài khoản `tsudev-tsudev` ngày 09/11/2026). `MUST NOT` tạo,
   fork hay đổi tên một repo thành tên repo cũ dưới `tsudev-tsudev` - GitHub bỏ chuyển
   hướng ngay khi tên cũ bị chiếm lại, và mọi URL cũ (updater của bản app đã cài,
   winget, `git remote`, URL đồng bộ bộ quy ước) gãy không báo lỗi. Repo mới tạo trong
-  `tsudev-org`. Chuyển repo vào org tắt secret scanning, push protection và CodeQL
+  `tsumind-org`. Chuyển repo vào org tắt secret scanning, push protection và CodeQL
   default setup - `MUST` bật lại ngay và đối chiếu trước/sau.
   Cùng luật cho tên đã đổi **trong** `tsudev-org` (từ `v4.5.0`): `tsudev-swico` (nay
   `tsuswico`), `tsudev-cwico` (nay `tsucwico`), `tsudev-contact` (nay `tsucontact`),
   `tsudev-files` (nay `tsufiles`) `MUST NOT` được tạo, fork hay đổi tên lại thành, ở cả
   `tsudev-org` lẫn `tsudev-tsudev` - updater, Scoop/winget và link Release cũ chỉ còn chạy
   nhờ chuyển hướng của các tên này.
+  **Cấp tài khoản** (từ `v10.8.0`, D-19): tên `tsudev-tsudev` (nay là tài khoản giữ tên; tài khoản làm việc của chủ dự án là
+  `tsumind-tsudev`) và mọi tên tài khoản/org đã đổi đi cũng bất khả xâm phạm - `MUST NOT` đổi tên, xoá hay tạo repo trùng tên cũ
+  trong tài khoản giữ tên. `CODEOWNERS`/ruleset/updater chỉ dùng team/org, không tên người (`GIT_WORKFLOW.md` mục 7).
 
 ## 5. Chi phí 0 đồng
 
@@ -234,9 +253,10 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
 - Mọi vùng hiển thị danh sách bản ghi phải có bộ chọn số bản ghi đúng vị trí và
   đúng các mốc `10/20/50/100/200`, mặc định `10`. Chi tiết:
   [`docs/DATA_TABLE.md`](docs/DATA_TABLE.md).
-- Mọi sản phẩm có tài khoản phải đủ ba lối vào (Google, GitHub, tài khoản tsudev)
-  và cơ chế Xác minh tài khoản. Chi tiết:
-  [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md).
+- **Một cổng đăng nhập duy nhất** của `tsudev.com` (từ `v9.0.0`): website sản phẩm không có trang đăng nhập; app cài
+  đặt không có ô nhập tài khoản hay nút/SDK Google, Apple, GitHub - chỉ có nút mở trình duyệt. Ba lối vào và Xác minh
+  tài khoản nằm ở cổng. Agent ở repo sản phẩm `MUST` tự rà (`.standards/scripts/check-central-login.sh`), lập phiếu
+  `RA_SOAT_DANG_NHAP` và sửa vi phạm. Chi tiết: [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md) mục 2.1.
 - Mọi sản phẩm **không quảng cáo, không thông báo làm phiền**: `MUST NOT` tự hiện modal,
   thông báo, biểu ngữ hay chấm đỏ mời đăng nhập (TsuDEV/Google/GitHub/Apple), mời Pro,
   xin Ủng hộ hay xin đánh giá. Đăng nhập chỉ mở khi người dùng bấm (Cài đặt › Tài khoản

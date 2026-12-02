@@ -22,6 +22,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] Phase P5 - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` ⇐ **BƯỚC TIẾP THEO**
       (phiếu `logs/handover/20261202-04_p4a-xong-sang-p5.md`)
 - [ ] Phase P6 - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo (không dọn đĩa - tsudisk/tsucwico lo)
+- [ ] Phase PN - khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiên bản + thuật toán trong định dạng, fuzz IPC/lịch sử/cấu
+      hình) - phiếu `20261202-NN1`
 - [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
       P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
 
@@ -29,11 +31,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - [ ] 👤 P-1 phần còn lại: runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
 - [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
-- [ ] P4b build Windows MSVC + khay Windows; P7 đóng gói, ký số, macOS, website
+- [ ] P4b build Windows MSVC + khay Windows; PW website `guard.tsumind.com`; P7 đóng gói, ký số (macOS = GĐ3)
 
-- Sau P1 (không chen giữa Phase): đồng bộ tsudev-standards v9.0.0 (đang v8.3.0): chạy sync-standards.sh hai lượt,
-  `.standards/scripts/check-central-login.sh`, lập phiếu RA_SOAT_DANG_NHAP theo CHANGELOG 9.0.0 (nguồn: tin từ phiên
-  `mot-cong-dang-nhap-cp3`, chưa tự kiểm chứng).
+- [x] Đồng bộ bộ quy ước: lên thẳng v11.1.0 ngày 02/12/2026 (phiếu NN1). `check-standards.sh` đạt (1 lưu ý ở
+      `.standards/`), `check-central-login.sh` không nghi vấn - Tsu Guard Hạng C, không đăng nhập ⇒ không cần phiếu
+      RA_SOAT_DANG_NHAP.
 
 **Chờ chủ dự án (không chặn chặng 1):**
 

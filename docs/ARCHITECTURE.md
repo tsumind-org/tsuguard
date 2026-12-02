@@ -102,3 +102,43 @@ Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + V
 - Kiểm: Vitest (jsdom) + Playwright/axe WCAG 2.1 AA (sáng/tối, hộp thoại, bàn phím, khổ 360 px) với API giả
   (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
   bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.
+
+## 6. Nền tảng theo giai đoạn (`LANGUAGE_SELECTION.md` v3.0.0 mục 5.3, phiếu NN1)
+
+Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (khay Tauri + daemon + CLI).
+
+| Giai đoạn | Nền tảng | Gồm |
+| --- | --- | --- |
+| GĐ1 | **Windows** (+ CLI/daemon Linux - CI Linux sẵn, cũng là WSL của người dùng Windows) | `tsuguard.exe`, khay Windows (AUMID), winget/Scoop; CLI + hook Git/Claude Code trên Linux/WSL |
+| GĐ2 | Linux (khay Tauri, APT/RPM, `systemd --user`) | Khay Linux đã có bản debug từ P4a |
+| GĐ3 | macOS (Homebrew, `SMAppService`) | Sớm nhất khi có máy Mac + Apple Developer (`PRODUCT_POLICY.md` 2.1) |
+
+- **Đang ở**: trước GĐ1 - chưa phát hành bản nào (không có nền tảng đã phát hành phải giữ - điểm 4).
+- **Không đảo thứ tự.** Khay Linux/WSLg làm trước (P4a) chỉ là **phát triển** cục bộ do ADR-0002 (máy dev nhiễm mã độc,
+  cấm build phát hành Windows); bản phát hành đầu tiên vẫn là Windows (P4b + P7, chặng 2). Linux chỉ phát hành ở GĐ2.
+- **Khả năng chuyển** (điểm 1): `tsuguard-core` không gọi API riêng hệ điều hành; phần riêng nền tảng nằm ở
+  `tsuguard-agent` (`powershell`, `notifier`, `ipc`) sau trait/`cfg`. Định danh chốt sẵn: `com.tsumind.tsuguard`
+  (Tauri), AUMID Windows (P4b) chốt trước bản đầu, không đổi sau.
+- **Cổng sang GĐ kế** (điểm 2): GĐ1 đã phát hành ổn định trên winget (và Microsoft Store nếu nộp); 0 lỗi mức cao đang
+  mở; đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`; `docs/THREAT_MODEL.md` đã rà cho nền tảng mới (Linux:
+  D-Bus, `systemd --user`, socket; macOS: `SMAppService`, TCC).
+- **CI** (điểm 3): khi có CI (P-1b) chỉ job Linux (test, clippy) + Windows (build/test); không job macOS trước GĐ3.
+
+## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
+
+- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301). Chưa dựng - Phase PW trong `docs/PLAN.md` (chặng 2,
+  sau khi gỡ ADR-0002: deploy cần token Cloudflare tầng 0/1).
+- **Kiểu hero**: **bản chạy thử tương tác** - một terminal mô phỏng (dữ liệu giả, chạy hoàn toàn trong trình duyệt,
+  không gửi gì đi) cho người xem gõ `git push` và thấy Tsu Guard chặn kèm thông báo; có ảnh tĩnh thay thế khi tắt JS /
+  `prefers-reduced-motion`. Không dùng kiểu "ảnh lớn" hay "thiết bị đặt nghiêng".
+- **Bố cục khối tính năng**: **dòng thời gian theo vòng đời một secret** (gõ lệnh → lưu tệp → commit → push → publish →
+  prompt agent AI), mỗi nút một cảm biến S1-S9 và lúc nó can thiệp - không dùng lưới thẻ tính năng.
+- **Thứ tự khối**: hero chạy thử → dòng thời gian vòng đời secret → "Không gửi gì ra khỏi máy" (bảo mật và quyền riêng
+  tư: chỉ lưu bản che, không tài khoản, Hạng C) → nền tảng + tải về ("Có trên Windows" / "Sắp có trên Linux, macOS" theo
+  mục 6, không thu email chờ) → câu hỏi thường gặp (khác antivirus thế nào - PLAN mục 7) → nhật ký phiên bản → khối "Thuộc
+  hệ sinh thái TsuMIND" → chân trang pháp lý (`/privacy`, `/terms`).
+- **Điểm nhấn riêng**: bảng màu tối kiểu terminal làm mặc định của hero, chuyển động "chặn" ngắn ở dòng thời gian.
+- **Kỹ thuật** (điểm 5): Astro tĩnh trên Cloudflare Pages; LCP ≤ 2,5 s, JS ≤ 170 KB (terminal mô phỏng là đảo Astro
+  duy nhất); CSP không `unsafe-inline` cho script, HSTS, `nosniff`, `frame-ancestors 'none'`, `Permissions-Policy` tối
+  thiểu; `canonical`, `/og.png`, `sitemap.xml`, `hreflang` vi/en, JSON-LD `SoftwareApplication`; WCAG theo
+  `ACCESSIBILITY.md`; không SDK theo dõi.

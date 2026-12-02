@@ -1,0 +1,30 @@
+{
+  "_ghi_chu": "Cấu hình cổng `Bảo vệ bản quyền` (scripts/bao-ve-ban-quyen.mjs, .github/workflows/bao-ve-ban-quyen.yml). Tệp này TỰ được bảo vệ và KHÔNG BAO GIỜ được miễn trừ: sửa nó cần phê duyệt của người trong `nguoi_duyet`. `nguoi_duyet` CHỈ gồm tài khoản GitHub mà KHÔNG phiên Agent AI nào đăng nhập (chủ dự án chốt 13/11/2026: nguyentrangtinhsu; SECURITY_BASELINE.md mục 12.5). Thêm tài khoản agent vào đây là vô hiệu hoá toàn bộ cơ chế. `doi_ten_duoc_phep`: cặp chuỗi cố định [cũ, mới], một chiều, KHÔNG regexp/ký tự đại diện (ADR-0001 bộ quy ước) - chỉ thêm cặp đổi tên đã có quyết định của chủ dự án.",
+  "nguoi_duyet": [
+    "nguyentrangtinhsu"
+  ],
+  "duong_dan_bao_ve": [
+    "LICENSE",
+    "NOTICE",
+    "config/ban-quyen.json",
+    "scripts/bao-ve-ban-quyen.mjs",
+    ".github/workflows/",
+    ".github/CODEOWNERS",
+    ".github/FUNDING.yml"
+  ],
+  "dau_hieu_bao_ve": [
+    "Copyright",
+    "©",
+    "SPDX-License-Identifier",
+    "Licensed under the Apache License",
+    "All rights reserved",
+    "trademark"
+  ],
+  "doi_ten_duoc_phep": [
+    ["github.com/tsudev-org/", "github.com/tsumind-org/"],
+    ["githubusercontent.com/tsudev-org/", "githubusercontent.com/tsumind-org/"],
+    ["uses: tsudev-org/", "uses: tsumind-org/"],
+    ["@tsudev-org/chu-so-huu", "@tsumind-org/chu-so-huu"],
+    ["@tsudev-tsudev", "@tsumind-org/chu-so-huu"]
+  ]
+}

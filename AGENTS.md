@@ -5,7 +5,7 @@
 ## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
 Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
-trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v8.3.0).
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v11.1.0).
 
 | Cần gì | Đọc file nào |
 | --- | --- |
@@ -37,6 +37,9 @@ Máy dev đang bị coi là đã bị chiếm quyền (mã độc Infatica, xem 
 
 - **Loại**: phần mềm desktop chạy ngầm + CLI (Windows/Linux/macOS/WSL)
 - **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
+- **Nền tảng theo giai đoạn** (`LANGUAGE_SELECTION.md` 5.3): GĐ1 Windows (+ CLI Linux) → GĐ2 Linux (khay) → GĐ3 macOS; đang ở
+  trước GĐ1 (chưa phát hành; dev cục bộ trên WSL theo ADR-0002, `docs/ARCHITECTURE.md` mục 6)
+- **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7
 - **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
 - **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)
 

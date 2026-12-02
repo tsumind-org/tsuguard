@@ -159,7 +159,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 | **P4** | Ứng dụng khay Tauri: danh sách sự kiện, thêm vào `.gitignore`, đánh dấu dương tính giả, hướng dẫn thu hồi theo từng nhà cung cấp | WCAG 2.1 AA, token giao diện theo `DESIGN_SYSTEM.md` |
 | **P5** | S3 shell, S5 publish, S6 clipboard (opt-in) | Màn hình đồng ý + `PRIVACY.md` |
 | **P6** | S7 kiểm định kỳ, S8 tư thế máy, S9 vệ sinh dev | R3, R6, R7 bị bắt |
-| **P7** | macOS, đóng gói (winget, Scoop, APT/RPM, Homebrew), ký số, website `guard.tsudev.com` | Checklist `PACKAGING.md` mục 9 |
+| **P7** | macOS, đóng gói (winget, Scoop, APT/RPM, Homebrew), ký số, website: Phase PW | Checklist `PACKAGING.md` mục 9 |
 
 ## 7. Những việc KHÔNG làm (để không phình phạm vi)
 
@@ -432,6 +432,26 @@ Nghiệm thu (PLAN mục 6): màn hình đồng ý + `PRIVACY.md`; test cho từ
 
 Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
 
+## Phase PN - Khoảng trống `LANGUAGE_SELECTION.md` 5.2 (phiếu NN1, chặng 1)
+
+Đối chiếu 02/12/2026. Đã đạt: Rust lõi + `[workspace.lints] unsafe_code = "forbid"` (không có khối `unsafe`), TypeScript
+`strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` (khay), clippy `-D warnings` cục bộ, `cargo deny`,
+`docs/THREAT_MODEL.md` (STRIDE), fuzz 3 target lõi (P1), ACL Tauri + CSP chặt, lockfile + phiên bản ghim. Khoảng trống:
+
+- [ ] Quy tắc 6 (crypto-agility): mục lịch sử `history.jsonl` thêm `v` + `alg` (`sha256`, `hmac-sha256`) - đọc được mục
+      cũ không trường (coi là v1); blob khoá `history.key.dpapi` + `fingerprint.key` có tiêu đề phiên bản/thuật toán;
+      giao thức IPC có `proto` trong `ping`/mỗi trả lời (khay từ chối bản lạ); `.tsuguard.toml` `[[allow]]` ghi thuật
+      toán vân tay. Test đọc dữ liệu cũ + mới. Cập nhật ADR-0008 + THREAT_MODEL.
+- [ ] Quy tắc 2 (fuzz mã mới đọc dữ liệu không tin cậy): target `ipc_request` (JSON từ socket, P3/P4a), `history_line`
+      (dòng JSONL), `repo_config` (`.tsuguard.toml` của repo lạ, `config.toml`); thêm vào `fuzz/run.sh`, 1 giờ không crash.
+- [ ] Quy tắc 4 (cảnh báo = lỗi trong CI): dồn vào P-1b khi tạo CI - job `cargo clippy -D warnings`, `cargo audit`/`deny`,
+      `npm run typecheck`, `npm test` của khay; chỉ job Linux + Windows (không macOS trước GĐ3). Cục bộ hiện đã 0 cảnh báo.
+- [ ] Quy tắc 5 (chuỗi cung ứng): SBOM (`cargo cyclonedx` + `npm sbom`) - dồn vào P7 cùng ký + attestation.
+- [ ] THREAT_MODEL: thêm mục khay Tauri (webview, ACL, mở URL thu hồi) nếu chưa đủ.
+
+Nghiệm thu: dữ liệu lịch sử thật đọc được sau nâng cấp (toàn vẹn), test định dạng cũ/mới xanh, 3 target fuzz mới 1 giờ
+không crash.
+
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
 `[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
@@ -457,11 +477,25 @@ Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
 
+## Phase PW - Website `guard.tsumind.com` (phiếu NN1, chặng 2 - sau P-1b, cần token Cloudflare theo ADR-0003)
+
+Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy thử terminal; tính năng = dòng thời gian vòng đời secret).
+
+- [ ] Astro tĩnh `apps/web` (hoặc repo con), token nền + lớp bản sắc `tokens/products/tsuguard`, header tài khoản + khối hệ
+      sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.3-4.4
+- [ ] Khối bắt buộc `PRODUCT_POLICY.md` 5.1 điểm 4: hero có hình, tính năng, nền tảng + tải về ghi rõ giai đoạn, bảo mật và
+      quyền riêng tư, câu hỏi thường gặp, nhật ký phiên bản, `/privacy`, `/terms`, khối hệ sinh thái
+- [ ] Kỹ thuật điểm 5: LCP ≤ 2,5 s, JS ≤ 170 KB, CSP/HSTS/`nosniff`/`frame-ancestors`, `Permissions-Policy`, SEO + JSON-LD,
+      WCAG 2.1 AA (axe), không theo dõi
+- [ ] Deploy Cloudflare Pages qua CI tầng 0 (ADR-0003 bộ quy ước); `guard.tsudev.com` 301 (phiếu TMD1)
+
+Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
+
 ## Phase P7 - macOS, đóng gói, ký số, website (chặng 2)
 
 - [ ] Đóng gói winget, Scoop, APT/RPM, Homebrew theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
-- [ ] macOS theo PLAN mục 8.1: nộp xin ngoại lệ phí Apple Developer; không được duyệt ⇒ CLI không notarize qua Homebrew
-- [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website `guard.tsudev.com`
+- [ ] macOS (GĐ3 - chỉ sau cổng GĐ1→GĐ2→GĐ3, `docs/ARCHITECTURE.md` mục 6) theo PLAN mục 8.1: nộp xin ngoại lệ phí Apple Developer; không được duyệt ⇒ CLI không notarize qua Homebrew
+- [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.

@@ -1,7 +1,13 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUDEV (v3.0.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v4.0.0)
 
-> Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuDEV, ở mọi giai đoạn xây
+> Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v4.0.0** (02/12/2026, bộ quy ước v11.0.0, phiếu `NN1`): mục 2 - nền tảng đi theo giai đoạn (Web/Windows/Android →
+> Linux → macOS/iOS, `LANGUAGE_SELECTION.md` mục 5.3); mục 2.1 - iOS sang GĐ3, bỏ yêu cầu dựng iOS song song Android;
+> mục 5.1 MỚI - mọi sản phẩm có website riêng, bố cục không trùng lặp.
+>
+> **v3.1.0** (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). Ứng dụng đã phát hành chuỗi cũ đổi ở bản kế tiếp, không cần ân hạn.
+>
 > **v3.0.0 (26/11/2026, phiếu `20261126-LG4`)**: mục 3.8 MỚI - không thông báo làm phiền; mục 7.7 bỏ nhắc đăng nhập
 > tự động (`AUTH_AND_ACCOUNT.md` v4.0.0 mục 14.4). Thay v2.1.0.
 > **v2.1.0 (26/11/2026, phiếu `20261126-LG3`, ĐÃ THAY)**: mục 7.7 - nhắc đăng nhập khi có internet.
@@ -47,8 +53,12 @@
 
 ## 2. Nền tảng: thứ tự ưu tiên và kế hoạch iOS
 
-Mục tiêu: **cài được trên mọi hệ điều hành máy tính (Windows, Linux, macOS) và mọi điện thoại (Android, iOS) mà
+Mục tiêu cuối: **cài được trên mọi hệ điều hành máy tính (Windows, Linux, macOS) và mọi điện thoại (Android, iOS) mà
 không bị cảnh báo, cách ly hay tự xoá tệp.** Cách đạt từng nền tảng: `DISTRIBUTION_TRUST.md`.
+
+**Đi theo giai đoạn, không làm đại trà (v4.0.0):** Web / Windows / Android (GĐ1) → Linux (GĐ2) → macOS / iOS (GĐ3),
+chọn theo loại sản phẩm và qua cổng chuyển giai đoạn ở [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) mục 5.3. App
+điện thoại: Android trước, iOS sau; phần mềm máy tính: Windows trước, rồi Linux, macOS sau cùng.
 
 | Nền tảng | Trạng thái 19/11/2026 | Việc trong giai đoạn hiện tại |
 | --- | --- | --- |
@@ -57,10 +67,11 @@ không bị cảnh báo, cách ly hay tự xoá tệp.** Cách đạt từng n�
 | Linux | Có kho APT/RPM ký GPG | Gói `.deb`/`.rpm`, Flathub cho app có giao diện |
 | macOS, iOS | **Chưa có máy Mac, chưa có Apple Developer Program** - dự kiến **đầu 2027** | Phát triển và kiểm thử đầy đủ ngay bây giờ (mục 2.1); nộp App Store/notarize khi có Mac + tài khoản |
 
-### 2.1. iOS: phát triển ngay, nộp đầu 2027
+### 2.1. iOS: giai đoạn 3, sẵn sàng chuyển từ đầu, nộp sớm nhất đầu 2027
 
-Điều cấp bách nhất là **sản phẩm hoàn chỉnh**. Mọi app có bản di động `MUST` được phát triển cho iOS song song với
-Android, không đợi có Mac:
+**v4.0.0:** iOS là **GĐ3** - KHÔNG còn bắt buộc dựng/kiểm iOS song song Android. Từ đầu chỉ bắt buộc **khả năng chuyển**:
+lõi không phụ thuộc nền tảng, bundle id chốt sẵn, không API riêng của Apple ở lõi. App **đã** có `ios/` và job CI iOS
+giữ nguyên (không gỡ). Khi sản phẩm qua cổng sang GĐ3 (`LANGUAGE_SELECTION.md` mục 5.3 điểm 2), làm theo các bước dưới:
 
 - Mã đa nền tảng (Flutter/Rust/Kotlin Multiplatform/React Native) có thư mục `ios/` dựng được; bundle id
   `com.tsudev.<ten>` cố định; `PrivacyInfo.xcprivacy` khai đủ; không dùng API riêng của Apple.
@@ -84,7 +95,7 @@ Android, không đợi có Mac:
 
 ## 3. Không quảng cáo - chỉ gói Pro và Ủng hộ
 
-1. Sản phẩm TsuDEV `MUST NOT` gắn quảng cáo dưới mọi hình thức: SDK quảng cáo (AdMob, Meta Audience Network, Unity Ads,
+1. Sản phẩm TsuMIND `MUST NOT` gắn quảng cáo dưới mọi hình thức: SDK quảng cáo (AdMob, Meta Audience Network, Unity Ads,
    AppLovin...), quảng cáo xen kẽ / thưởng / biểu ngữ, liên kết tiếp thị liên kết, theo dõi quảng cáo (IDFA/AAID,
    `com.google.android.gms.permission.AD_ID`). Repo đang có SDK quảng cáo `MUST` gỡ ở bản phát hành kế tiếp.
    - Lý do: không quảng cáo thì không cần quyền theo dõi, tờ khai An toàn dữ liệu và nhãn quyền riêng tư gọn hơn, ít lý
@@ -107,7 +118,7 @@ Android, không đợi có Mac:
    | Website, app desktop tải trực tiếp, winget/Scoop/APT/Homebrew, APK ngoài Play | Thanh toán trên **tsudev.com** (VietQR có xác nhận tự động/thủ công), không nhúng cổng thanh toán vào app | Trang `tsudev.com/ung-ho` (VietQR) |
    | Microsoft Store | App desktop được dùng thanh toán ngoài: mở trang tsudev.com | Như website |
 
-4. **Tài khoản là nguồn sự thật về quyền lợi.** Quyền Pro / huy hiệu gắn với **tài khoản TsuDEV** (đăng nhập OIDC qua
+4. **Tài khoản là nguồn sự thật về quyền lợi.** Quyền Pro / huy hiệu gắn với **tài khoản TsuMIND** (đăng nhập OIDC qua
    `tsudev.com`), KHÔNG gắn với thiết bị:
    - Máy chủ quyền lợi (entitlement) ở hạ tầng tsudev.com lưu `pro_until`, `pro_source` (`play` | `appstore` | `web`),
      `donor_since`, `badge_display`.
@@ -123,8 +134,8 @@ Android, không đợi có Mac:
 
 ### 3.7. Pro là gói tự nguyện ủng hộ tác giả (v1.3.0 - chủ dự án 25/11/2026, phiếu `20261125-PRO3`)
 
-**Định hướng:** mọi phần mềm/tool/app/trò chơi TsuDEV **miễn phí, mã nguồn mở, không quảng cáo**, để cộng đồng dùng và
-đóng góp trên GitHub. Không ai phải mua gì để dùng đủ tính năng cốt lõi. **TsuDEV Pro** (490.000 ₫ / 1 năm, mục 7.2) là
+**Định hướng:** mọi phần mềm/tool/app/trò chơi TsuMIND **miễn phí, mã nguồn mở, không quảng cáo**, để cộng đồng dùng và
+đóng góp trên GitHub. Không ai phải mua gì để dùng đủ tính năng cốt lõi. **TsuMIND Pro** (490.000 ₫ / 1 năm, mục 7.2) là
 cách người dùng **tự chọn** ủng hộ tác giả và dự án; đổi lại tài khoản nhận vài quyền lợi **thêm**, không lấy đi gì của
 bản miễn phí.
 
@@ -133,7 +144,7 @@ bản miễn phí.
 | Mã | Quyền lợi | Nơi kiểm | Ghi chú |
 | --- | --- | --- | --- |
 | **Q1** | **Huy hiệu Pro** cạnh tên tài khoản ở mọi app/website (mục 4) | Máy chủ quyền lợi tsudev.com (JWS `badge`) | Ẩn/hiện được |
-| **Q2** | **Giao diện Pro**: bộ chủ đề màu bổ sung, biểu tượng app thay thế (nơi nền tảng hỗ trợ), khung ảnh đại diện | Trong app, theo JWS quyền lợi | 5 chủ đề trong `tokens/pro-themes.json` (`DESIGN_SYSTEM.md` mục 1.3) qua `tsudev_ui` / `@tsudev/ui`; repo không tự chế |
+| **Q2** | **Giao diện Pro**: bộ chủ đề màu bổ sung, biểu tượng app thay thế (nơi nền tảng hỗ trợ), khung ảnh đại diện | Trong app, theo JWS quyền lợi | 5 chủ đề trong `tokens/pro-themes.json` (`DESIGN_SYSTEM.md` mục 1.3) qua `tsumind_ui` / `@tsumind/ui`; repo không tự chế |
 
 - Thêm quyền lợi riêng của một sản phẩm ⇒ ADR của repo + chủ dự án duyệt, và nó `MUST` là **tiện nghi thêm**, không
   phải tính năng cốt lõi đang/sắp có ở bản miễn phí.
@@ -157,9 +168,9 @@ bản miễn phí.
 Theo thứ tự, TRƯỚC nút thanh toán:
 
 1. **Câu định vị** (nguyên văn):
-   - vi: "Ứng dụng TsuDEV miễn phí; dự án gắn nhãn OPEN công khai mã nguồn trên GitHub. TsuDEV Pro không bắt buộc:
+   - vi: "Ứng dụng TsuMIND miễn phí; dự án gắn nhãn OPEN công khai mã nguồn trên GitHub. TsuMIND Pro không bắt buộc:
      bạn chọn Pro để ủng hộ tác giả duy trì và phát triển dự án, đổi lại tài khoản nhận thêm các quyền lợi dưới đây."
-   - en: "TsuDEV apps are free; projects labelled OPEN publish their source code on GitHub. TsuDEV Pro is optional:
+   - en: "TsuMIND apps are free; projects labelled OPEN publish their source code on GitHub. TsuMIND Pro is optional:
      choose Pro to support the author in maintaining and developing the project, and your account gets the extra
      benefits below."
    - (v1.4.1, chủ dự án duyệt 25/11/2026) thay câu "Mọi ứng dụng TsuDEV miễn phí và mã nguồn mở" vì có dự án PRIVATE
@@ -169,8 +180,8 @@ Theo thứ tự, TRƯỚC nút thanh toán:
    (`tsudev.com/chinh-sach-thanh-toan`) và Điều khoản.
 4. **Ô xác nhận** (web/desktop/APK ngoài cửa hàng - nút thanh toán bị vô hiệu tới khi đánh dấu; Play/App Store - đánh
    dấu trước khi mở luồng mua của cửa hàng), không chọn sẵn:
-   - vi: "Tôi hiểu TsuDEV Pro là gói dịch vụ trả phí không bắt buộc, có thời hạn 1 năm và không tự gia hạn."
-   - en: "I understand TsuDEV Pro is an optional paid plan that lasts 1 year and does not renew automatically."
+   - vi: "Tôi hiểu TsuMIND Pro là gói dịch vụ trả phí không bắt buộc, có thời hạn 1 năm và không tự gia hạn."
+   - en: "I understand TsuMIND Pro is an optional paid plan that lasts 1 year and does not renew automatically."
 
 #### 3.7.4. Gọi đúng tên - không khai sai về pháp lý
 
@@ -178,7 +189,7 @@ Theo thứ tự, TRƯỚC nút thanh toán:
   hoá đơn, biên nhận, tờ khai cửa hàng gọi Pro là **"gói dịch vụ"**. Lời "ủng hộ tác giả" chỉ là lý do/tinh thần, đặt
   cạnh, không thay tên gọi.
 - **Ủng hộ** (20.000-200.000 ₫) mới là đóng góp tự nguyện: chỉ có huy hiệu Ủng hộ, không mở khoá gì (mục 4.3).
-- `MUST NOT` dùng trong nội dung công khai (website, app, cửa hàng, README) khi TsuDEV chưa có pháp nhân tương ứng:
+- `MUST NOT` dùng trong nội dung công khai (website, app, cửa hàng, README) khi TsuMIND chưa có pháp nhân tương ứng:
   "tổ chức phi lợi nhuận", "non-profit organization", "quỹ từ thiện", "quyên góp được khấu trừ thuế", "tax-deductible".
   Được dùng: "miễn phí", "mã nguồn mở", "không quảng cáo", "không vì quảng cáo hay bán dữ liệu".
 
@@ -202,7 +213,7 @@ Theo thứ tự, TRƯỚC nút thanh toán:
 
 - Mã kiểm Pro trong app là mã mở, `MUST NOT` làm rối/che giấu. Q1 do máy chủ tsudev.com kiểm nên bản fork không
   tự cấp được; Q2 chạy trên máy nên bản fork có thể tự bật - chấp nhận, đúng tinh thần mã nguồn mở.
-- Bản fork không được dùng tên "TsuDEV Pro" và không được dùng máy chủ quyền lợi của tsudev.com cho người dùng
+- Bản fork không được dùng tên "TsuMIND Pro" và không được dùng máy chủ quyền lợi của tsudev.com cho người dùng
   của họ (Điều khoản sử dụng).
 
 #### 3.7.7. Nhãn OPEN / PRIVATE (v1.4.0 - chủ dự án 25/11/2026, phiếu `20261125-ECO2`)
@@ -228,7 +239,7 @@ nhãn theo **trạng thái hiển thị thật của repo GitHub** chứa mã ng
 
 ### 3.8. Không thông báo làm phiền (v3.0.0 - chủ dự án 26/11/2026, phiếu `20261126-LG4`)
 
-**Định hướng:** mọi sản phẩm TsuDEV không quảng cáo (mục 3) **và không làm phiền**: người dùng mở app là để làm việc của
+**Định hướng:** mọi sản phẩm TsuMIND không quảng cáo (mục 3) **và không làm phiền**: người dùng mở app là để làm việc của
 họ, sản phẩm không tự chen vào để xin gì.
 
 1. `MUST NOT` tự hiển thị (modal, toast, biểu ngữ, thông báo hệ điều hành, email, chấm đỏ) để: mời đăng nhập/liên kết
@@ -272,7 +283,7 @@ họ, sản phẩm không tự chen vào để xin gì.
   (mã màu Sáng/Tối ở `assets/badges/README.md`), trái tim **đập nhẹ** khi rê chuột/chạm.
 - **Chuyển động:** tôn trọng `prefers-reduced-motion` / "Giảm chuyển động" của hệ điều hành ⇒ tắt shimmer và nhịp đập;
   không nhấp nháy quá 3 lần/giây (WCAG 2.3.1).
-- **Truy cập:** huy hiệu có nhãn đọc màn hình (`aria-label="Tài khoản Pro"`, `"Đã ủng hộ TsuDEV"`); không dùng màu
+- **Truy cập:** huy hiệu có nhãn đọc màn hình (`aria-label="Tài khoản Pro"`, `"Đã ủng hộ TsuMIND"`); không dùng màu
   làm tín hiệu duy nhất (có chữ/biểu tượng).
 - Tài sản: SVG gốc trong `assets/badges/` của bộ quy ước (từ v3.9.0, kèm bảng màu + số đo tương phản) - repo con
   KHÔNG tự vẽ bản riêng.
@@ -318,6 +329,28 @@ Kỹ thuật bắt buộc:
   Store 2027) - lưu nguồn ở `docs/store/` hoặc `assets/store/` của repo.
 - Trang tsudev.com/apps lấy ảnh đại diện sản phẩm từ website sản phẩm (đường dẫn cố định, ví dụ `/og.png`).
 
+### 5.1. Mỗi sản phẩm một website riêng, bố cục không trùng lặp (v4.0.0)
+
+Chủ dự án chốt 02/12/2026 (phiếu `NN1`). Áp mọi phần mềm / công cụ / app / trò chơi phát hành cho người dùng; thư viện
+nội bộ và repo hạ tầng không bắt buộc (giới thiệu trên trang danh bạ của trang chủ hệ sinh thái).
+
+1. `MUST` có website riêng `<ten>.tsumind.com` **từ GĐ1**, trước bản phát hành công khai đầu tiên (tên miền
+   `<ten>.tsudev.com` cũ giữ chuyển hướng theo `TSUMIND_MIGRATION.md`).
+2. **Dùng chung lớp nền, riêng phần bản sắc.** Chung: token nền + lớp bản sắc `tokens/products/<ten>`, header tài khoản
+   (`ECOSYSTEM_IDENTITY.md` 4.3), khối "Thuộc hệ sinh thái TsuMIND" (4.4), chân trang pháp lý, header bảo mật. Riêng:
+   bố cục trang chủ - kiểu hero (ảnh lớn / thiết bị đặt nghiêng / bản chạy thử tương tác / video nền...), thứ tự và hình
+   thức các khối, ảnh minh hoạ, chuyển động đặc trưng.
+3. `MUST NOT` sao chép trang chủ của sản phẩm khác rồi đổi chữ/ảnh. Hai website `MUST` khác nhau ít nhất ở kiểu hero
+   **và** bố cục khối tính năng. Mỗi repo khai bố cục trong `docs/ARCHITECTURE.md` mục "Website sản phẩm" (kiểu hero,
+   thứ tự khối, điểm nhấn); phiên điều phối đối chiếu toàn hệ ở `logs/NN1_TRACKER.md` của bộ quy ước.
+4. Khối bắt buộc: hero có hình (mục 5) · tính năng · nền tảng + tải về (ghi rõ giai đoạn: "Có trên Windows, Android" /
+   "Sắp có trên Linux", không thu email chờ) · bảo mật và quyền riêng tư (dữ liệu chỉ ở thiết bị, mục 7) · câu hỏi
+   thường gặp · nhật ký phiên bản · `/privacy`, `/terms` (`LEGAL_COMPLIANCE.md`) · khối hệ sinh thái.
+5. Kỹ thuật: tĩnh trước (Astro hoặc tương đương) trên Cloudflare Pages/Workers 0 đồng; ngân sách tốc độ
+   `LANGUAGE_SELECTION.md` 5.1 (LCP ≤ 2,5 giây, JS ≤ 170 KB); CSP không `unsafe-inline` cho script, HSTS, `nosniff`,
+   `frame-ancestors 'none'`, `Permissions-Policy` tối thiểu; SEO: `canonical`, Open Graph `/og.png`, `sitemap.xml`,
+   `hreflang` vi/en, JSON-LD `SoftwareApplication`; tiếp cận theo `ACCESSIBILITY.md`; không SDK theo dõi bên thứ ba.
+
 ## 6. Kiến trúc và bảo mật - mức tối thiểu cho mọi sản phẩm
 
 Không thay thế [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) và `DISTRIBUTION_TRUST.md` mục 4; nhắc lại các điểm mọi
@@ -325,18 +358,20 @@ sản phẩm `MUST` có từ phiên bản đầu, không để "làm sau":
 
 - Kiến trúc tách lớp: giao diện ↔ lõi nghiệp vụ (thuần, có test) ↔ hạ tầng (mạng, lưu trữ, nền tảng). Lõi không phụ
   thuộc nền tảng để dùng lại cho Android/iOS/desktop/web.
+- Ngôn ngữ mạnh theo định hướng sản phẩm + kiến trúc bảo mật từ bản đầu (`THREAT_MODEL.md` trước mã, an toàn bộ nhớ cho
+  mã đọc dữ liệu không tin cậy, cảnh báo = lỗi, crypto-agility): [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) mục 5.2.
 - Dữ liệu nhạy cảm mã hoá khi lưu (Keystore/Keychain/DPAPI); đồng bộ chỉ trực tiếp giữa thiết bị (`LOCAL_SYNC.md`);
   chỉ TLS; ghim khoá ký cập nhật; chống can thiệp và bắt buộc cập nhật theo [`APP_INTEGRITY.md`](APP_INTEGRITY.md).
 - Đăng nhập dùng OIDC của tsudev.com (PKCE, không client secret trong app); quyền lợi theo mục 3.4.
 - Chuỗi cung ứng: phụ thuộc ghim phiên bản + lockfile, Dependabot, cổng audit trong CI, gitleaks, CodeQL, SBOM,
   Sigstore, chứng thực nguồn gốc dựng.
 - Không thu thập dữ liệu khi chưa đồng ý; không SDK theo dõi/phân tích/crash của bên thứ ba; báo lỗi chỉ khi người
-  dùng bật và chỉ gửi về máy chủ TsuDEV, không kèm dữ liệu người dùng.
+  dùng bật và chỉ gửi về máy chủ TsuMIND, không kèm dữ liệu người dùng.
 
 ## 7. Dữ liệu chỉ ở thiết bị - đồng bộ trực tiếp giữa thiết bị (v2.0.0)
 
 Quyết định của chủ dự án ngày **25/11/2026** (thay quyết định 19/11/2026 "đồng bộ/sao lưu đám mây là Pro", phiếu
-`20261125-SYN1`): dữ liệu người dùng **không bao giờ** lên internet, máy chủ TsuDEV hay tài khoản nền tảng thứ ba. Đồng
+`20261125-SYN1`): dữ liệu người dùng **không bao giờ** lên internet, máy chủ TsuMIND hay tài khoản nền tảng thứ ba. Đồng
 bộ giữa các thiết bị qua cùng Wi-Fi/Bluetooth/mã QR theo [`LOCAL_SYNC.md`](LOCAL_SYNC.md), **miễn phí cho mọi người**.
 Quyền lợi Pro Q3 "đồng bộ + sao lưu đám mây" và dịch vụ TsuDEV Sync bị **bỏ**. Mọi sản phẩm chưa có người dùng thật trên
 đường đồng bộ đám mây (TsuDEV Sync chưa deploy) ⇒ không cần ân hạn chuyển tiếp: gỡ ở bản phát hành kế tiếp, xoá dữ liệu
@@ -347,8 +382,8 @@ thử nghiệm trên máy chủ sản phẩm (nếu có).
 | # | Nguyên tắc | Cụ thể |
 | --- | --- | --- |
 | N1 | **Cục bộ trước** | Dữ liệu chính ở thiết bị: SQLite/SQLCipher (app), IndexedDB/OPFS (web), tệp cục bộ (desktop). Mọi thao tác ghi cục bộ rồi cập nhật giao diện ngay. Mục tiêu: phản hồi thao tác < 100 ms, cuộn/hoạt ảnh 60 khung/giây; việc nặng (mật mã, nhập tệp, báo cáo, đồng bộ) chạy ở isolate/worker/luồng nền |
-| N2 | **Không gửi dữ liệu người dùng lên mạng** | Áp cho MỌI người dùng (miễn phí và Pro). Chỉ được gửi ra ngoài: dữ liệu tài khoản ở mục 7.7, bản kê phiên bản + chứng thực ở `APP_INTEGRITY.md` (không chứa nội dung người dùng). `MUST NOT` tải dữ liệu, tệp, ảnh, danh bạ, vị trí của người dùng lên máy chủ TsuDEV hay dịch vụ lưu trữ/đồng bộ của bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...) |
-| N3 | **Đồng bộ = Tsu Link** | Giữa hai thiết bị của người dùng, hai app đang mở, cùng mạng nội bộ; ghép đôi bằng QR/so mã số/BLE; TLS 1.3 hai chiều ghim vân tay (`LOCAL_SYNC.md`). Không máy chủ, không relay |
+| N2 | **Không gửi dữ liệu người dùng lên mạng** | Áp cho MỌI người dùng (miễn phí và Pro). Chỉ được gửi ra ngoài: dữ liệu tài khoản ở mục 7.7, bản kê phiên bản + chứng thực ở `APP_INTEGRITY.md` (không chứa nội dung người dùng). `MUST NOT` tải dữ liệu, tệp, ảnh, danh bạ, vị trí của người dùng lên máy chủ TsuMIND hay dịch vụ lưu trữ/đồng bộ của bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...) |
+| N3 | **Đồng bộ = TsuLink** | Giữa hai thiết bị của người dùng, hai app đang mở, cùng mạng nội bộ; ghép đôi bằng QR/so mã số/BLE; TLS 1.3 hai chiều ghim vân tay (`LOCAL_SYNC.md`). Không máy chủ, không relay |
 | N4 | **Máy chủ kiểm quyền, không tin app** | Quyền lợi (Q1, Q2) và mọi giá trị có ý nghĩa do máy chủ tsudev.com quyết, dựa trên JWS quyền lợi (mục 7.4) và chứng thực app (`APP_INTEGRITY.md`). Gate trong app chỉ để ẩn/hiện |
 | N5 | **Mang dữ liệu đi tự do** | Xuất/nhập **ra tệp** `.tsubak` (định dạng mở, mã hoá tuỳ chọn - `LOCAL_SYNC.md` mục 9) miễn phí mãi; không khoá dữ liệu của người dùng |
 | N6 | **Bảo mật** | Theo `SECURITY_BASELINE.md` + mục 6 + `APP_INTEGRITY.md`: OIDC PKCE; **mã cài đặt** ngẫu nhiên 128 bit (`AUTH_AND_ACCOUNT.md` mục 14.3), `MUST NOT` dùng IMEI/MAC/vân tay thiết bị. Mật mã chỉ dùng thư viện chuẩn (libsodium, RustCrypto, rustls, .NET BCL). Log không chứa dữ liệu người dùng. Không SDK theo dõi/phân tích/crash của bên thứ ba |
@@ -357,7 +392,7 @@ thử nghiệm trên máy chủ sản phẩm (nếu có).
 
 ### 7.2. Gói, giá và khi Pro hết hạn
 
-- **Một gói "TsuDEV Pro" chung cho mọi sản phẩm** (quyền lợi gắn với tài khoản, mục 3.4), **kỳ 1 năm: 490.000 ₫**
+- **Một gói "TsuMIND Pro" chung cho mọi sản phẩm** (quyền lợi gắn với tài khoản, mục 3.4), **kỳ 1 năm: 490.000 ₫**
   (quyết định chủ dự án 20/11/2026). Ủng hộ 4 mức: **20.000 / 50.000 / 100.000 / 200.000 ₫**. Giá web đã gồm thuế;
   Play/App Store tự quy đổi tiền tệ theo mức tương đương. Không dùng thử miễn phí khi chủ dự án chưa duyệt. Không có gói
   mua một lần.
@@ -373,7 +408,7 @@ thử nghiệm trên máy chủ sản phẩm (nếu có).
 ### 7.3. (Bỏ từ v2.0.0) Thông báo "nhiều thiết bị chưa có Pro"
 
 Thông báo này mời mua Pro để đồng bộ đám mây - không còn ý nghĩa khi đồng bộ trực tiếp là miễn phí. `MUST` gỡ khỏi mọi
-app (Flutter `ProNotice*`/`maybeShowProNotice` trong `tsudev_ui` ngừng dùng). Khoá cục bộ `tsu.pro_notice.last_shown`
+app (Flutter `ProNotice*`/`maybeShowProNotice` trong `tsumind_ui` ngừng dùng). Khoá cục bộ `tsu.pro_notice.last_shown`
 `MAY` xoá ở lần chạy đầu của bản mới. Trường `devices_30d` trong JWS giữ để chống lạm dụng (mục 7.7), không hiện cho
 người dùng thành lời mời mua.
 
@@ -404,7 +439,7 @@ theo `kid`):
   của mình, `exp`, và chỉ nhận `alg` = `ES256`.
 - `badge` là kết quả SAU khi áp `badge_display`. `pro_until` = 0 nghĩa là chưa từng có Pro; Pro còn hạn khi
   `pro_until` > giờ hiện tại.
-- Lấy JWS (thân trả về `{"jws": "<compact>"}`, `Cache-Control: no-store`): app có access token tsudev ⇒
+- Lấy JWS (thân trả về `{"jws": "<compact>"}`, `Cache-Control: no-store`): app có access token TsuMIND ⇒
   `GET https://tsudev.com/api/me/entitlements` (scope `tsudev.entitlements`, thiếu ⇒ `403 insufficient_scope`). App
   đăng nhập qua máy chủ sản phẩm (RP) ⇒ máy chủ đó gọi `GET https://tsudev.com/api/rp/entitlements/{sub}` với
   `Authorization: Bearer <client assertion>` - JWT ES256 kiểu `private_key_jwt` (RFC 7523): `iss` = `sub` = `client_id`,
@@ -425,12 +460,12 @@ theo `kid`):
 
 ### 7.5. Giao diện huy hiệu và điều khoản trên màn mua
 
-- Huy hiệu: Flutter `TsuBadge` trong gói `tsudev_ui` (`tsudev-org/tsudev-ui-flutter`), web `<TsuBadge>` trong
-  `@tsudev/ui`; desktop .NET/Rust/C++ vẽ lại từ SVG ở `assets/badges/` của bộ quy ước (không tự thiết kế).
-- Màn **Pro / Ủng hộ**: điều khoản đứng TRƯỚC nút mua, nguyên văn (vi): "TsuDEV Pro {giá} cho 1 năm, KHÔNG tự gia hạn.
+- Huy hiệu: Flutter `TsuBadge` trong gói `tsumind_ui` (`tsumind-org/tsumind-ui-flutter`), web `<TsuBadge>` trong
+  `@tsumind/ui`; desktop .NET/Rust/C++ vẽ lại từ SVG ở `assets/badges/` của bộ quy ước (không tự thiết kế).
+- Màn **Pro / Ủng hộ**: điều khoản đứng TRƯỚC nút mua, nguyên văn (vi): "TsuMIND Pro {giá} cho 1 năm, KHÔNG tự gia hạn.
   Gia hạn sớm được cộng thêm 1 năm vào thời hạn còn lại. Hết hạn mà chưa gia hạn, tài khoản trở về bản miễn phí: huy
   hiệu và giao diện Pro tắt; mọi tính năng và dữ liệu trên thiết bị vẫn giữ nguyên."
-  - (en): "TsuDEV Pro {price} for 1 year, does NOT renew automatically. Renewing early adds 1 year to your remaining
+  - (en): "TsuMIND Pro {price} for 1 year, does NOT renew automatically. Renewing early adds 1 year to your remaining
   time. If it expires without renewal, your account returns to the free version: the Pro badge and Pro themes are
   turned off; all features and data on your devices stay intact."
 
@@ -446,8 +481,8 @@ còn hạn (mục 7.4); app không có JWS còn hạn ⇒ không hiện gì ở 
 
   | | vi | en |
   | --- | --- | --- |
-  | Tiêu đề | Gia hạn TsuDEV Pro | Renew TsuDEV Pro |
-  | Thân | Gói TsuDEV Pro của bạn hết hạn sau {n} ngày (ngày {ngày}). Gia hạn để giữ huy hiệu và giao diện Pro. Nếu không gia hạn, tài khoản sẽ trở về bản miễn phí; mọi tính năng và dữ liệu trên thiết bị vẫn giữ nguyên. | Your TsuDEV Pro expires in {n} days (on {date}). Renew to keep the Pro badge and Pro themes. If you don't renew, your account returns to the free version; all features and data on your devices stay intact. |
+  | Tiêu đề | Gia hạn TsuMIND Pro | Renew TsuMIND Pro |
+  | Thân | Gói TsuMIND Pro của bạn hết hạn sau {n} ngày (ngày {ngày}). Gia hạn để giữ huy hiệu và giao diện Pro. Nếu không gia hạn, tài khoản sẽ trở về bản miễn phí; mọi tính năng và dữ liệu trên thiết bị vẫn giữ nguyên. | Your TsuMIND Pro expires in {n} days (on {date}). Renew to keep the Pro badge and Pro themes. If you don't renew, your account returns to the free version; all features and data on your devices stay intact. |
   | Nút chính | Gia hạn | Renew |
   | Nút phụ | Để sau | Later |
 
@@ -456,7 +491,7 @@ còn hạn (mục 7.4); app không có JWS còn hạn ⇒ không hiện gì ở 
 
   | | vi | en |
   | --- | --- | --- |
-  | Tiêu đề | TsuDEV Pro đã hết hạn | TsuDEV Pro has expired |
+  | Tiêu đề | TsuMIND Pro đã hết hạn | TsuMIND Pro has expired |
   | Thân | Tài khoản đã trở về bản miễn phí: huy hiệu và giao diện Pro đã tắt. Mọi tính năng và dữ liệu trên thiết bị vẫn giữ nguyên. | Your account is back on the free version: the Pro badge and Pro themes are off. All features and data on your devices stay intact. |
   | Nút chính | Gia hạn | Renew |
   | Nút phụ | Đóng | Close |
@@ -467,13 +502,13 @@ còn hạn (mục 7.4); app không có JWS còn hạn ⇒ không hiện gì ở 
 - **Test bắt buộc** (6 ca): còn 8 ngày ⇒ không nhắc; còn 7 ngày ⇒ nhắc; mở app 2 lần trong 7 ngày cuối ⇒ nhắc 2 lần, quay
   lại sau < 30 phút ⇒ không nhắc lại; hết hạn ⇒ báo hết kỳ đúng một lần, mở lại ⇒ không báo nữa; gia hạn (JWS mới có
   `pro_until` xa hơn) ⇒ thôi nhắc, lần hết kỳ sau báo lại; ngoại tuyến với JWS hết hạn ⇒ không nhắc, không lỗi.
-- Thành phần dùng chung: Flutter `ProRenewalNotice` trong `tsudev_ui`, web trong `@tsudev/ui`; desktop .NET/Rust/C++
+- Thành phần dùng chung: Flutter `ProRenewalNotice` trong `tsumind_ui`, web trong `@tsumind/ui`; desktop .NET/Rust/C++
   dùng đúng nội dung và điều kiện trên.
 
 ### 7.7. Đăng nhập tài khoản - mục đích và dữ liệu được giữ (v2.0.0)
 
 Đăng nhập tsudev.com (trực tiếp hoặc qua Google/GitHub/Apple) chỉ phục vụ: (1) **định danh** người dùng; (2) ghi nhận
-**đóng góp, ủng hộ, quyền lợi Pro**; (3) ghi nhận **sản phẩm TsuDEV người dùng đã dùng**; (4) **chống lạm dụng, tấn
+**đóng góp, ủng hộ, quyền lợi Pro**; (3) ghi nhận **sản phẩm TsuMIND người dùng đã dùng**; (4) **chống lạm dụng, tấn
 công, truy cập trái phép**. Đăng nhập vẫn là tuỳ chọn ở sản phẩm hạng C (`AUTH_AND_ACCOUNT.md`).
 Sản phẩm `MUST NOT` tự nhắc/mời đăng nhập dưới bất kỳ hình thức nào (mục 3.8); lối vào cố định ở Cài đặt › Tài khoản
 và đăng nhập theo ngữ cảnh chỉ khi người dùng bấm - `AUTH_AND_ACCOUNT.md` v4.0.0 mục 14.4. Trang `/privacy` có mục neo
@@ -506,12 +541,14 @@ và đăng nhập theo ngữ cảnh chỉ khi người dùng bấm - `AUTH_AND_A
 - [ ] Pro đúng mục 3.7: chỉ quyền lợi Q1-Q2 đang chạy thật; tiếp cận/Sáng-Tối/xuất tệp vẫn miễn phí; lối vào Pro chỉ ở
   chỗ cho phép, không thao túng; màn mua có câu định vị + điều khoản + ô xác nhận (vi/en); website sản phẩm không tự
   nhận tiền; không hiện logo BCT trên tên miền chưa được duyệt; không chữ "phi lợi nhuận/non-profit".
-- [ ] Có thư mục `ios/` dựng được trên CI macOS (app di động); kết quả thử trên iPhone thật ghi ở `logs/`.
+- [ ] Nền tảng theo giai đoạn (mục 2, `LANGUAGE_SELECTION.md` 5.3): `docs/ARCHITECTURE.md` khai GĐ1/GĐ2/GĐ3 + cổng chuyển;
+  CI không dựng nền tảng chưa tới GĐ; lõi chuyển được nền tảng. Khi tới GĐ3: `ios/` dựng được trên CI macOS, thử iPhone thật ghi ở `logs/`.
 - [ ] Website sản phẩm có hero có hình, ảnh từng tính năng, video giới thiệu, ảnh theo nền tảng (mục 5).
+- [ ] Website sản phẩm riêng `<ten>.tsumind.com` từ GĐ1, đủ khối bắt buộc, bố cục đã khai và không trùng sản phẩm khác (mục 5.1).
 - [ ] Ngắt mạng vẫn đủ tính năng cốt lõi; **0 byte dữ liệu người dùng rời máy** ra internet ở mọi gói (đo bằng proxy)
   - chỉ có lượt gọi tài khoản (7.7) và bản kê phiên bản/chứng thực (`APP_INTEGRITY.md`).
 - [ ] Không còn mã đồng bộ/sao lưu đám mây, không thư viện `tsusync`, không thông báo "nhiều thiết bị" (mục 7.3).
-- [ ] Đồng bộ giữa thiết bị qua Tsu Link đạt `LOCAL_SYNC.md` mục 10 (nếu sản phẩm có dữ liệu người dùng); xuất/nhập
+- [ ] Đồng bộ giữa thiết bị qua TsuLink đạt `LOCAL_SYNC.md` mục 10 (nếu sản phẩm có dữ liệu người dùng); xuất/nhập
   `.tsubak` có test.
 - [ ] Cổng phiên bản + modal khoá + chứng thực đạt `APP_INTEGRITY.md` mục 8.
 - [ ] Pro hết hạn ⇒ tắt Q1/Q2, không mất dữ liệu, không mất tính năng (mục 7.2).

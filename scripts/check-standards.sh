@@ -325,6 +325,18 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
 fi
 
 # ------------------------------------------------------------------
+# 5a. Một cổng đăng nhập (AUTH_AND_ACCOUNT.md mục 2.1) - chỉ repo con; cảnh báo, repo bật chặn bằng --strict ở CI.
+if [[ $IS_CENTRAL == 0 && -f .standards/scripts/check-central-login.sh ]]; then
+  echo
+  echo "5a. Một cổng đăng nhập (AUTH_AND_ACCOUNT.md mục 2.1)"
+  if login_out="$(bash .standards/scripts/check-central-login.sh --strict 2>&1)"; then
+    pass "không thấy trang/ô đăng nhập ngoài cổng"
+  else
+    printf '%s\n' "$login_out" | head -20 >&2
+    warn "nghi vi phạm một cổng đăng nhập - lập phiếu RA_SOAT_DANG_NHAP"
+  fi
+fi
+
 # 5b. Thẻ phát hành sản phẩm (VERSIONING.md mục 2.2) - chỉ repo có packaging/package.json.
 # Mức LƯU Ý: thẻ cũ đã phát hành là bất biến (mục 2.4), khuôn chỉ áp cho bản kế tiếp.
 if [[ $IS_CENTRAL == 0 && -f packaging/package.json ]] && git rev-parse --git-dir >/dev/null 2>&1; then
@@ -337,6 +349,65 @@ if [[ $IS_CENTRAL == 0 && -f packaging/package.json ]] && git rev-parse --git-di
     pass "thẻ mới nhất $latest_tag đúng khuôn vYY.M.DDNN"
   else
     warn "thẻ mới nhất $latest_tag lệch khuôn vYY.M.DDNN - bản phát hành KẾ TIẾP phải theo VERSIONING.md mục 2.2 (đọc mục 2.4 trước khi đổi)"
+  fi
+fi
+
+# 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
+#     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
+#     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
+co_file=""
+for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
+  [[ -f "$f" ]] && { co_file="$f"; break; }
+done
+if [[ -n "$co_file" ]]; then
+  echo
+  echo "5c. CODEOWNERS (GIT_WORKFLOW.md mục 7)"
+  co_owners="$(sed -e 's/#.*//' "$co_file" | awk 'NF > 1 { for (i = 2; i <= NF; i++) print $i }' | sort -u)"
+  co_people="$(printf '%s\n' "$co_owners" | grep -E '^@[A-Za-z0-9-]+$' | tr '\n' ' ' || true)"
+  co_mail="$(printf '%s\n' "$co_owners" | grep -E '^[^@[:space:]]+@[^@[:space:]]+$' | tr '\n' ' ' || true)"
+  co_legacy="$(printf '%s\n' "$co_owners" | grep -E '^@tsudev-org/' | tr '\n' ' ' || true)"
+  [[ -n "$co_people$co_mail" ]] && warn "$co_file dùng tên người/email: ${co_people}${co_mail}- đổi sang team org (@tsumind-org/chu-so-huu)"
+  [[ -n "$co_legacy" ]] && warn "$co_file trỏ team của org cũ: ${co_legacy}- đổi sang @tsumind-org/..."
+  [[ -z "$co_people$co_mail$co_legacy" ]] && pass "$co_file chỉ dùng team org"
+  co_slug="$(git remote get-url origin 2>/dev/null | sed -nE 's#^(https://|ssh://)?(git@)?github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's/\.git$//')"
+  if [[ -n "$co_slug" ]] && command -v gh >/dev/null 2>&1; then
+    co_ref="${GITHUB_HEAD_REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)}"
+    [[ "$co_ref" == "HEAD" ]] && co_ref=""
+    # Nhánh chưa đẩy lên GitHub (404) thì kiểm nhánh mặc định. gh in thân lỗi ra stdout nên không gộp bằng ||.
+    co_n="$(gh api "repos/$co_slug/codeowners/errors${co_ref:+?ref=$co_ref}" -q '.errors | length' 2>/dev/null)" || co_n=""
+    [[ "$co_n" =~ ^[0-9]+$ ]] || { co_n="$(gh api "repos/$co_slug/codeowners/errors" -q '.errors | length' 2>/dev/null)" || co_n=""; }
+    if [[ "$co_n" =~ ^[0-9]+$ ]]; then
+      if [[ "$co_n" == 0 ]]; then
+        pass "GitHub không báo lỗi CODEOWNERS ($co_slug)"
+      else
+        warn "GitHub báo $co_n lỗi CODEOWNERS ($co_slug) - xem: gh api repos/$co_slug/codeowners/errors"
+      fi
+    else
+      printf '  BỎ QUA %s\n' "kiểm codeowners/errors trên GitHub (không có token/mạng)"
+    fi
+  fi
+fi
+
+# 5d. Cổng "Bảo vệ bản quyền" khớp bản chuẩn (ADR-0001, templates/ban-quyen/). Chỉ repo con đã có cổng. Mức LƯU Ý:
+#     nâng cổng là PR riêng chủ dự án duyệt (cổng tự bảo vệ) - không tự chép đè ở đây.
+BQ_STD="$STD_DIR/templates/ban-quyen"
+if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-ban-quyen.mjs" ]]; then
+  echo
+  echo "5d. Cổng bảo vệ bản quyền (templates/ban-quyen, ADR-0001)"
+  bq_lech=""
+  for pair in "bao-ve-ban-quyen.mjs:scripts/bao-ve-ban-quyen.mjs" "bao-ve-ban-quyen.test.mjs:scripts/bao-ve-ban-quyen.test.mjs" \
+              "bao-ve-ban-quyen.yml:.github/workflows/bao-ve-ban-quyen.yml" "bao-ve-ban-quyen-tu-kiem.yml:.github/workflows/bao-ve-ban-quyen-tu-kiem.yml"; do
+    src="$BQ_STD/${pair%%:*}"; dst="${pair#*:}"
+    [[ -f "$src" ]] || continue
+    cmp -s "$src" "$dst" 2>/dev/null || bq_lech+="$dst "
+  done
+  if [[ -n "$bq_lech" ]]; then
+    warn "cổng bản quyền lệch bản chuẩn: ${bq_lech}- nâng theo $BQ_STD/README.md (PR riêng, chủ dự án duyệt)"
+  else
+    pass "cổng bản quyền khớp bản chuẩn"
+  fi
+  if [[ -f config/ban-quyen.json ]] && ! grep -q '"doi_ten_duoc_phep"' config/ban-quyen.json; then
+    warn "config/ban-quyen.json chưa có doi_ten_duoc_phep - mọi PR đổi tên máy móc vẫn phải duyệt tay"
   fi
 fi
 

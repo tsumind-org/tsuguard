@@ -3,6 +3,11 @@
 > Đọc theo nhu cầu, không cần đọc tuần tự. Bắt đầu từ
 > [`../AGENTS.md`](../AGENTS.md) - đó là điểm vào bắt buộc của mọi phiên.
 
+## Chuyển đổi TsuDEV → TsuMIND (từ v10.0.0)
+
+[`TSUMIND_MIGRATION.md`](TSUMIND_MIGRATION.md) (đặc tả, quyết định D-01..D-12) · [`PLAN.md`](PLAN.md) (Phase TM1-TM11)
+· [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md) (bắt buộc mọi tên mới).
+
 ## Đọc theo vai trò
 
 **Bạn vừa vào dự án, chưa biết gì:**
@@ -11,7 +16,7 @@
 3. [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) - file mới đặt ở đâu
 
 **Bạn sắp khởi tạo một project mới:**
-1. [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) - chọn ngôn ngữ và framework
+1. [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) - chọn ngôn ngữ và framework; ngôn ngữ mạnh + kiến trúc bảo mật (5.2); thứ tự nền tảng Web/Windows/Android → Linux → macOS/iOS (5.3)
 2. [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md) - chọn hạ tầng 0 đồng
 3. [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 10.1 - checklist khởi tạo
 4. [`SYNC.md`](SYNC.md) mục 3 - đồng bộ bộ quy ước
@@ -21,7 +26,14 @@
 2. [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) - token, không hard-code giao diện
 3. [`TESTING_QUALITY.md`](TESTING_QUALITY.md) - ngưỡng chất lượng và kiểm thử
 4. [`ACCESSIBILITY.md`](ACCESSIBILITY.md) - WCAG 2.1 AA
-5. [`BRAND_ASSETS.md`](BRAND_ASSETS.md) - khi đụng logo, favicon, icon ứng dụng
+5. [`BRAND_ASSETS.md`](BRAND_ASSETS.md) - khi đụng logo, favicon, icon ứng dụng (bộ TsuMIND: mục 16); quy chuẩn thương
+   hiệu TsuMIND (màu, phông, vùng an toàn, điều cấm): [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md)
+6. [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md) - đặt tên thương hiệu, repo, tệp, định danh code (TsuMIND)
+
+**Bạn đang soạn chính sách, điều khoản, hồ sơ pháp lý, thông báo website:**
+1. [`LEGAL_COMPLIANCE.md`](LEGAL_COMPLIANCE.md) - văn bản hiện hành, nghĩa vụ kèm điều khoản và ngày tra, việc [OWNER]
+2. [`../templates/legal/README.md`](../templates/legal/README.md) - 10 mẫu (chân trang, DLCN, điều khoản, an toàn thông tin, cookie, hồ sơ đánh giá tác động, thông báo TMĐT, DSR, chuyển đổi thương hiệu)
+3. [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 9 - sự cố và thông báo
 
 **Bạn đang làm chức năng đăng nhập, đăng ký, tài khoản:**
 1. [`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) - kiến trúc, ba lối vào, xác minh, ma trận quyền, lối đăng nhập chủ động - không nhắc tự động (14.4)
@@ -40,7 +52,7 @@
 3. [`VERSIONING.md`](VERSIONING.md) - đặt tên bản phát hành
 4. [`PACKAGING.md`](PACKAGING.md) - cài bằng lệnh: winget, Scoop, apt/rpm, Homebrew
 5. [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) - cửa hàng, ký mã, chống báo nhầm antivirus, hồ sơ nền tảng
-6. [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) - ngôn ngữ/giao diện theo hệ thống, không quảng cáo, Pro (gói tự nguyện ủng hộ tác giả, 3.7) + Ủng hộ, huy hiệu, iOS, ảnh/video website, dữ liệu chỉ ở thiết bị - đồng bộ trực tiếp giữa thiết bị (mục 7)
+6. [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) - ngôn ngữ/giao diện theo hệ thống, không quảng cáo, Pro (gói tự nguyện ủng hộ tác giả, 3.7) + Ủng hộ, huy hiệu, nền tảng theo giai đoạn (iOS GĐ3), website riêng không trùng bố cục (5.1), ảnh/video website, dữ liệu chỉ ở thiết bị - đồng bộ trực tiếp giữa thiết bị (mục 7)
 7. [`STORE_SUBMISSION.md`](STORE_SUBMISSION.md) - phiên agent tự điền biểu mẫu nộp duyệt cửa hàng/antivirus
 8. [`EMAIL.md`](EMAIL.md) - địa chỉ `@tsudev.com` công bố trên README, cửa hàng, SECURITY/PRIVACY phải có trong danh mục
 9. [`APPLE_CICD.md`](APPLE_CICD.md) - bản iOS/iPadOS/macOS: dựng, ký, TestFlight từ Ubuntu (không cần Mac)
@@ -82,21 +94,23 @@
 | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | Giao diện, token, component | Bất khả xâm phạm |
 | [`DATA_TABLE.md`](DATA_TABLE.md) | Vùng bản ghi, bộ chọn số bản ghi | Bất khả xâm phạm |
 | [`BRAND_ASSETS.md`](BRAND_ASSETS.md) | Logo, wordmark, favicon, icon ứng dụng | Bất khả xâm phạm |
+| [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) | Sổ tay nhận diện TsuMIND: biến thể, tỷ lệ, màu, phông, giọng văn, bảo hộ | Bất khả xâm phạm |
 | [`ECOSYSTEM_IDENTITY.md`](ECOSYSTEM_IDENTITY.md) | tsudev.com, ảnh đại diện, trang hồ sơ | Bất khả xâm phạm |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | WCAG 2.1 AA | Bất khả xâm phạm |
 | [`TESTING_QUALITY.md`](TESTING_QUALITY.md) | Kiểm thử và chất lượng mã | Bất khả xâm phạm |
-| [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) | Chọn ngôn ngữ theo loại project | Bất khả xâm phạm |
+| [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) | Chọn ngôn ngữ theo loại project; ngôn ngữ mạnh, kiến trúc bảo mật, nền tảng theo giai đoạn | Bất khả xâm phạm |
 | [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md) | Hạ tầng 0 đồng | Bất khả xâm phạm |
 | [`PACKAGING.md`](PACKAGING.md) | Phân phối, cài bằng lệnh, ký gói | Bất khả xâm phạm |
 | [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) | Cài không bị chặn: cửa hàng, ký mã, notarize, chống báo nhầm, hồ sơ nền tảng | Bất khả xâm phạm |
 | [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) | Chính sách sản phẩm: mặc định theo hệ thống, không quảng cáo, Pro/Ủng hộ, huy hiệu, iOS, website có hình/video, dữ liệu chỉ ở thiết bị, mục đích đăng nhập | Bất khả xâm phạm |
 | [`APP_INTEGRITY.md`](APP_INTEGRITY.md) | Toàn vẹn ứng dụng: máy chủ tự quyết, bắt buộc cập nhật (modal khoá), chứng thực app, làm rối mã PRIVATE an toàn với antivirus | Bất khả xâm phạm |
 | [`CONTROL_PLANE.md`](CONTROL_PLANE.md) | Trạm điều hành `console.tsudev.com` (Cloudflare Access + 7 lớp khoá) và cổng xác thực tập trung `id.tsudev.com`; website công khai chỉ đọc; hợp đồng điều hành website sản phẩm | Bất khả xâm phạm |
-| [`LOCAL_SYNC.md`](LOCAL_SYNC.md) | Tsu Link: đồng bộ trực tiếp giữa thiết bị qua Wi-Fi nội bộ/Bluetooth/QR, không internet; sao lưu `.tsubak` | Bất khả xâm phạm |
+| [`LOCAL_SYNC.md`](LOCAL_SYNC.md) | TsuLink: đồng bộ trực tiếp giữa thiết bị qua Wi-Fi nội bộ/Bluetooth/QR, không internet; sao lưu `.tsubak` | Bất khả xâm phạm |
 | [`STORE_SUBMISSION.md`](STORE_SUBMISSION.md) | Nộp duyệt cửa hàng/nền tảng: phiên agent điền biểu mẫu trên trình duyệt | Bất khả xâm phạm |
 | [`APPLE_CICD.md`](APPLE_CICD.md) | Apple iOS/iPadOS/macOS: CI/CD từ Ubuntu, ký, TestFlight, bí mật `APPLE_*`, script `scripts/apple/` | Bất khả xâm phạm |
 | [`RICH_TEXT_EDITOR.md`](RICH_TEXT_EDITOR.md) | Trình soạn thảo nội dung | Bất khả xâm phạm |
 | [`SEARCH_AND_FILTER.md`](SEARCH_AND_FILTER.md) | Tìm kiếm và lọc tiếng Việt | Bất khả xâm phạm |
+| [`templates/RA_SOAT_DANG_NHAP.md`](templates/RA_SOAT_DANG_NHAP.md) | Phiếu rà soát một cổng đăng nhập ở repo sản phẩm | Mẫu |
 | [`ONBOARDING.md`](ONBOARDING.md) | Triển khai và bộ câu lệnh agent | Hướng dẫn |
 | [`templates/HANDOVER.md`](templates/HANDOVER.md) | Mẫu phiếu bàn giao | Mẫu |
 | [`templates/ADR.md`](templates/ADR.md) | Mẫu ghi quyết định kiến trúc | Mẫu |

@@ -11,7 +11,7 @@
 | Nền tảng | Kênh | Lệnh người dùng | Mức |
 | --- | --- | --- | --- |
 | Windows | **winget** (kho `microsoft/winget-pkgs`) | `winget install --id tsudev.<Ten> -e` | `SHOULD` cho mọi app Windows |
-| Windows | **Scoop** bucket `tsudev-org/scoop-bucket` | `scoop bucket add tsudev https://github.com/tsudev-org/scoop-bucket` rồi `scoop install tsudev/<ten>` | `SHOULD` cho bản portable / CLI |
+| Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsudev https://github.com/tsumind-org/scoop-bucket` rồi `scoop install tsudev/<ten>` | `SHOULD` cho bản portable / CLI |
 | Debian, Ubuntu, Mint | **Kho APT** ký GPG tại `https://pkg.tsudev.com/apt` | `sudo apt install tsudev-<ten>` (sau bước thêm kho, mục 5) | `SHOULD` cho app Linux |
 | Fedora, RHEL, openSUSE | **Kho RPM** ký GPG tại `https://pkg.tsudev.com/rpm` | `sudo dnf install tsudev-<ten>` | `MAY` |
 | macOS (và Linux) | **Homebrew** tap `tsudev-org/homebrew-tap` | `brew install tsudev-org/tap/<ten>` | `SHOULD` cho app macOS |
@@ -182,7 +182,7 @@ Workflow phát hành của repo sản phẩm, chạy khi đẩy nhãn `v*`:
 2. Job `packaging` (cần Environment `packages`):
    - winget: `komac update tsudev.<Ten> --version <v> --urls <...> --submit` (token PAT tối thiểu quyền
      `public_repo` cho fork `winget-pkgs` của tài khoản đóng gói, lưu trong Environment);
-   - Scoop / Homebrew: sinh tệp từ `packaging/package.json`, mở PR vào `tsudev-org/scoop-bucket` /
+   - Scoop / Homebrew: sinh tệp từ `packaging/package.json`, mở PR vào `tsumind-org/scoop-bucket` /
      `tsudev-org/homebrew-tap` (bucket/tap có CI kiểm SHA-256 và tự merge khi xanh);
    - APT/RPM: **không có bước nào ở repo sản phẩm** (từ v1.2.0) - kho gói tập trung tự nhận bản mới trong vòng một
      giờ (mục 3.1), dựng bằng nfpm, ký, đẩy R2 qua API S3.

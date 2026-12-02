@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/tsudev-org/tsudev-standards/main/tokens/design-tokens.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsumind-org/tsumind-standards/main/tokens/design-tokens.schema.json",
   "title": "tsudev design tokens",
   "description": "Lược đồ cho tokens/design-tokens.json - lớp nền chung của giao diện hệ sinh thái TsuDEV. Lớp bản sắc từng sản phẩm: tokens/products/*.json (product.schema.json). IDE dùng file này để tự gợi ý và bắt lỗi khi sửa token.",
   "type": "object",

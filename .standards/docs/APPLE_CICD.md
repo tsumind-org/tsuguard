@@ -1,6 +1,6 @@
 # QUY TRÌNH APPLE (iOS, iPadOS, macOS) - CI/CD, KÝ, TESTFLIGHT (v1.1.0)
 
-> **Bắt buộc cho mọi project TsuDEV có bản iOS/iPadOS/macOS.** Phát triển, ký và phân phối cho hệ sinh thái Apple từ
+> **Bắt buộc cho mọi project TsuMIND có bản iOS/iPadOS/macOS.** Phát triển, ký và phân phối cho hệ sinh thái Apple từ
 > Ubuntu/WSL2 (không cần Mac) qua GitHub Actions macOS → TestFlight / App Store Connect; macOS qua Developer ID +
 > công chứng. Ký hiệu `MUST`/`SHOULD`/`MAY` theo RFC 2119. Phiếu triển khai toàn hệ: `20261125-AP2` (kế tiếp `20261119-AP1`).
 
@@ -120,7 +120,7 @@ cấm IPA/AltStore/dịch vụ ký ⇒ kênh chính cho iPhone/iPad là **bản 
    iPhone/iPad bản web". Kiểm trên Safari iOS thật hoặc BrowserStack/LambdaTest gói miễn phí trước khi ghi ✅.
 4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và (Pro) đồng bộ - không coi IndexedDB là nơi
    lưu duy nhất (Safari có thể xoá dữ liệu trang ít dùng).
-5. TsuDEV Pro trên bản web: mua tại `tsudev.com/pro?app=<ma>` (`PRODUCT_POLICY` 3.7, 0.6 phiếu PRO3) - bản web không
+5. TsuMIND Pro trên bản web: mua tại `tsudev.com/pro?app=<ma>` (`PRODUCT_POLICY` 3.7, 0.6 phiếu PRO3) - bản web không
    thuộc App Store nên không dùng StoreKit; khi có app iOS gốc thì dùng StoreKit `com.tsudev.pro.nam` như mục 9.
 6. Phần repo của AP2 (PrivacyInfo, khai mã hoá, `apple.yml` không ký, tệp gọi `apple-testflight.yml` với
    `team-id-pin: ''`) **vẫn làm** - không tốn tiền (repo công khai, runner macOS miễn phí) và để tới 02/2027 chỉ còn H1-H9.
@@ -151,7 +151,7 @@ trang tải thêm nút App Store.
 | `tsudev-org/sound-db` | `apps/app` | `com.tsudev.sounddb` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; khai `false` nhưng dùng `ring` | không | PrivacyInfo + `apple.yml` + xác minh khai mã hoá |
 | `tsudev-org/tsuscan` | `apps/app` | `com.tsudev.tsuscan` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; E2EE nhưng khai `false` | `app-platforms.yml` | PrivacyInfo + xác minh khai mã hoá |
 | `tsudev-tsudev/app-la-ban` | `app` | `com.tsudev.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá**; repo còn ở tài khoản cá nhân | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
-| `tsudev-ui-flutter` | thư viện | - | ✅ | - | - | - | Không cần TestFlight |
+| `tsumind-ui-flutter` | thư viện | - | ✅ | - | - | - | Không cần TestFlight |
 | tsufiles, tsuswico, tsucwico, tsucontact, tsutramon, tsudisk, tsugamelabs/* | desktop/web | - | - | - | Không có `ios/` | - | Không làm iOS; macOS (nếu có) dùng mục 8.5 |
 
 > Bảng là ảnh chụp: agent chạy lại phần quét ở Phase 0 và cập nhật `apple-apps.tsv` (mục 7.4). Bundle ID phải được chủ dự án xác nhận (R5).
@@ -187,7 +187,7 @@ trang tải thêm nút App Store.
 | **H1** | Đăng ký **Apple Developer Program** (99 USD/năm, cá nhân) | developer.apple.com/programs/enroll, Apple ID bật xác thực hai yếu tố (iPhone 8 nhận mã). Nếu Apple đòi xác minh danh tính qua ứng dụng Apple Developer mà iPhone 8 (iOS 16) không cài được bản hiện hành ⇒ dùng thiết bị khác hoặc làm trên web theo hướng dẫn của Apple. Chỉ khai thông tin thật. |
 | **H2** | Tạo **khoá API App Store Connect - Team Key, vai trò Admin** | Users and Access → Integrations → App Store Connect API → Team Keys → Generate. Admin cần để cấp chứng chỉ và hồ sơ cấp phép tự động. **Không** dùng Individual Key. Tải `AuthKey_<KEYID>.p8` (**chỉ tải được 1 lần**), ghi Key ID + Issuer ID. Chỉ báo agent **đường dẫn tệp**. |
 | **H3** | Tạo **App Record** cho từng app | App Store Connect → Apps → + → New App: iOS (+ macOS nếu bán qua Mac App Store), tên theo `docs/store/IDENTITY.md`, Bundle ID (đã đăng ký bằng `register-bundles`), SKU = mã app. |
-| **H4** | Tester trên **iPhone 8** | Cài TestFlight; App Store Connect → TestFlight → Internal Testing → nhóm "TsuDEV nội bộ", thêm Apple ID, bật tự phân phối build. |
+| **H4** | Tester trên **iPhone 8** | Cài TestFlight; App Store Connect → TestFlight → Internal Testing → nhóm "TsuMIND nội bộ", thêm Apple ID, bật tự phân phối build. |
 | **H5** | `gh` đăng nhập đúng tài khoản có quyền admin repo | `gh auth status`; scope `repo`, `workflow`. Theo memory "gh dùng chung tài khoản": kiểm trước khi đổi. |
 | **H6** | Quyết định **khai mã hoá** từng app | Bảng 9.3. Ghi vào `docs/store/IDENTITY.md`. |
 | **H7** | Xin **quyền đặc biệt** | lotus-share: multicast (developer.apple.com/contact/request/networking-multicast). Liệt kê quyền khác nếu có. |
@@ -345,7 +345,7 @@ Khoá **phải có mặt** (workflow chặn nếu thiếu) để TestFlight khô
 - Chuỗi xin quyền (`NS*UsageDescription`) cho MỌI API nhạy cảm, tiếng Anh ở `Info.plist` + tiếng Việt ở `vi.lproj/InfoPlist.strings`.
 - Biểu tượng 1024×1024 **không** kênh alpha; tên hiển thị = `IDENTITY.md`.
 - Không `aps-environment` nếu không dùng push; quyền đặc biệt đã được duyệt (H7).
-- **Thanh toán Pro trong bản iOS:** chỉ qua **StoreKit** - Non-Renewing Subscription `com.tsudev.pro.nam`, ủng hộ `ung_ho_*` (`STORE_SUBMISSION` 4.1); màn mua theo `PRODUCT_POLICY` 3.7.3 (`ProPurchaseSheet` trong `tsudev_ui` v0.6.0). Bản App Store `MUST NOT` dẫn ra thanh toán web.
+- **Thanh toán Pro trong bản iOS:** chỉ qua **StoreKit** - Non-Renewing Subscription `com.tsudev.pro.nam`, ủng hộ `ung_ho_*` (`STORE_SUBMISSION` 4.1); màn mua theo `PRODUCT_POLICY` 3.7.3 (`ProPurchaseSheet` trong `tsumind_ui` v0.6.0). Bản App Store `MUST NOT` dẫn ra thanh toán web.
 - Đăng nhập: tài khoản tsudev.com (OIDC) là tài khoản của chính hệ; nếu app thêm đăng nhập bằng dịch vụ bên thứ ba (Google...) ⇒ xem Hướng dẫn 4.8 (Sign in with Apple hoặc lựa chọn tương đương).
 - **Xoá tài khoản ngay trong app** (Hướng dẫn 5.1.1(v)) - hệ đã có "xoá có xác minh".
 - Thông tin cho người duyệt: tài khoản thử, mô tả quyền đặc biệt, `docs/store/app-store.md`.
@@ -501,7 +501,7 @@ Mẫu báo cáo: `| Repo | Bundle | Secrets | App Record | apple.yml | TestFligh
 
 ## PHỤ LỤC A - WEBSITE / PWA TRÊN SAFARI (iPhone, iPad, Mac)
 
-Cho website TsuDEV (`*.tsudev.com`) và bản web của app. Trước H1 đây là **kênh chính cho iPhone/iPad** (mục 3.1); sau H1 chạy song song app gốc. Không lách App Store:
+Cho website TsuMIND (`*.tsudev.com`) và bản web của app. Trước H1 đây là **kênh chính cho iPhone/iPad** (mục 3.1); sau H1 chạy song song app gốc. Không lách App Store:
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

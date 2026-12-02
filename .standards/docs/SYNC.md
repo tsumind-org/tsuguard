@@ -48,7 +48,7 @@ Có ba lý do, cả ba đều là lý do vận hành thật:
 ```bash
 # 1. Lấy script đồng bộ (một lần duy nhất)
 mkdir -p scripts
-curl -fsSL https://raw.githubusercontent.com/tsudev-org/tsudev-standards/main/scripts/sync-standards.sh \
+curl -fsSL https://raw.githubusercontent.com/tsumind-org/tsumind-standards/main/scripts/sync-standards.sh \
   -o scripts/sync-standards.sh
 chmod +x scripts/sync-standards.sh
 
@@ -118,7 +118,7 @@ lên bản mới nhưng `ls .standards/scripts/` ra rỗng. Nhìn số bản kh�
 được. Làm một lần rồi thôi:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tsudev-org/tsudev-standards/v3.1.1/scripts/sync-standards.sh \
+curl -fsSL https://raw.githubusercontent.com/tsumind-org/tsumind-standards/v3.1.1/scripts/sync-standards.sh \
   -o scripts/sync-standards.sh
 chmod +x scripts/sync-standards.sh
 ```
@@ -234,7 +234,7 @@ Repo phục vụ người dùng thật `SHOULD` ghim theo nhãn phát hành thay
 ./scripts/sync-standards.sh --ref v3.1.0
 ```
 
-Ghi lựa chọn này vào `.env.example` qua biến `TSUDEV_STANDARDS_REF` để người sau
+Ghi lựa chọn này vào `.env.example` qua biến `TSUMIND_STANDARDS_REF` (tên cũ `TSUDEV_STANDARDS_REF` đọc tương đương tới TM11) để người sau
 biết repo cố ý đứng ở bản nào, chứ không phải quên nâng.
 
 Ghim chỉ thật sự có tác dụng nhờ hành vi mặc định của `--check` mô tả ở mục 5:
