@@ -147,7 +147,7 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 - **Phần chạy trong WSL không phải "nền tảng Linux"**: CLI/daemon/hook trong WSL là một phần của bản Windows (bảo vệ dự án
   của người dùng Windows), mọi gói/tệp Linux đưa ra ngoài (`.deb`/`.rpm`, asset `linux-*`, AppImage, APT) vẫn DỪNG tới khi chủ dự án chốt kênh phân phối bản
   WSL; CI Linux (test/clippy/fuzz) giữ nguyên (ADR-0009: runner Linux mặc định
-  không phải nền tảng). Kênh phân phối bản WSL: 👤 chờ chủ dự án (STATE).
+  không phải nền tảng). Kênh phân phối bản WSL: ADR-0011 (ELF musl đi kèm gói Windows, `tsuguard.exe wsl install`).
 - Khay Linux/WSLg (P4a) chỉ là **phát triển** cục bộ do ADR-0002; không phát hành.
 - **Khả năng chuyển** (điểm 1): `tsuguard-core` không gọi API riêng hệ điều hành; phần riêng nền tảng nằm ở
   `tsuguard-agent` (`powershell`, `notifier`, `ipc`) sau trait/`cfg`. Định danh chốt sẵn: `com.tsumind.tsuguard`
