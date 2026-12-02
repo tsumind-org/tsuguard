@@ -124,6 +124,7 @@ fn r3_signing_keys_scattered_in_home() {
         roots: vec![h.join("projects")],
         safe_dirs: vec![h.join("vault")],
         history: false,
+        mounts: Vec::new(),
     };
     let report = audit::run(&opts);
     let items = &report.items;
@@ -199,6 +200,7 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
         roots: vec![h.join("projects")],
         safe_dirs: vec![],
         history: false,
+        mounts: Vec::new(),
     };
     let report = audit::run(&opts);
     let items = &report.items;

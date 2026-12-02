@@ -22,6 +22,8 @@ struct Change {
 #[derive(Debug, Default)]
 pub(crate) struct Changes {
     files: BTreeMap<String, Change>,
+    /// Mọi (đường dẫn, blob đích) được thêm/sửa - cần `--no-abbrev` để có mã băm đầy đủ (D5: quét tệp toàn byte 0).
+    pub(crate) blobs: BTreeSet<(String, String)>,
 }
 
 /// Phân tích đầu ra `git log|diff --no-renames --raw --numstat -z` (dòng đầu commit bị bỏ qua).
@@ -35,8 +37,16 @@ pub(crate) fn parse_raw_numstat(data: &[u8]) -> Changes {
         if let Some(meta) = tok.strip_prefix(':') {
             let Some(path) = tokens.next() else { break };
             let parts: Vec<&str> = meta.split_whitespace().collect();
-            let c = out.files.entry(path).or_default();
-            if let [old, new, _, _, status, ..] = parts.as_slice() {
+            let c = out.files.entry(path.clone()).or_default();
+            if let [old, new, _, dst, status, ..] = parts.as_slice() {
+                if !status.starts_with('D')
+                    && new.starts_with("100")
+                    && dst.len() >= 40
+                    && dst.bytes().all(|b| b.is_ascii_hexdigit())
+                    && dst.bytes().any(|b| b != b'0')
+                {
+                    out.blobs.insert((path.clone(), (*dst).to_owned()));
+                }
                 if status.starts_with('A') {
                     c.added = true;
                     c.old_mode = (*old).to_owned();
@@ -93,6 +103,28 @@ fn hook_config(path: &str) -> bool {
                 | ".lefthook.yaml"
                 | ".pre-commit-config.yaml"
         )
+}
+
+/// Mã luật tệp toàn byte 0 (D5). Mặc định CHẶN ở cổng Git (`Policy::verdict`).
+pub(crate) const ZERO_FILLED: &str = "tsuguard-signal-zero-filled";
+
+/// Tên tệp là SHA-1 nội dung (corpus libFuzzer/cargo-fuzz): tệp toàn byte 0 ở đó là đầu vào hợp lệ.
+pub(crate) fn content_named(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.len() == 40 && name.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub(crate) fn zero_filled(path: &str, size: u64) -> Signal {
+    Signal {
+        rule: ZERO_FILLED,
+        description: format!(
+            "Tệp {size} byte nhưng TOÀN byte 0 - dấu hiệu hỏng hệ tệp (ổ đĩa/VHDX WSL, D5), không phải nội dung thật. \
+Đừng commit/sao lưu đè: kiểm `git fsck --full`, khôi phục tệp từ remote/bản sao lưu (`git checkout <commit> -- <tệp>`). \
+Cố ý (fixture)? Khai `[[policy.rule]] id = \"{ZERO_FILLED}\"` hoặc vượt một lần bằng TSUGUARD_ALLOW"
+        ),
+        severity: crate::finding::Severity::High,
+        path: path.to_owned(),
+    }
 }
 
 pub(crate) fn evaluate(
@@ -209,6 +241,30 @@ mod tests {
         assert!(rules.contains(&"tsuguard-signal-personal-path"));
         assert!(rules.contains(&"tsuguard-signal-install-script"));
         assert_eq!(evaluate(&c, &[], 100).len(), 4);
+    }
+
+    #[test]
+    fn records_full_blobs_and_fuzz_corpus_names() {
+        let z = "0".repeat(40);
+        let (a, b) = ("a".repeat(40), "b".repeat(40));
+        let raw = format!(
+            ":000000 100644 {z} {a} A\0x.txt\0:100644 100644 {a} {b} M\0y.txt\0\
+:100644 000000 {a} {z} D\0gone.txt\0:000000 120000 {z} {a} A\0link\0:000000 160000 {z} {a} A\0sub\0"
+        );
+        let c = parse_raw_numstat(raw.as_bytes());
+        let got: Vec<(&str, &str)> = c
+            .blobs
+            .iter()
+            .map(|(p, o)| (p.as_str(), o.as_str()))
+            .collect();
+        assert_eq!(got, vec![("x.txt", a.as_str()), ("y.txt", b.as_str())]);
+        assert!(content_named(
+            "fuzz/corpus/scan_bytes/da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        ));
+        assert!(!content_named(
+            "data/DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"
+        ));
+        assert!(!content_named("db.sqlite"));
     }
 
     #[test]

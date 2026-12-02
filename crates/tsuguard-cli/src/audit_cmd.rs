@@ -81,13 +81,12 @@ pub fn run_audit(args: &[String]) -> Result<ExitCode, String> {
         opts.roots = a.roots;
     }
     opts.history = a.history;
-    let mut scanner = if a.history {
+    // Luôn có bộ quét: worktree (Phase PD b) quét cả khi `--no-history`; lịch sử git vẫn theo `opts.history`.
+    let mut scanner = {
         let (engine, _) = Engine::builtin()?;
         let key = FingerprintKey::load_or_create(&paths::data_dir().join("fingerprint.key"))
             .map_err(|e| format!("khoá vân tay: {e}"))?;
         Some(Scanner::new(engine, key, config))
-    } else {
-        None
     };
     let weekly = audit::weekly(&opts, threshold, scanner.as_mut());
     let date = audit::date_utc(now());

@@ -9,6 +9,7 @@ pub mod config;
 pub mod consent;
 pub mod daemon;
 pub mod exec;
+pub mod exposure;
 pub mod hygiene;
 pub mod ipc;
 pub mod keystore;

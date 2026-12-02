@@ -89,6 +89,20 @@ impl Alert {
         }
     }
 
+    /// S4/S7 (Phase PD): bí mật chép không mã hoá ra ổ ngoài hoặc vào bản nén. Không có nội dung tệp, chỉ đường dẫn.
+    pub fn from_exposure(item: &crate::audit::AuditItem) -> Self {
+        Self {
+            key: format!("pd-copy:{}", item.subject),
+            sensor: "S4".into(),
+            severity: format!("{:?}", item.severity).to_lowercase(),
+            title: "Tsu Guard: bí mật chép không mã hoá".into(),
+            body: item.detail.clone(),
+            location: item.subject.clone(),
+            path: None,
+            rule: Some("tsuguard-unencrypted-copy".into()),
+        }
+    }
+
     /// Cảnh báo tự sinh của daemon (trạng thái task đổi, công cụ hệ thống hỏng...).
     pub fn system(key: &str, title: &str, body: &str) -> Self {
         Self {

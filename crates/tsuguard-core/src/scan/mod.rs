@@ -377,6 +377,7 @@ impl Scanner {
         args.extend([
             "--no-renames",
             "--raw",
+            "--no-abbrev",
             "--numstat",
             "-z",
             "--no-color",
@@ -390,38 +391,63 @@ impl Scanner {
             tracked: Some(true),
             ignored: None,
         };
-        Ok(
-            signals::evaluate(&changes, fragments, self.config.max_new_files)
-                .into_iter()
-                .map(|s| {
-                    let id =
-                        Secret::new(format!("tsuguard-signal\0{}\0{}", s.rule, s.path).as_bytes());
-                    let kind = if matches!(
-                        s.rule,
-                        "tsuguard-signal-bulk-add" | "tsuguard-signal-personal-path"
-                    ) {
-                        Kind::Anomaly
-                    } else {
-                        Kind::SupplyChain
-                    };
-                    Finding {
-                        rule: s.rule.to_owned(),
-                        description: s.description,
-                        kind,
-                        confidence: Confidence::High,
-                        severity: s.severity,
-                        source,
-                        path: s.path,
-                        line: 0,
-                        column: 0,
-                        commit: None,
-                        masked: None,
-                        fingerprint: self.key.fingerprint(&id),
-                        context: ctx,
-                    }
-                })
-                .collect(),
-        )
+        let mut found = signals::evaluate(&changes, fragments, self.config.max_new_files);
+        found.extend(self.zero_filled(top, &changes)?);
+        Ok(found
+            .into_iter()
+            .map(|s| {
+                let id = Secret::new(format!("tsuguard-signal\0{}\0{}", s.rule, s.path).as_bytes());
+                let kind = if matches!(
+                    s.rule,
+                    "tsuguard-signal-bulk-add"
+                        | "tsuguard-signal-personal-path"
+                        | signals::ZERO_FILLED
+                ) {
+                    Kind::Anomaly
+                } else {
+                    Kind::SupplyChain
+                };
+                Finding {
+                    rule: s.rule.to_owned(),
+                    description: s.description,
+                    kind,
+                    confidence: Confidence::High,
+                    severity: s.severity,
+                    source,
+                    path: s.path,
+                    line: 0,
+                    column: 0,
+                    commit: None,
+                    masked: None,
+                    fingerprint: self.key.fingerprint(&id),
+                    context: ctx,
+                }
+            })
+            .collect())
+    }
+
+    /// D5 (`DISK_AND_WSL_SAFETY.md`): tệp thêm/sửa có kích thước > 0 nhưng toàn byte 0 - dấu hiệu hỏng ánh xạ khối/trim
+    /// của hệ tệp (sự cố VHDX WSL 27-28/11/2026). Bỏ qua corpus fuzz đặt tên theo SHA-1 nội dung.
+    fn zero_filled(
+        &self,
+        top: &Path,
+        changes: &signals::Changes,
+    ) -> Result<Vec<signals::Signal>, String> {
+        let wanted: Vec<&(String, String)> = changes
+            .blobs
+            .iter()
+            .filter(|(p, _)| !signals::content_named(p))
+            .collect();
+        let oids: Vec<&str> = wanted.iter().map(|(_, o)| o.as_str()).collect();
+        let mut seen = HashSet::new();
+        Ok(git::zero_filled(top, &oids)?
+            .into_iter()
+            .filter_map(|(i, size)| {
+                let path = &wanted.get(i)?.0;
+                seen.insert(path.clone())
+                    .then(|| signals::zero_filled(path, size))
+            })
+            .collect())
     }
 
     /// Quét các dòng thêm mới trong lịch sử (`HEAD` hoặc mọi ref với `all`). Mỗi (luật, tệp, vân tay) báo một lần,

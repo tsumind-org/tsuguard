@@ -478,11 +478,18 @@ Chuẩn `.standards/docs/DISK_AND_WSL_SAFETY.md` v1.0.0 (cần đồng bộ bộ
 `wsl --shutdown`/`--terminate` distro của chính mình khi thử (chuẩn mục 2.1).
 
 - [x] Đồng bộ bộ quy ước (lên thẳng `v11.9.0`, 02/12/2026); đọc `DISK_AND_WSL_SAFETY.md` + phiếu gốc WR1 (tsumind-standards)
-- [ ] (a) Cảnh báo bí mật (`.env*`, `*.jks`, `*.keystore`, khoá SSH/GPG, `updater.key`) bị chép KHÔNG mã hoá ra ổ rời
+- [x] (a) Cảnh báo bí mật (`.env*`, `*.jks`, `*.keystore`, khoá SSH/GPG, `updater.key`) bị chép KHÔNG mã hoá ra ổ rời
       (exFAT/FAT32/USB, `/mnt/<ổ>` không phải ổ hệ thống) hoặc vào bản nén - mở rộng S4 theo dõi tệp + S7 (`SECURITY_BASELINE` 12.2)
-- [ ] (b) Quét worktree (`git worktree list`) tìm token lộ trong tài liệu/test - mở rộng S7 `audit`
-- [ ] (c) Cổng Git S1 chặn commit có tệp toàn byte 0 (D5 - dấu hiệu hỏng hệ tệp) kèm giải thích; loại trừ corpus fuzz tên SHA-1
-- [ ] THREAT_MODEL + `PRIVACY.md` nếu cảm biến đọc thêm dữ liệu; target fuzz nếu có bộ phân tích mới
+- [x] (b) Quét worktree (`git worktree list`) tìm token lộ trong tài liệu/test - mở rộng S7 `audit`
+- [x] (c) Cổng Git S1 chặn commit có tệp toàn byte 0 (D5 - dấu hiệu hỏng hệ tệp) kèm giải thích; loại trừ corpus fuzz tên SHA-1
+- [x] THREAT_MODEL (T-I9, T-D3, T-T9) + `PRIVACY.md` v3 (`PRIVACY_VERSION` = 3); target fuzz `archive_list` (1 giờ - kết quả
+      ghi ở STATE)
+
+Kết quả 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`): (c) tín hiệu `tsuguard-signal-zero-filled` (đọc blob qua `git cat-file --batch`
+theo khối 1 MiB; mặc định CHẶN ở mọi cổng Git, chỉ `[[policy.rule]]` người dùng nới được; bỏ corpus tên 40 hex); (a) `exposure.rs` +
+`tsuguard_core::archive` (mục lục ZIP/ZIP64/tar GNU/PAX, không phụ thuộc mới), S7 duyệt ổ ngoài + tệp nén trong `~`, S4 theo dõi
+nông ổ ngoài; (b) S7 quét cây làm việc worktree phụ (kể cả ngoài `project_roots`). Chạy thật: 3 phát hiện thật trên `/mnt/e` + `~`
+⇒ phiếu XK ở `quansu-xanuicam` (XK1) và `app-la-ban` (XK3), báo chủ dự án.
 
 Nghiệm thu: ca test chép `.env` ra ổ rời có cảnh báo; commit có tệp toàn 0 bị chặn kèm giải thích; clippy/test xanh.
 

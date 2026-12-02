@@ -533,6 +533,10 @@ fn record_alert(
     }
 }
 
+/// Ổ ngoài: độ sâu + số thư mục theo dõi tối đa mỗi ổ (S4).
+const MOUNT_WATCH_DEPTH: usize = 3;
+const MOUNT_WATCH_DIRS: usize = 2_000;
+
 fn spawn_s4(
     roots: Vec<PathBuf>,
     fingerprint_key: PathBuf,
@@ -553,8 +557,26 @@ fn spawn_s4(
         push_error(&status, error);
     }
     Ok(std::thread::spawn(move || {
+        // Phase PD (a): theo dõi NÔNG ổ ngoài đang gắn lúc khởi động, trong luồng này để không chặn daemon (9p chậm).
+        // Ổ gắn sau, hoặc chép bằng Explorer (không sinh inotify), do S7 định kỳ bắt.
+        let mounts = crate::exposure::current_mounts();
+        for m in &mounts {
+            watch.add_shallow(&m.path, MOUNT_WATCH_DEPTH, MOUNT_WATCH_DIRS);
+        }
         while !stop.load(Ordering::Relaxed) {
             for path in watch.poll(Duration::from_millis(250)) {
+                if crate::exposure::on_mount(&mounts, &path).is_some() {
+                    match crate::exposure::check_file(&path, true) {
+                        Ok(Some(item)) => {
+                            if tx.send(Alert::from_exposure(&item)).is_err() {
+                                return;
+                            }
+                        }
+                        Ok(None) => {}
+                        Err(e) => push_error(&status, format!("{}: {e}", path.display())),
+                    }
+                    continue;
+                }
                 for alert in watch::scan_file(&mut scanner, &path) {
                     if tx.send(alert).is_err() {
                         return;

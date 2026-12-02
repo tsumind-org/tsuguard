@@ -595,3 +595,37 @@ fn posture_lists_repos_with_gate_disabled() {
         Some(false)
     );
 }
+
+#[test]
+fn pd_commit_with_zero_filled_file_is_blocked_with_explanation() {
+    let e = Env::new("pd-zero");
+    e.repo();
+    e.manual_hook();
+    // Tệp có kích thước nhưng toàn byte 0 (dấu hiệu hỏng hệ tệp, D5).
+    e.write("work/src/lib.rs", vec![0u8; 3 * 1024 * 1024 + 7]);
+    e.git_ok("work", &["add", "-A"]);
+    let c = e.git("work", &["commit", "-m", "hỏng"]);
+    let out = text(&c);
+    assert!(!c.status.success(), "commit phải bị chặn: {out}");
+    assert!(
+        out.contains("tsuguard-signal-zero-filled")
+            && out.contains("ĐÃ CHẶN")
+            && out.contains("hỏng hệ tệp")
+            && out.contains("git fsck"),
+        "{out}"
+    );
+    // Tệp thật thì qua; corpus fuzz tên SHA-1 toàn 0 cũng qua.
+    e.write("work/src/lib.rs", "pub fn ok() {}\n");
+    e.write(
+        "work/fuzz/corpus/scan_bytes/0aa8ae1b4b6e6b0e7f3b1e9a1c5c2d1c2b3a4f5e",
+        vec![0u8; 64],
+    );
+    e.git_ok("work", &["add", "-A"]);
+    let c = e.git("work", &["commit", "-m", "sửa"]);
+    assert!(c.status.success(), "{}", text(&c));
+    // Tệp rỗng (0 byte) không phải dấu hiệu hỏng.
+    e.write("work/.gitkeep", "");
+    e.git_ok("work", &["add", "-A"]);
+    let c = e.git("work", &["commit", "-m", "rỗng"]);
+    assert!(c.status.success(), "{}", text(&c));
+}

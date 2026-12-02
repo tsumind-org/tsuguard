@@ -82,6 +82,33 @@ impl FileWatch {
         Ok(watch)
     }
 
+    /// Thêm một gốc theo dõi NÔNG (ổ ngoài qua 9p/USB: duyệt hết cây lúc khởi động quá chậm). Thư mục mới tạo bên
+    /// dưới vẫn được thêm như gốc thường.
+    pub fn add_shallow(&mut self, dir: &Path, depth: usize, cap: usize) {
+        if !self.roots.iter().any(|r| r == dir) {
+            self.roots.push(dir.to_path_buf());
+        }
+        let walker = walkdir::WalkDir::new(dir)
+            .max_depth(depth)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| {
+                e.file_type().is_dir() && !SKIP_DIRS.iter().any(|s| e.file_name() == *s)
+            });
+        for entry in walker.flatten().take(cap) {
+            if self.watched >= MAX_WATCHES {
+                return;
+            }
+            match self
+                .watcher
+                .watch(entry.path(), RecursiveMode::NonRecursive)
+            {
+                Ok(()) => self.watched += 1,
+                Err(e) => self.errors.push(format!("{}: {e}", entry.path().display())),
+            }
+        }
+    }
+
     fn add_tree(&mut self, dir: &Path) {
         let walker = walkdir::WalkDir::new(dir)
             .follow_links(false)
