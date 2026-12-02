@@ -27,6 +27,15 @@ pub enum Request {
     MarkFalsePositive {
         id: i64,
     },
+    /// Trạng thái đồng ý của cảm biến xâm phạm riêng tư (S6 clipboard) + phiên bản văn bản hiện hành.
+    Consent,
+    /// Bật/tắt đồng ý. Bật phải kèm `privacy_version` của văn bản đã hiển thị cho người dùng (ADR-0009).
+    SetConsent {
+        sensor: String,
+        granted: bool,
+        #[serde(default)]
+        privacy_version: Option<u32>,
+    },
 }
 
 pub type Handler = Arc<dyn Fn(Request) -> serde_json::Value + Send + Sync>;
@@ -186,6 +195,8 @@ mod tests {
             Request::AddGitignore { id } | Request::MarkFalsePositive { id } => {
                 serde_json::json!({"id": id})
             }
+            Request::Consent => serde_json::json!({"consent": true}),
+            Request::SetConsent { granted, .. } => serde_json::json!({"granted": granted}),
         });
         let thread = serve(&path, Arc::clone(&handler), Arc::clone(&stop))?;
         assert_eq!(

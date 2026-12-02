@@ -331,3 +331,127 @@ fn walk(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     }
     Ok(out)
 }
+
+/// S6 (P5): clipboard KHÔNG được đọc khi chưa đồng ý; bật chỉ qua IPC kèm đúng phiên bản văn bản; CLI chỉ tắt được;
+/// mọi lần đổi có trong nhật ký kiểm toán; cảnh báo không chứa giá trị. Nguồn clipboard giả (`TSUGUARD_CLIPBOARD_CMD`).
+#[test]
+fn s6_clipboard_needs_consent() -> Result<(), Box<dyn std::error::Error>> {
+    use std::os::unix::fs::PermissionsExt;
+    use tsuguard_agent::consent::PRIVACY_VERSION;
+    use tsuguard_agent::ipc::{self, Request};
+    let env = Env::new("s6")?;
+    std::fs::write(env.p("bin/fake-ps"), FAKE_PS)?;
+    std::fs::set_permissions(env.p("bin/fake-ps"), std::fs::Permissions::from_mode(0o700))?;
+    let reads = env.p("home/clip-reads");
+    std::fs::write(
+        env.p("bin/fake-clip"),
+        format!(
+            "#!/bin/sh\necho x >> '{}'\ncat '{}'\n",
+            reads.display(),
+            env.p("home/clip.txt").display()
+        ),
+    )?;
+    std::fs::set_permissions(
+        env.p("bin/fake-clip"),
+        std::fs::Permissions::from_mode(0o700),
+    )?;
+    let secret = fake_github(0x5EED_0006);
+    std::fs::write(env.p("home/clip.txt"), format!("token {secret}\n"))?;
+    let child = env
+        .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
+        .env("TSUGUARD_CLIPBOARD_CMD", env.p("bin/fake-clip"))
+        .args(["daemon", "--no-posture"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let _daemon = Daemon(child);
+    let status = || {
+        env.tsuguard(&["agent", "status"])
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok())
+    };
+    assert!(
+        wait_until(Duration::from_secs(30), || status().is_some()),
+        "daemon không lên"
+    );
+    assert_eq!(
+        status().map(|s| s["clipboard"].clone()),
+        Some(serde_json::json!("tắt (chưa đồng ý)"))
+    );
+    std::thread::sleep(Duration::from_millis(2500));
+    assert!(!reads.exists(), "chưa đồng ý mà đã đọc clipboard");
+
+    let socket = env.p("tg/agent.sock");
+    let grant = |v: Option<u32>| {
+        ipc::request(
+            &socket,
+            &Request::SetConsent {
+                sensor: "clipboard".into(),
+                granted: true,
+                privacy_version: v,
+            },
+        )
+    };
+    assert!(
+        grant(Some(PRIVACY_VERSION + 1))?["error"].is_string(),
+        "văn bản sai phiên bản phải bị từ chối"
+    );
+    assert!(grant(None)?["error"].is_string());
+    assert!(!reads.exists());
+    let ok = grant(Some(PRIVACY_VERSION))?;
+    assert_eq!(ok["ok"], true, "{ok}");
+    assert_eq!(ok["clipboard"]["active"], true);
+    let mode = std::fs::metadata(env.p("tg/consent.json"))?
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600);
+    let alerts = || {
+        env.tsuguard(&["agent", "alerts", "--json"])
+            .ok()
+            .map(|o| o.stdout)
+            .unwrap_or_default()
+    };
+    assert!(
+        wait_until(Duration::from_secs(15), || contains(&alerts(), "\"S6\"")),
+        "không có cảnh báo S6"
+    );
+    let all = alerts();
+    assert!(!contains(&all, &secret), "cảnh báo chứa giá trị secret");
+
+    let off = env.tsuguard(&["agent", "consent", "revoke", "clipboard"])?;
+    assert!(
+        off.status.success(),
+        "{}",
+        String::from_utf8_lossy(&off.stderr)
+    );
+    let shown = env.tsuguard(&["agent", "consent"])?;
+    assert!(
+        contains(&shown.stdout, "S6 clipboard: tắt"),
+        "{}",
+        String::from_utf8_lossy(&shown.stdout)
+    );
+    std::thread::sleep(Duration::from_millis(2500));
+    let n1 = std::fs::read_to_string(&reads)?.lines().count();
+    std::thread::sleep(Duration::from_millis(4500));
+    let n2 = std::fs::read_to_string(&reads)?.lines().count();
+    assert_eq!(n1, n2, "đã tắt mà còn đọc clipboard");
+
+    let history = std::fs::read(env.p("tg/history.jsonl"))?;
+    assert!(
+        contains(&history, "\"consent\""),
+        "thiếu nhật ký kiểm toán đồng ý"
+    );
+    assert!(
+        contains(&history, "từ chối"),
+        "lần bật sai phiên bản cũng phải được ghi"
+    );
+    for f in walk(&env.p("tg"))? {
+        assert!(
+            !contains(&std::fs::read(&f).unwrap_or_default(), &secret),
+            "secret nằm trong {}",
+            f.display()
+        );
+    }
+    Ok(())
+}

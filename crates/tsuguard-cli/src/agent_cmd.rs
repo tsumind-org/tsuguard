@@ -54,6 +54,8 @@ pub fn run_daemon(args: &[String]) -> Result<ExitCode, String> {
         auth,
         notifier: Notifier::detect(),
         stop: Arc::new(AtomicBool::new(false)),
+        consent: tsuguard_agent::consent::default_path(),
+        clipboard: tsuguard_agent::clipboard::detect(),
     };
     eprintln!(
         "Tsu Guard daemon đang chạy (IPC {}).",
@@ -167,8 +169,36 @@ pub fn run_agent(args: &[String]) -> Result<ExitCode, String> {
             }
             Ok(ExitCode::SUCCESS)
         }
+        // Chỉ xem và TẮT; bật cảm biến xâm phạm riêng tư phải qua màn hình đồng ý của khay (ADR-0009).
+        Some("consent") => match (args.get(1).map(String::as_str), args.get(2).map(String::as_str)) {
+            (None, _) => {
+                let reply = ask(Request::Consent)?;
+                let c = &reply["clipboard"];
+                println!(
+                    "S6 clipboard: {} (văn bản quyền riêng tư hiện hành v{}{})",
+                    if c["active"] == true { "BẬT" } else { "tắt" },
+                    reply["privacy_version"],
+                    if c["available"] == false { "; máy không đọc được clipboard" } else { "" }
+                );
+                println!("Bật: mở khay Tsu Guard → Quyền riêng tư. Tắt: tsuguard agent consent revoke clipboard");
+                Ok(ExitCode::SUCCESS)
+            }
+            (Some("revoke"), Some(sensor)) => {
+                let reply = ask(Request::SetConsent {
+                    sensor: sensor.to_owned(),
+                    granted: false,
+                    privacy_version: None,
+                })?;
+                if let Some(error) = reply["error"].as_str() {
+                    return Err(error.to_owned());
+                }
+                println!("Đã tắt {sensor}.");
+                Ok(ExitCode::SUCCESS)
+            }
+            _ => Err("cách dùng: tsuguard agent consent [revoke clipboard]".into()),
+        },
         _ => Err(
-            "cách dùng: tsuguard agent status | alerts [--limit N] [--json] | test-notify | gitignore ID | false-positive ID"
+            "cách dùng: tsuguard agent status | alerts [--limit N] [--json] | test-notify | gitignore ID | false-positive ID | consent [revoke clipboard]"
                 .into(),
         ),
     }

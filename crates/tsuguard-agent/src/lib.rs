@@ -3,7 +3,9 @@
 
 pub mod actions;
 pub mod alert;
+pub mod clipboard;
 pub mod config;
+pub mod consent;
 pub mod daemon;
 pub mod exec;
 pub mod ipc;

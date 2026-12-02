@@ -570,7 +570,11 @@ fn claude_hook_checks_publish_content() {
     let err = text(&o.stderr);
     assert_eq!(o.status.code(), Some(2), "{}", shown(&err, &token));
     assert!(err.contains("app.env"), "{}", shown(&err, &token));
-    assert!(!err.contains(&token) && !err.contains("ghp_"), "lộ giá trị/bản che: {}", shown(&err, &token));
+    assert!(
+        !err.contains(&token) && !err.contains("ghp_"),
+        "lộ giá trị/bản che: {}",
+        shown(&err, &token)
+    );
     let clean = serde_json::json!({
         "hook_event_name": "PreToolUse",
         "tool_name": "Bash",

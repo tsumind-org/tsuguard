@@ -8,7 +8,7 @@ use std::path::Path;
 pub struct Alert {
     /// Khoá khử trùng lặp: vân tay HMAC (S4) hoặc mã phát hiện tư thế (S8).
     pub key: String,
-    /// Cảm biến: `S4` (theo dõi tệp), `S8` (tư thế máy).
+    /// Cảm biến: `S4` (theo dõi tệp), `S6` (clipboard, khi đã đồng ý), `S8` (tư thế máy).
     pub sensor: String,
     pub severity: String,
     pub title: String,
@@ -49,6 +49,28 @@ impl Alert {
             ),
             location: format!("{}{line}", file.display()),
             path: Some(file.display().to_string()),
+            rule: Some(finding.rule.clone()),
+        }
+    }
+
+    /// S6: secret trong clipboard (chỉ khi đã đồng ý). Không có đường dẫn; bản che như S4.
+    pub fn from_clipboard(finding: &tsuguard_core::finding::Finding) -> Self {
+        let masked = finding
+            .masked
+            .as_ref()
+            .map(|m| format!(" {m}"))
+            .unwrap_or_default();
+        Self {
+            key: finding.fingerprint.as_str().to_owned(),
+            sensor: "S6".into(),
+            severity: finding.severity.label_vi().into(),
+            title: "Tsu Guard: clipboard đang chứa secret".into(),
+            body: format!(
+                "{}{masked}. Đừng dán vào chat, AI, issue. Dán xong vào đúng chỗ: xoá clipboard và mục trong lịch sử Win+V.",
+                finding.description
+            ),
+            location: "clipboard".into(),
+            path: None,
             rule: Some(finding.rule.clone()),
         }
     }

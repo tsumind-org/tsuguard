@@ -16,6 +16,7 @@ use crate::queue::{Deduper, RateLimiter};
 use crate::sensor8::{self, TaskWatch};
 use crate::store::Store;
 use crate::watch::{self, FileWatch};
+use crate::{clipboard, consent};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -45,6 +46,10 @@ pub struct Options {
     pub auth: HistoryAuth,
     pub notifier: Notifier,
     pub stop: Arc<AtomicBool>,
+    /// Tệp đồng ý (`consent.json`).
+    pub consent: PathBuf,
+    /// Nguồn đọc clipboard cho S6; `None` = máy không đọc được clipboard (S6 không chạy dù đã đồng ý).
+    pub clipboard: Option<Box<dyn clipboard::Source>>,
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
@@ -63,6 +68,8 @@ pub struct Status {
     pub last_latency_ms: Option<u128>,
     pub last_posture: Option<i64>,
     pub last_posture_findings: Option<usize>,
+    /// S6: `tắt (chưa đồng ý)` | `bật (<nguồn>)` | `đã đồng ý nhưng máy không đọc được clipboard`.
+    pub clipboard: String,
     pub errors: Vec<String>,
 }
 
@@ -96,6 +103,8 @@ pub fn run(options: Options) -> Result<(), String> {
         auth,
         mut notifier,
         stop,
+        consent: consent_path,
+        clipboard: clipboard_source,
     } = options;
     let store = Arc::new(Mutex::new(
         Store::open(&store).map_err(|e| format!("SQLite {}: {e}", store.display()))?,
@@ -110,8 +119,17 @@ pub fn run(options: Options) -> Result<(), String> {
         ..Status::default()
     }));
 
+    let consents = Arc::new(Mutex::new(consent::load(&consent_path)));
+    let clip_enabled: clipboard::Enabled =
+        Arc::new(AtomicBool::new(lock(&consents).clipboard_active()));
+    let clip_source_name = clipboard_source.as_ref().map(|s| s.name().to_owned());
+    set_clipboard_status(&status, &clip_enabled, clip_source_name.as_deref());
+
     // IPC trước: daemon thứ hai dừng ngay ở đây.
     let handler: ipc::Handler = {
+        let consents = Arc::clone(&consents);
+        let clip_enabled = Arc::clone(&clip_enabled);
+        let clip_source_name = clip_source_name.clone();
         let status = Arc::clone(&status);
         let store = Arc::clone(&store);
         let auth = Arc::clone(&auth);
@@ -139,6 +157,45 @@ pub fn run(options: Options) -> Result<(), String> {
                 &auth,
                 &history_path,
             ),
+            Request::Consent => consent_reply(&lock(&consents), clip_source_name.is_some()),
+            Request::SetConsent {
+                sensor,
+                granted,
+                privacy_version,
+            } => {
+                let mut c = lock(&consents);
+                let mut next = c.clone();
+                let result = consent::apply(&mut next, &sensor, granted, privacy_version, now())
+                    .and_then(|()| {
+                        consent::save(&consent_path, &next)
+                            .map_err(|e| format!("{}: {e}", consent_path.display()))
+                    });
+                let outcome = match &result {
+                    Ok(()) if granted => "đã bật".to_owned(),
+                    Ok(()) => "đã tắt".to_owned(),
+                    Err(e) => format!("từ chối: {e}"),
+                };
+                audit(
+                    "consent",
+                    &consent_path.display().to_string(),
+                    &format!("{sensor} (văn bản v{})", privacy_version.unwrap_or(0)),
+                    &outcome,
+                    &status,
+                    &auth,
+                    &history_path,
+                );
+                match result {
+                    Ok(()) => {
+                        *c = next;
+                        clip_enabled.store(c.clipboard_active(), Ordering::Relaxed);
+                        set_clipboard_status(&status, &clip_enabled, clip_source_name.as_deref());
+                        let mut v = consent_reply(&c, clip_source_name.is_some());
+                        v["ok"] = serde_json::json!(true);
+                        v
+                    }
+                    Err(e) => serde_json::json!({ "error": e }),
+                }
+            }
         })
     };
     let ipc_thread = ipc::serve(&socket, handler, Arc::clone(&stop))
@@ -148,7 +205,7 @@ pub fn run(options: Options) -> Result<(), String> {
     let mut threads = vec![ipc_thread];
     threads.push(spawn_s4(
         roots,
-        fingerprint_key,
+        fingerprint_key.clone(),
         tx.clone(),
         Arc::clone(&status),
         Arc::clone(&stop),
@@ -162,6 +219,16 @@ pub fn run(options: Options) -> Result<(), String> {
             Arc::clone(&status),
             Arc::clone(&stop),
         ));
+    }
+    if let Some(source) = clipboard_source {
+        threads.push(spawn_s6(
+            source,
+            fingerprint_key,
+            Arc::clone(&clip_enabled),
+            tx.clone(),
+            Arc::clone(&status),
+            Arc::clone(&stop),
+        )?);
     }
     drop(tx);
 
@@ -351,11 +418,33 @@ fn perform(
         UserAction::Gitignore => path,
         UserAction::FalsePositive => format!("vân tay {} ({path})", alert.alert.key),
     };
+    audit(
+        action.name(),
+        &file,
+        &target,
+        &outcome,
+        status,
+        auth,
+        history_path,
+    );
+    reply
+}
+
+/// Ghi một thao tác của người dùng vào nhật ký kiểm toán (lịch sử HMAC).
+fn audit(
+    action: &str,
+    file: &str,
+    target: &str,
+    outcome: &str,
+    status: &Shared,
+    auth: &HistoryAuth,
+    history_path: &std::path::Path,
+) {
     let event = Event::Action {
-        action: action.name().into(),
-        file,
-        target,
-        outcome,
+        action: action.into(),
+        file: file.into(),
+        target: target.into(),
+        outcome: outcome.into(),
     };
     match history::append_with(history_path, now(), &auth.auth(), |_| vec![event]) {
         Ok(appended) => {
@@ -365,7 +454,45 @@ fn perform(
         }
         Err(e) => push_error(status, format!("lịch sử: {e}")),
     }
-    reply
+}
+
+fn consent_reply(c: &consent::Consents, available: bool) -> serde_json::Value {
+    let mut v = c.to_json();
+    v["clipboard"]["available"] = serde_json::json!(available);
+    v
+}
+
+fn set_clipboard_status(status: &Shared, enabled: &AtomicBool, source: Option<&str>) {
+    lock(status).clipboard = match (enabled.load(Ordering::Relaxed), source) {
+        (false, _) => "tắt (chưa đồng ý)".into(),
+        (true, Some(s)) => format!("bật ({s})"),
+        (true, None) => "đã đồng ý nhưng máy không đọc được clipboard".into(),
+    };
+}
+
+fn spawn_s6(
+    source: Box<dyn clipboard::Source>,
+    fingerprint_key: PathBuf,
+    enabled: clipboard::Enabled,
+    tx: Sender<Alert>,
+    status: Shared,
+    stop: Arc<AtomicBool>,
+) -> Result<std::thread::JoinHandle<()>, String> {
+    let (engine, _rule_errors) = Engine::builtin()?;
+    let key = FingerprintKey::load_or_create(&fingerprint_key)
+        .map_err(|e| format!("khoá vân tay: {e}"))?;
+    let scanner = Scanner::new(engine, key, crate::config::user_config());
+    Ok(std::thread::spawn(move || {
+        clipboard::run_loop(
+            source,
+            &scanner,
+            &enabled,
+            &stop,
+            &tx,
+            clipboard::INTERVAL,
+            |e| push_error(&status, e),
+        );
+    }))
 }
 
 fn record_alert(
