@@ -109,7 +109,7 @@ chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; Tsu
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand |
 
 Chọn sắc độ khi logo không tự quyết được (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
-TrafficMonitor (dùng chung logo cú TsuDEV), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh TsuDEV 10°
+TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuDEV), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh TsuDEV 10°
 ở chế độ Sáng - lấy cam của kim la bàn), Lotus Share (trước 21/11/2026 dùng chung `#A970FF` với TsuFiles - lấy tím ngả
 hồng của cánh sen).
 

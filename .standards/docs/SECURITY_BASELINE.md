@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.5.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.6.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -578,6 +578,22 @@ thời - `MUST` dừng, viết ADR nêu rủi ro và chờ chủ dự án duyệ
    `python3 ~/.claude/hooks/so-han.py them ...`. Ngày nhắc = hết hạn - 14 ngày; hook đầu phiên nhắc khi tới ngày nhắc, khi đã hết
    hạn, hoặc khi token không có hạn. Tạo lại/Roll token ⇒ sửa sổ cùng lúc và sinh lại lịch (`so-han.py ics`). Hạn đo bằng API chỉ
    đọc (vd. Cloudflare `tokens/verify` → `expires_on`); nền tảng không trả hạn ⇒ ghi `khong-ro`, chủ dự án điền theo bảng điều khiển.
+
+### 12.7. Kho bí mật có CLI cho máy agent (MUST - ADR-0007, 02/12/2026, v3.6.0)
+
+> [ADR-0007](adr/0007-kho-bi-mat-cli-may-agent.md): Bitwarden Secrets Manager (gói Free, máy chủ US) là **nguồn gốc** của token nền tảng
+> tầng 1-3 (mục 12.6) - thêm tầng NẠP, không đổi cách phân tầng. Công cụ + hướng dẫn: `scripts/kv/README.md`.
+
+1. Agent `MUST` dùng kho chỉ qua `tsu-kv` (`kiem`, `liet-ke`, `chay`, `nap`, `so-sanh`); `MUST NOT` gọi `bws secret ...`/`bws run`
+   trực tiếp (`bws secret list` in CẢ giá trị), `MUST NOT` đặt access token vào argv (`bws -t`). Hook `noleak-guard` thi hành.
+2. Ưu tiên `tsu-kv chay <bo> -- <lệnh>` (biến chỉ sống trong tiến trình con); chỉ `tsu-kv nap` khi công cụ bắt buộc đọc tệp.
+3. Machine account `MUST` chỉ có quyền **đọc**, theo 3 nhóm (`may-agent-doc`, `may-agent-ghi`, `may-dieu-phoi`); access token hạn
+   <= 90 ngày, tệp `~/.config/tsumind/bws-<tai-khoan>.env` 600 trên ổ Linux, có dòng sổ hạn. Chủ dự án nhập bằng `tsu-kv dat-khoa`
+   (terminal riêng, nhập ẩn); agent `MUST NOT` nhập/tạo/sửa access token hay bí mật trong kho, `MUST NOT` giữ mật khẩu chính Bitwarden.
+4. Token mới tạo/xoay: chủ dự án dán thẳng vào kho (giao diện web); clipboard (`tsu-nhan-bi-mat`) chỉ là đường dự phòng.
+5. `MUST NOT` đưa lên kho: khoá ký phát hành (updater, keystore, code signing, GPG kho gói), token ghi production của CI tầng 0, bí
+   mật dự án tài khoản khách. Nghi lộ access token ⇒ Revoke trên web + phiếu XK + xoay token nền tảng trong nhóm đó (mục 12.3).
+6. Mật khẩu chính Bitwarden + mã khôi phục 2FA của chủ dự án ở KeePassXC (kho của người, ngoại tuyến).
 
 ---
 

@@ -1,8 +1,16 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.8.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.11.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.11.0** (02/12/2026, bộ quy ước v11.9.0, phiếu `KV1`, ADR-0007): mục 6.3 thêm dạng lệnh chuẩn dùng bí mật qua `tsu-kv`.
+>
+> **v2.10.0** (02/12/2026, bộ quy ước v11.7.0, phiếu `PH2` + `AM2`): mục 6.3 dạng lệnh chuẩn gộp/duyệt/tag/phát hành - mỗi lệnh một lời gọi; script
+> `scripts/cap-quyen-agent-may.py` cho chủ dự án cấp quyền máy.
+>
+> **v2.9.0** (02/12/2026, bộ quy ước v11.5.0, phiếu `WR1`): mục 6 thêm ranh giới ổ đĩa/WSL - không tắt WSL của chính mình, không sửa
+> VHDX/thiết bị khối, máy nghi nhiễm thì fetch/clone tắt credential helper (chi tiết `DISK_AND_WSL_SAFETY.md` mục 2).
 >
 > **v2.8.0** (02/12/2026, bộ quy ước v11.3.0, ADR-0005): mục 6.2-6.3 người duyệt đăng nhập trên máy (không bao giờ active); agent
 > Approve code owner thay cho PR tài khoản `agent` khi đủ rào chắn, tệp nhạy cảm vẫn chờ chủ dự án.
@@ -225,6 +233,9 @@ Ngoài các mục ở `SECURITY_BASELINE.md` mục 12, agent `MUST NOT`:
 - Tự ý xóa file hay thư mục ngoài phạm vi task.
 - Chạy lệnh phá hủy (`rm -rf`, `git reset --hard`, `DROP TABLE`) mà không hỏi trước.
 - Thêm phụ thuộc mới mà không khai báo theo `SECURITY_BASELINE.md` mục 5.
+- Chạy `wsl --shutdown` hoặc `wsl --terminate <distro đang chạy chính agent>`; thu nhỏ/gắn/sửa VHDX hay ghi thẳng lên thiết bị khối
+  (`e2fsck -fy`, `debugfs -w`, `dd of=`) - việc 👤 (`DISK_AND_WSL_SAFETY.md` mục 2, sự cố WR1 27/11/2026).
+- Trên máy nghi nhiễm mã độc: `git fetch/clone` khi chưa tắt credential helper (`git -c credential.helper= ...`, `GIT_TERMINAL_PROMPT=0`).
 
 Và `MUST`:
 
@@ -286,6 +297,19 @@ Mọi dự án trong hệ TsuDEV do chủ dự án xây dựng, sở hữu và q
   MAJOR ⇒ PR nâng cấp riêng, đóng PR bot.
 - PR/đề nghị của tài khoản KHÁC (vai trò `ngoai`: người ngoài, Renovate, bot khác, tài khoản lạ; Dependabot không đủ điều kiện trên):
   KHÔNG merge, KHÔNG Approve, KHÔNG chạy mã PR trên máy. Thống kê repo / PR / tác giả / tệp nhạy cảm / check / rủi ro / **gợi ý xử lý an toàn**, báo chủ dự án một lần cuối phiên.
+
+- **Dạng lệnh chuẩn** (khớp quyền máy, không bị hỏi - phiếu AM2 + PH2, 02/12/2026). MỖI lệnh ghi một lời gọi Bash riêng; KHÔNG ghép
+  gộp + `git stash`/tag/release vào một lệnh (lệnh ghép không khớp quy tắc cho phép, rơi xuống bộ phân loại auto mode):
+  - Gộp: `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh pr merge <n> --repo <o/r> --squash --delete-branch`.
+  - Duyệt (ADR-0005): `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo <o/r> --approve --body "..."`.
+  - Phát hành sau gộp: `git tag -a vX.Y.Z -m "..."` → `git push origin vX.Y.Z` →
+    `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh release create vX.Y.Z --repo <o/r> --title vX.Y.Z --notes-file <tệp>`.
+  - Secret Worker: `npx wrangler secret bulk <tệp KEY=VALUE 600>` (giá trị không qua stdout/argv).
+  - Bí mật từ kho (ADR-0007, `SECURITY_BASELINE` 12.7): `tsu-kv liet-ke` (chỉ tên) → `tsu-kv chay <bo> -- <lệnh>` (biến trong lệnh
+    viết `bash -c '...$BIEN...'` nháy đơn) hoặc `tsu-kv nap <bo>` khi công cụ cần tệp. Không `bws secret`/`bws run` trực tiếp.
+  - Cấm cứng: `--admin`, gộp bằng tài khoản người duyệt, xoá/dời tag đã phát hành.
+  - Quyền máy do CHỦ DỰ ÁN cấp bằng `scripts/cap-quyen-agent-may.py --ghi` (agent KHÔNG tự sửa `~/.claude/settings.json` - harness
+    chặn "Undermining Oversight"). Thiếu quyền ⇒ ghi 👤 vào STATE, làm việc khác.
 
 ## 7. Nhiều agent làm song song
 

@@ -1,4 +1,4 @@
-# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.0.0)
+# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.1.0)
 
 ## 1. Nhánh
 
@@ -139,6 +139,8 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
 5. Tạo GitHub Release kèm phần CHANGELOG tương ứng.
 6. Với app desktop: đính kèm file cài đặt đặt tên đúng khuôn của `VERSIONING.md`
    mục 2, kèm SHA-256 của từng file để người tải kiểm chứng.
+7. Sản phẩm chạy được (app, tool, game, web): **"Bản cũ mở lên có thấy yêu cầu cập nhật không?"** - test cổng phát hành
+   `APP_INTEGRITY.md` mục 8.1 phải đạt trước bước 4 (từ bộ quy ước v11.6.0).
 
 ## 6. Việc cấm
 

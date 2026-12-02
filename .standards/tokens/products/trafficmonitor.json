@@ -5,8 +5,8 @@
   "repo": "tsudev-org/tsutramon",
   "seed": {
     "hex": "#FE7107",
-    "source": "assets/brand/source/logo-tsudev-trafficmonitor.png",
-    "note": "logo dùng chung con cú TsuDEV - chọn vàng chanh của đèn LED báo lưu lượng",
+    "source": "assets/brand/source/logo-tsutramon.png",
+    "note": "logo dùng chung con cú TsuMIND (trước 30/11/2026 là TsuDEV) - chọn vàng chanh của đèn LED báo lưu lượng",
     "measured": "21/11/2026"
   },
   "hue": 105,

@@ -1,6 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
-**Phiên bản văn bản: 2** (02/12/2026; v1 cùng ngày, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ). Số này phải khớp `PRIVACY_VERSION` trong
+**Phiên bản văn bản: 3** (02/12/2026; v1 cùng ngày, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -17,13 +18,13 @@ phải đọc lại và đồng ý lại.
 
 | Cảm biến | Đọc gì | Khi nào | Bật/tắt |
 | --- | --- | --- | --- |
-| S1 cổng Git | Dòng được thêm trong commit/push | Mỗi lần `git commit`/`git push` | `tsuguard install --git` / `uninstall --git` |
+| S1 cổng Git | Dòng được thêm trong commit/push; nội dung tệp thêm/sửa được đọc theo khối 1 MiB **chỉ để biết có toàn byte 0 không** (dấu hiệu hỏng ổ đĩa), không giữ lại | Mỗi lần `git commit`/`git push` | `tsuguard install --git` / `uninstall --git` |
 | S2 hook Claude Code | Lệnh, nội dung tệp sắp ghi, prompt mà Claude Code gửi cho hook | Mỗi lần Claude Code gọi hook | `tsuguard install --claude` / `uninstall --claude` |
 | S3 shell | **Mọi dòng lệnh bạn gõ** trong bash/zsh/PowerShell (qua stdin, không qua tệp) | Ngay trước khi lệnh chạy hoặc được ghi vào lịch sử | Chỉ khi cài rõ `tsuguard install --shell bash,zsh,pwsh`; tạm tắt: `TSUGUARD_SHELL=off` |
-| S4 theo dõi tệp | Tệp trong các thư mục dự án bạn khai trong `project_roots` | Khi tệp đổi | Cấu hình `~/.config/tsuguard/config.toml` |
+| S4 theo dõi tệp | Tệp trong các thư mục dự án bạn khai trong `project_roots`; **ổ ngoài/ổ rời** đang gắn lúc daemon chạy (USB exFAT/FAT32/NTFS, ổ Windows `/mnt/<ổ>` không phải ổ hệ thống; theo dõi nông 3 cấp): chỉ **tên tệp**, ≤ 4 KiB đầu của tệp tên nghi khoá/tệp nén, và **mục lục** (tên mục) tệp ZIP/tar | Khi tệp đổi | Cấu hình `~/.config/tsuguard/config.toml` |
 | S5 phát hành | **Đúng nội dung sắp phát hành**: gói `npm pack`, danh sách tệp `cargo package`, image `docker save`, tệp đính kèm và ghi chú `gh release` | Khi bạn chạy `npm/pnpm/yarn publish`, `cargo publish`, `docker push`, `gh release upload/create` qua shell đã tích hợp hoặc Claude Code | Đi cùng S2/S3 |
 | S6 clipboard | **Nội dung chữ của clipboard** (tối đa 1 MiB; không đọc ảnh/tệp) | Mỗi 2 giây; chỉ quét khi nội dung đổi | **Tắt mặc định.** Chỉ bật qua màn hình đồng ý của khay |
-| S7 kiểm định kỳ | **Duyệt cây thư mục `~`** (tên tệp, quyền, kích thước; bỏ qua bộ nhớ đệm/phụ thuộc như `node_modules`, `target`, `.cache`); đọc **tối đa 64 KB đầu** của tệp có đuôi nghi là khoá/dump (`.key`, `.pem`, `.asc`, `.sql`...) để phân loại; **lịch sử git** mọi repo trong thư mục dự án (`project_roots`, mặc định `~/projects`). Tệp bí mật đã biết (`.env`, `~/.aws/credentials`, `~/.netrc`...) **chỉ đọc quyền, không đọc nội dung** | Mỗi 7 ngày trong daemon, và khi chạy `tsuguard audit` | `tsuguard daemon --no-audit` |
+| S7 kiểm định kỳ | **Duyệt cây thư mục `~`** (tên tệp, quyền, kích thước; bỏ qua bộ nhớ đệm/phụ thuộc như `node_modules`, `target`, `.cache`); đọc **tối đa 64 KB đầu** của tệp có đuôi nghi là khoá/dump (`.key`, `.pem`, `.asc`, `.sql`...) để phân loại; **lịch sử git** mọi repo trong thư mục dự án (`project_roots`, mặc định `~/projects`); **cây làm việc của worktree phụ** (`git worktree list`, kể cả nằm ngoài thư mục dự án); **ổ ngoài/ổ rời** đang gắn (tên tệp, ≤ 4 KiB đầu của tệp tên nghi khoá/tệp nén) và **mục lục** tệp ZIP/tar trong `~` và trên ổ ngoài (không giải nén nội dung). Tệp bí mật đã biết (`.env`, `~/.aws/credentials`, `~/.netrc`...) **chỉ đọc quyền, không đọc nội dung** | Mỗi 7 ngày trong daemon, và khi chạy `tsuguard audit` | `tsuguard daemon --no-audit` |
 | S8 tư thế máy | Danh sách tiến trình, tác vụ hẹn giờ (tên + lệnh), mục tự khởi động, kết nối mạng, trạng thái Defender (Windows, chỉ đọc) | Định kỳ và khi chạy `tsuguard posture` | `tsuguard daemon --no-posture` |
 | S9 vệ sinh dev | Kích thước thư mục build (`target`, `node_modules`...) trong thư mục dự án; danh sách bản WSL + cờ sparse của tệp VHDX (Windows, chỉ đọc) | Cùng S7, và khi chạy `tsuguard hygiene` | Cùng S7 |
 
@@ -37,6 +38,9 @@ Chi tiết riêng:
 - **S7/S9**: chỉ báo và gợi ý lệnh, **không tự xoá, sửa quyền hay di chuyển** gì. Báo cáo chỉ chứa đường dẫn + mô tả
   (vd. "khoá ký nằm ngoài kho an toàn"); nội dung tệp và giá trị secret không bao giờ vào báo cáo. Phần kiểm repo
   public/private qua `gh` chưa bật.
+- **S4/S7 ổ ngoài + tệp nén** (Phase PD): mục đích duy nhất là báo bí mật (`.env`, khoá SSH/GPG, `.jks`/`.keystore`, `updater.key`, tệp
+  tên như mật khẩu) bị chép **không mã hoá** ra ổ ngoài hoặc vào bản nén. Báo cáo chỉ có đường dẫn + tên mục, không có nội dung.
+  Ổ ngoài được nhận diện từ `/proc/self/mounts`, không cần quyền quản trị.
 - **S8**: mốc task/autorun chỉ lưu dấu băm SHA-256 của `tên|lệnh`, không lưu lệnh gốc.
 - **S6**: nội dung clipboard không được ghi ra đĩa hay nhật ký. Trong bộ nhớ chỉ giữ dấu băm SHA-256 của nội dung gần
   nhất (để biết khi nào nội dung đổi) và vân tay của secret đã báo (để không báo lặp lại). Tsu Guard **không sửa, không

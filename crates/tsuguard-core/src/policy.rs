@@ -105,6 +105,9 @@ pub const GATES: [Gate; 10] = [
     Gate::Publish,
 ];
 
+/// Luật mặc định CHẶN ở mọi cổng Git (xem `Policy::verdict`).
+const BUILTIN_BLOCK: &[&str] = &["tsuguard-signal-zero-filled"];
+
 const SEVERITIES: [Severity; 5] = [
     Severity::Info,
     Severity::Low,
@@ -131,6 +134,14 @@ impl Gate {
 
     pub fn parse(key: &str) -> Option<Self> {
         GATES.into_iter().find(|g| g.key() == key)
+    }
+
+    /// Cổng thuộc Git (pre-commit, pre-push).
+    pub fn is_git(self) -> bool {
+        matches!(
+            self,
+            Self::PreCommit | Self::PushPublic | Self::PushPrivate | Self::PushLocal
+        )
     }
 
     /// Cổng pre-push ứng với đích.
@@ -451,6 +462,15 @@ impl Policy {
                 action.label_vi()
             );
         }
+        // Luật dựng sẵn mặc định chặn ở cổng Git bất kể mức (vd. tệp toàn byte 0 - D5): chỉ `[[policy.rule]]` của người
+        // dùng nới được, bảng mức `[policy.<cổng>]` thì không.
+        if BUILTIN_BLOCK.contains(&rule) && gate.is_git() && action < Action::Block {
+            action = Action::Block;
+            why = format!(
+                "{} luật {rule} chặn ở cổng Git (nới: [[policy.rule]])",
+                Origin::Default.label_vi()
+            );
+        }
         let applies =
             |r: &&RuleOverride| r.id == rule && (r.gates.is_empty() || r.gates.contains(&gate));
         if let Some(r) = self
@@ -601,6 +621,43 @@ mod tests {
         let r: RawPolicy = toml::from_str(repo).map_err(|e| e.to_string())?;
         p.merge(r, Origin::Repo, "r")?;
         Ok(p)
+    }
+
+    #[test]
+    fn zero_filled_blocks_git_gates_only_rule_override_relaxes() -> Result<(), String> {
+        const Z: &str = "tsuguard-signal-zero-filled";
+        let p = Policy::default();
+        for g in [
+            Gate::PreCommit,
+            Gate::PushLocal,
+            Gate::PushPrivate,
+            Gate::PushPublic,
+        ] {
+            assert_eq!(p.verdict(g, Severity::High, Z).action, Action::Block, "{g}");
+        }
+        assert_eq!(
+            p.verdict(Gate::Shell, Severity::High, Z).action,
+            Action::Warn
+        );
+        // Bảng mức của người dùng không nới được; repo cũng không.
+        let p = merged(
+            "[pre_commit]\nhigh = \"warn\"\n",
+            "[[rule]]\nid = \"tsuguard-signal-zero-filled\"\naction = \"off\"\n",
+        )?;
+        assert_eq!(
+            p.verdict(Gate::PreCommit, Severity::High, Z).action,
+            Action::Block
+        );
+        // `[[policy.rule]]` của người dùng thì được.
+        let p = merged(
+            "[[rule]]\nid = \"tsuguard-signal-zero-filled\"\naction = \"warn\"\n",
+            "",
+        )?;
+        assert_eq!(
+            p.verdict(Gate::PreCommit, Severity::High, Z).action,
+            Action::Warn
+        );
+        Ok(())
     }
 
     #[test]

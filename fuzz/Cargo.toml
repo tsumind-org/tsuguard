@@ -68,3 +68,10 @@ bench = false
 
 [profile.release]
 debug = 1
+
+[[bin]]
+name = "archive_list"
+path = "fuzz_targets/archive_list.rs"
+test = false
+doc = false
+bench = false

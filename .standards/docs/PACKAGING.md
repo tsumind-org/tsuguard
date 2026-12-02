@@ -1,4 +1,4 @@
-# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.2.1)
+# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.3.0)
 
 > Mọi app/tool tsudev có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
 > chính thống của từng hệ điều hành, với gói do chính tsudev đóng gói, ký và kiểm. Tài liệu này quy định kênh,
@@ -227,3 +227,5 @@ hành tệp vào repo `-releases` công khai (mục 3.1).
 - [ ] Gói có trong `catalog.json` của kênh (mục 5.1); website sinh lệnh từ danh mục lúc build, không chép tay (mục 8.1).
 - [ ] Lệnh trên website chép ra chạy được nguyên văn trên máy sạch.
 - [ ] Gỡ cài đặt sạch (`winget uninstall`, `apt remove`, `brew uninstall`) không để lại dịch vụ chạy nền.
+- [ ] Bản cũ mở lên thấy yêu cầu cập nhật (cổng phát hành `APP_INTEGRITY.md` mục 8.1); bản kê chỉ nâng `latest` của kênh + nền tảng
+  SAU khi kênh này tải được bản mới.

@@ -4,7 +4,7 @@
 //! (`core.fsmonitor`, diff/textconv ngoài, pager), không hỏi mật khẩu, không khoá chỉ mục.
 
 use std::collections::HashSet;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -297,9 +297,98 @@ pub(crate) fn stream_patch(
     Ok(())
 }
 
+/// Khối đọc khi kiểm tệp toàn byte 0 (D5, `DISK_AND_WSL_SAFETY.md`).
+const ZERO_CHUNK: usize = 1 << 20;
+
+/// Đọc luồng `git cat-file --batch` cho `n` đối tượng, trả kích thước của những blob > 0 byte mà toàn byte 0 (theo
+/// thứ tự yêu cầu; `None` = có nội dung khác 0, rỗng hoặc thiếu). Đọc theo khối 1 MiB, không giữ nội dung.
+pub(crate) fn read_zero_batch(mut r: impl BufRead, n: usize) -> std::io::Result<Vec<Option<u64>>> {
+    let bad = |m: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, m.to_owned());
+    let mut out = Vec::with_capacity(n);
+    let mut header = Vec::new();
+    let mut buf = vec![0u8; ZERO_CHUNK];
+    for _ in 0..n {
+        header.clear();
+        if r.read_until(b'\n', &mut header)? == 0 {
+            return Err(bad("cat-file kết thúc sớm"));
+        }
+        let h = String::from_utf8_lossy(&header);
+        let mut parts = h.split_whitespace();
+        let (_, kind, size) = (parts.next(), parts.next(), parts.next());
+        // `<oid> missing` / `<oid> ambiguous`: không có nội dung theo sau.
+        let Some(size) = size.and_then(|s| s.parse::<u64>().ok()) else {
+            out.push(None);
+            continue;
+        };
+        let mut left = size;
+        let mut zero = size > 0;
+        while left > 0 {
+            let want = usize::try_from(left.min(ZERO_CHUNK as u64)).unwrap_or(ZERO_CHUNK);
+            r.read_exact(&mut buf[..want])?;
+            zero = zero && buf[..want].iter().all(|&b| b == 0);
+            left -= want as u64;
+        }
+        let mut nl = [0u8; 1];
+        r.read_exact(&mut nl)?;
+        if nl[0] != b'\n' {
+            return Err(bad("cat-file sai định dạng"));
+        }
+        out.push((zero && kind == Some("blob")).then_some(size));
+    }
+    Ok(out)
+}
+
+/// Kiểm các blob (mã băm đầy đủ) bằng một tiến trình `git cat-file --batch`; trả (chỉ số, kích thước) của blob toàn byte 0.
+pub(crate) fn zero_filled(dir: &Path, oids: &[&str]) -> Result<Vec<(usize, u64)>, String> {
+    if oids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut child = command(dir)
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("không chạy được git: {e}"))?;
+    let mut stdin = child.stdin.take().ok_or("không ghi được stdin của git")?;
+    let list: Vec<u8> = oids
+        .iter()
+        .flat_map(|o| [o.as_bytes(), b"\n"].concat())
+        .collect();
+    // Ghi ở luồng riêng: danh sách dài + kết quả lớn sẽ kẹt nếu ghi và đọc cùng một luồng.
+    let writer = std::thread::spawn(move || {
+        let _ = stdin.write_all(&list);
+    });
+    let stdout = child.stdout.take().ok_or("không đọc được stdout của git")?;
+    let res = read_zero_batch(BufReader::with_capacity(ZERO_CHUNK, stdout), oids.len());
+    let _ = writer.join();
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let sizes = res.map_err(|e| format!("git cat-file: {e}"))?;
+    if !status.success() {
+        return Err("git cat-file lỗi".into());
+    }
+    Ok(sizes
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, s)| s.map(|s| (i, s)))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_batch_reads_sizes_and_skips_missing() -> std::io::Result<()> {
+        let mut data =
+            b"a blob 3\n\0\0\0\nb missing\nc blob 2\n\0x\nd blob 0\n\ne tree 1\n\0\n".to_vec();
+        data.extend(b"f blob 4\n\0\0\0\0\n");
+        let got = read_zero_batch(&data[..], 6)?;
+        assert_eq!(got, vec![Some(3), None, None, None, None, Some(4)]);
+        assert!(read_zero_batch(&b"a blob 9\n\0"[..], 1).is_err());
+        assert!(read_zero_batch(&b""[..], 1).is_err());
+        Ok(())
+    }
 
     #[test]
     fn parses_added_blocks_with_line_numbers() -> std::io::Result<()> {

@@ -78,6 +78,10 @@ pub enum AuditKind {
     BuildDir,
     /// S9: VHDX của WSL chưa sparse (R7).
     VhdxNotSparse,
+    /// Secret trong cây làm việc của worktree phụ (`git worktree add`), tệp chưa gitignore (Phase PD b).
+    WorktreeFile,
+    /// Bí mật chép KHÔNG mã hoá ra ổ ngoài hoặc vào bản nén (Phase PD, `SECURITY_BASELINE` 12.2).
+    UnencryptedCopy,
 }
 
 impl AuditKind {
@@ -91,6 +95,8 @@ impl AuditKind {
             AuditKind::DatabaseDump => "dump CSDL",
             AuditKind::BuildDir => "thư mục build lớn",
             AuditKind::VhdxNotSparse => "VHDX WSL chưa sparse",
+            AuditKind::UnencryptedCopy => "bí mật chép không mã hoá",
+            AuditKind::WorktreeFile => "secret trong worktree phụ",
         }
     }
 }
@@ -125,6 +131,8 @@ pub struct AuditOptions {
     pub safe_dirs: Vec<PathBuf>,
     /// Quét lịch sử git (chậm nhất); tắt bằng `--no-history`.
     pub history: bool,
+    /// Ổ ngoài/ổ rời cần duyệt tìm bí mật chép không mã hoá (mặc định: [`crate::exposure::current_mounts`]).
+    pub mounts: Vec<crate::exposure::Mount>,
 }
 
 impl AuditOptions {
@@ -154,6 +162,7 @@ pub fn run(opts: &AuditOptions) -> AuditReport {
     let repos = find_repos(&opts.roots, &mut report.errors);
     report.repos = repos.iter().map(|r| r.display().to_string()).collect();
     walk_home(opts, &mut report);
+    crate::exposure::scan_mounts(&opts.mounts, &mut report.items, &mut report.errors);
     check_known_secrets(opts, &mut report);
     for repo in &repos {
         gitignore_gaps(repo, &mut report.items);
@@ -234,6 +243,12 @@ fn walk_home(opts: &AuditOptions, report: &mut AuditReport) {
             dump_item(path, what, &mut report.items);
         } else if is_env_file(&lower) {
             permissions_item(path, "tệp .env", &mut report.items);
+        } else if crate::exposure::archive_name(&lower) {
+            match crate::exposure::check_file(path, false) {
+                Ok(Some(item)) => report.items.push(item),
+                Ok(None) => {}
+                Err(e) => report.errors.push(format!("{}: {e}", path.display())),
+            }
         }
     }
 }
@@ -256,7 +271,7 @@ pub fn is_test_fixture(path: &Path) -> bool {
     fake_name || test_dir
 }
 
-fn is_env_file(lower: &str) -> bool {
+pub(crate) fn is_env_file(lower: &str) -> bool {
     let env = lower == ".env"
         || lower.starts_with(".env.")
         || lower.ends_with(".env")
@@ -632,6 +647,113 @@ fn history(repo: &Path, scanner: &Scanner, report: &mut AuditReport) {
     }
 }
 
+/// Worktree PHỤ của `repo` (bỏ worktree chính, bản `prunable`/đã mất thư mục). Worktree hay bị quên và có thể nằm ngoài
+/// `project_roots` (sự cố `ubnd-wt-*`: token trong tài liệu/test của worktree).
+pub fn linked_worktrees(repo: &Path) -> Vec<PathBuf> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args([
+            "-c",
+            "core.fsmonitor=false",
+            "worktree",
+            "list",
+            "--porcelain",
+        ])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output();
+    match out {
+        Ok(o) if o.status.success() => parse_worktrees(&String::from_utf8_lossy(&o.stdout))
+            .into_iter()
+            .filter(|p| p.is_dir())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Phân tích `git worktree list --porcelain`: khối đầu là worktree chính (bỏ), khối `bare`/`prunable` bỏ.
+pub fn parse_worktrees(text: &str) -> Vec<PathBuf> {
+    text.split("\n\n")
+        .filter(|b| !b.trim().is_empty())
+        .skip(1)
+        .filter(|b| !b.lines().any(|l| l == "bare" || l.starts_with("prunable")))
+        .filter_map(|b| {
+            b.lines()
+                .find_map(|l| l.strip_prefix("worktree "))
+                .map(PathBuf::from)
+        })
+        .collect()
+}
+
+/// Tệp/thư mục tài liệu hoặc test (nơi token hay bị dán vào - mô tả cho người đọc báo cáo).
+fn doc_or_test(path: &str) -> bool {
+    let p = path.to_lowercase();
+    p.ends_with(".md")
+        || p.ends_with(".txt")
+        || p.split('/').any(|c| {
+            matches!(
+                c,
+                "docs" | "doc" | "test" | "tests" | "spec" | "__tests__" | "e2e" | "logs"
+            )
+        })
+}
+
+fn worktree_files(wt: &Path, scanner: &mut Scanner, report: &mut AuditReport) {
+    match crate::config::load_config(wt, None) {
+        Ok(config) => scanner.set_config(config),
+        Err(e) => {
+            report
+                .errors
+                .push(format!("cấu hình {}: {e}", wt.display()));
+            return;
+        }
+    }
+    let found = scanner.scan_dir(wt);
+    let serious: Vec<_> = found
+        .findings
+        .iter()
+        .filter(|f| f.severity >= ScanSeverity::Medium && f.context.ignored != Some(true))
+        .collect();
+    if serious.is_empty() {
+        return;
+    }
+    let worst = serious
+        .iter()
+        .map(|f| f.severity)
+        .max()
+        .unwrap_or(ScanSeverity::Medium);
+    let docs = serious.iter().filter(|f| doc_or_test(&f.path)).count();
+    let mut where_: Vec<String> = serious
+        .iter()
+        .take(5)
+        .map(|f| format!("{}:{} ({})", f.path, f.line, f.rule))
+        .collect();
+    if serious.len() > 5 {
+        where_.push(format!("… và {} chỗ khác", serious.len() - 5));
+    }
+    report.items.push(AuditItem {
+        kind: AuditKind::WorktreeFile,
+        severity: match worst {
+            ScanSeverity::Critical => Severity::Critical,
+            ScanSeverity::High => Severity::High,
+            _ => Severity::Medium,
+        },
+        subject: wt.display().to_string(),
+        detail: format!(
+            "{} phát hiện trong cây làm việc chưa gitignore ({docs} trong tài liệu/test): {}",
+            serious.len(),
+            where_.join("; ")
+        ),
+        suggestion: Some(format!(
+            "tsuguard scan {}   # xem chi tiết (đã che); secret thật ⇒ thu hồi trước, rồi xoá khỏi tệp; worktree bỏ rồi ⇒ git worktree remove",
+            sh_quote(&wt.display().to_string())
+        )),
+    });
+}
+
 /// Trích dẫn an toàn cho shell POSIX (chỉ để hiển thị gợi ý).
 pub fn sh_quote(s: &str) -> String {
     if !s.is_empty()
@@ -686,6 +808,7 @@ pub fn default_options(config: &tsuguard_core::config::Config) -> (AuditOptions,
             home,
             roots,
             history: true,
+            mounts: crate::exposure::current_mounts(),
         },
         threshold,
     )
@@ -694,17 +817,25 @@ pub fn default_options(config: &tsuguard_core::config::Config) -> (AuditOptions,
 /// Chạy S7 + S9. Lịch sử git dùng cấu hình của từng repo (allowlist `.tsuguard.toml`) như `tsuguard scan`.
 pub fn weekly(opts: &AuditOptions, build_threshold: u64, scanner: Option<&mut Scanner>) -> Weekly {
     let mut report = run(opts);
-    if let (true, Some(scanner)) = (opts.history, scanner) {
+    if let Some(scanner) = scanner {
         let repos: Vec<PathBuf> = report.repos.iter().map(PathBuf::from).collect();
+        let mut worktrees_seen = std::collections::HashSet::new();
         for repo in repos {
-            match crate::config::load_config(&repo, None) {
-                Ok(config) => {
-                    scanner.set_config(config);
-                    history(&repo, scanner, &mut report);
+            if opts.history {
+                match crate::config::load_config(&repo, None) {
+                    Ok(config) => {
+                        scanner.set_config(config);
+                        history(&repo, scanner, &mut report);
+                    }
+                    Err(e) => report
+                        .errors
+                        .push(format!("cấu hình {}: {e}", repo.display())),
                 }
-                Err(e) => report
-                    .errors
-                    .push(format!("cấu hình {}: {e}", repo.display())),
+            }
+            for wt in linked_worktrees(&repo) {
+                if worktrees_seen.insert(wt.clone()) {
+                    worktree_files(&wt, scanner, &mut report);
+                }
             }
         }
     }
@@ -863,6 +994,21 @@ mod tests {
             "/h/p/backend/db/migrations/226_x.sql"
         )));
         assert!(!in_migrations(Path::new("/h/backup/prod.sql")));
+    }
+
+    #[test]
+    fn worktree_list_parsing() {
+        let text = "worktree /p/main\nHEAD abc\nbranch refs/heads/main\n\nworktree /p/wt-a\nHEAD def\ndetached\n\n\
+worktree /p/wt-gone\nHEAD 123\nprunable gitdir file points to non-existent location\n\nworktree /p/wt b\nHEAD 9\n\n";
+        assert_eq!(
+            parse_worktrees(text),
+            vec![PathBuf::from("/p/wt-a"), PathBuf::from("/p/wt b")]
+        );
+        assert!(
+            doc_or_test("docs/PHASE_4.md")
+                && doc_or_test("src/tests/x.rs")
+                && !doc_or_test("src/main.rs")
+        );
     }
 
     #[test]

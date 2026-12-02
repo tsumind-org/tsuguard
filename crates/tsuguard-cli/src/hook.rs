@@ -296,14 +296,30 @@ pub fn render(d: &Decision, header: &str, gate_kind: Gate) -> String {
             .filter(|i| i.action == Action::Block)
             .map(|i| i.finding.fingerprint.to_string())
             .collect();
+        let blocked = || d.items.iter().filter(|i| i.action == Action::Block);
+        let corrupt = blocked().any(|i| i.finding.rule == "tsuguard-signal-zero-filled");
+        let secret = blocked().any(|i| i.finding.rule != "tsuguard-signal-zero-filled");
+        let _ = writeln!(out, "ĐÃ CHẶN ({}).", gate_kind.key());
+        if secret {
+            let _ = writeln!(
+                out,
+                "Secret thật: thu hồi/xoay ngay, rồi xoá khỏi commit (git commit --amend / rebase)."
+            );
+        }
+        if corrupt {
+            let _ = writeln!(
+                out,
+                "Tệp toàn byte 0: nghi hỏng ổ đĩa/hệ tệp - dừng sao lưu/commit đè, chạy `git fsck --full`, khôi phục tệp từ remote."
+            );
+        }
+        let verb = if gate_kind == Gate::PreCommit {
+            "commit"
+        } else {
+            "push"
+        };
         let _ = writeln!(
             out,
-            "ĐÃ CHẶN ({}). Secret thật: thu hồi/xoay ngay, rồi xoá khỏi commit (git commit --amend / rebase).",
-            gate_kind.key()
-        );
-        let _ = writeln!(
-            out,
-            "Dương tính giả, vượt từng phát hiện (có ghi nhật ký): TSUGUARD_ALLOW={} git push ...",
+            "Dương tính giả, vượt từng phát hiện (có ghi nhật ký): TSUGUARD_ALLOW={} git {verb} ...",
             fps.join(",")
         );
         let _ = writeln!(out, "Xem chính sách: tsuguard policy explain");
