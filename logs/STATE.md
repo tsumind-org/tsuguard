@@ -44,8 +44,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       nguyên); gỡ: `tsuguard uninstall --claude`
 - [x] Daemon `systemd --user` `tsuguard.service` enable + chạy: S4 theo dõi 316 thư mục `~/projects`, S8 posture định kỳ (0 phát hiện),
       ~12 MB RAM; toast Windows thử 1154 ms (đã hiện)
-- [ ] 👤 **Cổng Git (S1) CHƯA cài được**: Git WSL 2.53 < 2.54 (Git tự dựng thiếu https nên không thay được). Chủ dự án gõ
-      `! sudo add-apt-repository -y ppa:git-core/ppa && sudo apt install -y git` ⇒ agent chạy `tsuguard install --git`
+- [x] Cổng Git (S1) cài 02/12/2026 sau khi chủ dự án nâng Git WSL lên 2.56.1 (PPA git-core): `[hook "tsuguard"]` pre-commit + pre-push
+      trong `~/.gitconfig`; commit vô hại qua (44 ms), `gate.rs` 10/10 với Git hệ thống; posture "đủ ≥ 2.54, đã cài". Tắt một repo:
+      `git config hook.tsuguard.enabled false`; gỡ: `tsuguard uninstall --git`
 - [ ] Bảo vệ phía Windows gốc (`tsuguard.exe`, khay Windows): P4b/P7, sau khi XK3 đóng (ADR-0010)
 
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
@@ -86,7 +87,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [~] (thử 02/12/2026 kênh toast trả về 1154 ms; chủ dự án xác nhận bằng mắt khi tiện) Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
 - [x] (02/12/2026 đã cài, xem "Bảo vệ trên máy này") Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
       `[posture] project_roots` không (mặc định KHÔNG, như P2)
-- [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
+- [x] (02/12/2026 chủ dự án nâng lên 2.56.1) Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
       test P2 dùng bản tự build `~/.local/opt/git-2.56.1`)
 - [x] (02/12/2026 đã cài S2 + daemon; S1 chờ nâng Git) Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
       Nếu có: khai báo remote private trong `~/.config/tsuguard/config.toml` (`[[policy.destination]]`), vì remote chưa
