@@ -3,6 +3,10 @@
 //!
 //! Kiểm: R4 (secret trong tệp không gitignore ⇒ báo; tệp đã gitignore ⇒ không báo), thông báo < 2 s, và **test grep**:
 //! giá trị secret giả không xuất hiện trong payload thông báo, argv, stderr/stdout, SQLite, lịch sử, mốc neo, IPC.
+//!
+//! Chỉ Unix: daemon chạy trong WSL (ADR-0003, ADR-0011); PowerShell giả là script có quyền thực thi.
+
+#![cfg(unix)]
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

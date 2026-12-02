@@ -33,8 +33,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
 - [x] **Phase P4b-dev** - xong 03/12/2026 (nhánh `feat/p4b-dev-khay-windows`): khay Windows bản dev chạy, biểu tượng trong khay,
       dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
-- [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay - nhánh `cfg(windows)` hiện chỉ
-      kiểm trên máy bằng `cargo xwin clippy`
+- [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
+      `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
@@ -116,7 +116,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
-- 03/12/2026 - GitHub Actions chạy lại (PR #12 CI 5/5 xanh lúc 01:2x); PR #11 đóng/mở lại để kích CI cho `08d030d`.
+- 03/12/2026 - PR #11, #12, #13 CI xanh, chờ chủ dự án duyệt/gộp (#11 chạm `.standards/` + cổng ⇒ không duyệt thay, ADR-0005).
+- 03/12/2026 - **Phase P4b** (nhánh `feat/p4b-windows-msvc`, tách từ `feat/p4b-dev-khay-windows`): mục 1 xong - engine + CLI
+  dựng/clippy/test trên Windows MSVC; sửa lỗi lịch sử không ghi được trên Windows (khoá `LockFileEx`). Bước tiếp: cổng test tích
+  hợp chạy trên Windows gốc, rồi `tsuguard.exe wsl install|uninstall|sync` (ADR-0011).
 
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |

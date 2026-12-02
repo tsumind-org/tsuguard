@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -557,7 +557,7 @@ fn rekey_locked(
     auth: &Auth<'_>,
     reason: &str,
 ) -> Result<RekeyOutcome, RekeyError> {
-    let (entries, integrity) = load(path)?;
+    let (bytes, entries, integrity) = read_locked(file)?;
     if let Integrity::Broken { line, reason } = integrity {
         return Err(RekeyError::Refused(format!(
             "chuỗi băm hỏng ở dòng {line} ({reason}) - giữ nguyên tệp làm bằng chứng"
@@ -606,7 +606,7 @@ fn rekey_locked(
             anchors_matched += 1;
         }
     }
-    let archive = archive_prior(path, now, reason, len)?;
+    let archive = archive_prior(path, &bytes, now, reason, len)?;
     let prev = entries
         .last()
         .map_or_else(|| GENESIS.to_owned(), |e| e.hash.clone());
@@ -685,8 +685,9 @@ fn open_for_append(path: &Path) -> Result<File, HistoryError> {
         std::fs::create_dir_all(dir)?;
         restrict_permissions(dir, 0o700)?;
     }
+    // `read`: Windows `LockFileEx` đòi quyền đọc hoặc ghi - handle chỉ ghi-thêm bị "Access is denied".
     let mut options = OpenOptions::new();
-    options.create(true).append(true);
+    options.read(true).create(true).append(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let file = options.open(path)?;
@@ -694,10 +695,22 @@ fn open_for_append(path: &Path) -> Result<File, HistoryError> {
     Ok(file)
 }
 
+/// Đọc toàn bộ lịch sử qua CHÍNH handle đang giữ khoá: Windows khoá cứng (mandatory) nên handle khác đọc vùng đã khoá
+/// bị chặn. Ghi vẫn ở cuối tệp bất kể vị trí đọc (chế độ append trên cả Unix lẫn Windows).
+fn read_locked(file: &File) -> Result<(Vec<u8>, Vec<Entry>, Integrity), HistoryError> {
+    let mut reader = file;
+    reader.seek(SeekFrom::Start(0))?;
+    let mut bytes = Vec::new();
+    reader.read_to_end(&mut bytes)?;
+    let (entries, integrity) = parse(bytes.as_slice())?;
+    Ok((bytes, entries, integrity))
+}
+
 /// Chép nguyên văn lịch sử (đang giữ khoá độc quyền) sang `<tệp>.pre-rekey-<now>` chế độ 0400 + tệp nhãn
 /// `<bản lưu>.label.txt` ghi rõ "không xác minh được bằng MAC", lý do và SHA-256 của bản lưu. Không ghi đè bản có sẵn.
 fn archive_prior(
     path: &Path,
+    bytes: &[u8],
     now: i64,
     reason: &str,
     entries: u64,
@@ -714,8 +727,7 @@ fn archive_prior(
             archive.display()
         )));
     }
-    let bytes = std::fs::read(path)?;
-    write_read_only(&archive, &bytes)?;
+    write_read_only(&archive, bytes)?;
     let text = format!(
         "tsuguard - bản lưu lịch sử trước khi thay khoá (ADR-0008 mục 6)\n\
          trạng thái: KHÔNG XÁC MINH ĐƯỢC BẰNG MAC - khoá HMAC cũ đã mất; chỉ kiểm được chuỗi băm SHA-256\n\
@@ -724,7 +736,7 @@ fn archive_prior(
          số mục: {entries}\n\
          sha256 bản lưu: {}\n\
          giữ làm bằng chứng sự cố - KHÔNG xoá, KHÔNG sửa\n",
-        sha256_hex(&bytes)
+        sha256_hex(bytes)
     );
     write_read_only(&label, text.as_bytes())?;
     Ok(archive)
@@ -773,7 +785,7 @@ where
 {
     let mut file = open_for_append(path)?;
     file.lock()?;
-    let (entries, integrity) = load(path)?;
+    let (_, entries, integrity) = read_locked(&file)?;
     let integrity_before = if matches!(integrity, Integrity::Ok { .. }) {
         verify_auth(&entries, auth)
     } else {

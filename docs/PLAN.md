@@ -545,7 +545,16 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
 
 ## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)
 
-- [ ] Kiểm lại engine + CLI trên Windows MSVC (ADR-0004 mục 3: chưa build Windows)
+- [x] Kiểm lại engine + CLI trên Windows MSVC (03/12/2026, dựng chéo `cargo xwin`, chạy `.exe` test qua interop): workspace dựng +
+      clippy `-D warnings` sạch; test lõi 64/64 + 8/8, agent 26/26, CLI 12/12 xanh trên NTFS. **Lỗi thật đã sửa**: lịch sử
+      (`history.rs`) mở tệp chỉ ghi-thêm rồi `lock()` ⇒ Windows `LockFileEx` "Access is denied", và đọc lại bằng handle khác khi
+      đang khoá (Windows khoá cứng) ⇒ `posture` không ghi được lịch sử trên Windows. Nay mở kèm `read` + đọc qua chính handle đang
+      khoá (`read_locked`); kiểm thật: `tsuguard.exe posture` ×2 + `history --verify` = toàn vẹn 2 mục + mốc neo. `tests/daemon.rs`
+      chỉ Unix (daemon ở WSL)
+- [ ] Cổng test tích hợp chạy được trên Windows gốc: `gate.rs`, `shell.rs`, `regression_p6.rs`, `regression_pd.rs` còn giả định
+      Unix (so đường dẫn bằng `/`, quyền `0o600`, `bash`, `chmod`, `env!("CARGO_TARGET_TMPDIR")` nhúng đường dẫn Linux lúc dựng chéo
+      ⇒ chạy từ `\\wsl.localhost` bị Git chặn "dubious ownership"). Tách phần Unix bằng `cfg`, so đường dẫn theo `components()`;
+      kiểm thật bằng job CI `windows-latest` (👤 duyệt vì chạm workflow - gợi ý trong STATE)
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
 - [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
