@@ -1,0 +1,111 @@
+# CI Tsu Guard (ADR-0010). Chỉ job Linux - Windows thêm ở P4b, macOS là GĐ3 (LANGUAGE_SELECTION 5.3).
+# Mọi action ghim SHA; quyền tối thiểu; không secret nào (repo Private, ADR-0010: không khoá ký/phát hành).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  gitleaks:
+    name: Quét lộ bí mật (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # gitleaks-action đòi license với repo của Organization ⇒ binary ghim phiên bản + sha256.
+      GITLEAKS_VERSION: '8.30.1'
+      GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL --proto '=https' -o "$RUNNER_TEMP/$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 --log-opts="--all" .
+
+  rust:
+    name: Rust lõi (fmt, clippy, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TEST_GIT_VERSION: '2.56.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { components: 'clippy, rustfmt' }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Git >= 2.54 cho tests/gate.rs (kernel.org, kiểm chữ ký GPG + sha256)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: testgit
+        with:
+          path: ~/.local/opt/git-${{ env.TEST_GIT_VERSION }}
+          key: testgit-${{ runner.os }}-${{ env.TEST_GIT_VERSION }}-${{ hashFiles('scripts/build-test-git.sh') }}
+      - if: steps.testgit.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libcurl4-gnutls-dev libexpat1-dev gettext libz-dev libssl-dev
+          scripts/build-test-git.sh "$TEST_GIT_VERSION"
+      - run: echo "TSUGUARD_TEST_GIT=$HOME/.local/opt/git-${TEST_GIT_VERSION}/bin" >> "$GITHUB_ENV"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast
+
+  supply-chain:
+    name: Chuỗi cung ứng (cargo audit, cargo deny)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with: { tool: 'cargo-audit,cargo-deny' }
+      - run: cargo audit
+      - run: cargo deny check
+
+  tray:
+    name: Khay Tauri (typecheck, test, clippy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/tray
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/tray/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=moderate
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: apps/tray/src-tauri }
+      - name: Thư viện hệ thống cho Tauri (Linux)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: clippy (src-tauri cần thư mục dist có sẵn)
+        run: |
+          mkdir -p dist
+          cd src-tauri && cargo clippy --all-targets --locked -- -D warnings
