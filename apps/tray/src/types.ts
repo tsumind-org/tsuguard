@@ -63,3 +63,36 @@ export interface ActionResult {
     warning: string | null;
   };
 }
+
+/** Văn bản modal khoá NGUYÊN VĂN do phần Rust soạn từ `tsuguard_core::update::lock_text_in` (APP_INTEGRITY 2.2). */
+export interface LockText {
+  title: string;
+  body: string;
+  update_now: string;
+  export: string;
+}
+
+/** Trạng thái cổng phiên bản (lệnh `update_gate` / sự kiện `update-gate`). Giao diện chỉ đọc, không tự suy luật. */
+export interface GateState {
+  gate: "not_applicable" | "unknown" | "current" | "update_required" | "no_cli";
+  version: string | null;
+  latest: string | null;
+  url: string | null;
+  behind: number | null;
+  badge: "warning" | "critical" | null;
+  label: string | null;
+  lang: "vi" | "en";
+  sticky: boolean;
+  error: string | null;
+  /** Chỉ có khi `gate === "update_required"`. */
+  lock: LockText | null;
+  /** Khay Windows: chỉ xuất dữ liệu phía Windows (dữ liệu trong WSL xuất bằng CLI trong WSL). */
+  windows: boolean;
+}
+
+export type UpdateResult = { mode: "install" } | { mode: "browser"; url: string; reason: string };
+
+/** Kết quả `export_data`: người dùng huỷ hộp chọn nơi lưu, hoặc JSON của `tsuguard export --json`. */
+export type ExportResult =
+  | { cancelled: true }
+  | { cancelled?: false; out: string; encrypted: boolean; bytes: number; files: { path: string; size: number }[] };

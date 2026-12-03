@@ -81,3 +81,21 @@ Theo ủy quyền chọn phương án; không đổi quyết định của chủ
 5. **Overlay thanh tác vụ** qua `WebviewWindow::set_overlay_icon` của Tauri (chỉ khi cửa sổ mở - nút thanh tác vụ chỉ có lúc đó).
    Tauri không nhận chuỗi mô tả của `SetOverlayIcon` ⇒ nhãn trợ năng đặt ở tiêu đề cửa sổ + tooltip khay.
 6. **Bản Windows dev** (không phải gói) dựng khay ở thư mục khác CLI ⇒ chỉ bản **debug** tìm thêm `%USERPROFILE%\.cargo\bin`.
+
+## 6. Phụ lục PK4 (04/12/2026) - điều chỉnh khi thực thi
+
+Theo ủy quyền chọn phương án; không đổi quyết định của chủ dự án.
+
+1. **Hộp chọn nơi lưu mở từ phía Rust**, không cấp `dialog:*` cho WebView: lệnh `export_data(password)` không nhận đường dẫn
+   (trước PK4 nhận `path` từ giao diện). WebView không chọn được nơi ghi; capability giữ nguyên 10 lệnh. Tên người dùng gõ thiếu
+   đuôi ⇒ thêm `.tsubak`, khi đó không truyền `--overwrite` (hộp hệ thống chưa hỏi ghi đè cho tên đã thêm đuôi).
+2. **Văn bản khoá vi/en ở lõi**: `tsuguard_core::update::lock_text_in(lang, cũ, mới)` trả tiêu đề, thân, hai nút; khay gửi trong
+   trường `lock` của `update_gate`/`update-gate`, giao diện chỉ hiển thị. Test lõi đọc bảng `APP_INTEGRITY.md` 2.2 của `.standards/`
+   và so từng ô ⇒ bộ quy ước đổi chữ thì test đỏ. `lock_text` (CLI, tiếng Việt) dùng chung nguồn.
+3. **Không đóng được** trong WebView Chromium: ngoài chặn `cancel`, đặt `closedby="none"` và mở lại nếu hộp vẫn bị đóng (CloseWatcher
+   cho Esc lần hai đóng hộp khi không có thao tác người dùng). Không thêm câu chữ nào ngoài bảng 2.2; dòng trạng thái chỉ báo kết quả
+   "Cập nhật ngay".
+4. **Xuất dữ liệu cũng ở cửa sổ chính** (mục "Dữ liệu"), không chỉ trong modal (`LOCAL_SYNC.md` mục 9). Hộp xuất: mặc định mã hoá, mật
+   khẩu hai lần, ≥ 10 điểm mã sau NFKC (đếm như `tsubak`); bỏ mã hoá ⇒ cảnh báo rõ; khay Windows ghi rõ dữ liệu trong WSL xuất riêng.
+5. **Sửa lỗi PK3**: `export --json` in JSON nhiều dòng, khay chỉ đọc dòng cuối ⇒ luôn báo "kết quả không đọc được"; nay đọc cả stdout.
+

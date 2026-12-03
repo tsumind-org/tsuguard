@@ -3,7 +3,7 @@
  * Bản build thật không nạp tệp này (chỉ import động khi VITE_TSUGUARD_MOCK=1).
  */
 import type { Api } from "./api";
-import type { Alert, ConsentState, Status } from "./types";
+import type { Alert, ConsentState, GateState, Status } from "./types";
 
 const NOW = 1_796_200_000; // 02/12/2026
 
@@ -65,7 +65,49 @@ export function mockAlerts(): Alert[] {
   return list;
 }
 
-export function createMockApi(): Api {
+/** "Bản kê giả": cổng khoá với văn bản đúng như phần Rust soạn (`lock_text_in`, APP_INTEGRITY 2.2). */
+export function mockGate(badge: "warning" | "critical" | null, lang: "vi" | "en" = "vi"): GateState {
+  const version = "26.12.0101";
+  const latest = badge === "critical" ? "26.12.2801" : "26.12.1501";
+  const locked = badge !== null;
+  const lock = !locked
+    ? null
+    : lang === "vi"
+      ? {
+          title: "Cần cập nhật ứng dụng",
+          body: `Đã có phiên bản ${latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản ${version} không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.`,
+          update_now: "Cập nhật ngay",
+          export: "Xuất dữ liệu",
+        }
+      : {
+          title: "Update required",
+          body: `Version ${latest} is available. To keep you and the system safe, version ${version} can no longer be used. Please update to the latest version.`,
+          update_now: "Update now",
+          export: "Export data",
+        };
+  return {
+    gate: locked ? "update_required" : "current",
+    version,
+    latest,
+    url: locked ? "https://github.com/tsumind-org/tsuguard/releases/latest" : null,
+    behind: badge === "critical" ? 3 : badge === "warning" ? 1 : null,
+    badge,
+    label: null,
+    lang,
+    sticky: false,
+    error: null,
+    lock,
+    windows: true,
+  };
+}
+
+export interface MockOptions {
+  gate?: "warning" | "critical" | null;
+  lang?: "vi" | "en";
+}
+
+export function createMockApi(options: MockOptions = {}): Api {
+  const gate = mockGate(options.gate ?? null, options.lang ?? "vi");
   const alerts = mockAlerts();
   const status: Status = {
     version: "0.1.0",
@@ -119,5 +161,24 @@ export function createMockApi(): Api {
       status.clipboard = granted ? "bật (wl-paste)" : "tắt (chưa đồng ý)";
       return Promise.resolve(structuredClone(consent));
     },
+    updateGate: () => Promise.resolve(structuredClone(gate)),
+    onUpdateGate: () => Promise.resolve(() => {}),
+    updateNow: () =>
+      Promise.resolve({
+        mode: "browser" as const,
+        url: "https://github.com/tsumind-org/tsuguard/releases/latest",
+        reason: "chưa có khoá phát hành (bản dev)",
+      }),
+    exportData: (password) =>
+      Promise.resolve({
+        out: "C:\\Users\\dev\\Documents\\tsuguard-du-lieu.tsubak",
+        encrypted: password !== null,
+        bytes: 25_408,
+        files: [
+          { path: "history.jsonl", size: 18_204 },
+          { path: "alerts.json", size: 6_120 },
+          { path: "config.toml", size: 1_084 },
+        ],
+      }),
   };
 }

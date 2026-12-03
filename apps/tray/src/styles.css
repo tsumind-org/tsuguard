@@ -435,6 +435,127 @@ kbd {
   padding: var(--sp-4) var(--sp-6) var(--sp-6);
 }
 
+/* PK4: modal khoá toàn màn (APP_INTEGRITY 2.2) - phủ kín cửa sổ, không có nút đóng. */
+.modal.lock {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal.lock:not([open]) {
+  display: none;
+}
+.modal.lock::backdrop {
+  background: var(--bg-base);
+}
+.lock-inner {
+  width: min(560px, calc(100vw - 48px));
+  padding: var(--sp-8, 32px) var(--sp-6);
+  text-align: center;
+}
+.lock-mark {
+  display: block;
+  margin: 0 auto var(--sp-4);
+}
+:root[data-theme="dark"] .lock-mark.brand-mark-light,
+:root:not([data-theme="dark"]) .lock-mark.brand-mark-dark {
+  display: none;
+}
+.lock h2 {
+  font-size: var(--fs-h2, var(--fs-h3));
+  font-weight: var(--fw-semibold);
+}
+.lock-body {
+  margin: var(--sp-3) 0 var(--sp-6);
+  color: var(--text-secondary);
+}
+.lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.lock-actions .btn {
+  min-width: 160px;
+  height: 44px;
+}
+.lock-status {
+  min-height: 1.5em;
+  margin: var(--sp-4) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+/* Hộp "Xuất dữ liệu". */
+.banner-warning {
+  border-left-color: var(--warning);
+}
+.banner-danger {
+  border-left-color: var(--danger);
+}
+.modal-body .banner {
+  margin-top: var(--sp-4);
+}
+.fields {
+  display: grid;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.field label {
+  display: block;
+  font-weight: var(--fw-medium);
+  margin-bottom: var(--sp-1);
+}
+.field input {
+  width: 100%;
+  height: 40px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font: inherit;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+.field-hint {
+  margin: var(--sp-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.field-error {
+  margin: 0;
+  padding-left: var(--sp-2);
+  border-left: 3px solid var(--danger);
+  font-weight: var(--fw-medium);
+}
+.export-status {
+  min-height: 1.5em;
+  margin: var(--sp-3) 0 0;
+  overflow-wrap: anywhere;
+}
+.export-status-error {
+  padding-left: var(--sp-2);
+  border-left: 3px solid var(--danger);
+}
+.data-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
 .toasts {
   position: fixed;
   top: var(--sp-4);
