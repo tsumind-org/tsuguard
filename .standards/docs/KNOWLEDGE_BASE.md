@@ -1,4 +1,4 @@
-# KHO TRI THỨC DÙNG CHUNG CHO AGENT - AKB (v1.1.0)
+# KHO TRI THỨC DÙNG CHUNG CHO AGENT - AKB (v1.2.0)
 
 > Mọi dự án trên máy phát triển của tsudev `MUST` có một thư mục tri thức **ngoài repo**, do agent của dự án đó ghi
 > liên tục, để agent của **mọi** dự án khác đọc - tìm - đối chiếu - học lại lỗi đã gặp, cách sửa đã kiểm chứng, quyết
@@ -26,8 +26,11 @@
 | Repo: `AGENTS.md`, `logs/STATE.md`, `logs/LOCKS.md`, `logs/handover/`, `docs/adr/` | **Việc đang làm** và quyết định chính thức của repo (nguồn sự thật, được review qua PR) | phase, khoá file, phiếu bàn giao, ADR |
 | AKB `~/agent-kb/<slug>/` | **Tri thức dùng lại được** cho mọi dự án | lỗi + nguyên nhân + cách sửa, mẹo, runbook, ưu/nhược điểm |
 
-- **Không** chuyển phiếu bàn giao, `AGENTS*.md`, ADR ra khỏi repo: giao thức khoá/bàn giao, CI và các phiên khác đang
-  dựa vào chúng. AKB **trỏ tới** chúng (`01_PROFILE.md` tự liệt kê phiếu mới nhất; `DEC` có trường `source` trỏ ADR).
+- **Không** chuyển phiếu bàn giao, `AGENTS*.md`, ADR ra khỏi repo **sang AKB**: giao thức khoá/bàn giao, CI và các phiên khác
+  đang dựa vào chúng. AKB **trỏ tới** chúng (`01_PROFILE.md` tự liệt kê phiếu mới nhất; `DEC` có trường `source` trỏ ADR).
+  Ngoại lệ có kiểm soát (v1.2.0, ADR-0017 mục 2.4): phiếu ĐÓNG > 30 ngày không còn được tham chiếu được **xoá khỏi cây** bằng
+  `tsu-phieu don --xoa` - vẫn đọc lại được bằng `git show <sha>:<đường dẫn>` qua `logs/handover/DA-DON.tsv`; bài học phải nằm ở AKB
+  trước khi phiếu đóng. Link AKB tới phiếu nên ghi **mã phiếu** (`HD-0042`) - `tsu-phieu tra` tìm được cả khi phiếu đã dọn.
 - Phiếu bàn giao nhắc một lỗi/bài học ⇒ ghi ID AKB (`qulythuchi#ISS-...`) thay vì chép lại nội dung.
 
 ## 2. Vị trí, sao lưu, quyền
@@ -140,7 +143,7 @@ Bản thực thi chép tại `~/agent-kb/_protocol/AGENT_PROTOCOL.md`. Tóm tắ
 | Cuối phiên (cả khi bị cắt ngang) | điền `SES`, `akb close <SES-ID> "<tóm tắt>"`, `akb sync --project <slug>` |
 | Học chéo | chọn mục `resolved/validated` + `confidence` cao; đọc "Khi nào KHÔNG áp dụng"; kiểm chứng ở repo hiện tại; ghi `applied_from`; thất bại cũng ghi |
 | Bài học ≥ 2 dự án xác nhận | tạo `_global/lessons/GLS-*.md` (file mới, liệt kê `slug#LES-...`); muốn chỉnh ⇒ file mới `supersedes` |
-| **Nâng thành quy ước** (v1.1.0, phiếu `NN1`) | mọi cái hay (cách sửa, mẹo tối ưu, mẫu kiến trúc/bảo mật) ghi AKB ngay trong phiên; mục `GLS` hoặc mục có tác động toàn hệ (bảo mật, kiến trúc, cổng CI, chi phí) ⇒ agent viết phiếu `logs/handover/<ngày>-<mã>_*.md` vào **bộ quy ước** (phiên điều phối) kèm ID AKB + đề xuất tài liệu/mục cần sửa; phiên điều phối đưa vào bản quy ước kế tiếp hoặc ghi lý do không đưa |
+| **Nâng thành quy ước** (v1.1.0, phiếu `NN1`) | mọi cái hay (cách sửa, mẹo tối ưu, mẫu kiến trúc/bảo mật) ghi AKB ngay trong phiên; mục `GLS` hoặc mục có tác động toàn hệ (bảo mật, kiến trúc, cổng CI, chi phí) ⇒ agent viết phiếu `logs/handover/YYYYMMDD_KN-<NNNN>_*.md` (mã cấp bằng `tsu-phieu`, ADR-0017) vào **bộ quy ước** (phiên điều phối) kèm ID AKB + đề xuất tài liệu/mục cần sửa; phiên điều phối đưa vào bản quy ước kế tiếp hoặc ghi lý do không đưa |
 
 Đưa AKB vào từng repo: mục "Kho tri thức (AKB)" trong `~/.claude/CLAUDE.md` của máy (áp cho mọi phiên ngay) +
 [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 2 và 5 (repo nhận qua lần sync quy ước kế tiếp). Repo con **không** cần

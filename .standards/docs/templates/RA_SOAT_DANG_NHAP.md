@@ -1,6 +1,6 @@
 # PHIẾU RÀ SOÁT MỘT CỔNG ĐĂNG NHẬP - <repo>
 
-> Mẫu theo `AUTH_AND_ACCOUNT.md` mục 2.1. Đặt tên `logs/handover/YYYYMMDD-LOGIN1_ra-soat-mot-cong-dang-nhap.md`.
+> Mẫu theo `AUTH_AND_ACCOUNT.md` mục 2.1. Đặt tên `logs/handover/YYYYMMDD_RS-<NNNN>_ra-soat-mot-cong-dang-nhap.md` (mã cấp bằng `tsu-phieu moi RS ra-soat-mot-cong-dang-nhap`, ADR-0017).
 > KHÔNG dán giá trị bí mật, token hay dữ liệu tài khoản vào phiếu.
 
 - **Trạng thái**: MỞ | ĐÓNG - **Bộ quy ước**: v<x.y.z> - **Phiên**: <phiên>, HH:mm DD/MM/YYYY

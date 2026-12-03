@@ -1,5 +1,8 @@
-# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.5.0)
+# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.6.0)
 
+> **v2.6.0** (03/12/2026, bộ quy ước v13.11.0, phiếu KN10): mục 4.5 thứ tự gộp khi check ghim lượt duyệt theo head SHA; mục 4.1 hook
+> pre-push chạy test theo tệp đổi phải đối chiếu ref được đẩy với `HEAD`.
+>
 > **v2.5.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 4.5 - PR của máy chạm tệp nhạy cảm cũng tự Approve + gộp
 > (rà sâu, hậu kiểm STATE), chỉ nhóm DỪNG tối thiểu ADR-0014 2.3 chờ chủ dự án.
 >
@@ -88,7 +91,9 @@ docs(security): bổ sung quy trình ứng phó lộ secret
 - [ ] Đã chạy lint và test **theo đồ thị phụ thuộc** (`MUST`, v2.2.0): workspace bị chạm + mọi workspace phụ thuộc nó (lan truyền tới
       hết) + test đọc `.standards/` khi PR có sync. Không chọn test theo TÊN tệp. Gợi ý: npm workspaces - script kiểu
       `tsumind/scripts/test-cham.js`; Cargo - `cargo test --workspace`; Flutter melos -
-      `melos run test --diff=origin/main --include-dependents`. Nên gắn vào hook `pre-push`.
+      `melos run test --diff=origin/main --include-dependents`. Nên gắn vào hook `pre-push`. Hook `pre-push` chạy test theo tệp đổi
+      `MUST` so `local_sha` của MỌI ref được đẩy (stdin của hook) với `HEAD`: khác ⇒ chặn, báo "checkout nhánh đó rồi đẩy" - không thì
+      đẩy nhánh A khi cây làm việc đang mở nhánh B sẽ cho qua im lặng (phiếu KN10, tsumind #475).
 - [ ] PR sync bộ quy ước có đổi nguyên văn chuẩn (APP_INTEGRITY, PRODUCT_POLICY, mẫu...) ⇒ chạy **đủ test của mọi workspace** trong
       cùng PR (test so nguyên văn ở repo con hay đỏ sau sync - phiếu KN1 03/12/2026).
 - [ ] Đã tự đọc lại toàn bộ diễn biến của chính mình.
@@ -152,6 +157,8 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
   hậu kiểm một dòng `logs/STATE.md`. Chỉ **nhóm DỪNG tối thiểu** (ADR-0014 2.3: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
   `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, làm yếu bảo mật chưa có ADR) chờ chủ dự án.
   PR/deploy của tài khoản ngoài máy (`--pr` thoát 1) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
+- **Thứ tự gộp** (v2.6.0, ADR-0014 2.4.1): repo có check ghim lượt duyệt theo head SHA + nhánh `strict` ⇒ PR cần người duyệt gộp CUỐI:
+  gộp mọi PR khác → `gh pr update-branch` → CI xanh → Approve → chạy lại riêng check ghim duyệt nếu đỏ → gộp ngay, không gộp xen giữa.
 
 ### 4.6. CI và sự cố GitHub (`MUST`, v2.2.0 - phiếu KN2/KN3 03/12/2026)
 

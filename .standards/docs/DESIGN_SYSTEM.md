@@ -1,4 +1,4 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v4.4.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v4.5.0
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung), `tokens/products/<id>.json` (lớp bản sắc) và
@@ -80,7 +80,7 @@ repo này, theo lược đồ `tokens/products/product.schema.json`. Tệp khai 
 
 | Trường | Nội dung | Ràng buộc |
 | --- | --- | --- |
-| `seed` + `hue` + `chroma` | Màu đo từ logo (ghi ảnh nguồn, ngày đo, lý do chọn sắc độ) | Màu chính cách mọi sản phẩm khác **≥ 20° sắc độ OKLCH** và **ΔE OKLab ≥ 0.045**, ở CẢ Sáng và Tối; cách `danger` ≥ 15°. Lớp đã có kế nhiệm (`supersededBy`, sắp gỡ) chỉ còn kiểm ΔE + layout/shape, không giữ chỗ trên vòng sắc độ |
+| `seed` + `hue` + `chroma` | Màu đo từ logo (ghi ảnh nguồn, ngày đo, lý do chọn sắc độ) | Màu chính cách mọi sản phẩm khác **≥ 20° sắc độ OKLCH** và **ΔE OKLab ≥ 0.045**, ở CẢ Sáng và Tối; cách `danger` ≥ 15°. **Vòng trầm** (ADR-0016): ở chế độ mà hai màu chính khác độ bão hoà OKLCH ≥ 0.04, chỉ cần cách ≥ 15° nhưng ΔE ≥ 0.05. Lớp đã có kế nhiệm (`supersededBy`, sắp gỡ) chỉ còn kiểm ΔE + layout/shape, không giữ chỗ trên vòng sắc độ |
 | `layout` | Kiểu bố cục chữ ký (mục 1.2.2) | Hai sản phẩm màu gần (ΔE < 0.08) `MUST` khác cả `layout` lẫn `shape` |
 | `shape` | Bộ bo góc (mục 1.2.3) | như trên |
 | `motif` | Hoạ tiết chữ ký ở hero (mục 1.2.4) | **Không** hai sản phẩm trùng hoạ tiết |
@@ -108,13 +108,19 @@ chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; Tsu
 | `tsumind` | TsuMIND (tsumind.com) | 249 | `#4DAAFF` / `#046CB6` | cong | chuan | quang-sang | Exo 2 | Chivo Mono |
 | `guard` | Tsu Guard | 273 | `#8BA0FE` / `#4E5ECC` | cong-cu | sac | cham-luoi | Be Vietnam Pro | Chivo Mono |
 | `files` | TsuFiles | 293 | `#A970FF` / `#7C3AED` | cong-cu | mem | quy-dao | Lexend | Chivo Mono |
+| `tmylink` | Tsu Tmy LINK | 87 | `#B6A47B` / `#786740` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
 Chọn sắc độ khi logo không tự quyết được (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
 TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuDEV), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh TsuDEV 10°
 ở chế độ Sáng - lấy cam của kim la bàn), Lotus Share (trước 21/11/2026 dùng chung `#A970FF` với TsuFiles - lấy tím ngả
 hồng của cánh sen), Tsu Guard (ô nền logo xanh lam 249,5° trùng TsuMIND - lệch về chàm 273°, khoảng trống
-duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc).
+duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), Tsu Tmy LINK (chưa có logo; vòng sắc độ đậm đã kín - mọi khoảng trống
+còn lại < 20° - nên là sản phẩm đầu tiên ở vòng trầm, đồng thau trầm C 0.06 giữa TsuSwico và TsuTramon).
+
+**Hai vòng màu (ADR-0016, 03/12/2026).** Vòng đậm (C ≥ 0.10, 13 sản phẩm, cách nhau ≥ 20°) đã kín. Sản phẩm mới vào **vòng
+trầm** (C 0.05-0.07): đứng giữa hai sản phẩm vòng đậm, cách mỗi bên ≥ 15° với ΔE ≥ 0.05; hai sản phẩm cùng vòng trầm vẫn cần
+≥ 20°. Màu trầm sinh bằng cùng `gen-product-palette.mjs` nên vẫn đạt mọi cặp WCAG mục 1.1.
 
 #### 1.2.1. Cách dùng ở repo sản phẩm
 
@@ -159,7 +165,7 @@ Một hoạ tiết **tĩnh** (không chuyển động) ở nền hero và ảnh 
 `quang-sang` quầng sáng đỉnh trang · `luoi-quet` vạch quét ngang · `mach-in` đường mạch in · `the-xep` thẻ xếp chồng
 lệch · `quy-dao` vòng quỹ đạo · `canh-sen` cánh sen nối điểm · `duong-bieu-do` đường biểu đồ lưu lượng ·
 `cot-tang-truong` cột tăng dần · `khoi-phan-vung` thanh chia phân vùng · `song-am` sóng âm · `vong-dong-tam` vòng
-đồng tâm · `cham-luoi` lưới chấm (Tsu Guard) · `song-cheo` sọc chéo (giá trị cuối còn trống cho sản phẩm mới).
+đồng tâm · `cham-luoi` lưới chấm (Tsu Guard) · `song-cheo` sọc chéo (Tsu Tmy LINK). Danh mục đã dùng hết: sản phẩm mới thêm giá trị vào lược đồ + mục này trong cùng PR.
 
 ### 1.3. Chủ đề Pro (`tokens/pro-themes.json`) - quyền lợi Q2
 

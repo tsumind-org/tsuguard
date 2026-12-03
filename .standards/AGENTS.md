@@ -188,7 +188,8 @@ Khi (a) hàng đợi trong `logs/STATE.md` cạn, (b) được yêu cầu bàn g
 
 1. Ghi vào `logs/STATE.md`: việc đã làm, việc dang dở **kèm bước tiếp theo cụ
    thể**, quyết định quan trọng.
-2. Tạo phiếu bàn giao `logs/handover/YYYYMMDD-NN_<chủ-đề>.md` theo mẫu, đủ để
+2. Tạo phiếu bàn giao `logs/handover/YYYYMMDD_BG-<NNNN>_<chu-de>.md` theo mẫu (mã cấp bằng `tsu-phieu moi BG <chu-de>`,
+   từ `v13.15.0`, [ADR-0017](docs/adr/0017-so-dang-ky-dinh-danh.md) - mọi mã phiếu cấp phát toàn hệ, không tự đoán số), đủ để
    phiên sau làm tiếp **không cần hỏi lại**, kể cả khi máy tắt đột ngột.
 3. Nhả toàn bộ khóa của mình trong `logs/LOCKS.md`.
 4. Dọn tàn dư: xóa file tạm, không để thay đổi chưa commit nằm ngoài phạm vi

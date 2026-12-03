@@ -50,11 +50,26 @@ Bộ phân loại quyền của Claude Code (auto mode) chặn `gh pr review --a
 1. Agent `MUST NOT` tự thêm quy tắc `allow`, sửa `~/.claude/settings.json` hay tìm cách lách (đổi lệnh, script, subagent).
 2. Chủ dự án tự thêm (qua `/permissions`), theo mẫu hẹp nhất `templates/claude-permissions.json` (`SECURITY_BASELINE.md` 12.9): `allow`
    chỉ `gh pr review <n> --approve [--body ...]` bằng nhãn `nguyentrangtinhsu` và `gh pr merge <n> --merge [--match-head-commit <sha>]`
-   bằng nhãn `tsumind-tsudev`; `deny` mọi dạng `--admin`. Cảnh báo: quy tắc `allow` tắt lớp "Undermining Oversight" cho đúng các lệnh
+   bằng nhãn `tsumind-tsudev`; `deny` mọi dạng `--admin`. Từ 13.11.0 (phiếu KN10, chủ dự án yêu cầu 03/12/2026) mẫu phủ CẢ vòng đời PR
+   để chủ dự án không phải dán tay: `git push` / `-u origin <nhánh>` / `--force-with-lease origin <nhánh>`, `gh pr create`,
+   `gh pr update-branch`, `gh run rerun`, `gh pr merge <n> --merge --delete-branch` (nhãn `tsumind-tsudev`), deploy
+   `npm --workspace apps/<x> run deploy [-- --kiem]` (script deploy `MUST` tự chạy `--kiem` chỉ đọc trước khi ghi và đọc token tầng 0/1,
+   ADR-0003); `deny` đẩy thẳng `main` (`origin main`, `<ref>:main`, `HEAD:main`) và ép đẩy trần (`--force`, `-f`, refspec `+`) - nhánh
+   `main` chỉ đổi qua PR + check. Cảnh báo: quy tắc `allow` tắt lớp "Undermining Oversight" cho đúng các lệnh
    đó trên MỌI phiên của máy; hook `quyen-guard.py`, `ghi-github-guard.py` và `deny` vẫn chạy. Lệnh phải đứng RIÊNG (không ghép `;`/`&&`
    với lệnh khác), nếu không sẽ không khớp quy tắc và rơi về bộ phân loại.
+2a. **Từ 13.12.0 - ADR-0015**: Approve CHỈ qua công cụ rào chắn `duyet-pr.py` (chủ dự án cài ngoài tầm ghi của agent, một quy tắc
+   `allow`); mẫu bỏ `allow` Approve trần và `deny` mọi lệnh dùng token người duyệt. Điểm 2 ở trên chỉ còn giá trị lịch sử cho Approve.
 3. Dự phòng khi chưa có quy tắc: agent đưa chủ dự án một dòng `! <lệnh>` sẵn chạy cho mỗi PR (Approve rồi gộp), làm tiếp việc khác -
    không dừng cả phiên.
+
+### 2.4.1. Thứ tự gộp khi có check ghim lượt duyệt theo head SHA (phiếu KN10, 03/12/2026)
+
+Repo có check đòi lượt Approve ĐÚNG commit đầu PR (vd. cổng "Bảo vệ bản quyền" của `tsumind`: `review.commit_id === pr.head.sha`) cộng
+branch protection/ruleset `strict` (nhánh phải cập nhật theo `main`): gộp xen một PR khác sau khi duyệt ⇒ phải `update-branch` ⇒ commit
+đầu mới ⇒ lượt duyệt mất hiệu lực. Thứ tự `MUST`: gộp MỌI PR khác trước → `gh pr update-branch` PR cần duyệt → chờ CI xanh → RỒI mới
+Approve → chạy lại RIÊNG check ghim duyệt nếu nó đỏ trước lúc duyệt (`gh run rerun <id> --failed`) → gộp NGAY, không gộp gì xen giữa.
+PR cần người duyệt là PR gộp CUỐI trong lô.
 
 ### 2.5. Bước 👤 trong STATE - agent làm thay phần làm được (phiếu `20261203-HD6` từ tsuguard, mục 2.2)
 

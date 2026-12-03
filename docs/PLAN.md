@@ -205,7 +205,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
 
 - [x] Thu bằng chứng + dừng tiến trình `infatica_agent.exe` (agent, 26/11; `docs/INCIDENT-RUNBOOK.md` mục 0)
 - [x] Tắt task `\infatica` bằng quyền admin (agent qua UAC do chủ dự án bấm, 26/11 23:05; trạng thái Disabled, tệp mã độc còn)
-- [⏸] 👤 (hoãn tới 02/2027, xem "Phase P-1 (phần còn lại)" cuối tệp) Runbook giai đoạn A (cách ly), B (xoay vòng bí mật 1-6), C (cài lại Windows sạch, WSL sparse)
+- [⏸] 👤 (hoãn tới 02/2027, xem "Phase P-1r" cuối tệp) Runbook giai đoạn A (cách ly), B (xoay vòng bí mật 1-6), C (cài lại Windows sạch, WSL sparse)
 - [⏸] (hoãn tới 02/2027) Khoá ký Tsu Guard sinh mới trên máy sạch, chỉ ở GitHub Actions secret / token phần cứng
 
 Nghiệm thu: runbook A-C tick hết; `tasklist` không có `infatica`; `systeminfo` cho ngày cài Windows sau 26/11/2026.
@@ -263,7 +263,7 @@ Chủ dự án dự kiến **ngắt mạng + cài lại Windows vào 02/2027**. 
   không push, không token, không khoá ký, không build bản phát hành, không đưa dữ liệu máy lên mạng. Được tải phụ thuộc
   công khai có ghim phiên bản. Mỗi Phase: test + clippy `-D warnings` + `cargo machete` + `cargo audit` + gitleaks staged
   + `scripts/check-standards.sh` + commit cục bộ.
-- **Chặng 2 (sau khi cài lại, 02/2027 trở đi):** P-1 (phần còn lại) → P-1b chuyển máy → P4b → P7.
+- **Chặng 2 (sau khi cài lại, 02/2027 trở đi):** P-1r → P-1b chuyển máy → P4b → P7.
 
 Quy tắc chung cho mọi phiên ở chặng 1:
 - Đầu phiên: kiểm Infatica (AGENTS.md B.0) + `cargo run -q -p tsuguard -- posture`; số phát hiện **tăng** (task bật lại,
@@ -548,7 +548,7 @@ chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egr
 
 Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 
-## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
+## Phase P-1r - Ứng phó sự cố phần còn lại (id cũ "P-1 (phần còn lại)", đổi 03/12/2026 theo ADR-0017) - 👤 chủ dự án, dự kiến 02/2027
 
 `[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
 

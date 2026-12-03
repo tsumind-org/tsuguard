@@ -690,6 +690,87 @@ Nghiệm thu: `check-standards.sh` đạt; `test-kiem-tai-khoan-may.sh`, `test-q
 - [x] Cổng 5j thành vỏ `check-kien-truc-phu.sh` nhúng Python (đi qua bản sync cũ ở repo con); bộ lọc sync `\.(sh|py)$`
 - [x] `sync-standards.sh --check` báo LỆCH khi thiếu script trong `sync-scripts.list`; 5j TRƯỢT khi ghim >= 13.10.1 mà thiếu cổng
 - [x] Thử đầu-cuối bằng bản sync `v13.10.0`; ADR-0011 2.5 điểm 4 (ruleset = nhóm DỪNG ADR-0014, chủ dự án chạy)
-- [ ] PR (làn B: `scripts/check-*`, `sync-standards.sh`) ⇒ rà, duyệt + gộp (ADR-0014) ⇒ tag + release `v13.10.1`; nhắn tsuguard + repo KN5R
+- [x] PR #220 ⇒ chủ dự án Approve, agent gộp `3c725d5` ⇒ tag + release `v13.10.1`; đã nhắn tsuguard
 
 Nghiệm thu: repo con sync bản sửa có cổng 5j, 5j in ĐẠT/TRƯỢT thật, `--check` bắt tệp thiếu; `check-standards.sh` đạt; CI xanh.
+
+## Phase KN10 - Mẫu quyền phủ vòng đời PR + thứ tự gộp khi check ghim duyệt (phiếu `20261203-KN10` từ website chính) - mã XONG 03/12/2026 (`13.11.0`)
+
+- [x] `templates/claude-permissions.json`: allow đẩy nhánh/mở PR/update-branch/rerun/gộp `--delete-branch`/deploy; deny đẩy `main`, ép đẩy trần
+- [x] ADR-0014 2.4.1, `AGENT_PROTOCOL.md` v2.19.0, `SECURITY_BASELINE.md` v3.11.0, `GIT_WORKFLOW.md` v2.6.0
+- [x] PR #221 ⇒ chủ dự án Approve (lần 2 - lần 1 bị huỷ "merge-base changed" vì quên `update-branch` sau #220), agent gộp `6cc1090` ⇒ tag + release `v13.11.0`
+- [ ] 👤 áp mẫu trên máy: `python3 scripts/agent-hooks/ap-mau-quyen.py` rồi `--ghi`
+
+Nghiệm thu: mẫu có đủ dòng mục 2 phiếu; tài liệu ghi thứ tự gộp; `check-standards.sh` đạt; CI xanh.
+
+## Phase AD15 - Agent tự Approve qua công cụ rào chắn `duyet-pr.py` (ADR-0015, chủ dự án ủy quyền 03/12/2026) - mã XONG 03/12/2026 (`13.12.0`)
+
+- [x] `duyet-pr.py` + 29 ca test (cổng 6d); mẫu quyền allow công cụ, deny Approve trần + token người duyệt; `ap-mau-quyen.py` gỡ allow cũ
+- [x] ADR-0015; ADR-0014 2.4 điểm 2a; `AGENT_PROTOCOL.md` v2.20.0; `SECURITY_BASELINE.md` v3.12.0; README hook
+- [x] PR #223 (nhóm DỪNG) ⇒ chủ dự án Approve dòng `!`, agent gộp `7f3a5a6` ⇒ tag + release `v13.12.0`
+- [x] Chủ dự án cài công cụ + `ap-mau-quyen.py --ghi` (03/12 19:58); agent chạy `--thu` rồi tự Approve PR tài liệu ghi phát hành này
+
+Nghiệm thu: PR của máy ngoài nhóm DỪNG được agent Approve không cần chủ dự án; nhóm DỪNG thoát 3; `check-standards.sh` đạt; CI xanh.
+
+
+## Phase HD8 - Lớp bản sắc `tmylink` + DNS `tmylink.tsumind.com` (phiếu `20261203-HD8` từ tsutmylink) - XONG 03/12/2026 (`13.13.0`)
+
+- [x] Quét toàn vòng: vòng sắc độ đậm đã kín (tối đa 18,3°) ⇒ ADR-0016 vòng trầm, cổng `check-products.mjs` thêm ngưỡng thứ hai
+- [x] `tokens/products/tmylink.json` (H 87, C 0.06, `tai-lieu`/`chuan`/`song-cheo`/Inter/Chivo Mono), `products.css`, `DESIGN_SYSTEM.md` v4.5.0
+- [x] DNS: CNAME `tmylink` → `tsutmylink.pages.dev` (proxied, token hạ tầng) + custom domain trong Pages `tsutmylink` (token Pages tầng 1)
+- [x] Tên miền Pages `active` (03/12); 200 chờ tsutmylink deploy production lần đầu (Pages chưa có bản triển khai) - đã điền mục 7 phiếu HD8
+- [x] PR #225 ⇒ agent tự Approve qua `duyet-pr.py` (làn B, lần 2 chạy lệnh trần), gộp `6713728` ⇒ tag + release `v13.13.0`
+
+Nghiệm thu: `check-products.mjs` + `check-standards.sh` đạt; CI xanh; `tmylink.json` có trong bản phát hành; tên miền trả 200.
+
+## Phase HD9 - Huy hiệu "bản cũ" chấm than vàng/đỏ + bộ biểu tượng dùng chung (phiếu `20261203-HD9` từ tsuguard) - XONG 03/12/2026 (`13.14.0`)
+
+- [x] `APP_INTEGRITY.md` v2.1.0 mục 2.6 (`MUST`, cách đếm `k` bằng trường `recent`, nơi hiện, ngoại lệ, nhãn trợ năng, test), 8, 8.1 `update_gate.badge`
+- [x] Bộ biểu tượng `templates/update-badge/` (SVG kính/small/hc, PNG 8 cỡ, ICO nhúng PNG) sinh từ `scripts/build-update-badge.mjs`; đã mở ảnh xem nền sáng/tối + phóng 8x cỡ 16-24
+- [x] `ghep-huy-hieu.mjs` (tái lập được - chạy 2 lần cùng byte), tương phản dấu/thân đo WCAG ghi README
+- [x] Cổng 5e + `test-check-app-integrity.sh` (10 ca đạt), CI chạy `--check` + test
+- [x] Phiếu con `HD9R` (23 repo) + `HD9B` (website chính: `recent`), mục 7 phiếu HD9
+- [x] PR #229 ⇒ chủ dự án Approve (dòng `!`; `duyet-pr.py` làn B bị bộ phân loại chặn) ⇒ gộp `a8a2130` ⇒ tag + release `v13.14.0`; đã nhắn tsuguard-11 + tsudev-f4 (website chính xác nhận, làm HD9B ở Phase riêng)
+
+Nghiệm thu: `build-update-badge.mjs --check` + `test-check-app-integrity.sh` + `check-standards.sh` đạt; CI xanh; bản phát hành có `templates/update-badge/`.
+
+
+## Phase ID1 - Sổ đăng ký định danh toàn hệ: mã phiếu cấp phát + mọi không gian tên (chủ dự án chốt 03/12/2026) - MÃ XONG, chờ phát hành 13.15.0
+
+Bối cảnh (rà 03/12/2026, `/tmp` không giữ - chạy lại khi làm): 44 thư mục `logs/handover` (đã gộp symlink), 1.618 phiếu; 49 mã ngắn dùng
+cho > 1 chủ đề, trùng thật: `LO1` x3 cùng ngày 03/12, `KN1` x3, `XK1-3` mỗi repo tự đếm từ 1, `DP1`, `T3`, `TIEP`; sự cố `HD7` (tsutmylink
+đổi sang HD8); 424 phiếu `YYYYMMDD-NN` đếm theo repo/ngày. Gốc: mã ngắn ("tiếp HD9") là thứ dùng để gọi nhau nhưng số do từng phiên tự đoán,
+không nơi cấp, không cổng kiểm. AKB không trùng vì có giờ + đuôi ngẫu nhiên.
+
+**Quyết định chủ dự án (03/12/2026)**:
+1. Khuôn mã phiếu = **lai: số tuần tự toàn hệ + cấp phát**: `<LOAI>-<NNNN>` (vd. `HD-0042`; số không reset theo ngày/repo, mỗi `LOAI` một
+   dãy). Tệp `logs/handover/YYYYMMDD_<LOAI>-<NNNN>_<chu-de>.md`; phiếu con `<LOAI>-<NNNN>.<repo>`; gọi "tiếp HD-0042".
+   Công cụ `tsu-phieu moi` cấp số dưới khoá tệp (`flock`) trên sổ máy `~/.local/share/tsumind/so-phieu.tsv`, đối chiếu toàn `~/projects` + AKB
+   trước khi cấp; phiên không có sổ (máy khác/đám mây) ⇒ mã tạm `<LOAI>-T<4 ký tự Crockford base32 ngẫu nhiên>`, đổi sang số chính khi về máy.
+2. Phạm vi = **mọi không gian định danh + rà sâu**: mã phiếu, Phase, ADR, nhánh git, tag, tên biến/tệp bí mật, tệp/thư mục/biến/hàm (bổ sung
+   `NAMING_CONVENTION.md` mục 6-8). Mỗi không gian: khuôn, nơi cấp, phạm vi duy nhất, cổng kiểm, quy tắc bảo mật.
+3. Phiếu cũ = chủ dự án ủy quyền agent chọn, mục tiêu codebase sạch. Agent chọn: KHÔNG đổi tên phiếu cũ (giữ liên kết lịch sử); sổ ghi bí danh
+   mã cũ trùng ⇒ mã mới; phiếu cũ còn MỞ mà trùng ⇒ cấp mã mới ghi đầu phiếu. **Dọn**: phiếu ĐÓNG/ĐÃ XỬ LÝ > 30 ngày, không được phiếu MỞ hay
+   khối STATE/PLAN hiện hành tham chiếu ⇒ xoá khỏi cây; sổ giữ mã + repo + đường dẫn + SHA commit cuối còn tệp (đọc lại `git show <sha>:<path>`);
+   phiên của TỪNG repo tự dọn (`tsu-phieu don --kiem` chạy thử rồi mới xoá). Xoá khỏi cây KHÔNG xoá bí mật khỏi lịch sử git (bí mật lộ vẫn thu hồi
+   theo `SECURITY_BASELINE` 9.2). Cần sửa câu CLAUDE.md/KNOWLEDGE_BASE "KHÔNG chuyển logs/handover ra khỏi repo" cho khớp (chủ dự án sửa CLAUDE.md máy).
+
+Việc:
+- [x] Rà sâu toàn `~/projects` cho TỪNG không gian (phiếu, Phase, ADR trùng số giữa nhánh, nhánh, tag, tên biến bí mật, tên tệp/thư mục) - ghi
+      bảng số liệu vào ADR
+- [x] ADR-0017 "Sổ đăng ký định danh" + `NAMING_CONVENTION.md` mục mới "Không gian định danh" (bảng khuôn/nơi cấp/phạm vi/cổng/bảo mật)
+- [x] Bảo mật tên (repo public ⇒ tên phiếu công khai): chỉ `[a-z0-9-]` ở chủ đề, ≤ 60 ký tự, không tên bí mật/token/khách hàng/dữ liệu cá nhân/
+      tên máy-người dùng; không ký tự điều khiển/`..`/`/`; mã không suy ra được thông tin nội bộ
+- [x] `scripts/tsu-phieu.py` (`moi`, `kiem`, `don --kiem|--xoa`, `bi-danh`), sổ máy + khoá `flock`, test đồng thời (2 tiến trình cấp cùng lúc ⇒ 2 số khác nhau)
+- [x] Cổng 5k (sync xuống repo con): khuôn tên phiếu mới, mã đầu phiếu = tên tệp, không trùng trong repo, chủ đề an toàn; LƯU Ý phiếu cũ
+- [x] Sửa mẫu `PHIEU_TRAO_DOI.md`, `HANDOVER.md`, `PHIEU_WEBSITE_CHINH.md`, `XOAY_KHOA.md`, `TM7_PHIEU_REPO.md`, `AGENT_PROTOCOL.md` mục 4/7.2
+- [x] Phiếu con cho mọi repo (dùng chính công cụ mới), tracker: `DP-0001` + 32 phiếu con, `logs/ID1_TRACKER.md`
+- [ ] Phát hành MINOR `13.15.0` (PR chạm cổng ⇒ nhóm DỪNG, chờ chủ dự án Approve)
+
+Nghiệm thu: test cấp phát đồng thời đạt; cổng 5k bắt được trùng/khuôn sai/chủ đề lộ thông tin; `tsu-phieu don --kiem` chạy thử trên bộ quy ước
+ra danh sách đúng; CI xanh; phát hành.
+
+Kết quả (03/12/2026): số liệu rà ở ADR-0017 mục 1 (1.718 phiếu, 209 mã ngắn, 35-49 trùng chủ đề; 566/2.496 nhánh, 156/511 tag lệch khuôn;
+5 tệp bí mật tầng 1 thiếu nhóm quyền). `test-tsu-phieu.py` 48 ca đạt (12 tiến trình cấp đồng thời ⇒ 12 số liền). Cổng 5k ĐẠT trên 32/32
+repo nhận. `don --kiem` trên bộ quy ước: 4 phiếu tháng 8 (đã đối chiếu trạng thái HOÀN THÀNH, loại phiếu "XONG PHẦN"). Thêm LOAI `NM`
+(cảnh báo ngoài máy, AGENT_PROTOCOL 6.3.1 điểm 5). Hook `phase-context.py` nhắc cả khuôn XK mới.

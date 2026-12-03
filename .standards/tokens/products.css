@@ -320,6 +320,38 @@
   --icon-nav: #EDA756;
 }
 
+/* Tsu Tmy LINK - TsuTmyLINK/tsutmylink | bố cục tai-lieu | bo góc chuan | hoạ tiết song-cheo | font mã Chivo Mono */
+:root[data-product="tmylink"] {
+  --text-link: #66562F;
+  --primary: #786740;
+  --primary-hover: #66562F;
+  --primary-active: #56451E;
+  --on-primary: #FFFFFF;
+  --focus-ring: #786740;
+  --accent: #5B4B24;
+  --glow: rgba(120, 103, 64, 0.1);
+  --icon-info: #786740;
+  --icon-nav: #66562F;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-control: 6px;
+  --font-display: 'Inter', var(--font-family);
+  --font-mono: 'Chivo Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+:root[data-product="tmylink"][data-theme="dark"] {
+  --text-link: #C4B491;
+  --primary: #B6A47B;
+  --primary-hover: #C7B794;
+  --primary-active: #A18F66;
+  --on-primary: #0A0A0A;
+  --focus-ring: #B6A47B;
+  --accent: #D8CBAE;
+  --glow: rgba(182, 164, 123, 0.14);
+  --icon-info: #B6A47B;
+  --icon-nav: #C4B491;
+}
+
 /* TsuTramon - tsudev-org/tsutramon | bố cục trinh-dien | bo góc mem | hoạ tiết duong-bieu-do | font mã JetBrains Mono */
 :root[data-product="trafficmonitor"] {
   --text-link: #5F5901;

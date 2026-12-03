@@ -1,10 +1,10 @@
 # PHIẾU TRAO ĐỔI LIÊN DỰ ÁN - <chủ đề ngắn gọn>
 
 <!-- Mẫu theo AGENT_PROTOCOL.md mục 7.2. Đặt ở logs/handover/ của REPO NHẬN, tên
-     YYYYMMDD-<MÃ><n>_<chu-de-khong-dau>.md. Viết tiếng Việt có dấu (mục 6.4). KHÔNG ghi bí mật, token, dữ liệu cá nhân.
+     YYYYMMDD_<LOAI>-<NNNN>_<chu-de>.md (ADR-0017: tsu-phieu moi <LOAI> <chu-de> cấp mã; chủ đề [a-z0-9-] ≤ 60 ký tự). Viết tiếng Việt có dấu (mục 6.4). KHÔNG ghi bí mật, token, dữ liệu cá nhân.
      Phiếu website chính (mã WEB) dùng mẫu PHIEU_WEBSITE_CHINH.md. -->
 
-- **Mã phiếu**: YYYYMMDD-<MÃ><n> (`KN` kinh nghiệm · `XD` xung đột · `HD` hợp đồng dùng chung · `LO` lỗi ở repo khác)
+- **Mã phiếu**: <LOAI>-<NNNN> (`KN` kinh nghiệm · `XD` xung đột · `HD` hợp đồng dùng chung · `LO` lỗi ở repo khác; cấp bằng `tsu-phieu moi <LOAI> <chu-de>` (ADR-0017; máy không có sổ: `tsu-phieu tam`))
 - **Từ**: <repo gửi> (phiên `<tên phiên>`) - **Đến**: <repo nhận>
 - **Thời điểm**: HH:mm DD/MM/YYYY
 - **Trạng thái**: MỞ | ĐANG XỬ LÝ | HOÀN THÀNH | KHÔNG LÀM

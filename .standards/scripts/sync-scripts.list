@@ -8,3 +8,5 @@ check-network-egress.sh
 ci-cho.sh
 gh-ra-quet.sh
 check-kien-truc-phu.sh
+tsu-phieu.py
+check-phieu.sh

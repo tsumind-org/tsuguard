@@ -1,10 +1,10 @@
 # PHIẾU XOAY KHOÁ - <tên bí mật>
 
-> Mẫu theo `SECURITY_BASELINE.md` mục 12.3. Đặt tên tệp `logs/handover/YYYYMMDD-XK<n>_xoay-<tên>.md` ở repo sở hữu bí
+> Mẫu theo `SECURITY_BASELINE.md` mục 12.3. Đặt tên tệp `logs/handover/YYYYMMDD_XK-<NNNN>_xoay-<nen-tang>.md` (mã cấp bằng `tsu-phieu moi XK xoay-<nen-tang>`, ADR-0017; tên tệp ghi NỀN TẢNG, không ghi tên biến bí mật) ở repo sở hữu bí
 > mật. Còn `MỞ` thì hook `SessionStart` nhắc mọi phiên; agent nhắc chủ dự án trước khi làm task.
 > **KHÔNG ghi giá trị bí mật, kể cả một phần, vào phiếu này.**
 
-- **Mã phiếu**: YYYYMMDD-XK<n>
+- **Mã phiếu**: XK-NNNN
 - **Trạng thái**: MỞ | ĐANG XOAY | ĐÓNG
 - **Người phát hiện**: <phiên/agent> - **Thời điểm**: HH:mm DD/MM/YYYY
 - **Mức độ**: Nghiêm trọng | Cao | Trung bình | Thấp

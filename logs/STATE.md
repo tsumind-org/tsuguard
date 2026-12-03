@@ -190,6 +190,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - **Phiếu DP-0001.tsuguard** (ADR-0017, nhánh `chore/dp-0001-sync-13.15.0`): sync bộ quy ước `v13.15.0` (gồm 13.14.0 ⇒
+  mở khoá PK3/HD9R); Phase trùng id đổi thành `P-1r`; cổng 5k ĐẠT, 0 phiếu dọn. Từ 04/12/2026 phiếu mới cấp mã bằng `tsu-phieu moi`.
+  Bước kế: gộp PR rồi **PK3** (khay Rust, dùng `templates/update-badge/`).
+
 - 03/12/2026 - **Phase PK mở** (ADR-0015, nhánh `docs/pk-khay-kiem-phien-ban`): chủ dự án chọn "chỉ báo ở khay" + yêu cầu quy tắc
   toàn hệ huy hiệu chấm than vàng/đỏ ⇒ phiếu `20261203-HD9` đã đặt ở bộ quy ước + nhắn `tsudev-standards-87`. Xuất dữ liệu = `.tsubak`
   chép từ tsulink (ủy quyền chọn phương án). Bước kế: **PK1** (crate `tsuguard-tsubak`).

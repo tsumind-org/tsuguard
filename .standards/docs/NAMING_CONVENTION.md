@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -349,7 +349,7 @@ Ví dụ PowerShell cho cmdlet công khai: `Get-TsuCwicoLeftover`, `Invoke-TsuCw
 | Hạng mục | Quy tắc | Ví dụ |
 |---|---|---|
 | Nhánh chính | `main` | |
-| Nhánh làm việc | `<loại>/<mô-tả-kebab>` với loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release` | `feat/deep-registry-scan` |
+| Nhánh làm việc | `<loại>/<mô-tả-kebab>` với loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release`, `perf`, `sec` (mục 19) | `feat/deep-registry-scan` |
 | Commit | Conventional Commits, tiếng Anh, thì hiện tại | `feat(scanner): add leftover folder detection` |
 | Scope commit | Tên module viết thường | `scanner`, `ui`, `installer` |
 | Tag phát hành | `v` + SemVer | `v1.2.0`, `v1.3.0-beta.1` |
@@ -553,6 +553,45 @@ Nên tách việc đổi tên thành **PR riêng**, không trộn với thay đ�
 | 5 | Tên đầy đủ và tagline | Mỗi repo tự điền mẫu Mục 3.3 vào tài liệu brand của mình, chủ dự án duyệt trong PR |
 | 6 | Tên miền và URL | `tsumind.com`; sản phẩm ở subdomain một cấp `<sanpham>.tsumind.com` (không dùng `tsumind.com/<sanpham>`); `tsudev.com` chuyển hướng 301 vĩnh viễn |
 
+## 19. Không gian định danh (ADR-0017, 03/12/2026)
+
+Mỗi định danh dùng để gọi, tra hoặc liên kết PHẢI có khuôn, nơi cấp, phạm vi duy nhất và cổng kiểm. Định danh tự đoán số (như mã phiếu
+trước ADR-0017) là nguồn trùng - sự cố `HD7`. Số liệu rà toàn `~/projects` 03/12/2026: ADR-0017 mục 1.
+
+### 19.1. Bảng không gian
+
+| Không gian | Khuôn | Nơi cấp | Duy nhất trong | Cổng | Bảo mật |
+|---|---|---|---|---|---|
+| Mã phiếu | `<LOAI>-<NNNN>`; phiếu con `<LOAI>-<NNNN>.<repo>`; mã tạm `<LOAI>-T<XXXX>`; tệp `logs/handover/YYYYMMDD_<MÃ>_<chu-de>.md` | `tsu-phieu moi` (sổ máy + `flock` + đối chiếu `~/projects` + AKB) | Toàn hệ | 5k `check-phieu.sh` (TRƯỢT) | Mục 19.2 |
+| LOAI phiếu | `BG`, `DP`, `HD`, `KN`, `LO`, `NM`, `RS`, `WEB`, `XD`, `XK` | PR sửa ADR-0017 mục 2.2 + `tsu-phieu.py` | Toàn hệ | 5k (LOAI lạ ⇒ TRƯỢT) | - |
+| Phase | `## Phase <id> - <tên>`; Phase xử lý phiếu: `<id>` = mã phiếu; còn lại `P<n>` tăng dần; id cũ giữ nguyên | Phiên lập PLAN | `docs/PLAN.md` của repo | 5k (trùng ⇒ LƯU Ý) | Không tên khách hàng/dữ liệu cá nhân trong tên Phase |
+| ADR | `docs/adr/NNNN-<chu-de-kebab>.md`, số 4 chữ số | `tsu-phieu adr-so` - số lớn nhất trên MỌI nhánh local + remote + 1 (không `ls \| tail` trên nhánh đang đứng) | Repo | 5k (trùng số trong cây ⇒ TRƯỢT) | Như chủ đề phiếu |
+| Nhánh git | `<loại>/<mô-tả-kebab>`, loại ∈ mục 10.2 + `perf`, `sec`; nhánh theo Phase `<loại>/<id-phase>-<mô-tả>` (vd. `docs/hd-0042-so-dang-ky`) | Phiên mở nhánh | Repo (không dùng lại tên nhánh đã gộp cho việc khác) | 5k: `GITHUB_HEAD_REF` lệch ⇒ LƯU Ý | Tên nhánh công khai ở repo public - như chủ đề phiếu |
+| Tag | Sản phẩm/bộ quy ước `v<SemVer>`; triển khai `deploy-YYYY.MM.DD.N` | Workflow phát hành | Repo | 5b (thẻ phát hành) | Tag **không bao giờ** dời hay dùng lại (updater, checksum, chữ ký trỏ vào tag) |
+| Tệp bí mật máy | Tầng 1 `~/.config/tsumind/<nen-tang>-<tai-khoan>-<nhom-quyen>.env`; tầng 2 `<repo>-<nen-tang>.env` (ADR-0003) | Chủ dự án tạo | Máy | Sổ hạn `so-han.py` | Tên tệp không chứa `token`/`secret`/giá trị; quyền 600, thư mục 700 |
+| Biến bí mật | `UPPER_SNAKE`: `<NEN_TANG>_<VAI_TRO>` (vd. `CLOUDFLARE_API_TOKEN`, `RESEND_API_KEY`); GitHub Secret cùng tên | Chủ dự án / `tsu-kv` | Repo hoặc tệp `.env` | gitleaks + hook `noleak-guard` | Tên biến được ghi trong tài liệu, giá trị KHÔNG BAO GIỜ |
+| ID AKB | `<LOAI>-YYYYMMDD-HHMM-<4 hex>-<slug>` | `akb new` | Toàn hệ | `akb` | `KNOWLEDGE_BASE.md` (không bí mật/dữ liệu cá nhân) |
+| Tên phiên agent | Do harness đặt (vd. `<repo>-<n>`) | Harness | Một thời điểm | - | Chỉ để nhắn; phiếu ghi **repo**, không lấy tên phiên làm khoá tra cứu |
+| Repo, thư mục, tệp, mã nguồn | Mục 6, 7, 8, 9 | Mục 3.3 (sản phẩm mới) | Org / repo | `check-naming.sh` (mục 14) | Tên không chứa khoảng trắng (trừ tài sản vendor giữ nguyên tên gốc) |
+
+### 19.2. Bảo mật tên phiếu, nhánh, Phase, ADR
+
+Repo public ⇒ các tên này là thông tin công khai. Phần chủ đề chỉ `[a-z0-9]` nối bằng `-`, ≤ 60 ký tự, không ký tự điều khiển/`..`/`/`;
+không tên loại bí mật, không chuỗi giống khoá/ngẫu nhiên, không IP, tên máy, tên người, khách hàng, dữ liệu cá nhân. Số tuần tự không mã
+hoá thông tin nội bộ (ngày giờ, người gửi, repo private). Chi tiết + danh sách từ cấm: ADR-0017 mục 2.5.
+
+### 19.3. Cách dùng nhanh
+
+```bash
+tsu-phieu moi KN bay-wsl-cham --repo ~/projects/tsudev-standards/tsudev-standards --tao   # cấp KN-NNNN + tạo tệp
+tsu-phieu moi DP quy-uoc-moi --con tsufiles,tsuguard                                      # phiếu cha + mã phiếu con
+tsu-phieu tam KN                     # máy không có sổ ⇒ mã tạm; về máy agent: tsu-phieu chinh-thuc <tệp>
+tsu-phieu kiem                       # cổng 5k tại repo hiện tại
+tsu-phieu don --kiem                 # chạy thử dọn phiếu đóng > 30 ngày; --xoa để xoá thật (ghi DA-DON.tsv + SHA)
+tsu-phieu adr-so                     # số ADR kế tiếp trên mọi nhánh
+tsu-phieu tra HD-0042                # tra mã (cấp, bí danh, đã dọn kèm lệnh git show)
+```
+
 ## 18. Quản trị tài liệu
 
 | Hạng mục | Quy định |
@@ -567,5 +606,6 @@ Nên tách việc đổi tên thành **PR riêng**, không trộn với thay đ�
 ### Lịch sử thay đổi
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 1.3.0 | 2026-12-03 | Mục 19 "Không gian định danh" (ADR-0017): mã phiếu cấp phát toàn hệ, Phase, ADR, nhánh, tag, bí mật, AKB; bảo mật tên. |
 | 1.1.0 | 2026-11-27 | Vào bộ quy ước `v10.0.0`: danh mục mọi sản phẩm (Mục 3.4), chốt Mục 17, bỏ em-dash. |
 | 1.0.0 | 2026-11-27 | Bản đầu tiên: chuẩn hóa thương hiệu TsuMIND, sản phẩm Cwico, quy ước repo/file/code/nội dung giới thiệu. |

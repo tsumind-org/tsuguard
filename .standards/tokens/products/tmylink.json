@@ -1,0 +1,45 @@
+{
+  "$schema": "./product.schema.json",
+  "id": "tmylink",
+  "name": "Tsu Tmy LINK",
+  "repo": "TsuTmyLINK/tsutmylink",
+  "seed": {
+    "hex": "#786740",
+    "source": "chưa có logo (dấu tạm site/public/brand/tmylink-mark.svg của repo dùng xanh TsuDEV; bộ nhận diện chính thức ở Phase P8)",
+    "note": "vòng sắc độ đậm đã kín 13 sản phẩm (khoảng trống rộng nhất 68°-105° chỉ cho tối đa 18,3°) ⇒ sản phẩm đầu tiên ở vòng trầm (ADR-0016): đồng thau trầm H 87, C 0.06, cách TsuSwico/TsuTramon >= 18° và ΔE >= 0.05 nhờ độ bão hoà thấp hơn >= 0.04; hợp bố cục tai-lieu (sắc giấy, mực)",
+    "measured": "03/12/2026"
+  },
+  "hue": 87,
+  "chroma": 0.06,
+  "layout": "tai-lieu",
+  "shape": "chuan",
+  "motif": "song-cheo",
+  "fontDisplay": "Inter",
+  "fontMono": "Chivo Mono",
+  "colors": {
+    "light": {
+      "text-link": "#66562F",
+      "primary": "#786740",
+      "primary-hover": "#66562F",
+      "primary-active": "#56451E",
+      "on-primary": "#FFFFFF",
+      "focus-ring": "#786740",
+      "accent": "#5B4B24",
+      "glow": "rgba(120, 103, 64, 0.1)",
+      "icon-info": "#786740",
+      "icon-nav": "#66562F"
+    },
+    "dark": {
+      "text-link": "#C4B491",
+      "primary": "#B6A47B",
+      "primary-hover": "#C7B794",
+      "primary-active": "#A18F66",
+      "on-primary": "#0A0A0A",
+      "focus-ring": "#B6A47B",
+      "accent": "#D8CBAE",
+      "glow": "rgba(182, 164, 123, 0.14)",
+      "icon-info": "#B6A47B",
+      "icon-nav": "#C4B491"
+    }
+  }
+}
