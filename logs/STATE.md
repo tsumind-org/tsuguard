@@ -23,7 +23,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
 | ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
-| 8 | (Nhóm B, tuỳ chọn) Quy tắc quyền để agent Approve/gộp PR tệp nhạy cảm không bị bộ phân loại chặn | B | Agent đưa dòng `!` thay vì tự chạy | Tự thêm qua `/permissions` theo `.standards/docs/templates/claude-permissions.json` (agent KHÔNG tự sửa quyền) |
+| 8 | (Nhóm B) Quyền còn thiếu để agent tự gộp không hỏi (chủ dự án ủy quyền 03/12/2026; agent KHÔNG tự sửa quyền - `settings.json` bị deny). Duyệt đã chạy được qua `duyet-pr.py`; gộp: quy tắc hiện chỉ cho `--merge` mà repo này chỉ nhận **squash** | B | Mỗi lần gộp agent bị hỏi lại | `/permissions` ⇒ Allow thêm: `Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --squash --delete-branch)` và `Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --squash --match-head-commit *)` |
 
 ## Hàng đợi task (làm từ trên xuống)
 
@@ -111,7 +111,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       biểu tượng khay + tooltip + mục menu đầu + overlay thanh tác vụ theo bộ huy hiệu CHUNG (`scripts/ghep-huy-hieu-khay.sh`,
       tái lập từng byte), `-hc`, vi/en; lệnh `update_gate`/`update_now`/`export_data` (ACL 10 lệnh); THREAT_MODEL T-U5. Test: lõi 4
       ca huy hiệu, khay 7 test, clippy Linux + Windows (cargo-xwin). Thử thật Windows bằng CLI giả: đỏ/vàng/`k` = 0 đạt (overlay
-      + tiêu đề cửa sổ; biểu tượng khay nằm vùng ẩn ⇒ chủ dự án xem bằng mắt khi tiện). Bước kế: **PK4** giao diện modal khoá + xuất dữ liệu
+      + tiêu đề cửa sổ; biểu tượng khay nằm vùng ẩn ⇒ chủ dự án xem bằng mắt khi tiện). **PR #32 ĐÃ GỘP 03/12/2026** (c7b4e1e; duyệt qua
+      `duyet-pr.py`); CLI đã cài lại + daemon khởi động lại (`active`). CI lần đầu đỏ (huy hiệu trong `icons/` do `tools/brand` sở hữu ⇒
+      chuyển `badges/`) ⇒ phiếu **KN-0001** gửi bộ quy ước. Bước kế: **PK4** giao diện modal khoá + xuất dữ liệu
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
       **PK3** sau khi sync 13.14.0 - ĐÃ ÁP ở PK3 (03/12/2026); còn `app-integrity.json` `update_gate.badge` ở P7
