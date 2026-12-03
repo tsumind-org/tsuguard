@@ -1,0 +1,17 @@
+{
+  "name": "tsuguard-brand",
+  "private": true,
+  "description": "Dây chuyền sinh bộ nhận diện Tsu Guard từ một ảnh gốc (BRAND_ASSETS mục 15)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build-brand.mjs",
+    "check": "node build-brand.mjs --check"
+  },
+  "dependencies": {
+    "sharp": "0.35.6",
+    "svgo": "4.1.0"
+  }
+}

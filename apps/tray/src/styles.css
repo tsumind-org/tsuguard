@@ -66,6 +66,15 @@ h2 {
   align-items: center;
   gap: var(--sp-2);
 }
+/* Logo đúng biến thể theo chủ đề đang áp (data-theme do applyTheme đặt), không theo prefers-color-scheme. */
+.brand-mark {
+  display: block;
+  flex: none;
+}
+:root[data-theme="dark"] .brand-mark-light,
+:root:not([data-theme="dark"]) .brand-mark-dark {
+  display: none;
+}
 .brand h1 {
   font-size: var(--fs-h3);
   font-weight: var(--fw-semibold);
