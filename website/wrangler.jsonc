@@ -1,0 +1,20 @@
+// guard.tsumind.com: Cloudflare Workers Static Assets (gói miễn phí), chỉ phục vụ tệp tĩnh trong dist/ - không mã Worker.
+// CHƯA DEPLOY: ADR-0010 cấm gắn token nền tảng khác GitHub cho repo này tới khi phiếu XK3 đóng; sau đó deploy qua CI tầng 0
+// (ADR-0003 bộ quy ước) với token chủ dự án cấp - account_id ghim lúc đó, không đoán.
+// CHÚ Ý: `wrangler deploy` đồng bộ ĐÈ custom domain theo `routes` - luôn khai ĐỦ host mới + host cũ (khớp ../ten-mien.json;
+// scripts/check-dist.mjs chặn lệch).
+{
+  "name": "tsuguard-website",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "guard.tsumind.com", "custom_domain": true },
+    { "pattern": "guard.tsudev.com", "custom_domain": true } // TMNC-EXCEPTION: host cũ chỉ 301 (phiếu TMD1)
+  ]
+}

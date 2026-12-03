@@ -162,8 +162,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 
 ## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
 
-- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301). Chưa dựng - Phase PW trong `docs/PLAN.md` (chặng 2,
-  sau khi gỡ ADR-0002: deploy cần token Cloudflare tầng 0/1).
+- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301; một nguồn `ten-mien.json`). Mã ở `website/` (dựng 03/12/2026,
+  Phase PW); CHƯA deploy - chờ XK3 đóng (ADR-0010) rồi token tầng 0 của chủ dự án.
 - **Kiểu hero**: **bản chạy thử tương tác** - một terminal mô phỏng (dữ liệu giả, chạy hoàn toàn trong trình duyệt,
   không gửi gì đi) cho người xem gõ `git push` và thấy Tsu Guard chặn kèm thông báo; có ảnh tĩnh thay thế khi tắt JS /
   `prefers-reduced-motion`. Không dùng kiểu "ảnh lớn" hay "thiết bị đặt nghiêng".

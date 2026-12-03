@@ -1,0 +1,115 @@
+---
+// Trang chủ guard.tsumind.com - bố cục riêng (ARCHITECTURE mục 7, PRODUCT_POLICY 5.1 điểm 3): hero là terminal chạy thử,
+// tính năng là dòng thời gian vòng đời một secret (không lưới thẻ). Dữ liệu trong terminal là GIẢ (khoá mẫu chính thức của
+// AWS, có chữ EXAMPLE); public/demo.js chạy hoàn toàn trong trình duyệt, không gửi gì đi.
+import Trang from '../layouts/Trang.astro';
+
+const vongDoi = [
+  { buoc: 'Bạn gõ lệnh', cam: 'S3 - shell', lam: 'Cảnh báo, và giữ dòng lệnh có secret khỏi tệp lịch sử của bash, zsh, PowerShell.', muc: 'canh-bao' },
+  { buoc: 'Bạn lưu tệp', cam: 'S4 - theo dõi tệp', lam: 'Cảnh báo khi secret nằm trong tệp không được .gitignore, kể cả trên ổ ngoài đang gắn.', muc: 'canh-bao' },
+  { buoc: 'Bạn commit', cam: 'S1 - cổng Git', lam: 'Cảnh báo ngay ở pre-commit, trước khi secret vào lịch sử Git.', muc: 'canh-bao' },
+  { buoc: 'Bạn push', cam: 'S1 - cổng Git', lam: 'Chặn khi đẩy sang repo public kèm phát hiện độ tin cậy cao. Vượt có chủ đích bằng vân tay của phát hiện.', muc: 'chan' },
+  { buoc: 'Bạn phát hành', cam: 'S5 - phát hành', lam: 'Quét đúng nội dung sắp đi ra ngoài: gói npm, cargo, image Docker, tệp đính kèm gh release.', muc: 'chan' },
+  { buoc: 'Agent AI làm thay bạn', cam: 'S2 - Claude Code', lam: 'Chặn prompt chứa secret mức cao và lệnh đẩy secret ra ngoài (gist, curl có secret).', muc: 'chan' },
+];
+const dinhKy = [
+  { ten: 'S7 - kiểm định kỳ', mo: 'Lịch sử mọi repo, quyền tệp, khoá ký nằm sai chỗ, bí mật không mã hoá trên ổ ngoài hay tệp nén.' },
+  { ten: 'S8 - tư thế máy', mo: 'Tác vụ tự khởi động mới, proxyware đã biết, Defender có bật không. Chỉ báo, không phải antivirus.' },
+  { ten: 'S9 - vệ sinh dev', mo: 'Thư mục build phình to, ổ đĩa WSL chưa bật sparse. Chỉ dọn khi bạn bấm.' },
+  { ten: 'S6 - clipboard', mo: 'Tắt mặc định. Chỉ bật qua màn hình đồng ý riêng, tắt lại lúc nào cũng được.' },
+];
+const hoiDap = [
+  { h: 'Tsu Guard có phải antivirus không?', d: 'Không. Tsu Guard không diệt mã độc, không chặn tiến trình, không tự xoá tệp. Nó chỉ làm một việc: giữ secret (khoá API, token, khoá riêng) không rời máy bạn qua những đường quen thuộc của lập trình viên. Diệt mã độc là việc của Microsoft Defender hoặc công cụ chuyên dụng.' },
+  { h: 'Tsu Guard có gửi secret của tôi đi đâu không?', d: 'Không. Mọi phép quét chạy trên máy. Tsu Guard không lưu bản gốc của secret, chỉ lưu bản che và vân tay HMAC với khoá sinh ngẫu nhiên trên máy. Đường mạng duy nhất là kiểm phiên bản và tải bản cập nhật đã ký, không kèm định danh máy hay người dùng.' },
+  { h: 'Có cần tài khoản không?', d: 'Không. Tsu Guard không có tài khoản, không đăng nhập, không số liệu sử dụng, không báo lỗi tự động qua mạng.' },
+  { h: 'Khi bị chặn nhầm thì sao?', d: 'Mỗi phát hiện có một vân tay. Bạn có thể đánh dấu dương tính giả, thêm tệp vào .gitignore từ khay, hoặc cho qua đúng một phát hiện bằng TSUGUARD_ALLOW. Không có công tắc tắt toàn bộ ẩn đâu đó.' },
+  { h: 'Chạy được trong WSL không?', d: 'Có. Bản Windows mang kèm phần chạy trong WSL: cổng Git, hook và daemon theo dõi tệp chạy ngay trong bản Linux của bạn, thông báo hiện ở Windows.' },
+];
+---
+<Trang moTa="Tsu Guard chặn khoá API, token và khoá riêng trước khi chúng rời máy bạn qua commit, push, phát hành hay agent AI. Chạy trên máy, không tài khoản." duongDan="/" demo>
+  <section class="thu" aria-labelledby="tieu-de">
+    <div class="khung thu__luoi">
+      <div class="thu__chu">
+        <p class="nhan">Cho lập trình viên dùng Windows và WSL</p>
+        <h1 id="tieu-de">Chặn secret trước khi nó rời máy bạn</h1>
+        <p class="thu__phu">Tsu Guard ngồi ở những chỗ secret hay lọt ra nhất: lệnh bạn gõ, tệp bạn lưu, commit, push, gói phát hành
+          và lệnh của agent AI. Mọi phép quét chạy trên máy, không gửi gì đi.</p>
+        <div class="thu__nut">
+          <a class="nut nut--chinh" href="#vong-doi">Xem cách hoạt động</a>
+          <a class="nut nut--phu" href="#tai-ve">Trạng thái phát hành</a>
+        </div>
+      </div>
+      <figure class="terminal" data-theme="dark" aria-labelledby="terminal-chu-thich">
+        <div class="terminal__thanh" aria-hidden="true"><span></span><span></span><span></span><b>~/du-an-mau</b></div>
+        <pre class="terminal__man" id="terminal-man" tabindex="0" aria-live="polite"><span class="t-nhac">$</span> git push origin main
+<span class="t-guard">Tsu Guard [pre-push → github.com/ban/du-an-mau (public)]: 1 phát hiện</span>
+  <span class="t-chan">chặn [nghiêm trọng]</span> aws-access-key - Khoá truy cập AWS  config/prod.js:3
+      AKIA************MPLE   vân tay 7f3c…e21a
+  Cách xử lý: thu hồi khoá trên AWS, xoá khỏi commit rồi push lại.
+  Cho qua đúng phát hiện này: TSUGUARD_ALLOW=7f3c…e21a git push
+<span class="t-nhac">$</span> <span class="t-con-tro" aria-hidden="true"></span></pre>
+        <form class="terminal__nhap" id="terminal-nhap" hidden>
+          <label class="an-di" for="terminal-lenh">Gõ một lệnh để chạy thử (dữ liệu giả)</label>
+          <span class="t-nhac" aria-hidden="true">$</span>
+          <input id="terminal-lenh" name="lenh" autocomplete="off" spellcheck="false" placeholder="thử: git commit, git push, npm publish, help">
+        </form>
+        <figcaption id="terminal-chu-thich" class="terminal__chu-thich">Chạy thử với dữ liệu giả, ngay trong trình duyệt. Không có gì được gửi đi.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="muc" id="vong-doi" aria-labelledby="vong-doi-tieu-de">
+    <div class="khung">
+      <h2 id="vong-doi-tieu-de">Vòng đời một secret, và lúc Tsu Guard can thiệp</h2>
+      <p class="muc__dan">Một khoá API bị lộ thường đi qua đúng một trong sáu chặng dưới đây. Mỗi chặng có một cảm biến riêng.</p>
+      <ol class="vong-doi">
+        {vongDoi.map((v) => (
+          <li class={`vong-doi__nut vong-doi__nut--${v.muc}`}>
+            <h3>{v.buoc}</h3>
+            <p class="vong-doi__cam">{v.cam} · <span>{v.muc === 'chan' ? 'chặn' : 'cảnh báo'}</span></p>
+            <p>{v.lam}</p>
+          </li>
+        ))}
+      </ol>
+      <h3 class="dinh-ky__tieu-de">Và định kỳ, khi bạn không để ý</h3>
+      <dl class="dinh-ky">
+        {dinhKy.map((d) => (<div><dt>{d.ten}</dt><dd>{d.mo}</dd></div>))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="muc" id="khong-gui" aria-labelledby="khong-gui-tieu-de">
+    <div class="khung khong-gui">
+      <h2 id="khong-gui-tieu-de">Không gửi gì ra khỏi máy</h2>
+      <ul class="khong-gui__ds">
+        <li><strong>Không lưu bản gốc.</strong> Chỉ bản che (<code>AKIA************MPLE</code>) và vân tay HMAC với khoá sinh trên máy.</li>
+        <li><strong>Không tài khoản, không số liệu sử dụng.</strong> Không đăng nhập, không telemetry, không báo lỗi tự động.</li>
+        <li><strong>Một đường mạng duy nhất.</strong> Kiểm phiên bản và tải bản cập nhật đã ký, không kèm định danh máy.</li>
+        <li><strong>Khay chạy nền không có trình duyệt nhúng.</strong> Cửa sổ chỉ được tạo khi bạn mở.</li>
+      </ul>
+      <p><a href="/privacy/">Đọc đầy đủ văn bản quyền riêng tư</a></p>
+    </div>
+  </section>
+
+  <section class="muc" id="tai-ve" aria-labelledby="tai-ve-tieu-de">
+    <div class="khung">
+      <h2 id="tai-ve-tieu-de">Nền tảng và tải về</h2>
+      <ul class="nen-tang">
+        <li><strong>Windows</strong> (kèm phần chạy trong WSL) <span class="trang-thai">Đang hoàn thiện, chưa phát hành bản đầu</span>
+          <p>Bản đầu sẽ có bộ cài cho tài khoản người dùng, cài qua <code>winget</code> hoặc <code>scoop</code>, gói được ký số. Lệnh cài sẽ hiện ở đây khi bản đầu ra mắt.</p></li>
+        <li><strong>Linux, macOS</strong> <span class="trang-thai trang-thai--dung">Tạm dừng phát triển</span>
+          <p>Tập trung hoàn thiện Windows trước. Trang này không thu email chờ.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="muc" id="hoi-dap" aria-labelledby="hoi-dap-tieu-de">
+    <div class="khung hoi-dap">
+      <h2 id="hoi-dap-tieu-de">Câu hỏi thường gặp</h2>
+      {hoiDap.map((q) => (
+        <details><summary>{q.h}</summary><p>{q.d}</p></details>
+      ))}
+      <p class="hoi-dap__them"><a href="/nhat-ky/">Nhật ký phiên bản</a> · <a href="/bao-mat/">Bảo mật và báo lỗ hổng</a></p>
+    </div>
+  </section>
+</Trang>
