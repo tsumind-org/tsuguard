@@ -49,7 +49,7 @@ Chi tiết riêng:
 ## 3. Lưu gì, ở đâu
 
 Thư mục dữ liệu: `~/.local/share/tsumind/tsuguard/` (Linux/WSL), `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data\` (Windows), hoặc
-`$TSUGUARD_HOME`. Cấu hình: `~/.config/tsumind/tsuguard/`, `%APPDATA%\TsuMIND\TsuGuard\`. Bộ đệm xoá được (gói cập nhật tải về, tệp tạm):
+`$TSUGUARD_HOME`. Cấu hình: `~/.config/tsumind/tsuguard/`, `%APPDATA%\TsuMIND\TsuGuard\`. Bộ đệm xoá được (gói cập nhật tải về):
 `~/.cache/tsumind/tsuguard/`, `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache\`. Bản trước 04/12/2026 dùng `~/.local/share/tsuguard/`,
 `%LOCALAPPDATA%\TsuGuard\`: lần chạy đầu của bản mới CHÉP sang chỗ mới trên chính máy này (không gửi đi đâu) và giữ chỗ cũ - xoá tay
 được khi đã thấy dữ liệu ở chỗ mới.

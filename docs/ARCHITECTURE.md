@@ -195,7 +195,7 @@ bản di động).
 | Chương trình Windows | chưa đóng gói (`bundle.active: false`) | thư mục theo người dùng của Tauri NSIS (`installMode: "currentUser"`, P7) | không vá công cụ (`INSTALL_LOCATIONS.md` mục 3); `tsuguard.exe` + `wsl\tsuguard` cùng thư mục chương trình |
 | Cấu hình Windows | `%APPDATA%\TsuGuard` | `%APPDATA%\TsuMIND\TsuGuard` | `config.toml`, `ioc/` - theo người dùng sang máy khác được |
 | Dữ liệu Windows | `%LOCALAPPDATA%\TsuGuard` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` | **gắn với máy** (MAY, mục 2): khoá HMAC/vân tay bọc DPAPI, mốc neo lịch sử (cả `anchors\` của các bản WSL), SQLite cảnh báo, `wsl.json`, bản kê cập nhật đã ký `update\versions.json` (giữ khoá dính ADR-0013 2.4 - không phải bộ đệm) - đi theo hồ sơ roaming sang máy khác sẽ báo động giả "lịch sử bị sửa" (ADR-0008 mục 8) |
-| Bộ đệm Windows | `%LOCALAPPDATA%\TsuGuard\update\<bản>`, `tmp` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` (`update\<bản>`, `tmp`) | bộ cài tải về, tệp tạm của S5 |
+| Bộ đệm Windows | `%LOCALAPPDATA%\TsuGuard\update\<bản>`, `tmp` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` (`update\<bản>`); `tmp` của S5 tạm ở `Data\tmp` | bộ cài tải về; chuyển `tmp` sang `Cache` chạm `publish.rs` (nhóm DỪNG ADR-0014 2.3 theo tên tệp) ⇒ chờ chủ dự án duyệt PR riêng |
 | Cấu hình Linux/WSL | `~/.config/tsuguard` | `$XDG_CONFIG_HOME/tsumind/tsuguard` | bản WSL chạy theo ADR-0011 |
 | Dữ liệu Linux/WSL | `~/.local/share/tsuguard` | `$XDG_DATA_HOME/tsumind/tsuguard` | |
 | Bộ đệm Linux/WSL | trong thư mục dữ liệu | `$XDG_CACHE_HOME/tsumind/tsuguard` | |

@@ -714,7 +714,7 @@ thật ⇒ kiểm ở P7.
 - [x] Sync bộ quy ước `13.22.0`; bảng vị trí ở ARCHITECTURE mục 8; `app-integrity.json` (`install_scope: "per-user"`)
 - [x] `paths.rs`: Windows cấu hình `%APPDATA%\TsuMIND\TsuGuard`, dữ liệu `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data`, bộ đệm `...\Cache`;
       Linux/WSL `$XDG_*_HOME/tsumind/tsuguard`; thêm `cache_dir()`; chuyển `update/`, `tmp` sang bộ đệm - xong 04/12/2026: bộ cài tải
-      về + `tmp` ⇒ `Cache`; bản kê đã ký `update/versions.json` Ở LẠI `Data` (giữ khoá dính ADR-0013 2.4, không phải bộ đệm)
+      về ⇒ `Cache`; `tmp` của S5 (`publish.rs`, nhóm DỪNG 2.3) chờ chủ dự án - PR riêng; bản kê đã ký `update/versions.json` Ở LẠI `Data` (giữ khoá dính ADR-0013 2.4, không phải bộ đệm)
 - [x] Chép một lần chỗ cũ ⇒ chỗ mới (chỗ mới trống, chỗ cũ có dữ liệu): kiểm đủ từng tệp + toàn vẹn lịch sử (mốc neo, HMAC), ghi dấu
       đã chuyển, giữ chỗ cũ; khoá DPAPI không gắn đường dẫn (kiểm); mốc neo Windows `anchors\` đi theo - xong 04/12/2026:
       `migrate.rs` (thư mục tạm + sha256 từng tệp + `migrated-from.json` + đổi tên nguyên tử; lỗi ⇒ tiến trình dùng chỗ cũ),

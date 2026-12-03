@@ -22,6 +22,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
+| 10 | Duyệt PR nhỏ chuyển `tmp` của S5 sang `cache_dir()` (một dòng `crates/tsuguard-cli/src/publish.rs`; công cụ duyệt xếp nhóm DỪNG 2.3 theo tên tệp "publish" dù đây là cảm biến S5, không phải phát hành) | DỪNG 2.3 | Tệp tạm S5 ở thư mục dữ liệu thay vì bộ đệm (không mất dữ liệu) | Agent mở PR riêng sau DP-0003, chủ dự án duyệt |
 | ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
 | ~~8~~ | ~~Quyền gộp squash cho agent~~ - **xong 04/12/2026**: bộ quy ước `13.22.1` (phiếu HD-0003) thêm 6 quy tắc `gh pr merge --squash` vào mẫu, chủ dự án đã chạy `ap-mau-quyen.py --ghi` | - | - | - |
 

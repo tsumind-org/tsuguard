@@ -167,7 +167,7 @@ pub fn config_dir() -> PathBuf {
     dir(Kind::Config)
 }
 
-/// Bộ đệm xoá được (gói cập nhật, tệp tạm). Windows `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache`, Linux/WSL
+/// Bộ đệm xoá được (gói cập nhật tải về). Windows `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache`, Linux/WSL
 /// `$XDG_CACHE_HOME/tsumind/tsuguard`; `TSUGUARD_HOME` ⇒ `<TSUGUARD_HOME>/cache`.
 pub fn cache_dir() -> PathBuf {
     dir(Kind::Cache)
