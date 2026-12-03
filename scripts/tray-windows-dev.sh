@@ -54,6 +54,8 @@ build() {
   (cd "$TRAY" && npm run build >/dev/null)
   (cd "$TRAY/src-tauri" && cargo xwin build --locked --target "$TARGET" --features tauri/custom-protocol)
   [[ -f "$EXE" ]] || die "không thấy $EXE"
+  # CLI dựng cùng lúc: khay tìm `tsuguard.exe` CẠNH tệp khay trước tiên (ADR-0015 mục 2.1, như gói Windows).
+  (cd "$ROOT" && cargo xwin build -q --locked --target "$TARGET" -p tsuguard)
   echo "✅ Dựng xong: $EXE ($(du -h "$EXE" | cut -f1))"
 }
 
@@ -64,7 +66,8 @@ install() {
   stop_tray
   mkdir -p "$dest"
   cp -f "$EXE" "$dest/tsuguard-tray.exe"
-  sha256sum "$dest/tsuguard-tray.exe" | awk '{print $1"  tsuguard-tray.exe"}' > "$dest/SHA256SUMS"
+  cp -f "$ROOT/target/$TARGET/debug/tsuguard.exe" "$dest/tsuguard.exe"
+  (cd "$dest" && sha256sum tsuguard-tray.exe tsuguard.exe) > "$dest/SHA256SUMS"
   if [[ "${1:-}" == "--startup" ]]; then
     # Lối tắt .cmd tối giản (không cần COM/PowerShell): chạy .exe rồi thoát.
     printf '@start "" "%s\\tsuguard-tray.exe"\r\n' "$(wslpath -w "$dest")" > "$(win_startup)/TsuGuard-dev.cmd"

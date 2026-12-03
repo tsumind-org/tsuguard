@@ -116,7 +116,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       chuyển `badges/`) ⇒ phiếu **KN-0001** gửi bộ quy ước. **PK4 xong 04/12/2026** (nhánh `feat/pk4-modal-khoa-xuat-du-lieu`, ADR-0015 mục 6): modal khoá vi/en nguyên văn (lõi
       `lock_text_in`, test so bảng `APP_INTEGRITY` 2.2), hộp xuất dữ liệu (hộp chọn nơi lưu mở từ Rust, không quyền `dialog:*` cho
       WebView), mục "Dữ liệu" ở cửa sổ chính, sửa lỗi PK3 đọc JSON nhiều dòng; THREAT_MODEL T-U6; Playwright 20 + axe 0 lỗi.
-      👤 khi tiện: thử hộp chọn nơi lưu thật trên khay Windows. Bước kế: **PK5** đo mạng khay tiêu chí mới
+      👤 khi tiện: thử hộp chọn nơi lưu thật trên khay Windows. **PK5 xong 04/12/2026** (nhánh `feat/pk5-do-mang-khay`): `do-mang.sh khay` tiêu chí ADR-0015 mục 5 (hai proxy, pha nền ≥ 1 và chỉ E1 của CLI con, 0 WebView2), `network-egress.json` `update_clients`, sửa lỗi mã thoát luôn 0; đo thật `tat-ca` ĐẠT. Bước kế: nghiệm thu Phase PK (đối chiếu chéo `.tsubak` với `tsulink`, test cổng bản cũ phía khay)
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
       **PK3** sau khi sync 13.14.0 - ĐÃ ÁP ở PK3 (03/12/2026); còn `app-integrity.json` `update_gate.badge` ở P7
