@@ -703,6 +703,9 @@ fn collect_cargo(
             .map(str::trim)
             .filter(|l| !l.is_empty())
         {
+            // Windows: `cargo package --list` in `src\lib.rs` ⇒ đưa về `/` như mọi nhãn tệp khác (CI Windows 03/12/2026).
+            let rel = rel.replace('\\', "/");
+            let rel = rel.as_str();
             // Tệp cargo tự sinh: `Cargo.toml.orig` là Cargo.toml gốc; `.cargo_vcs_info.json`, Cargo.lock (của workspace).
             let src = match rel {
                 "Cargo.toml.orig" => dir.join("Cargo.toml"),

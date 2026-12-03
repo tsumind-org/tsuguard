@@ -247,7 +247,9 @@ fn pd_audit_finds_token_in_linked_worktree_docs() -> Result<(), String> {
         .collect();
     assert_eq!(items.len(), 1, "{:#?}", w.audit.items);
     let it = items[0];
-    assert_eq!(Path::new(&it.subject), wt.as_path());
+    // So trên bản chuẩn hoá: Windows %TEMP% có thể là tên ngắn 8.3 (`RUNNER~1`), git trả tên dài + dấu `/`.
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    assert_eq!(canon(Path::new(&it.subject)), canon(&wt));
     assert!(
         it.detail.contains("docs/PHASE_2.md") && it.detail.contains("1 trong tài liệu/test"),
         "{}",

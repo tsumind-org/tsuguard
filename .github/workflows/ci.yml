@@ -1,4 +1,5 @@
-# CI Tsu Guard (ADR-0010). Chỉ job Linux - Windows thêm ở P4b, macOS là GĐ3 (LANGUAGE_SELECTION 5.3).
+# CI Tsu Guard (ADR-0010). Job Linux + job Windows MSVC (P4b; chỉ khi chạm mã Rust - tiết kiệm phút Actions gói Free, Windows
+# tính x2). Linux/macOS dừng theo ADR-0009 bộ quy ước - không job macOS (cổng 5g).
 # Mọi action ghim SHA; quyền tối thiểu; không secret nào (repo Private, ADR-0010: không khoá ký/phát hành).
 name: CI
 
@@ -160,3 +161,66 @@ jobs:
       - run: echo "$HOME/.local/opt/vtracer-${VTRACER_VERSION}/bin" >> "$GITHUB_PATH"
       - name: Tệp nhận diện đã commit khớp ảnh gốc + dây chuyền (BRAND_ASSETS mục 15)
         run: npm --prefix tools/brand run check
+
+  windows-can:
+    name: Có cần chạy Windows?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      chay: ${{ steps.loc.outputs.chay }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: loc
+        name: PR chạm mã Rust/khay/CI ⇒ chạy; push main + chạy tay ⇒ luôn chạy
+        env:
+          SU_KIEN: ${{ github.event_name }}
+          GOC: ${{ github.event.pull_request.base.sha }}
+          DAU: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$SU_KIEN" != pull_request ]]; then echo "chay=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "$GOC...$DAU" \
+            | grep -qE '^(crates/|apps/tray/src-tauri/|tests/|Cargo\.(toml|lock)$|rust-toolchain|\.cargo/|deny\.toml$|scripts/test-windows\.sh$|\.github/workflows/ci\.yml$)'; then
+            echo "chay=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "chay=false" >> "$GITHUB_OUTPUT"
+            echo "PR không chạm mã Rust/khay ⇒ bỏ qua job Windows"
+          fi
+
+  windows:
+    name: Windows MSVC (clippy, test, khay)
+    needs: windows-can
+    if: needs.windows-can.outputs.chay == 'true'
+    # windows-2025 = windows-latest hiện tại, ghim tên ảnh như ubuntu-24.04 để kết quả tái lập.
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            apps/tray/src-tauri -> target
+      - name: Git for Windows ≥ 2.54 cho tests/gate.rs (có sẵn trên runner)
+        run: |
+          set -euo pipefail
+          git --version
+          ban="$(git --version | sed -E 's/^git version ([0-9]+)\.([0-9]+).*/\1 \2/')"
+          read -r chinh phu <<<"$ban"
+          if (( chinh < 2 || (chinh == 2 && phu < 54) )); then
+            echo "::error::runner có Git < 2.54 - cổng Git (S1) cần ≥ 2.54 (PLAN P2)"; exit 1
+          fi
+          echo "TSUGUARD_TEST_GIT=$(cygpath -w "$(dirname "$(command -v git)")")" >> "$GITHUB_ENV"
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast
+      - name: clippy khay (src-tauri cần thư mục dist có sẵn)
+        run: |
+          mkdir -p apps/tray/dist
+          cd apps/tray/src-tauri && cargo clippy --all-targets --locked -- -D warnings
