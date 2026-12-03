@@ -22,7 +22,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
-| 9 | Dọn nhánh đã gộp (PR #11, #12, #17 MERGED; nội dung đã ở `main`) | B (bộ phân loại chặn xoá nhánh) | Không - chỉ gọn | `! git -C ~/projects/tsuguard push origin --delete chore/sync-v13.3.0 docs/ut1-nb1r feat/brand-logo` rồi `! git -C ~/projects/tsuguard fetch --prune` |
+| ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
 | 8 | (Nhóm B, tuỳ chọn) Quy tắc quyền để agent Approve/gộp PR tệp nhạy cảm không bị bộ phân loại chặn | B | Agent đưa dòng `!` thay vì tự chạy | Tự thêm qua `/permissions` theo `.standards/docs/templates/claude-permissions.json` (agent KHÔNG tự sửa quyền) |
 
 ## Hàng đợi task (làm từ trên xuống)
@@ -88,8 +88,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
       `.standards/` + workflow); PR #11, #12, #14 chạm tệp nhạy cảm (từ 03/12 agent tự duyệt theo ADR-0014); #13 gộp theo thứ tự chuỗi
 - [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
-- [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
-      `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
+- [x] Job CI Windows MSVC - xong 03/12/2026 (PR #23, chủ dự án yêu cầu): `windows-2025` chạy clippy workspace + `cargo test
+      --workspace` (gate.rs với Git for Windows 2.56.1 của runner, 10/10) + clippy khay, ~7 phút; chỉ chạy khi PR chạm mã Rust/khay/CI
+      (job `windows-can`), push `main`, chạy tay - tiết kiệm phút gói Free (Windows x2). Lần chạy đầu bắt **3 lỗi thật** chỉ lộ trên
+      Windows: checkout CRLF ⇒ bộ luật nhúng lệch mã băm ghim + mẫu bash/pwsh thiếu khối bọc phát hành (sửa: `.gitattributes`
+      `eol=lf`); `audit` không nhận ra khoá ký do git theo dõi khi đường dẫn là tên ngắn 8.3 (sửa: chuẩn hoá trong `in_repo`);
+      nhãn `cargo publish` in `src\lib.rs` (sửa: dùng `/`)
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
@@ -178,6 +182,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     đã ghim, không `permissions`/`secrets`/trigger mới; `unsafe` chỉ `tsuguard-winacl/src/ffi.rs` (đọc DACL, `SAFETY` đủ; 2 điểm nhỏ
     cho P7: SID không kiểm `GetLengthSid` theo `AceSize`, ACE object 5/6 xếp `Other`); `keys::RELEASE` rỗng, không cấu hình ký. Lượt
     Approve cũ còn hiệu lực (gói Free không huỷ duyệt khi push) ⇒ agent gộp vào `main` (e779b6a); cây `main` trùng chuỗi.
+  - PR #23, làn B, đã rà: workflow chỉ thêm job `windows-can` + `windows`, action cùng SHA đã ghim, không `permissions`/`secrets`/
+    trigger mới, giá trị sự kiện qua `env` (không nội suy vào shell); mã sửa: `.gitattributes`, `audit::in_repo` chuẩn hoá đường dẫn
+    (chỉ đọc), nhãn `publish.rs`; ngoài nhóm DỪNG.
   - Chuỗi PR xếp chồng đã về hết `main`; không còn PR mở. Dọn nhánh đã gộp (`chore/sync-v13.3.0`, `docs/ut1-nb1r`, `feat/brand-logo`
     ở remote + nhánh cục bộ) bị bộ phân loại chặn ⇒ "Chờ chủ dự án" #9.
 
