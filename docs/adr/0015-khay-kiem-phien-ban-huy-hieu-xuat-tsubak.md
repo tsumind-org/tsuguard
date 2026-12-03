@@ -1,0 +1,63 @@
+# ADR-0015: Khay kiểm bản kê, huy hiệu bản cũ, modal khoá và xuất dữ liệu `.tsubak`
+
+- **Trạng thái**: ĐÃ CHẤP NHẬN
+- **Ngày**: 03/12/2026
+- **Người quyết định**: chủ dự án (mục 2.2: "chỉ báo ở khay" + huy hiệu chấm than vàng/đỏ, phiếu `20261203-HD9` bộ quy ước);
+  phần còn lại phiên `tsuguard` theo ủy quyền chọn phương án của chủ dự án (03/12/2026)
+- **Liên quan**: ADR-0013 mục 2.4 (khoá giao diện, bảo vệ vẫn chạy), ADR-0014 (khay không giữ WebView nền), `APP_INTEGRITY.md`
+  2.2 + I6, `LOCAL_SYNC.md` mục 9, tsulink ADR-0002/ADR-0006 (khuôn `.tsubak` bản 1), Phase PK trong `docs/PLAN.md`
+
+## 1. Bối cảnh
+
+Mục P7 "Khay: kiểm bản kê khi mở + 6 giờ/lần, modal khoá vi/en" còn ba điểm chưa chốt: (a) khay chạy nền với cửa sổ đóng
+phát hiện bản mới thì làm gì; (b) nút **Xuất dữ liệu** bắt buộc trong modal (I6) cần khuôn `.tsubak` (zip, mã hoá Argon2id +
+secretstream XChaCha20-Poly1305 mặc định bật) mà Tsu Guard chưa có; (c) kiểm bản kê chạy từ khay làm pha nền của
+`scripts/do-mang.sh khay` không còn 0 yêu cầu.
+
+## 2. Quyết định
+
+1. **Kiểm**: phần Rust của khay gọi `tsuguard(.exe) update check --json` (tiến trình con, client mạng DUY NHẤT vẫn là CLI -
+   ADR-0013) lúc khay khởi động, khi người dùng mở cửa sổ mà lần kiểm cuối ≥ 30 phút, và mỗi 6 giờ. Hạn 5 giây nằm trong CLI;
+   lỗi mạng ⇒ CLI dùng bản đệm, khay không khoá vì lỗi. Đường dẫn CLI cố định, KHÔNG tra `PATH`: cạnh tệp khay (gói Windows);
+   bản dev Linux thêm `~/.local/bin/tsuguard`, `~/.cargo/bin/tsuguard`. Không thấy CLI ⇒ trạng thái "không rõ", không khoá.
+   Khay chỉ đọc JSON (`gate`, `latest`, `url`, `version`), không tự quyết luật cổng.
+2. **Chỉ báo ở khay (chủ dự án chọn)**: cửa sổ đóng ⇒ KHÔNG tự bật cửa sổ. Biểu tượng khay đổi sang bản có **huy hiệu chấm than
+   góc dưới phải**: **vàng** = chậm 1 bản, **đỏ** = chậm ≥ 2 bản (cách đếm theo phiếu HD9; trong lúc bộ quy ước chưa chốt: đỏ khi
+   khác số hiệu `major.minor` hoặc khoá dính đã quá 30 ngày, vàng các trường hợp còn lại). Tooltip + mục menu đầu: "Có phiên bản
+   mới - cần cập nhật" / "Đã cũ nhiều phiên bản - cần cập nhật ngay". Huy hiệu tự dựng theo tiêu chí HD9 (bóng kính 3D, gradient,
+   bản 16-32 px đơn giản hoá), sinh tái lập bằng script; thay bằng bộ chung khi bộ quy ước phát hành.
+3. **Modal khoá** khi người dùng mở cửa sổ và cổng là `update_required`: toàn màn, `role="alertdialog"` + `aria-modal`, bẫy focus,
+   Esc/bấm nền vô hiệu, không nút đóng; nội dung + hai nút nguyên văn vi/en (`APP_INTEGRITY` 2.2) theo ngôn ngữ hệ thống, test so
+   nguyên văn với `tsuguard_core::update::lock_text`. **Cập nhật ngay** ⇒ `tsuguard update install` (E2, mở bộ cài đã kiểm);
+   khi updater chưa có khoá phát hành (`keys::RELEASE` rỗng tới P7) hoặc lỗi ⇒ mở `url` của bản kê CHỈ khi `is_update_url`.
+4. **Xuất dữ liệu = `.tsubak` bản 1 đúng khuôn tsulink**: chép NGUYÊN module `tsubak` của tsulink (mật mã `TS 01` qua dryoc
+   thuần Rust `=2.0.1`, zip, bản kê SHA-256, chống zip bom/đường dẫn thoát) vào crate mới `crates/tsuguard-tsubak`, ghi commit
+   nguồn + sha256 từng tệp trong `SOURCE.md`, giữ 36 vector đối chiếu chéo làm test. KHÔNG phụ thuộc crate `tsulink` (kéo
+   tokio/rustls/automerge - mã mạng vào công cụ bảo mật; repo Private ⇒ CI cần token đọc chéo). Đề xuất tsulink tách crate
+   `tsubak` không mạng (phiếu gửi tsulink); khi có ⇒ thay bản chép bằng phụ thuộc ghim.
+   - CLI `tsuguard export --out <tệp.tsubak> [--no-encrypt]`: mật khẩu đọc từ stdin (không qua đối số/biến môi trường), ≥ 10 ký tự
+     NFKC; mặc định MÃ HOÁ (dữ liệu D2: lịch sử phát hiện đã che, cấu hình, chính sách). Gồm: `history.jsonl` (+ bản lưu
+     `*.pre-rekey-*`), `config.toml`, tệp đồng ý/allowlist; KHÔNG gồm khoá HMAC/DPAPI, mốc neo, bộ đệm cập nhật, tệp khoá.
+     `update::allowed_when_locked` thêm `export`.
+   - Khay: hộp chọn nơi lưu của hệ thống (plugin dialog Tauri) + nhập mật khẩu hai lần trong modal ⇒ chuyển cho CLI qua stdin.
+     Dữ liệu cảnh báo phía WSL (daemon) xuất bằng `tsuguard export` trong WSL; khay Windows xuất phần Windows và ghi rõ điều đó.
+5. **Mạng**: pha nền của khay nay có E1 của tiến trình con `tsuguard.exe` (CONNECT `tsumind.com:443`). `do-mang.sh khay` đổi tiêu
+   chí pha nền: chỉ chấp nhận yêu cầu tới `UPDATE_HOSTS` từ tiến trình CLI, 0 yêu cầu của WebView2/khay; `network-egress.json`
+   ghi khay gọi E1 qua CLI.
+
+## 3. Phương án đã bác
+
+| Phương án | Lý do bác |
+| --- | --- |
+| Tự bật cửa sổ + modal khi phát hiện bản mới | Chủ dự án chọn chỉ báo ở khay; bật WebView nền ngược ADR-0014 |
+| Nút Xuất dữ liệu tạm mở thư mục dữ liệu | Không đúng `LOCAL_SYNC` 9 (một tệp, mã hoá mặc định) |
+| Phụ thuộc crate `tsulink` | Kéo mã mạng + bất đồng bộ vào Tsu Guard; repo Private cần token đọc chéo trong CI |
+| Tự viết lại mật mã `.tsubak` | Mất vector chéo; rủi ro mật mã tự chế |
+| Plugin updater của Tauri | Đã bác ở ADR-0013 |
+
+## 4. Hệ quả
+
+- Thêm phụ thuộc: `dryoc =2.0.1`, `zip`, `flate2` (zlib-rs), `unicode-normalization`, `zeroize`, `sha2` (qua `cargo deny` +
+  `cargo audit`); khay thêm `tauri-plugin-dialog`. THREAT_MODEL thêm mục xuất dữ liệu (mật khẩu, tệp tạm, quyền tệp).
+- `PRIVACY.md` thêm câu về xuất dữ liệu (chỉ ghi tệp người dùng chọn, không gửi đi) ⇒ lên v6, đồng ý S6 cũ hết hiệu lực (chưa ai bật).
+- Bản chép `.tsubak` phải đồng bộ khi tsulink sửa lỗi khuôn bản 1 (theo dõi qua phiếu tới tsulink).

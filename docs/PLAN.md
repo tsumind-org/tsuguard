@@ -652,6 +652,27 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
 
+## Phase PK - Khay kiểm phiên bản, huy hiệu bản cũ, modal khoá, xuất `.tsubak` (ADR-0015; tách từ P7, làm được trước XK3)
+
+Một ngữ cảnh một bước lớn; mỗi bước một PR.
+
+- [x] ADR-0015 + phiếu `20261203-HD9` (bộ quy ước: huy hiệu chấm than vàng/đỏ toàn hệ, chủ dự án yêu cầu) - 03/12/2026
+- [ ] PK1 - crate `crates/tsuguard-tsubak`: chép nguyên `tsubak` của tsulink (`SOURCE.md` ghi commit + sha256 từng tệp), bỏ
+      `CancelToken`/`crate::Error` bằng kiểu lỗi riêng, 36 vector chéo + test nhập/xuất/zip bom/đường dẫn thoát chạy xanh;
+      `cargo deny`/`audit`/`machete` đạt; phiếu tới tsulink đề xuất tách crate `tsubak` không mạng
+- [ ] PK2 - `tsuguard export --out <tệp> [--no-encrypt]` (mật khẩu qua stdin, mặc định mã hoá, danh sách tệp theo ADR-0015
+      mục 2.4, ghi nguyên tử 600); `export` vào `allowed_when_locked`; THREAT_MODEL + `PRIVACY.md` v6; test xuất rồi nhập lại
+      khớp từng byte, sai mật khẩu lỗi rõ, không chứa khoá/mốc neo
+- [ ] PK3 - khay Rust: tìm CLI theo đường dẫn cố định, `update check --json` khi khởi động / mở sau ≥ 30 phút / 6 giờ; trạng
+      thái cổng giữ trong Rust; biểu tượng khay + tooltip + mục menu theo vàng/đỏ (huy hiệu bóng kính 3D gradient, sinh tái lập
+      bằng script, bản 16-32 px đơn giản hoá); lệnh Tauri `update_gate`, `update_now`, `export_data`
+- [ ] PK4 - giao diện: modal khoá toàn màn vi/en nguyên văn (test so với `lock_text`), bẫy focus, Esc/bấm nền vô hiệu, axe 0 lỗi
+      sáng/tối; Xuất dữ liệu: hộp chọn nơi lưu + mật khẩu hai lần ⇒ CLI qua stdin; Playwright với bản kê giả
+- [ ] PK5 - `do-mang.sh khay` tiêu chí mới (pha nền chỉ E1 từ CLI), `network-egress.json`, chạy đo thật Windows; STATE + AKB
+
+Nghiệm thu: test cổng "bản cũ thấy yêu cầu cập nhật" phía khay (bản kê test có `latest` cao hơn ⇒ huy hiệu + modal, hai nút
+nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (đối chiếu chéo); đo mạng khay đạt tiêu chí mới.
+
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
@@ -665,7 +686,7 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
-- [ ] Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
+- [ ] (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
       (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
