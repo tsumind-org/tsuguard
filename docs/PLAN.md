@@ -521,7 +521,9 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
             `20261203-KN6`); đóng ⇒ WebView2 thoát < 1 s, 0 kết nối ⇒ ĐẠT. THREAT_MODEL T-N1. Bác (a) sửa chính sách Edge toàn
             máy, (b) chỉ khai báo, (c) viết lại giao diện
       - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
-- [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+- [x] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+      - xong 03/12/2026 cùng Phase PW (PR #18): `website/src/pages/privacy.astro` lấy NGUYÊN VĂN `PRIVACY.md` (v5) lúc build
+        + câu tóm tắt đúng nguyên văn trên; lên mạng khi deploy PW (chặn bởi ADR-0010/XK3)
 
 ## Kế hoạch huy hiệu
 
