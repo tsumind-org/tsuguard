@@ -25,6 +25,7 @@ const PROBE_SCRIPT: &str = r#"printf 'distro=%s\n' "${WSL_DISTRO_NAME:-}"
 d="$HOME/.local/bin/tsuguard"
 if [ -f "$d" ] && [ ! -L "$d" ]; then printf 'sha256=%s\n' "$(sha256sum < "$d" | cut -d ' ' -f 1)"; fi
 if [ -d /run/systemd/system ]; then echo systemd=1; fi
+printf 'arch=%s\n' "$(uname -m 2>/dev/null)"
 "#;
 
 /// `$1` = sha256 mong đợi; stdin = ELF. In `tsuguard <phiên bản>` khi xong.
@@ -284,6 +285,21 @@ pub struct Payload {
     pub bytes: Vec<u8>,
     pub sha256: String,
     pub source: PathBuf,
+    /// Kiến trúc theo `uname -m` mà ELF này chạy được (đọc từ header ELF).
+    pub arch: &'static str,
+}
+
+/// Kiến trúc (tên theo `uname -m`) của ELF 64 bit little-endian; `None` = không phải ELF Linux mà Tsu Guard dựng.
+pub fn elf_arch(bytes: &[u8]) -> Option<&'static str> {
+    // e_ident: magic, EI_CLASS = 2 (64 bit), EI_DATA = 1 (LE); e_machine ở byte 18-19.
+    if bytes.len() < 20 || !bytes.starts_with(b"\x7fELF") || bytes[4] != 2 || bytes[5] != 1 {
+        return None;
+    }
+    match u16::from_le_bytes([bytes[18], bytes[19]]) {
+        0x3E => Some("x86_64"),
+        0xB7 => Some("aarch64"),
+        _ => None,
+    }
 }
 
 /// ELF đi kèm gói: `<thư mục tsuguard.exe>\wsl\tsuguard` + `wsl\SHA256` (bắt buộc khớp). `--elf` (bản dev): kiểm `SHA256`
@@ -311,6 +327,12 @@ fn load_payload(elf: Option<&Path>) -> Result<Payload, String> {
     if !bytes.starts_with(b"\x7fELF") {
         return Err(format!("{}: không phải tệp ELF", path.display()));
     }
+    let arch = elf_arch(&bytes).ok_or_else(|| {
+        format!(
+            "{}: ELF không phải x86_64/aarch64 64 bit little-endian",
+            path.display()
+        )
+    })?;
     let sha256 = sha256_hex(&bytes);
     let sha_file = path.with_file_name("SHA256");
     match std::fs::read_to_string(&sha_file) {
@@ -332,6 +354,7 @@ fn load_payload(elf: Option<&Path>) -> Result<Payload, String> {
         bytes,
         sha256,
         source: path,
+        arch,
     })
 }
 
@@ -392,6 +415,8 @@ pub struct Probe {
     pub distro: String,
     pub sha256: Option<String>,
     pub systemd: bool,
+    /// `uname -m` trong bản WSL (rỗng = không biết).
+    pub arch: String,
 }
 
 pub fn parse_probe(text: &str) -> Probe {
@@ -401,6 +426,7 @@ pub fn parse_probe(text: &str) -> Probe {
             Some(("distro", v)) => p.distro = v.trim().to_owned(),
             Some(("sha256", v)) if valid_sha(v.trim()) => p.sha256 = Some(v.trim().to_owned()),
             Some(("systemd", "1")) => p.systemd = true,
+            Some(("arch", v)) => p.arch = v.trim().to_owned(),
             _ => {}
         }
     }
@@ -423,6 +449,23 @@ impl Ctx<'_> {
             ));
         }
         Ok(parse_probe(&out.stdout))
+    }
+
+    /// Bản WSL khác kiến trúc của ELF trong gói (vd. Windows 11 ARM, distro `aarch64`) ⇒ bỏ qua, báo rõ thay vì để
+    /// `Exec format error` (một target x64 - `docs/vi/PHAT-TRIEN.md` mục 1).
+    fn check_arch(distro: &str, probe: &Probe, payload: &Payload) -> Result<(), String> {
+        if probe.arch == payload.arch {
+            return Ok(());
+        }
+        let arch = if probe.arch.is_empty() {
+            "không xác định"
+        } else {
+            probe.arch.as_str()
+        };
+        Err(format!(
+            "{distro}: bản WSL chạy kiến trúc {arch}, gói này chỉ có bản {} ⇒ bỏ qua, không đặt gì (chưa hỗ trợ {arch}).",
+            payload.arch
+        ))
     }
 
     /// Đặt ELF; trả dòng `tsuguard <phiên bản>` mà bản vừa đặt in ra.
@@ -485,6 +528,7 @@ impl Ctx<'_> {
         report: &mut Vec<String>,
     ) -> Result<(), String> {
         let probe = self.probe(distro)?;
+        Self::check_arch(distro, &probe, payload)?;
         let version = self.place(distro, payload)?;
         let expected = format!("tsuguard {}", env!("CARGO_PKG_VERSION"));
         report.push(format!(
@@ -600,6 +644,7 @@ impl Ctx<'_> {
             return Err(format!("{distro}: không có trong danh sách đã cài"));
         };
         let probe = self.probe(distro)?;
+        Self::check_arch(distro, &probe, payload)?;
         if probe.sha256.as_deref() == Some(payload.sha256.as_str()) {
             report.push(format!("{distro}: đã đúng bản trong gói (giữ nguyên)."));
         } else {
@@ -887,6 +932,7 @@ esac
             sha256: sha256_hex(&bytes),
             bytes,
             source: PathBuf::from("/x"),
+            arch: std::env::consts::ARCH,
         }
     }
 
@@ -925,13 +971,16 @@ esac
             Some(h.clone())
         );
         assert_eq!(parse_sha_file("abc tsuguard"), None);
-        let p = parse_probe(&format!("distro=Ubuntu\nsha256={h}\nsystemd=1\n"));
+        let p = parse_probe(&format!(
+            "distro=Ubuntu\nsha256={h}\nsystemd=1\narch=aarch64\n"
+        ));
         assert_eq!(
             p,
             Probe {
                 distro: "Ubuntu".into(),
                 sha256: Some(h),
-                systemd: true
+                systemd: true,
+                arch: "aarch64".into(),
             }
         );
         assert_eq!(parse_probe("sha256=rác\n").sha256, None);
@@ -1086,8 +1135,9 @@ esac
     fn payload_requires_matching_sha_file() -> Result<(), String> {
         let t = Tmp::new()?;
         let elf = t.0.join("tsuguard");
-        std::fs::write(&elf, b"\x7fELF payload").map_err(|e| e.to_string())?;
-        assert!(load_payload(Some(&elf)).is_ok());
+        let bytes = elf_header(0x3E);
+        std::fs::write(&elf, &bytes).map_err(|e| e.to_string())?;
+        assert_eq!(load_payload(Some(&elf))?.arch, "x86_64");
         std::fs::write(
             t.0.join("SHA256"),
             format!("{}  tsuguard\n", "b".repeat(64)),
@@ -1096,13 +1146,80 @@ esac
         assert!(load_payload(Some(&elf)).is_err_and(|e| e.contains("lệch")));
         std::fs::write(
             t.0.join("SHA256"),
-            format!("{}  tsuguard\n", sha256_hex(b"\x7fELF payload")),
+            format!("{}  tsuguard\n", sha256_hex(&bytes)),
         )
         .map_err(|e| e.to_string())?;
         assert!(load_payload(Some(&elf)).is_ok());
         let not_elf = t.0.join("x.sh");
         std::fs::write(&not_elf, b"#!/bin/sh").map_err(|e| e.to_string())?;
         assert!(load_payload(Some(&not_elf)).is_err());
+        // ELF của kiến trúc khác (RISC-V) ⇒ từ chối ngay khi nạp.
+        let other = t.0.join("riscv");
+        std::fs::write(&other, elf_header(0xF3)).map_err(|e| e.to_string())?;
+        assert!(load_payload(Some(&other)).is_err_and(|e| e.contains("x86_64/aarch64")));
+        Ok(())
+    }
+
+    /// Header ELF64 LE tối thiểu với `e_machine` cho trước.
+    fn elf_header(machine: u16) -> Vec<u8> {
+        let mut b = b"\x7fELF\x02\x01\x01".to_vec();
+        b.resize(18, 0);
+        b.extend_from_slice(&machine.to_le_bytes());
+        b.extend_from_slice(b" payload");
+        b
+    }
+
+    #[test]
+    fn elf_arch_reads_machine() {
+        assert_eq!(elf_arch(&elf_header(0x3E)), Some("x86_64"));
+        assert_eq!(elf_arch(&elf_header(0xB7)), Some("aarch64"));
+        assert_eq!(elf_arch(&elf_header(0x28)), None); // ARM 32 bit
+        let mut be = elf_header(0x3E);
+        be[5] = 2; // big-endian
+        assert_eq!(elf_arch(&be), None);
+        let mut ia32 = elf_header(0x3E);
+        ia32[4] = 1; // ELF32
+        assert_eq!(elf_arch(&ia32), None);
+        assert_eq!(elf_arch(b"\x7fELF"), None);
+    }
+
+    #[test]
+    fn other_arch_distro_is_skipped_without_placing() -> Result<(), String> {
+        let t = Tmp::new()?;
+        let r = Local { home: t.home() };
+        let ctx = Ctx {
+            runner: &r,
+            registry: t.0.join("wsl.json"),
+            now: 1,
+        };
+        let mut p = payload(fake_elf(env!("CARGO_PKG_VERSION")));
+        // Gói dựng cho kiến trúc khác máy chạy test (mô phỏng Windows ARM: distro aarch64, gói x86_64).
+        p.arch = if std::env::consts::ARCH == "x86_64" {
+            "aarch64"
+        } else {
+            "x86_64"
+        };
+        let mut report = Vec::new();
+        let e = ctx
+            .install("Thu", &p, &mut report)
+            .err()
+            .ok_or("install phải từ chối")?;
+        assert!(e.contains("chưa hỗ trợ") && e.contains(p.arch), "{e}");
+        assert!(!t.home().join(".local/bin/tsuguard").exists());
+        assert!(!t.0.join("wsl.json").exists(), "không ghi danh sách");
+
+        // Đã cài đúng kiến trúc rồi gói đổi kiến trúc ⇒ sync từ chối, giữ bản đang chạy.
+        let good = payload(fake_elf(env!("CARGO_PKG_VERSION")));
+        ctx.install("Thu", &good, &mut report)?;
+        let e = ctx
+            .sync("Thu", &p, &mut report)
+            .err()
+            .ok_or("sync phải từ chối")?;
+        assert!(e.contains("chưa hỗ trợ"), "{e}");
+        assert_eq!(
+            std::fs::read(t.home().join(".local/bin/tsuguard")).map_err(|e| e.to_string())?,
+            good.bytes
+        );
         Ok(())
     }
 }

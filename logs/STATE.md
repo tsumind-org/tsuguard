@@ -175,6 +175,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - **P7 mục `wsl` kiểm kiến trúc** (nhánh `feat/p7-wsl-kiem-kien-truc`): Phase PE chỉ còn "chế độ máy bay THẬT trên máy sạch"
+  (chặn bởi XK3) ⇒ làm mục P7 không cần khoá ký. `wsl install|sync` so `uname -m` của bản WSL với `e_machine` của ELF trong gói, lệch ⇒ bỏ
+  qua, báo "chưa hỗ trợ <arch>"; test `other_arch_distro_is_skipped_without_placing`, `elf_arch_reads_machine`. Workspace test + clippy
+  xanh cục bộ. Mục P7 còn làm được trước XK3: CI dựng musl (chỉ CI, không phát hành), khay kiểm bản kê 6 giờ/lần.
+
 - 03/12/2026 - **KN5R khép**: sync bộ quy ước `v13.10.1` (nhánh `chore/kn5r-sync-13.10.1`, sửa LO5) ⇒ cổng 5j chạy bằng
   `.standards/scripts/check-kien-truc-phu.sh` trong repo, ĐẠT; `check-standards.sh` rc 0 (7 lưu ý cũ).
 - 03/12/2026 - **Phiếu KN5R** xong (nhánh `chore/kn5r-standards-13.10.0`): bộ quy ước `v13.10.0`, `docs/vi/PHAT-TRIEN.md` (target x64,
