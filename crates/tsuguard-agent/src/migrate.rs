@@ -66,13 +66,27 @@ pub fn run_default() -> Result<Report, String> {
     Ok(report)
 }
 
+/// Mục do bản cài KHÁC ghi vào chỗ mới trước khi bản này kịp chép: thư mục dữ liệu Windows
+/// `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` cũng là nơi các bản WSL đặt mốc neo riêng (`anchors\wsl-<id>.json`,
+/// `keystore::windows_anchor_for`). Không tính khi xét "chỗ mới trống" và được gộp vào bản chép (bản đang có ở chỗ mới
+/// thắng - mới hơn).
+const SHARED: &[&str] = &["anchors"];
+
 fn has_entries(dir: &Path) -> bool {
     std::fs::read_dir(dir).is_ok_and(|mut it| it.next().is_some())
 }
 
+/// Chỗ mới có dữ liệu của CHÍNH bản này (bỏ qua `SHARED`).
+fn has_own_entries(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|it| {
+        it.filter_map(Result::ok)
+            .any(|e| !SHARED.iter().any(|s| e.file_name() == *s))
+    })
+}
+
 /// Chép `from` ⇒ `to` khi `to` trống. `skip`: tên mục cấp đầu không chép.
 pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, String> {
-    if has_entries(to) || !from.is_dir() {
+    if has_own_entries(to) || !from.is_dir() {
         return Ok(Outcome::NotNeeded);
     }
     if to.starts_with(from) || from.starts_with(to) {
@@ -99,6 +113,7 @@ pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, Str
     let staging = parent.join(format!("{prefix}{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&staging);
     let result = copy_verified(from, &staging, skip).and_then(|stats| {
+        merge_shared(to, &staging)?;
         write_marker(&staging, from, &stats)?;
         Ok(stats)
     });
@@ -111,7 +126,18 @@ pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, Str
     };
     // Chỗ mới là thư mục rỗng (vd. do bản cũ tạo) ⇒ bỏ để đổi tên được trên mọi HĐH. Không rỗng ⇒ `remove_dir` lỗi, giữ.
     let _ = std::fs::remove_dir(to);
-    match std::fs::rename(&staging, to) {
+    // Chỗ mới chỉ có mục dùng chung (đã gộp vào bản chép) ⇒ dời sang bên rồi mới đổi tên; hỏng ⇒ trả về chỗ cũ.
+    let aside = parent.join(format!(".{name}.replaced-{}", std::process::id()));
+    let moved_aside = has_entries(to) && std::fs::rename(to, &aside).is_ok();
+    let renamed = std::fs::rename(&staging, to);
+    if moved_aside {
+        if renamed.is_ok() {
+            let _ = std::fs::remove_dir_all(&aside);
+        } else if std::fs::rename(&aside, to).is_err() {
+            // Không trả về được (có tiến trình vừa tạo lại chỗ mới): giữ `aside`, không xoá gì.
+        }
+    }
+    match renamed {
         Ok(()) => Ok(Outcome::Copied {
             files: stats.files,
             bytes: stats.bytes,
@@ -119,7 +145,7 @@ pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, Str
         }),
         Err(e) => {
             let _ = std::fs::remove_dir_all(&staging);
-            if has_entries(to) {
+            if has_own_entries(to) {
                 // Tiến trình khác vừa chép xong trước.
                 Ok(Outcome::NotNeeded)
             } else {
@@ -131,6 +157,25 @@ pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, Str
             }
         }
     }
+}
+
+/// Chép đè các tệp `SHARED` đang có ở `to` vào bản chép (bản ở chỗ mới do bản cài khác ghi gần đây hơn).
+fn merge_shared(to: &Path, staging: &Path) -> Result<(), String> {
+    for name in SHARED {
+        let src = to.join(name);
+        let Ok(entries) = std::fs::read_dir(&src) else {
+            continue;
+        };
+        let dst = staging.join(name);
+        paths::create_private_dir(&dst).map_err(|e| format!("{}: {e}", dst.display()))?;
+        for e in entries.filter_map(Result::ok) {
+            let p = e.path();
+            if std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_file()) {
+                copy_one(&p, &dst.join(e.file_name()))?;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Default)]
@@ -396,5 +441,41 @@ mod tests {
         put(&root.join("old/a"), b"a");
         assert!(migrate_dir(&root.join("old"), &root.join("old/new"), &[]).is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Windows: bản WSL đã ghi mốc neo vào `Data\anchors` trước khi bản Windows gốc chạy ⇒ vẫn chép, giữ mốc neo đó.
+    #[test]
+    fn cho_moi_chi_co_anchors_cua_ban_khac_van_chep_va_gop() -> Result<(), String> {
+        let root = temp("gop");
+        let (old, new) = (root.join("old"), root.join("new"));
+        put(&old.join("wsl.json"), b"[\"Ubuntu\"]");
+        put(&old.join("history.key.dpapi"), b"blob");
+        put(&old.join("anchors/wsl-cu.json"), b"cu");
+        put(&old.join("anchors/wsl-chung.json"), b"cu-hon");
+        put(&new.join("anchors/wsl-moi.json"), b"moi");
+        put(&new.join("anchors/wsl-chung.json"), b"moi-hon");
+        assert!(matches!(
+            migrate_dir(&old, &new, DATA_SKIP)?,
+            Outcome::Copied { .. }
+        ));
+        let read = |p: &str| std::fs::read(new.join(p)).ok();
+        assert_eq!(read("wsl.json"), Some(b"[\"Ubuntu\"]".to_vec()));
+        assert_eq!(read("history.key.dpapi"), Some(b"blob".to_vec()));
+        assert_eq!(read("anchors/wsl-cu.json"), Some(b"cu".to_vec()));
+        assert_eq!(read("anchors/wsl-moi.json"), Some(b"moi".to_vec()));
+        assert_eq!(read("anchors/wsl-chung.json"), Some(b"moi-hon".to_vec()));
+        assert!(new.join(MARKER).is_file());
+        let rac = std::fs::read_dir(&root)
+            .map(|it| {
+                it.filter_map(Result::ok)
+                    .filter(|e| e.file_name().to_string_lossy().starts_with('.'))
+                    .count()
+            })
+            .unwrap_or(0);
+        assert_eq!(rac, 0, "không sót thư mục tạm/dời sang bên");
+        // Lần sau: đã có dữ liệu riêng ⇒ không chép nữa.
+        assert_eq!(migrate_dir(&old, &new, DATA_SKIP)?, Outcome::NotNeeded);
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
     }
 }

@@ -730,7 +730,10 @@ thật ⇒ kiểm ở P7.
 - [ ] Test năm ca (a)-(e) (gói hợp lệ cài + mở lại; SHA-256 sai; chữ ký sai; phiên bản ≤ bản chạy; huỷ giữa chừng không sót tệp) với
       khoá ký THỬ (không phải khoá phát hành) ⇒ `app-integrity.json` `silent_update: true`
 - [ ] `network-egress.json`, `THREAT_MODEL.md` (cài ngầm, đường dẫn mới), `PRIVACY.md` nếu nói tới đường dẫn dữ liệu
-- [ ] Sau gộp: cài lại CLI + khởi động lại daemon, kiểm chép thật trên máy này (posture 0 IOC, lịch sử toàn vẹn)
+- [x] Sau gộp: cài lại CLI + khởi động lại daemon, kiểm chép thật trên máy này (posture 0 IOC, lịch sử toàn vẹn) - xong 04/12/2026
+      (PR #39): WSL chép `~/.local/share/tsuguard` + `~/.config/tsuguard`, 147 mục toàn vẹn, DPAPI mở được, mốc neo Windows nhận lại
+      (`wsl-f429...`), 0 IOC, daemon `active`. Lỗi lộ ra: bản WSL ghi `Data\anchors` TRƯỚC khi `tsuguard.exe` gốc chạy ⇒ chỗ mới Windows
+      "không trống" ⇒ bỏ qua chép. Sửa: `migrate::SHARED` (`anchors` không tính trống, gộp vào bản chép); chạy thật lại: đủ tệp
 
 Nghiệm thu: `cargo test --workspace` + clippy Linux/Windows xanh; năm ca (a)-(e) xanh; dữ liệu thật trên máy này sang chỗ mới, toàn vẹn
 lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay trên Windows thật (không UAC, không cửa sổ bộ cài, gỡ không xoá dữ liệu) ⇒ P7.

@@ -124,6 +124,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     (`keystore::windows_anchor_for`); test Linux + Windows gốc; sửa test Windows có sẵn `van_ban_khoa_khop_nguyen_van_bo_quy_uoc`.
     Phiếu XD-0001 gửi bộ quy ước (`~/.config/tsumind/<sp>` chung gốc với `.env` máy agent). **Việc kế**: sau gộp - dừng daemon cũ, cài lại
     CLI, khởi động daemon, kiểm chép thật (posture 0 IOC, lịch sử toàn vẹn) ⇒ rồi PR 2: cập nhật một chạm 2.7 + test (a)-(e)
+  - 04/12/2026 mốc 2: PR #39 gộp; chép thật WSL + Windows gốc đạt (sửa `migrate::SHARED` ở nhánh `fix/dp-0003-chep-windows-co-anchors`).
+    Phiếu KN-0005 (tsulink tách crate `tsubak`) tiếp nhận - làm sau DP-0003 khi có thẻ tsulink `v0.11.0`.
+    **Việc kế**: PR 2 cập nhật một chạm `APP_INTEGRITY.md` 2.7 + test (a)-(e) ⇒ `silent_update`; PR nhỏ `tmp` S5 sang `cache_dir()` (chờ chủ dự án, mục #10)
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
