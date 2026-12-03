@@ -118,7 +118,20 @@ if [[ "$CHECK_ONLY" == "1" ]]; then
     status=1
   fi
   CHECK_PATHS=("${SYNC_DIRS[@]}")
-  for sc in "${SYNC_SCRIPTS[@]}"; do
+  # 13.10.1 (phiếu LO5): đối chiếu cả script trong `sync-scripts.list` của bản trung tâm. Thiếu ở bản sao khi đã ghim ĐÚNG phiên bản
+  # trung tâm = sync hỏng ⇒ LỆCH (trước đây --check báo OK dù thiếu tệp cổng).
+  CHECK_SCRIPTS=("${SYNC_SCRIPTS[@]}")
+  if [[ -f "$SRC/scripts/sync-scripts.list" ]]; then
+    while IFS= read -r sc || [[ -n "$sc" ]]; do
+      [[ "$sc" =~ ^[A-Za-z0-9._-]+\.(sh|py)$ ]] && CHECK_SCRIPTS+=("$sc")
+    done < "$SRC/scripts/sync-scripts.list"
+  fi
+  for sc in "${CHECK_SCRIPTS[@]}"; do
+    if [[ -e "$SRC/scripts/$sc" && ! -e "$DEST/scripts/$sc" && "$LOCAL_VERSION" == "$UP_VERSION" ]]; then
+      echo "LỆCH: thiếu $DEST/scripts/$sc (có trong bản trung tâm $UP_VERSION) - chạy lại ./scripts/sync-standards.sh." >&2
+      status=1
+      continue
+    fi
     # Chỉ đối chiếu script trong $DEST khi bản đang ghim thật sự có mang nó.
     # Gói đồng bộ chỉ chứa scripts/ từ v3.1.0; repo còn ghim bản cũ hơn mà bị
     # bắt lỗi thiếu file thì đó là cổng kiểm đỏ oan, không phải phát hiện lỗi.
@@ -134,7 +147,7 @@ if [[ "$CHECK_ONLY" == "1" ]]; then
       echo "LỆCH: $DEST/$rel khác bản trung tâm." >&2
       status=1
     fi
-  done < <(cd "$SRC" && find "${CHECK_PATHS[@]}" -type f | sort)
+  done < <(cd "$SRC" && find "${CHECK_PATHS[@]}" -type f | sort -u)
 
   # Cổng kiểm mà repo con thật sự chạy nằm ở scripts/, không phải trong $DEST.
   # Không soi chỗ này thì nó âm thầm cũ đi và cổng kiểm mất tác dụng.
@@ -165,12 +178,13 @@ done
 # make-manifest.sh và build-tokens.mjs là việc của repo trung tâm, gửi xuống chỉ
 # tạo cơ hội chạy nhầm.
 # v12.1.1 (phiếu LO1): danh sách lấy từ GÓI NGUỒN `scripts/sync-scripts.list` nếu có, hợp với danh sách cố định ở trên. Nhờ vậy
-# cổng mới thêm ở bản sau vẫn được chép dù repo con còn chạy bản sync này. Tên chỉ nhận dạng `[A-Za-z0-9._-]+.sh` (không đường dẫn).
+# cổng mới thêm ở bản sau vẫn được chép dù repo con còn chạy bản sync này. Tên chỉ nhận dạng `[A-Za-z0-9._-]+.(sh|py)` (không đường
+# dẫn). 13.10.1 (phiếu LO5): trước đây chỉ nhận `.sh` ⇒ cổng `.py` bị bỏ sót; cổng mới vẫn NÊN là `.sh` để đi qua bản sync cũ ở repo con.
 mkdir -p "$DEST/scripts"
 ALL_SCRIPTS=("${SYNC_SCRIPTS[@]}")
 if [[ -f "$SRC/scripts/sync-scripts.list" ]]; then
   while IFS= read -r sc || [[ -n "$sc" ]]; do
-    [[ "$sc" =~ ^[A-Za-z0-9._-]+\.sh$ ]] && ALL_SCRIPTS+=("$sc")
+    [[ "$sc" =~ ^[A-Za-z0-9._-]+\.(sh|py)$ ]] && ALL_SCRIPTS+=("$sc")
   done < "$SRC/scripts/sync-scripts.list"
 fi
 for sc in "${ALL_SCRIPTS[@]}"; do

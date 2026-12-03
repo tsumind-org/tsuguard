@@ -175,6 +175,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - **KN5R khép**: sync bộ quy ước `v13.10.1` (nhánh `chore/kn5r-sync-13.10.1`, sửa LO5) ⇒ cổng 5j chạy bằng
+  `.standards/scripts/check-kien-truc-phu.sh` trong repo, ĐẠT; `check-standards.sh` rc 0 (7 lưu ý cũ).
 - 03/12/2026 - **Phiếu KN5R** xong (nhánh `chore/kn5r-standards-13.10.0`): bộ quy ước `v13.10.0`, `docs/vi/PHAT-TRIEN.md` (target x64,
   vòng Debug x64), ARCHITECTURE mục 6 "chỉ x64", PLAN P7 thêm kiểm `uname -m` bản WSL (máy ARM). Cổng 5j đạt khi chạy bản trung tâm;
   bản sao trong repo thiếu `check-kien-truc-phu.py` do lỗi sync ⇒ phiếu `20261203-LO5` bộ quy ước, sync lại khi có bản sửa.

@@ -71,6 +71,9 @@ Branch protection cổ điển (nếu repo còn dùng) `required_approving_revie
    áp ruleset (thao tác cấu hình là hướng siết, nên làm một lần cho cả hệ - agent repo con KHÔNG tự sửa ruleset), ghi
    `logs/RQ1_TRACKER.md`.
 3. Repo chưa báo sau 48 giờ ⇒ phiên điều phối vẫn áp (quyết định của chủ dự án là bắt buộc), ghi lý do trong tracker.
+4. **Sửa theo ADR-0014 2.3 điểm 4 (03/12/2026)**: ruleset thuộc nhóm DỪNG - hook `quyen-guard.py` chặn agent ghi ruleset. Ở điểm 1-3,
+   "phiên điều phối áp" nghĩa là phiên điều phối soạn JSON (ảnh chụp trước + bản mới) và dòng `! GH_TOKEN=... gh api -X PUT ...`, chủ dự án
+   chạy; phiên điều phối đối chiếu sau bằng `gh-ra-quet.sh` và ghi tracker.
 
 ### 2.6. Bảo mật chi phí 0 (MUST)
 
