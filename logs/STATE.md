@@ -53,7 +53,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
       WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
       chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
-      Còn lại của Phase PE: chế độ máy bay THẬT trên máy sạch (P7, chờ XK3) + `/privacy` website (PW).
+      Còn lại của Phase PE: chế độ máy bay THẬT trên máy sạch (P7, chờ XK3). `/privacy` website đã xong cùng PW (PR #18).
       **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
       SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
       đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
