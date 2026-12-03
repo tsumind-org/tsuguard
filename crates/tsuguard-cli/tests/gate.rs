@@ -30,14 +30,48 @@ fn fake_github(seed: u64) -> String {
     ["ghp", "_", &body, &String::from_utf8_lossy(&check)].concat()
 }
 
-fn git_dir() -> PathBuf {
+/// Thư mục chứa `git` cần đặt lên đầu `PATH`. Windows: mặc định dùng Git for Windows trên `PATH` (`None`).
+fn git_dir() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("TSUGUARD_TEST_GIT") {
-        return PathBuf::from(d);
+        return Some(PathBuf::from(d));
+    }
+    if cfg!(windows) {
+        return None;
     }
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
-    home.join(".local/opt/git-2.56.1/bin")
+    Some(home.join(".local/opt/git-2.56.1/bin"))
+}
+
+/// Binary `tsuguard` đang test. Biến lúc chạy thắng hằng lúc dựng: chạy `.exe` dựng chéo (cargo xwin) từ WSL thì
+/// đường dẫn nhúng lúc dựng là đường dẫn Linux.
+pub fn bin() -> PathBuf {
+    std::env::var_os("CARGO_BIN_EXE_tsuguard").map_or_else(
+        || PathBuf::from(env!("CARGO_BIN_EXE_tsuguard")),
+        PathBuf::from,
+    )
+}
+
+/// Gốc thư mục tạm cho test. Windows: `%TEMP%` (đường dẫn `CARGO_TARGET_TMPDIR` nhúng lúc dựng chéo là đường dẫn Linux,
+/// và chạy từ `\\wsl.localhost` thì Git chặn "dubious ownership").
+pub fn tmp_root() -> PathBuf {
+    if cfg!(windows) {
+        std::env::temp_dir().join("tsuguard-test")
+    } else {
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+    }
+}
+
+/// Đánh dấu tệp chạy được (Unix). Windows: Git chạy hook qua `sh` của Git for Windows, không cần bit thực thi.
+fn make_executable(p: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755));
+    }
+    #[cfg(not(unix))]
+    let _ = p;
 }
 
 pub struct Env {
@@ -47,16 +81,17 @@ pub struct Env {
 
 impl Env {
     pub fn new(name: &str) -> Self {
-        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("gate-{name}-{}", std::process::id()));
+        let root = tmp_root().join(format!("gate-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("home")).ok();
         let gd = git_dir();
-        let path_var = format!(
-            "{}:{}",
-            gd.display(),
-            std::env::var("PATH").unwrap_or_default()
-        );
+        let mut dirs: Vec<PathBuf> = gd.iter().cloned().collect();
+        dirs.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        let path_var = std::env::join_paths(dirs)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let env = Self { root, path_var };
         let v = env.cmd("git", &["--version"], None);
         let text = String::from_utf8_lossy(&v.stdout).to_string();
@@ -70,8 +105,8 @@ impl Env {
             .is_some_and(|(a, b)| (a, b) >= (2, 54));
         assert!(
             ok,
-            "cần Git ≥ 2.54 (đang: {text:?}). Đặt TSUGUARD_TEST_GIT=<thư mục chứa git> hoặc build vào {} (PLAN P2)",
-            gd.display()
+            "cần Git ≥ 2.54 (đang: {text:?}). Đặt TSUGUARD_TEST_GIT=<thư mục chứa git> hoặc build vào {:?} (PLAN P2)",
+            gd
         );
         env.write("home/.gitconfig", "[user]\n\tname = t\n\temail = t@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n");
         env
@@ -123,7 +158,7 @@ impl Env {
     }
 
     pub fn tsuguard(&self, args: &[&str]) -> Output {
-        self.cmd(env!("CARGO_BIN_EXE_tsuguard"), args, None)
+        self.cmd(&bin().to_string_lossy(), args, None)
     }
 
     pub fn git(&self, repo: &str, args: &[&str]) -> Output {
@@ -150,8 +185,9 @@ impl Env {
 
     /// Khai báo remote cục bộ `remote.git` có độ hiển thị `vis` trong cấu hình người dùng.
     pub fn declare_remote(&self, vis: &str) {
+        // Chuỗi nguyên văn TOML ('...'): đường dẫn Windows có `\`.
         let cfg = format!(
-            "[[policy.destination]]\npattern = \"{}\"\nvisibility = \"{vis}\"\n",
+            "[[policy.destination]]\npattern = '{}'\nvisibility = \"{vis}\"\n",
             self.p("remote.git").display()
         );
         self.write("tg/config.toml", cfg);
@@ -159,7 +195,11 @@ impl Env {
 
     /// Cấu hình hook bằng tay (như ADR-0005), dùng trước khi có `tsuguard install`.
     pub fn manual_hook(&self) {
-        let cmd = format!("'{}' hook git", env!("CARGO_BIN_EXE_tsuguard"));
+        // Windows: Git for Windows chạy lệnh hook qua `sh` ⇒ dùng `/` cho chắc.
+        let cmd = format!(
+            "'{}' hook git",
+            bin().display().to_string().replace('\\', "/")
+        );
         self.cmd(
             "git",
             &["config", "--global", "hook.tsuguard.command", &cmd],
@@ -302,7 +342,7 @@ fn coexists_with_husky_and_lefthook_style_hooks() {
         "work/.husky/_/pre-commit",
         "#!/bin/sh\necho husky >> \"$(git rev-parse --git-dir)/order.log\"\n",
     );
-    let _ = e.cmd("chmod", &["+x", ".husky/_/pre-commit"], Some(&e.p("work")));
+    make_executable(&e.p("work/.husky/_/pre-commit"));
     e.git_ok("work", &["config", "core.hooksPath", ".husky/_"]);
     e.write("work/f.txt", "1\n");
     e.git_ok("work", &["add", "-A"]);
@@ -331,11 +371,7 @@ fn coexists_with_husky_and_lefthook_style_hooks() {
         "work/.git/hooks/pre-commit",
         "#!/bin/sh\necho lefthook >> \"$(git rev-parse --git-dir)/order.log\"\n",
     );
-    let _ = e.cmd(
-        "chmod",
-        &["+x", ".git/hooks/pre-commit"],
-        Some(&e.p("work")),
-    );
+    make_executable(&e.p("work/.git/hooks/pre-commit"));
     e.write("work/h.txt", "1\n");
     e.git_ok("work", &["add", "-A"]);
     e.git_ok("work", &["commit", "-qm", "h"]);
@@ -369,7 +405,7 @@ fn internal_error_fails_open() {
 impl Env {
     pub fn tsuguard_stdin(&self, args: &[&str], stdin: &str, extra: &[(&str, &str)]) -> Output {
         use std::io::Write;
-        let mut c = Command::new(env!("CARGO_BIN_EXE_tsuguard"));
+        let mut c = Command::new(bin());
         c.args(args)
             .current_dir(&self.root)
             .env("PATH", &self.path_var)
@@ -494,10 +530,20 @@ fn uninstall_after_user_edit_and_missing_settings() {
 #[test]
 fn old_git_is_refused_without_touching_config() {
     let e = Env::new("oldgit");
-    e.write("fakegit/git", "#!/bin/sh\necho 'git version 2.53.0'\n");
-    let _ = e.cmd("chmod", &["+x", "fakegit/git"], None);
+    // Windows: CreateProcess không chạy được script `sh` ⇒ dùng `.bat`.
+    let rel = if cfg!(windows) {
+        "fakegit/git.bat"
+    } else {
+        "fakegit/git"
+    };
+    if cfg!(windows) {
+        e.write(rel, "@echo git version 2.53.0\r\n");
+    } else {
+        e.write(rel, "#!/bin/sh\necho 'git version 2.53.0'\n");
+    }
+    make_executable(&e.p(rel));
     let before = read(&e.p("home/.gitconfig"));
-    let fake = e.p("fakegit/git").display().to_string();
+    let fake = e.p(rel).display().to_string();
     let o = e.tsuguard(&["install", "--git", "--git-bin", &fake]);
     assert!(!o.status.success());
     assert!(text(&o).contains("CHƯA BẢO VỆ"), "{}", text(&o));
@@ -589,7 +635,7 @@ fn posture_lists_repos_with_gate_disabled() {
         })
         .unwrap_or_default();
     assert_eq!(repos.len(), 1, "{}", text(&o));
-    assert!(repos[0].ends_with("lang/x"));
+    assert!(Path::new(&repos[0]).ends_with("lang/x"), "{}", repos[0]);
     assert_eq!(
         v.pointer("/git_gate/installed").and_then(|b| b.as_bool()),
         Some(false)

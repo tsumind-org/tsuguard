@@ -17,6 +17,9 @@ tsuguard-core = { version = "0.1.0", path = "../tsuguard-core" }
 walkdir = "2.5.1"
 zeroize = "1.9.2"
 
+[target.'cfg(windows)'.dependencies]
+tsuguard-winacl = { version = "0.1.0", path = "../tsuguard-winacl" }
+
 [lints]
 workspace = true
 

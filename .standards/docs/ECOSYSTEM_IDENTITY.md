@@ -1,4 +1,4 @@
-# NHẬN DIỆN HỆ SINH THÁI TSUDEV (v4.2.0)
+# NHẬN DIỆN HỆ SINH THÁI TSUDEV (v4.2.1)
 
 > `https://tsudev.com` là nhà chung của mọi dịch vụ, sản phẩm và công cụ trong hệ
 > sinh thái. Tài liệu này quy định mọi project **tự khai mình thuộc về đâu** như
@@ -192,6 +192,10 @@ sẻ localStorage, nhưng cùng khóa và cùng hành vi giữ trải nghiệm n
   `'unsafe-inline'`.
 
 ### 4.2. Bảng màu và ngôn ngữ thiết kế của website (từ v3.4.0)
+
+> **03/12/2026 (phiếu XD4):** website chính `tsumind.com` theo lớp `tsumind` (kế nhiệm `tsudev` bên dưới). Sổ tay nhận diện TSUMIND 1.0
+> của chủ dự án là tài liệu thương hiệu đầu vào; giao diện số dùng token bộ quy ước, Midnight Navy chỉ cho nền tài sản đồ hoạ, tên viết
+> `TsuMIND` - bảng đối chiếu đầy đủ ở [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) mục 0.
 
 > **Từ v5.0.0 (21/11/2026):** bảng xanh dưới đây là bản sắc của **tsudev.com** (`data-product="tsudev"`) và phần
 > nền/chữ/viền của nó đã thành **lớp nền chung** trong `tokens/design-tokens.json`. Website và app của từng sản phẩm

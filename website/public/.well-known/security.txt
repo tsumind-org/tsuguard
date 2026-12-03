@@ -1,0 +1,6 @@
+# Báo cáo lỗ hổng bảo mật của Tsu Guard (RFC 9116)
+Contact: https://guard.tsumind.com/bao-mat/
+Expires: 2027-11-01T00:00:00.000Z
+Preferred-Languages: vi, en
+Canonical: https://guard.tsumind.com/.well-known/security.txt
+Policy: https://guard.tsumind.com/bao-mat/

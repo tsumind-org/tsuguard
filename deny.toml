@@ -2,6 +2,9 @@
 
 [graph]
 all-features = true
+# Chỉ các đích sản phẩm dựng (ADR-0009/0011: Windows + phần chạy trong WSL). Không có dòng này, cargo-deny xét cả nhánh
+# wasm32/android của rustls-platform-verifier (updater, ADR-0013) - mã không bao giờ vào bản dựng.
+targets = ["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
 
 [advisories]
 # cargo audit cũng chạy ở cổng kiểm; ở đây kiểm thêm crate bị gỡ (yanked).
@@ -20,6 +23,8 @@ allow = [
     "CC0-1.0",
     # inotify, inotify-sys (qua notify) - ISC tương đương MIT.
     "ISC",
+    # subtle (so sánh thời gian hằng, qua rustls - updater ADR-0013) - BSD-3-Clause tương thích MIT.
+    "BSD-3-Clause",
 ]
 # Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích MIT (BSD/ISC/Zlib thường được).
 confidence-threshold = 0.9

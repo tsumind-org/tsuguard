@@ -1,0 +1,20 @@
+{
+  "$schema": "../.standards/templates/projects/project.schema.json",
+  "v": 1,
+  "id": "PRJ-0001",
+  "org": "tsumind",
+  "kind": "std",
+  "slug": "standards",
+  "name": "TsuMIND Standards",
+  "description": "Bộ quy ước dùng chung của hệ sinh thái TsuMIND.",
+  "lifecycle": "active",
+  "repo": { "remote": "tsumind-org/tsumind-standards", "default_branch": "main" },
+  "aliases": ["tsudev-standards", "tsumind-standards", "tsudev-tsudev/tsudev-standards", "tsumind-org/tsumind-standards"],
+  "website": [],
+  "stack": ["shell", "python"],
+  "license": "MIT",
+  "data": { "personal_data": false },
+  "depends_on": [],
+  "transfer_ready": false,
+  "tags": ["standards"]
+}

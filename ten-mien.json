@@ -1,0 +1,6 @@
+{
+  "_ghiChu": "Nguồn DUY NHẤT cho tên miền của Tsu Guard (phiếu 20261201-TMD1). Website đọc tệp này lúc build (astro.config.mjs, src/lib/noi-dung.ts, scripts/check-dist.mjs); website/wrangler.jsonc routes phải khai đủ trangSanPham + trangSanPhamCu (check-dist.mjs chặn). trangSanPhamCu: host cũ chỉ 301.",
+  "trangSanPham": "https://guard.tsumind.com",
+  "trangSanPhamCu": "https://guard.tsudev.com",
+  "heSinhThai": "https://tsumind.com"
+}

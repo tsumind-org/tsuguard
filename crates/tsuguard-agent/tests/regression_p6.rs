@@ -30,7 +30,18 @@ impl Tmp {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).ok();
         }
-        #[cfg(not(unix))]
+        // Windows: `mode` rộng (nhóm/người khác) ⇒ cấp Everyone đọc qua ACL (S7 đọc DACL - ADR-0012); %TEMP% mặc định
+        // chỉ chủ sở hữu.
+        #[cfg(windows)]
+        if mode & 0o077 != 0 {
+            let ok = Command::new("icacls")
+                .arg(&p)
+                .args(["/grant", "*S-1-1-0:R"])
+                .output()
+                .is_ok_and(|o| o.status.success());
+            assert!(ok, "icacls {}", p.display());
+        }
+        #[cfg(not(any(unix, windows)))]
         let _ = mode;
         p
     }
@@ -71,9 +82,12 @@ fn fake_pem(label: &str) -> String {
     )
 }
 
+/// So theo `Path` (Windows: `a\\b` == `a/b`), không theo chuỗi.
 fn items_for<'a>(items: &'a [audit::AuditItem], path: &Path) -> Vec<&'a audit::AuditItem> {
-    let shown = path.display().to_string();
-    items.iter().filter(|i| i.subject == shown).collect()
+    items
+        .iter()
+        .filter(|i| Path::new(&i.subject) == path)
+        .collect()
 }
 
 #[test]
@@ -134,9 +148,13 @@ fn r3_signing_keys_scattered_in_home() {
     assert!(items_for(items, &debug).is_empty());
     assert!(items_for(items, &vault).is_empty());
 
+    // Unix: mode 644; Windows: ACL cho Everyone đọc (`Tmp::write`).
     let loose = items_for(items, &loose_ssh);
-    assert_eq!(loose.len(), 1);
+    assert_eq!(loose.len(), 1, "{loose:#?}");
     assert_eq!(loose[0].kind, AuditKind::SecretPermissions);
+    if cfg!(windows) {
+        assert!(loose[0].detail.contains("Everyone"), "{loose:#?}");
+    }
 
     let up = items_for(items, &updater);
     assert!(
@@ -236,7 +254,8 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
             .any(|i| i.kind == AuditKind::GitignoreGap && i.detail.contains(".env")),
         "{gap:#?}"
     );
-    assert_eq!(report.repos, vec![repo.display().to_string()]);
+    let repos: Vec<&Path> = report.repos.iter().map(Path::new).collect();
+    assert_eq!(repos, vec![repo.as_path()]);
 }
 
 #[test]
@@ -251,7 +270,7 @@ fn r7_build_dirs_over_threshold_are_reported_not_deleted() {
     let (items, total) = hygiene::build_dirs(&[home.0.join("p")], 128 * 1024);
     assert_eq!(items.len(), 1, "{items:#?}");
     assert_eq!(items[0].kind, AuditKind::BuildDir);
-    assert!(items[0].subject.ends_with("rust/target"));
+    assert!(Path::new(&items[0].subject).ends_with("rust/target"));
     assert!(
         items[0]
             .suggestion

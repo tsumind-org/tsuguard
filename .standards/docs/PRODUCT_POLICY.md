@@ -1,7 +1,13 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v5.1.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v5.3.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v5.3.0** (03/12/2026, bộ quy ước v13.7.0, phiếu `KN-tsutmylink`): mục 7.1 N2 - dữ liệu nhập (gói cấu hình, tệp, QR) chỉ **gợi ý**
+> bật tính năng có mạng, cờ thật do người dùng chọn (ADR-0008 mục 2.3 điểm 3).
+>
+> **v5.2.0** (03/12/2026, bộ quy ước v13.4.0, phiếu `KN6`): mục 6 - app dùng WebView2 không giữ WebView nền, làm cứng, khai
+> `os_components` (ADR-0008 mục 2.7).
+>
 > **v5.1.0** (02/12/2026, bộ quy ước v12.1.0, phiếu `PH3`): mục 5.1 điểm 7 - website sản phẩm thay đổi ⇒ phiếu `WEB` cho website chính.
 >
 > **v5.0.0** (02/12/2026, bộ quy ước v12.0.0, phiếu `NB1` + `UT1`): **dữ liệu tuyệt đối ở thiết bị** - sản phẩm chỉ dùng mạng để kiểm
@@ -336,8 +342,9 @@ nội bộ và repo hạ tầng không bắt buộc (giới thiệu trên trang 
    thường gặp · nhật ký phiên bản · `/privacy`, `/terms` (`LEGAL_COMPLIANCE.md`) · khối hệ sinh thái.
 5. Kỹ thuật: tĩnh trước (Astro hoặc tương đương) trên Cloudflare Pages/Workers 0 đồng; ngân sách tốc độ
    `LANGUAGE_SELECTION.md` 5.1 (LCP ≤ 2,5 giây, JS ≤ 170 KB); CSP không `unsafe-inline` cho script, HSTS, `nosniff`,
-   `frame-ancestors 'none'`, `Permissions-Policy` tối thiểu; SEO: `canonical`, Open Graph `/og-image.png` (1200×630, `BRAND_ASSETS.md` mục 12), `sitemap.xml`,
-   `hreflang` vi/en, JSON-LD `SoftwareApplication`; tiếp cận theo `ACCESSIBILITY.md`; không SDK theo dõi bên thứ ba.
+   `frame-ancestors 'none'`, `Permissions-Policy` tối thiểu; SEO: `canonical`, Open Graph `/og-image.png` (1200×630, `BRAND_ASSETS.md` mục 12), `sitemap.xml`
+   + `robots.txt` trỏ sitemap, `hreflang` vi/en, JSON-LD `SoftwareApplication` (đủ trường theo `CERTIFICATION.md` mục 2.2 - sản phẩm hiện ra khi
+   tìm kiếm; xác minh Search Console/Bing do phiên điều phối làm một lần cho `tsumind.com`, repo sản phẩm không tự xác minh); tiếp cận theo `ACCESSIBILITY.md`; không SDK theo dõi bên thứ ba.
 6. **Gọn gàng, tối giản** (v5.0.0, chủ dự án 02/12/2026): ít khối, nhiều khoảng trắng, một hành động chính mỗi màn; giao diện chuyên
    nghiệp, hiện đại, không trùng giao diện/khối tính năng với website khác. Website tĩnh, **không biểu mẫu gửi dữ liệu** (liên hệ bằng
    `mailto:`), không phân tích lưu lượng có cookie hay script bên thứ ba, phông chữ tự lưu trữ (ADR-0008).
@@ -362,6 +369,9 @@ sản phẩm `MUST` có từ phiên bản đầu, không để "làm sau":
   Sigstore, chứng thực nguồn gốc dựng.
 - Không thu thập dữ liệu; không SDK theo dõi/phân tích/crash; **không báo lỗi qua mạng** - "Xuất báo lỗi ra tệp" người dùng tự gửi
   (ADR-0008). Đường mạng chỉ E1-E5, khai ở `network-egress.json`, cổng `check-network-egress.sh` đạt.
+- **App dùng WebView2 (Tauri, WinUI/WPF WebView2...)** (v5.2.0, ADR-0008 mục 2.7): `SHOULD` không giữ WebView chạy nền (tạo khi người
+  dùng mở cửa sổ, đóng ⇒ huỷ) vì WebView2 Runtime giữ kết nối thẳng tới Microsoft mà app không tắt được; `MUST` bật cờ làm cứng, khai
+  `os_components` trong `network-egress.json` và công bố ở `/privacy`.
 
 ## 7. Dữ liệu chỉ ở thiết bị - đồng bộ trực tiếp giữa thiết bị (v2.0.0)
 
@@ -377,7 +387,7 @@ thử nghiệm trên máy chủ sản phẩm (nếu có).
 | # | Nguyên tắc | Cụ thể |
 | --- | --- | --- |
 | N1 | **Cục bộ trước** | Dữ liệu chính ở thiết bị: SQLite/SQLCipher (app), IndexedDB/OPFS (web), tệp cục bộ (desktop). Mọi thao tác ghi cục bộ rồi cập nhật giao diện ngay. Mục tiêu: phản hồi thao tác < 100 ms, cuộn/hoạt ảnh 60 khung/giây; việc nặng (mật mã, nhập tệp, báo cáo, đồng bộ) chạy ở isolate/worker/luồng nền |
-| N2 | **Dữ liệu tuyệt đối ở thiết bị** (v5.0.0) | Áp cho MỌI người dùng. Mạng chỉ dùng cho danh sách đóng E1-E5 của [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md): kiểm bản kê phiên bản, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ, ngoại lệ chức năng chính có ADR. `MUST NOT` tài khoản, telemetry, báo lỗi qua mạng, tải dữ liệu/tệp/ảnh/danh bạ/vị trí lên máy chủ TsuMIND hay dịch vụ bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...) |
+| N2 | **Dữ liệu tuyệt đối ở thiết bị** (v5.0.0) | Áp cho MỌI người dùng. Mạng chỉ dùng cho danh sách đóng E1-E5 của [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md): kiểm bản kê phiên bản, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ, ngoại lệ chức năng chính có ADR. `MUST NOT` tài khoản, telemetry, báo lỗi qua mạng, tải dữ liệu/tệp/ảnh/danh bạ/vị trí lên máy chủ TsuMIND hay dịch vụ bên thứ ba (Drive, iCloud, OneDrive, Dropbox, GitHub...). Dữ liệu nhập từ ngoài (gói cấu hình kể cả đã ký, tệp, QR) `MUST NOT` tự bật tính năng có mạng - chỉ gợi ý, người dùng tự chọn (ADR-0008 mục 2.3 điểm 3) |
 | N3 | **Đồng bộ = TsuLink** | Giữa hai thiết bị của người dùng, hai app đang mở, cùng mạng nội bộ; ghép đôi bằng QR/so mã số/BLE; TLS 1.3 hai chiều ghim vân tay (`LOCAL_SYNC.md`). Không máy chủ, không relay |
 | N4 | **Quyền lợi kiểm trên thiết bị** (v5.0.0) | Không còn máy chủ quyền lợi. Pro/Ủng hộ: thư viện cửa hàng (Play Billing, Microsoft Store) hoặc chữ ký Ed25519 của `.tsulic` kiểm ngoại tuyến (ADR-0008 2.4). Quyền lợi chỉ là tiện nghi giao diện (Q1-Q2), không có gì trên máy chủ để bảo vệ |
 | N5 | **Mang dữ liệu đi tự do** | Xuất/nhập **ra tệp** `.tsubak` (định dạng mở, mã hoá tuỳ chọn - `LOCAL_SYNC.md` mục 9) miễn phí mãi; không khoá dữ liệu của người dùng |

@@ -30,8 +30,19 @@ fn fake_github(seed: u64) -> String {
     ["ghp", "_", &body, &String::from_utf8_lossy(&check)].concat()
 }
 
-fn bin() -> &'static str {
-    env!("CARGO_BIN_EXE_tsuguard")
+/// Binary `tsuguard` đang test; biến lúc chạy thắng hằng lúc dựng (chạy `.exe` dựng chéo từ WSL - xem `tests/gate.rs`).
+fn bin() -> String {
+    std::env::var("CARGO_BIN_EXE_tsuguard")
+        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_tsuguard").to_owned())
+}
+
+/// Gốc thư mục tạm: Windows `%TEMP%` (xem `tests/gate.rs`).
+fn tmp_root() -> PathBuf {
+    if cfg!(windows) {
+        std::env::temp_dir().join("tsuguard-test")
+    } else {
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+    }
 }
 
 struct Env {
@@ -40,8 +51,7 @@ struct Env {
 
 impl Env {
     fn new(name: &str) -> Self {
-        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("shell-{name}-{}", std::process::id()));
+        let root = tmp_root().join(format!("shell-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("home")).ok();
         std::fs::create_dir_all(root.join("work")).ok();
@@ -85,7 +95,7 @@ impl Env {
     }
 
     fn tsuguard(&self, args: &[&str], stdin: &str) -> Output {
-        let mut c = self.command(bin());
+        let mut c = self.command(&bin());
         c.args(args);
         self.run_stdin(c, stdin)
     }
@@ -102,6 +112,7 @@ fn shown(s: &str, token: &str) -> String {
 }
 
 /// Các dòng do Tsu Guard in (bỏ phần bash -i lặp lại dòng lệnh đã gõ).
+#[cfg(unix)]
 fn ours(stderr: &str) -> String {
     stderr
         .lines()
@@ -147,11 +158,13 @@ fn hook_shell_exit_codes_and_no_value_leak() {
     }
 }
 
+// Windows gốc: `bash` trên PATH là `bash.exe` của WSL (chạy trong Linux, không phải môi trường đang test) ⇒ chỉ Unix.
+#[cfg(unix)]
 #[test]
 fn bash_keeps_secret_line_out_of_history() {
     let env = Env::new("bash");
     let token = fake_github(21);
-    let init = env.tsuguard(&["shell", "init", "bash", "--bin", bin()], "");
+    let init = env.tsuguard(&["shell", "init", "bash", "--bin", &bin()], "");
     assert_eq!(init.status.code(), Some(0));
     env.write("home/rc.bash", &init.stdout);
     // Bẫy DEBUG có sẵn của người dùng phải còn chạy.
@@ -193,6 +206,8 @@ fn bash_keeps_secret_line_out_of_history() {
     );
 }
 
+// Windows gốc: `bash` trên PATH là `bash.exe` của WSL (chạy trong Linux, không phải môi trường đang test) ⇒ chỉ Unix.
+#[cfg(unix)]
 #[test]
 fn zsh_keeps_secret_line_out_of_history() {
     if !have("zsh") {
@@ -201,7 +216,7 @@ fn zsh_keeps_secret_line_out_of_history() {
     }
     let env = Env::new("zsh");
     let token = fake_github(31);
-    let init = env.tsuguard(&["shell", "init", "zsh", "--bin", bin()], "");
+    let init = env.tsuguard(&["shell", "init", "zsh", "--bin", &bin()], "");
     env.write(
         "home/.zshrc",
         [
@@ -230,6 +245,8 @@ fn zsh_keeps_secret_line_out_of_history() {
     );
 }
 
+// Windows gốc: `bash` trên PATH là `bash.exe` của WSL (chạy trong Linux, không phải môi trường đang test) ⇒ chỉ Unix.
+#[cfg(unix)]
 #[test]
 fn bash_publish_wrapper_blocks_tarball_with_secret() {
     if !have("tar") {
@@ -265,7 +282,7 @@ fn bash_publish_wrapper_blocks_tarball_with_secret() {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(env.p("bin/npm"), std::fs::Permissions::from_mode(0o755));
     }
-    let init = env.tsuguard(&["shell", "init", "bash", "--bin", bin()], "");
+    let init = env.tsuguard(&["shell", "init", "bash", "--bin", &bin()], "");
     env.write("home/rc.bash", &init.stdout);
     let path = format!(
         "{}:{}",
@@ -377,6 +394,16 @@ fn hook_publish_gh_release_scans_assets_and_notes() {
     );
 }
 
+/// `CARGO_HOME` thật của máy (test đổi `HOME` sang thư mục tạm). Windows: `%USERPROFILE%\.cargo`.
+fn cargo_home() -> String {
+    std::env::var("CARGO_HOME").unwrap_or_else(|_| {
+        let home = std::env::var("HOME")
+            .or_else(|_| std::env::var("USERPROFILE"))
+            .unwrap_or_default();
+        Path::new(&home).join(".cargo").display().to_string()
+    })
+}
+
 #[test]
 fn hook_publish_cargo_lists_package_files_only() {
     if !have("cargo") {
@@ -392,12 +419,9 @@ fn hook_publish_cargo_lists_package_files_only() {
     env.write("work/src/lib.rs", "pub fn f() {}\n");
     // Bị loại khỏi gói ⇒ không chặn.
     env.write("work/secret-local.txt", format!("token = \"{token}\"\n"));
-    let mut c = env.command(bin());
-    c.args(["hook", "publish", "--", "cargo", "publish"]).env(
-        "CARGO_HOME",
-        std::env::var("CARGO_HOME")
-            .unwrap_or_else(|_| format!("{}/.cargo", std::env::var("HOME").unwrap_or_default())),
-    );
+    let mut c = env.command(&bin());
+    c.args(["hook", "publish", "--", "cargo", "publish"])
+        .env("CARGO_HOME", cargo_home());
     let o = env.run_stdin(c, "");
     let err = shown(&text(&o.stderr), &token);
     assert_eq!(o.status.code(), Some(0), "{err}");
@@ -407,12 +431,9 @@ fn hook_publish_cargo_lists_package_files_only() {
         "work/src/lib.rs",
         format!("pub const T: &str = \"{token}\";\n"),
     );
-    let mut c = env.command(bin());
-    c.args(["hook", "publish", "--", "cargo", "publish"]).env(
-        "CARGO_HOME",
-        std::env::var("CARGO_HOME")
-            .unwrap_or_else(|_| format!("{}/.cargo", std::env::var("HOME").unwrap_or_default())),
-    );
+    let mut c = env.command(&bin());
+    c.args(["hook", "publish", "--", "cargo", "publish"])
+        .env("CARGO_HOME", cargo_home());
     let o = env.run_stdin(c, "");
     let err = shown(&text(&o.stderr), &token);
     assert_eq!(o.status.code(), Some(1), "{err}");
@@ -469,25 +490,32 @@ fn install_shell_roundtrip_restores_bytes() {
 #[test]
 fn pwsh_history_handler_logic() {
     let env = Env::new("pwsh");
+    // `via_wsl`: chạy từ WSL bằng powershell.exe của Windows ⇒ đường dẫn phải đổi sang dạng Windows (`wslpath -w`).
     let ps = if have("pwsh") {
         Some(("pwsh".to_owned(), false))
+    } else if cfg!(windows) {
+        have("powershell").then(|| ("powershell".to_owned(), false))
     } else {
         let win = Path::new("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe");
         win.exists().then(|| (win.display().to_string(), true))
     };
-    let Some((ps, windows)) = ps else {
+    let Some((ps, via_wsl)) = ps else {
         eprintln!("BỎ QUA: không có pwsh/powershell.exe");
         return;
     };
-    let fake_bin = if windows {
+    let to_ps_path = |p: PathBuf| {
+        if via_wsl {
+            let o = Command::new("wslpath").arg("-w").arg(&p).output();
+            o.map(|o| text(&o.stdout).trim().to_owned())
+                .unwrap_or_default()
+        } else {
+            p.display().to_string()
+        }
+    };
+    let fake_bin = if via_wsl || cfg!(windows) {
         // powershell.exe chạy được .cmd qua đường dẫn UNC \\wsl.localhost\... (cmd.exe chỉ cảnh báo thư mục hiện tại).
         env.write("bin/fake-tsuguard.cmd", "@echo off\r\nfindstr /C:\"DANH-DAU-NOT-REAL\" >nul\r\nif %errorlevel%==0 (echo canh bao gia 1>&2 & exit /b 1)\r\nexit /b 0\r\n");
-        let o = Command::new("wslpath")
-            .arg("-w")
-            .arg(env.p("bin/fake-tsuguard.cmd"))
-            .output();
-        o.map(|o| text(&o.stdout).trim().to_owned())
-            .unwrap_or_default()
+        to_ps_path(env.p("bin/fake-tsuguard.cmd"))
     } else {
         env.write("bin/fake-tsuguard", "#!/bin/sh\nif grep -q DANH-DAU-NOT-REAL; then echo 'canh bao gia' >&2; exit 1; fi\nexit 0\n");
         #[cfg(unix)]
@@ -506,16 +534,7 @@ fn pwsh_history_handler_logic() {
         text(&init.stdout)
     );
     env.write("work/t.ps1", script.as_bytes());
-    let script_path = if windows {
-        let o = Command::new("wslpath")
-            .arg("-w")
-            .arg(env.p("work/t.ps1"))
-            .output();
-        o.map(|o| text(&o.stdout).trim().to_owned())
-            .unwrap_or_default()
-    } else {
-        env.p("work/t.ps1").display().to_string()
-    };
+    let script_path = to_ps_path(env.p("work/t.ps1"));
     let launch = || {
         Command::new(&ps)
             .args([

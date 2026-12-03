@@ -8,6 +8,22 @@
 ADR-0002 gỡ MỘT PHẦN bởi ADR-0010 (02/12/2026): repo Private + push qua PR + CI được phép; khoá ký, build phát hành trên
 máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
+## Chờ chủ dự án
+
+Danh sách duyệt theo lô (ADR-0014 mục 2.6 bộ quy ước v13.8.0): chỉ nhóm DỪNG (2.3) và nhóm C (2.5). Việc khác agent tự làm, kể cả PR
+chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực hiện"). Phiên điều phối gom mục này khi chủ dự án hỏi.
+
+| # | Việc | Nhóm | Rủi ro nếu để | Lệnh / cách làm |
+| --- | --- | --- | --- | --- |
+| 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
+| 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
+| 3 | Token Cloudflare tầng 0 cho deploy `guard.tsumind.com` (sau XK3, ADR-0010) | C | Website chưa lên mạng | Tạo token CI theo ADR-0003 bộ quy ước |
+| 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
+| 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
+| 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
+| 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
+| 8 | (Nhóm B, tuỳ chọn) Quy tắc quyền để agent Approve/gộp PR tệp nhạy cảm không bị bộ phân loại chặn | B | Agent đưa dòng `!` thay vì tự chạy | Tự thêm qua `/permissions` theo `.standards/docs/templates/claude-permissions.json` (agent KHÔNG tự sửa quyền) |
+
 ## Hàng đợi task (làm từ trên xuống)
 
 Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trình tới khi xong"; phiếu
@@ -31,7 +47,48 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
 - [x] **Phiếu UT1 + NB1R** - xong 03/12/2026 (PR #11): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux, macOS tạm
       dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
-- [ ] **Phase P4b-dev** ⇐ **TIẾP THEO**: khay Windows bản dev (biểu tượng trong khay) - PLAN; sau đó chặng 2 chờ XK3
+- [x] **Phase P4b-dev** - xong 03/12/2026 (nhánh `feat/p4b-dev-khay-windows`): khay Windows bản dev chạy, biểu tượng trong khay,
+      dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
+- [x] **Phase P4b** - xong 03/12/2026 (nhánh `feat/p4b-windows-msvc`, PR #14): engine/CLI trên MSVC, 11 bộ test Windows gốc
+      (`scripts/test-windows.sh`), S7 ACL Windows (ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒ agent rà
+      sâu `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR theo ADR-0014 2.2), khay Windows qua IPC (AUMID ⇒ P7), P0-1/P0-3 trên Windows đã cài lại,
+      `audit` Windows 8,3 s (tệp đám mây, T-D4), **`tsuguard.exe wsl install|uninstall|sync|status`** (ADR-0011 mục 5: chép qua
+      stdin `wsl.exe`, kiểm sha256 trong WSL; `install --daemon` + `install --status`; chạy thật Ubuntu + Ubuntu-24.04, gỡ đúng từng
+      byte; THREAT_MODEL T-W5). Ubuntu-24.04 có Git 2.43 ⇒ cổng Git không cài được ở đó (chưa cần). (⇒ "Chờ chủ dự án" #5) lần chạy cũ đã kéo ~1,7 GB vào
+      `%USERPROFILE%\CrossDevice` (MAKET.zip 930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong
+      `Download` của điện thoại có `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại.
+      Ghi nhận: test `daemon.rs` S4 trượt ngưỡng 2 s khi máy tải cao (load 3,8 - cũng trượt trên mã trước thay đổi; chạy lại 1 312 ms)
+- [x] **Phase PE - mục updater** - xong 03/12/2026 (nhánh `feat/pe-updater`, xếp chồng trên `feat/p4b-windows-msvc`): ADR-0013,
+      `tsuguard-core::update` (JWS EdDSA, bản kê, chống phát lại/hạ cấp, chốt chặn kênh + nền tảng) + `tsuguard update status|check|install`
+      (ureq/rustls, kho chứng chỉ OS, chỉ `UPDATE_HOSTS`, chỉ header `X-Tsu-App`); chạy thật Linux + Windows gốc với bản kê thật
+      tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
+      Xác nhận ADR-0013 mục 2.4 ⇒ mục "Chờ chủ dự án" #7.
+      Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
+      PR #15 ĐÃ GỘP vào `feat/p4b-windows-msvc` (0f8e35e)
+- [x] **Phase PE - đo mạng** - xong 03/12/2026, PR #16 ĐÃ GỘP (03/12/2026, nhánh `feat/pe-updater`, **PR #16** base `feat/p4b-windows-msvc` - 👤 duyệt: chạm `PRIVACY.md` v5): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
+      WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
+      chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
+      Còn lại của Phase PE: chế độ máy bay THẬT trên máy sạch (P7, chờ XK3). `/privacy` website đã xong cùng PW (PR #18).
+      **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
+      SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
+      đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
+      Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` - agent đã làm
+      03/12/2026 (nhóm A ADR-0014 2.5): daemon `active`, posture 0 IOC, 0 phát hiện mới
+- [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
+      scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
+- [~] **Phase PW** (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
+      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
+      tầng 0), đo LCP trên bản thật, phiếu `WEB` khi ra mắt, lớp bản sắc `guard` (phiếu `20261203-KN8`).
+- [~] Phiếu **HD4R** (huy hiệu chi phí 0): mục 1-3 xong 03/12/2026 (PR #18); mục 5 sync `13.5.0` khi phát hành
+- [~] Phiếu **FM1** (phông mã + lớp `guard`): mục 3-4 đã đạt; mục 1-2 khi bộ quy ước **13.6.0** phát hành (PR #212) ⇒ sync,
+      `data-product="guard"`, bỏ lệch B.4
+- [x] Phiếu **KN6R** - xong 03/12/2026: sync `v13.4.0`, `os_components` webview2 trong `network-egress.json`
+- [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
+      `.standards/` + workflow); PR #11, #12, #14 chạm tệp nhạy cảm (từ 03/12 agent tự duyệt theo ADR-0014); #13 gộp theo thứ tự chuỗi
+- [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
+- [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
+      `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
@@ -50,7 +107,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
 
-- [ ] 👤 P-1 phần còn lại: runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
+- [ ] P-1 phần còn lại (⇒ "Chờ chủ dự án" #1): runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
 - [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
 - [ ] P4b build Windows MSVC + khay Windows; PW website `guard.tsumind.com`; P7 đóng gói, ký số (macOS = GĐ3)
 
@@ -63,7 +120,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] Bản WSL phân phối bằng kênh nào? ⇒ **ADR-0011** (02/12/2026, agent theo ủy quyền toàn phần): ELF musl đi kèm gói Windows đã ký,
       `tsuguard.exe wsl install` đặt vào WSL; KHÔNG asset/gói Linux riêng
 
-- [ ] 👤 **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
+- [ ] (⇒ "Chờ chủ dự án" #2) **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
       khẩu kho khoá của quansu (phiếu `quansu-xanuicam/logs/handover/20261202-XK1_*`), khoá riêng PEM của app-la-ban (phiếu
       `app-la-ban/logs/handover/20261202-XK3_*`); `~/ubnd-luu-tru/kiosk.zip` có `.env` không mã hoá (chưa rõ repo sở hữu - chưa có phiếu).
       Hai phiếu CHƯA commit ở repo đích. Khoá ký: agent không xoay
@@ -78,7 +135,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] Gói GitHub: chốt 02/12/2026 (agent theo ủy quyền) giữ Free + lớp bù, sau XK3 + P-1b chuyển Public - ADR-0010 mục 3.2
 - [x] Git test ≥ 2.54: dựng lại 02/12/2026 (`~/.local/opt/git-2.56.1`, chữ ký + sha256 khớp); `gate.rs` 9/9 xanh cục bộ và trên
       CI. Script thêm máy chủ/khoá dự phòng (PR #7) vì kernel.org trả 502 chập chờn
-- [ ] 👤 Cài `zsh`: cần mật khẩu sudo ⇒ chủ dự án gõ `! sudo apt install -y zsh` (agent không có/không nên có sudo); tới lúc đó
+- [ ] Cài `zsh` (⇒ "Chờ chủ dự án" #4): cần mật khẩu sudo ⇒ chủ dự án gõ `! sudo apt install -y zsh` (agent không có/không nên có sudo); tới lúc đó
       test `zsh_keeps_secret_line_out_of_history` (P5) tự bỏ qua
 - [x] Soát giao diện khay 02/12/2026 bằng ảnh chụp Playwright sáng/tối (dữ liệu giả): bố cục, tiếng Việt, DD/MM/YYYY, tương
       phản ổn; sửa mock không nhất quán (PR #7). Còn tuỳ chọn 👤: `cd apps/tray && npm run tauri dev` với daemon thật
@@ -91,7 +148,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] (02/12/2026 đã cài S2 + daemon; S1 chờ nâng Git) Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
       Nếu có: khai báo remote private trong `~/.config/tsuguard/config.toml` (`[[policy.destination]]`), vì remote chưa
       khai báo bị xử như public (ADR-0007)
-- [ ] 👤 Khuyến nghị (không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH
+- [ ] Khuyến nghị (⇒ "Chờ chủ dự án" #6, không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH
       key không dùng; tránh đăng nhập tài khoản mới trên máy này
 
 ## Mã băm commit cuối mỗi Phase (đối chiếu khi chuyển máy, ADR-0002 mục 6)
@@ -113,10 +170,34 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - Sync bộ quy ước `v13.8.0` (nhánh `chore/sync-v13.8.0` → `feat/p4b-windows-msvc`): ADR-0014 tự duyệt/gộp toàn phần
+  (phiếu KN9R), mục "Chờ chủ dự án", lớp bản sắc `guard` cho website (FM1 mục 1-2), HD4R mục 5. Phiếu HD6 (tsuguard gửi) đã đóng ⇒ ADR-0014.
+
+- 03/12/2026 - PR #11, #12, #13 CI xanh, chờ chủ dự án duyệt/gộp (#11 chạm `.standards/` + cổng ⇒ không duyệt thay, ADR-0005).
+- 03/12/2026 - **Phase P4b** (nhánh `feat/p4b-windows-msvc`, tách từ `feat/p4b-dev-khay-windows`): mục 1 xong - engine + CLI
+  dựng/clippy/test trên Windows MSVC; sửa lỗi lịch sử không ghi được trên Windows (khoá `LockFileEx`). Bước tiếp: cổng test tích
+  hợp chạy trên Windows gốc, rồi `tsuguard.exe wsl install|uninstall|sync` (ADR-0011).
+  Mục 2 xong 03/12/2026: `scripts/test-windows.sh` - 9 bộ test xanh trên Windows gốc; sửa 3 lỗi thật chỉ lộ trên Windows (`HOME`
+  ⇒ dự phòng `USERPROFILE`; lệnh hook `\\?\C:\` ⇒ `C:/`; đường dẫn worktree `C:/a/b`). Bước tiếp: `tsuguard.exe wsl install|
+  uninstall|sync` (ADR-0011) hoặc S7 ACL Windows (mục mới trong PLAN P4b).
+  CI PR #14 (commit 2960771) xanh 5/5.
+
 | Task | Agent | Bắt đầu |
 | --- | --- | --- |
 
 ## Đã hoàn thành (mới nhất trên cùng)
+
+- 03/12/2026 - Phase P4b-dev: `tsuguard-tray.exe` (debug, không ký) dựng chéo bằng `cargo-xwin` 0.24.2, đặt ở
+  `%LOCALAPPDATA%\TsuGuard-dev\`; khay giữ một `wsl.exe --exec sh -c <hằng>` ⇒ `~/.cargo/bin/tsuguard agent ipc-relay` (đã cài lại
+  binary từ nhánh để có lệnh này). Bẫy: `cc-rs` không thấy `llvm-ar` (Ubuntu không đặt lên PATH); `cmd.exe start` từ WSL treo tới khi
+  khay thoát ⇒ mở qua `explorer.exe`. Gỡ: `scripts/tray-windows-dev.sh uninstall`.
+
+- 03/12/2026 - Bộ nhận diện Tsu Guard (logo riêng, BRAND_ASSETS mục 15; chủ dự án giao `logo-tsuguard.png`): ảnh gốc về
+  `assets/brand/source/` (SHA-256 trong `assets/brand/README.md`), dây chuyền duy nhất `tools/brand/build-brand.mjs`
+  (khớp nền chuyển sắc ⇒ bỏ chữ TSUGUARD/nền xám/dấu ✦; vector hoá `vtracer` 0.6.4; SVG Tối/Sáng/adaptive, icon app
+  vector, `.ico` 7 lớp, web AVIF/WebP/PNG + favicon + PWA maskable + apple-touch), 43 tệp sinh, `--check` khớp từng byte;
+  job CI `brand`. Khay: icon Tauri mới, header đổi logo theo `data-theme`, gỡ `icon.svg` cũ + `icon.icns` (macOS dừng).
+  Còn nợ: `og-image.png` + ảnh mở đầu bộ cài (làm cùng website PW / bộ cài P4b-P7). Phiếu WEB gửi website chính.
 
 - 02/12/2026 - Phase PN (agent-tsuguard, PR #9): mục lịch sử v2 (`v`, `alg=sha256`, `mac_alg=hmac-sha256` nằm trong băm;
   v1 chỉ là tiền tố ⇒ chống hạ cấp), mô-đun `keyfile` (tiêu đề `tsuguard-key v=1 kind alg wrap`; tệp cũ nâng nguyên tử sau
@@ -190,6 +271,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - 26/11/2026 - P-1 một phần (tsuguard-a6): thu bằng chứng, dừng `infatica_agent.exe` (10 kết nối proxy cổng 8886).
 
 ## Quyết định quan trọng
+
+- 03/12/2026 - Chủ dự án: Tsu Guard dùng **logo riêng** (`assets/brand/source/logo-tsuguard.png`) làm bộ nhận diện
+  (BRAND_ASSETS mục 15 - đổi nhận diện ghi tại đây theo mục 13). Bỏ chữ + nền của ảnh gốc, chỉ giữ biểu tượng.
 
 - 27/11/2026 - Chủ dự án: remote pre-push chưa khai báo ⇒ xử như public; `UserPromptSubmit` chặn secret mức cao trở lên
   (ADR-0007, PLAN S2 cập nhật).

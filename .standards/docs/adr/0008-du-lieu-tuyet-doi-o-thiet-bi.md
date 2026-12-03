@@ -53,6 +53,10 @@ ADR repo `MUST` nêu: chức năng chính nào cần internet, vì sao không l�
 1. Phương thức tối thiểu (vd. chỉ `HEAD` - không `GET` thân, không `POST`/`PUT`).
 2. Đích chỉ là địa chỉ người dùng tự nhập hoặc trong gói/danh bạ người dùng tự nạp - không đích do nhà phát triển cài cứng ngoài E1/E2.
 3. Tắt mặc định; người dùng bật rõ ràng cho từng mục hoặc từng nhóm; tắt lại được bất cứ lúc nào.
+   Bổ sung `v13.7.0` (phiếu `20261203-KN-tsutmylink`, ADR-0007 mục 9 trong repo tsutmylink): dữ liệu nhập từ bên ngoài (gói cấu hình, danh bạ,
+   tệp nhập, mã QR, liên kết sâu) - kể cả gói **đã ký bằng khoá đã ghim** - chỉ được **gợi ý** bật; cờ bật thật luôn do người dùng chọn
+   trên màn đối chiếu (ô chọn mặc định KHÔNG chọn, nêu rõ đích + phương thức sẽ gửi). Bộ nhập `MUST` bỏ qua/đặt lại mọi cờ bật mạng
+   trong dữ liệu nhập; test có ca "gói khai bật ⇒ sau nhập vẫn tắt". Chữ ký chứng minh nguồn gói, không thay người dùng đồng ý.
 4. Chặn loopback, link-local, dải IP riêng, IP kim loại đám mây (`169.254.169.254`); kiểm lại từng bước chuyển hướng (giới hạn số bước).
    Bổ sung `v12.1.0` (chủ dự án ủy quyền duyệt 02/12/2026, mẫu: ADR-0007 repo tsutmylink): dải IP riêng chặn MẶC ĐỊNH; được mở cho
    từng đích chỉ khi gói/danh bạ **đã ký bằng khoá đã ghim** khai đích hẹp (IPv4 ≤ `/24`, IPv6 ≤ `/64`, ≤ 16 mục; khai rộng hơn ⇒ từ chối
@@ -97,10 +101,42 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
    `build.gradle*`) ⇒ TRƯỢT.
 3. Web: CSP `connect-src` chỉ chứa `'self'` + miền đã khai; không `*`, không `https:` trần.
 4. Android: `allowBackup` không `true`; không quyền mạng thừa (`ACCESS_WIFI_STATE`/`CHANGE_WIFI_MULTICAST_STATE` chỉ khi khai E4).
-5. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
+5. Loại repo (`"kind"`, v12.3.0, phiếu LO2 03/12/2026): `app` (mặc định) bắt buộc `update_hosts` khác rỗng (E1); `library` (thư viện/crate/gói
+   dùng chung, không updater, không bản kê) được `update_hosts: []` - các kiểm 1-4 vẫn áp nguyên. Không khai miền phát hành mã nguồn
+   (`github.com`) chỉ để qua cổng.
+6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ
 tính năng trừ kiểm cập nhật; và đo bằng proxy trước phát hành (0 yêu cầu ngoài E1-E5).
+
+### 2.7. Kết nối của thành phần hệ điều hành (bổ sung `v13.4.0`, phiếu `20261203-KN6` từ tsuguard)
+
+Thành phần do hệ điều hành cung cấp mà app nhúng (WebView2 Evergreen Runtime trên Windows; sau này Android System WebView, WKWebView,
+WebKitGTK) có thể tự mở kết nối mà mã sản phẩm không khởi tạo, không chọn đích, không truyền dữ liệu. Đo 03/12/2026 (tsuguard ADR-0014):
+tiến trình chính `msedgewebview2.exe` giữ **một kết nối TCP thẳng tới Microsoft** suốt thời gian WebView2 sống, bỏ qua `--proxy-server`,
+không cờ dòng lệnh nào tắt được. Đây **không phải đường E1-E5** và **không khai vào `exceptions`** (khuôn E5 đòi đích người dùng nhập,
+`HEAD`/`GET`, tắt mặc định - khai vào đó là khai sai). Quy định:
+
+1. **`SHOULD` không giữ WebView chạy nền**: app có khay/tiến trình nền tạo WebView khi người dùng mở cửa sổ, đóng cửa sổ ⇒ huỷ WebView
+   (không ẩn). Tauri 2: cửa sổ `"create": false` trong `tauri.conf.json` + `WebviewWindowBuilder::from_config` (CSP, cờ ở một chỗ); chặn
+   `RunEvent::ExitRequested { code: None }` để khay sống khi đóng cửa sổ cuối. Giữ WebView nền ⇒ ADR repo nêu lý do + chủ dự án duyệt.
+2. **`MUST` làm cứng**: WebView chỉ nạp tài nguyên đóng gói sẵn (CSP `connect-src` theo mục 2.6); WebView2 bật cờ tắt mạng nền của
+   Chromium (Tauri: `additionalBrowserArgs` của cửa sổ, hoặc `additional_browser_args` khi tạo trong mã), tối thiểu:
+   `--disable-background-networking --disable-component-update --disable-domain-reliability --no-pings --disable-sync
+   --disable-client-side-phishing-detection --disable-breakpad --metrics-recording-only
+   --disable-features=msSmartScreenProtection,msWebOOUI,msPdfOOUI,msEdgeDiagnosticData,msImplicitSignin,msEdgeTranslate,AutofillServerCommunication,OptimizationHints,MediaRouter,SpareRendererForSitePerProcess`
+   (mẫu: `apps/tray/src-tauri/tauri.conf.json` repo tsuguard). Bẫy: biến môi trường `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` **thay**
+   (không cộng) cờ app tự đặt - app không đặt biến đó; đo mạng phải chạy khi biến đó trống.
+3. **`MUST` khai + công bố**: `network-egress.json` mục `os_components` (mỗi thành phần: `name`, `when` = `window-open`|`background`,
+   `adr` = ADR repo mô tả số đo, `disclosed_in` = trang quyền riêng tư nêu rõ cho người dùng); `PRIVACY.md`/`/privacy` nói kết nối là của
+   thành phần hệ điều hành, khi nào có, và đường dùng không kết nối nếu có (CLI, thông báo/menu khay). Không sửa chính sách Edge/WebView2
+   toàn máy người dùng để "tắt" (vượt phạm vi app, cần admin, ảnh hưởng app khác).
+4. **Đo đủ**: proxy KHÔNG đủ trên Windows - lấy mẫu kết nối TCP theo tiến trình (`Get-NetTCPConnection` + `OwningProcess`), kể cả tiến
+   trình con WebView2 (lọc dòng lệnh chứa `--user-data-dir` của app). Pha nền (cửa sổ chưa mở) ⇒ 0 yêu cầu, 0 TCP, 0 tiến trình WebView;
+   pha mở ⇒ 0 yêu cầu qua proxy, chỉ kết nối của thành phần đã khai; đóng cửa sổ ⇒ WebView thoát. Mẫu: `scripts/do-mang.sh khay` repo
+   tsuguard. Runtime đổi hành vi ⇒ đo lại, cập nhật ADR repo.
+5. Cổng (mục 2.6) TRƯỢT khi repo dùng WebView2 (`tauri.conf.json`/`Tauri.toml`, `wry`, `Microsoft.Web.WebView2`, `webview_windows`) mà
+   không khai `os_components` `webview2`, hoặc dùng Tauri mà thiếu cờ `--disable-background-networking`.
 
 ## 3. Chuyển tiếp
 

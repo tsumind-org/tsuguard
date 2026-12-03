@@ -69,12 +69,9 @@ pub fn script(shell: Shell, bin: &str) -> String {
 }
 
 pub fn self_exe() -> Result<String, String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("không xác định được đường dẫn tsuguard: {e}"))?;
-    Ok(std::fs::canonicalize(&exe)
-        .unwrap_or(exe)
-        .display()
-        .to_string())
+    tsuguard_agent::paths::current_exe()
+        .map(|p| p.display().to_string())
+        .map_err(|e| format!("không xác định được đường dẫn tsuguard: {e}"))
 }
 
 /// `tsuguard shell init <bash|zsh|pwsh> [--bin ĐƯỜNG_DẪN]`.

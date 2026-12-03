@@ -340,6 +340,8 @@ fn hostile_inputs_do_not_hang_crash_or_leak() {
     let paths: Vec<&str> = r.findings.iter().map(|f| f.path.as_str()).collect();
     assert!(paths.contains(&"utf16.txt"), "{paths:?}");
     assert!(paths.contains(&"long.min.js"), "{paths:?}");
+    // Windows (NTFS/Win32) cấm mã 1-31 trong tên tệp ⇒ tệp không tạo được, chỉ kiểm trên Unix.
+    #[cfg(unix)]
     assert!(paths.contains(&"evil\x1b[31mname.txt"));
     assert!(!paths.contains(&"blob.bin"));
     assert!(

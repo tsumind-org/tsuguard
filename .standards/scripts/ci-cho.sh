@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+# ci-cho.sh - chờ CI theo SHA tới khi XONG, tự xử lý sự cố GitHub Actions/Webhooks, in kết luận gọn (AGENT_PROTOCOL 4.3.2).
+# Gộp: tsulink `scripts/ci-cho.sh` (KN3), tsufiles `tools/kich-lai-ci.sh` (KN2), tsumind `scripts/cho-ci.sh` (KN2) - 03/12/2026.
+#
+# Chạy MỘT lần trong tiến trình nền (Bash run_in_background) - tiến trình tự báo khi thoát; agent KHÔNG vòng echo/sleep.
+#
+# Cách dùng:
+#   .standards/scripts/ci-cho.sh                 # commit HEAD của nhánh hiện tại
+#   .standards/scripts/ci-cho.sh 192 193         # một hoặc nhiều PR
+#   .standards/scripts/ci-cho.sh <SHA>           # một commit (không tự dispatch được vì không biết nhánh)
+#   .standards/scripts/ci-cho.sh --tat-ca        # mọi PR mở của tài khoản agent (thay `kich-lai-ci.sh`)
+#   .standards/scripts/ci-cho.sh --khong-kich 192  # chỉ chờ + chẩn đoán, không dispatch
+#
+# Mỗi nhịp (NHIP giây, mặc định 60), với từng đích:
+#   1. Đọc check-run của app `github-actions` gắn SHA (`commits/<sha>/check-runs`) - KHÔNG dùng `gh pr checks --watch` (đọc bảng check
+#      của PR qua webhook, báo "no checks reported" và thoát ngay khi GitHub sự cố) và KHÔNG dùng bộ lọc `actions/runs?head_sha=` (trễ
+#      đúng lúc sự cố). Check của ứng dụng ngoài (GitGuardian, CodeQL default) không được tính là "CI đã chạy".
+#   2. Chưa có check nào sau TRE giây (mặc định 600) ⇒ tra githubstatus.com, in trạng thái, rồi gọi `gh workflow run <wf> --ref <nhánh>`
+#      MỘT lần cho SHA đó với mọi workflow có cả `workflow_dispatch:` và `pull_request` (đo 03/12/2026: dispatch đi qua API,
+#      không qua hàng đợi webhook, tạo run ngay cả lúc Actions `major_outage`; run gắn SHA đầu nhánh nên ruleset tính).
+#      Đặt CI_CHO_WORKFLOWS="ci.yml security.yml" để chỉ định tay.
+#   3. Kết luận theo check-run MỚI NHẤT theo tên (như ruleset xét): chạy lại job trên cùng SHA hay run trùng (dispatch + sự kiện PR tới
+#      trễ) không làm đếm đôi, check đỏ cũ đã chạy lại xanh không bị tính (phiếu KN4 03/12/2026).
+#   4. Đã dispatch cho SHA đó ⇒ sau khi xanh chờ thêm CI_CHO_SAU_KICH giây (mặc định 300) cho run trễ của sự kiện PR (đo 03/12: trễ
+#      8 phút 29 giây); run trễ xuất hiện ⇒ chờ nó xong rồi mới kết luận.
+#   5. Mọi đích xong ⇒ in kết luận; đỏ ⇒ in tên job + dòng lỗi/test hỏng (không mở log dài). Đích là PR ⇒ đối chiếu check bắt buộc của
+#      ruleset + bảo vệ nhánh cổ điển của nhánh đích: thiếu tên nào ⇒ in ra, thoát 5. Xanh mà PR vẫn `blocked` ⇒ in LƯU Ý (mã 0).
+#
+# Mã thoát: 0 mọi check xanh · 1 có check đỏ · 2 hết trần HAN_CHO (mặc định 5400 giây) · 3 hết trần, không có run nào VÀ GitHub đang
+#           sự cố (chạy lại sau khi githubstatus hết sự cố) · 4 lỗi dùng/công cụ · 5 xanh nhưng thiếu check bắt buộc của ruleset
+#           (thường do workflow thiếu `workflow_dispatch` nên không tự kích được - GIT_WORKFLOW 4.6).
+# CẤM (script không bao giờ làm, agent cũng không): commit rỗng, đóng/mở PR lặp, `gh pr merge --admin`, thêm `bypass_actors`, tắt check
+# bắt buộc, nhờ phiên khác duyệt/gộp hộ.
+# Token: GH_TOKEN có sẵn thì dùng; không thì `gh auth token --user $GH_USER` (mặc định tsumind-tsudev; nhãn `tsudev-tsudev` nay là tài khoản `cam` - ADR-0002, 13.0.1) - không bao giờ in token.
+set -euo pipefail
+
+HAN_CHO="${HAN_CHO:-5400}"
+NHIP="${NHIP:-60}"
+TRE="${TRE:-600}"
+SAU_KICH="${CI_CHO_SAU_KICH:-300}"
+GH_USER="${GH_USER:-tsumind-tsudev}"
+KICH=1
+TAT_CA=0
+DICH=()
+for a in "$@"; do
+  case "$a" in
+    --khong-kich) KICH=0 ;;
+    --tat-ca) TAT_CA=1 ;;
+    -h|--help) sed -n '2,/^set /{/^#/p}' "$0"; exit 0 ;;
+    -*) echo "ci-cho: tham số lạ: $a" >&2; exit 4 ;;
+    *) DICH+=("$a") ;;
+  esac
+done
+for c in gh git curl python3; do
+  command -v "$c" >/dev/null 2>&1 || { echo "ci-cho: thiếu $c" >&2; exit 4; }
+done
+if [[ -z "${GH_TOKEN:-}" ]]; then
+  GH_TOKEN="$(gh auth token --user "$GH_USER" 2>/dev/null || gh auth token 2>/dev/null || true)"
+fi
+[[ -n "$GH_TOKEN" ]] || { echo "ci-cho: không lấy được token gh" >&2; exit 4; }
+export GH_TOKEN
+# Repo đích: REPO > remote `origin` > `gh repo view`. KHÔNG dựa vào mặc định của gh trước: ở hard fork có remote `upstream`
+# mà chưa `gh repo set-default`, `gh repo view` trả repo upstream (phiếu LO1 tsufiles 03/12/2026).
+repo_tu_url() { # git@github.com:o/r.git | https://github.com/o/r(.git) | ssh://git@github.com/o/r ⇒ o/r
+  local u="${1%.git}"; u="${u%/}"
+  [[ "$u" =~ github\.com[:/]([^/]+)/([^/]+)$ ]] && echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+  return 0
+}
+if [[ -z "${REPO:-}" ]]; then
+  REPO="$(repo_tu_url "$(git remote get-url origin 2>/dev/null || true)")"
+  [[ -n "$REPO" ]] || REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+fi
+[[ "$REPO" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || { echo "ci-cho: không xác định được REPO (đặt REPO=org/ten)" >&2; exit 4; }
+
+if (( TAT_CA )); then
+  toi=$(gh api user --jq .login)
+  mapfile -t DICH < <(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.user.login == \"$toi\") | .number")
+  (( ${#DICH[@]} )) || { echo "ci-cho: $REPO không có PR mở của $toi"; exit 0; }
+fi
+(( ${#DICH[@]} )) || DICH=(HEAD)
+
+# Workflow dispatch được: có workflow_dispatch và chạy cho PR (tạo check bắt buộc). Đọc từ cây làm việc (cùng nhánh với đích thường gặp).
+workflows() {
+  if [[ -n "${CI_CHO_WORKFLOWS:-}" ]]; then
+    printf '%s\n' $CI_CHO_WORKFLOWS
+    return
+  fi
+  local top; top=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+  local f
+  for f in "$top"/.github/workflows/*.yml "$top"/.github/workflows/*.yaml; do
+    [[ -f "$f" ]] || continue
+    grep -qE '^\s*workflow_dispatch\s*:' "$f" || continue
+    grep -qE '^\s*pull_request\s*:|^on:\s*\[?.*\bpull_request\b' "$f" || continue
+    basename "$f"
+  done
+}
+
+su_co_github() { # in một dòng khi có thành phần liên quan không operational hoặc sự cố chưa giải quyết; im lặng khi ổn
+  # Giữ phản hồi trong biến rồi mới phân tích: không ống `curl | python` (Scorecard Pinned-Dependencies downloadThenRun, phiếu RQ1).
+  local tt
+  tt="$(curl -fsS --max-time 15 https://www.githubstatus.com/api/v2/summary.json 2>/dev/null)" || tt=""
+  python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+quan_trong = {"Actions", "Webhooks", "Pull Requests", "API Requests", "Git Operations"}
+loi = ["%s=%s" % (c["name"], c["status"]) for c in d["components"] if c["name"] in quan_trong and c["status"] != "operational"]
+su_co = ["sự cố: " + i["name"] for i in d.get("incidents", []) if i.get("status") != "resolved"]
+if loi or su_co:
+    print("GitHub đang sự cố: " + "; ".join(loi + su_co))
+' <<<"$tt" 2>/dev/null || echo "không đọc được githubstatus.com"
+}
+
+giai() { # giai <đích> ⇒ "sha nhánh base" (nhánh/base "-" khi không biết; base chỉ có với PR)
+  local d="$1"
+  if [[ "$d" =~ ^[0-9]+$ ]]; then
+    gh api "repos/$REPO/pulls/$d" --jq '.head.sha + " " + .head.ref + " " + (.base.ref // "-")' 2>/dev/null
+  elif [[ "$d" == HEAD ]]; then
+    echo "$(git rev-parse HEAD) $(git rev-parse --abbrev-ref HEAD) -"
+  else
+    echo "$d - -"
+  fi
+}
+
+# Check-run MỚI NHẤT theo tên (ruleset chỉ xét bản mới nhất): started_at null (đang xếp hàng) coi là mới nhất; hoà thì id lớn hơn.
+MOI_NHAT='group_by(.name) | map(max_by([(.started_at // "9999"), .id]))'
+DO='(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required")'
+
+tom_tat() { # tom_tat <sha> ⇒ "tổng chưa_xong đỏ" của check-run github-actions mới nhất theo tên
+  gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq "
+    [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | . as \$r
+    | \"\\(\$r | length) \\([\$r[] | select(.status != \"completed\")] | length) \\([\$r[] | select($DO)] | length)\"" 2>/dev/null || echo "0 0 0"
+}
+
+thieu_bat_buoc() { # thieu_bat_buoc <sha> <base>: in tên check bắt buộc của ruleset nhánh base chưa có check-run (mọi app) hay commit status trên SHA
+  local can co
+  # Hai nguồn: ruleset (rules/branches) + bảo vệ nhánh cổ điển (branches/<base>/protection - cần quyền admin, thiếu quyền thì bỏ qua).
+  can=$( { gh api "repos/$REPO/rules/branches/$2" --jq '.[] | select(.type == "required_status_checks")
+             | .parameters.required_status_checks[].context' 2>/dev/null
+           gh api "repos/$REPO/branches/$2/protection/required_status_checks" --jq '.contexts[]' 2>/dev/null; } | sort -u) || return 0
+  [[ -n "$can" ]] || return 0
+  co=$( { gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq '.check_runs[].name' 2>/dev/null
+          gh api "repos/$REPO/commits/$1/status" --jq '.statuses[].context' 2>/dev/null; } | sort -u)
+  comm -23 <(printf '%s\n' "$can") <(printf '%s\n' "$co")
+}
+
+in_loi() { # in_loi <sha>: tên job đỏ (mới nhất theo tên) + dòng lỗi/test hỏng (đủ để sửa mà không mở log dài)
+  local ds run
+  ds=$(gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq "
+    [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | .[] | select($DO)
+    | \"\\(.name)\\t\\(.conclusion)\\t\\(.html_url)\"" 2>/dev/null || true)
+  [[ -n "$ds" ]] || return 0
+  awk -F'\t' '{ printf "  - %s [%s] %s\n", $1, $2, $3 }' <<<"$ds"
+  # Run id lấy từ html_url của check-run (…/actions/runs/<id>/job/<id>) - KHÔNG dùng bộ lọc actions/runs?head_sha= (sót run lúc sự cố,
+  # lẫn run đỏ cũ đã chạy lại).
+  for run in $(grep -oE '/actions/runs/[0-9]+' <<<"$ds" | grep -oE '[0-9]+$' | sort -u); do
+    gh run view "$run" -R "$REPO" --log-failed 2>/dev/null | sed 's/^.*Z //' |
+      grep -E '^\s*(FAIL|✕|not ok|Tests:|Test Suites:|error(\[E[0-9]+\])?:|LỖI|TRƯỢT|HỎNG)|● .* › |##\[error\]|panicked at' |
+      sort -u | head -25 || true
+  done
+}
+
+echo "ci-cho: $REPO, đích: ${DICH[*]} (trần ${HAN_CHO}s, tự dispatch sau ${TRE}s: $([[ $KICH == 1 ]] && echo có || echo không))"
+declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=()
+bat_dau=$SECONDS
+da_bao=0
+while :; do
+  troi=$((SECONDS - bat_dau))
+  xong=0
+  khong_run=0
+  for d in "${DICH[@]}"; do
+    read -r sha nhanh base < <(giai "$d")
+    # gh api 404 kèm --jq vẫn in "  -" (null + " ") ⇒ sha = "-": trước đây đi tiếp và thoát 1 như "đỏ" (phiếu LO1).
+    if [[ ! "${sha:-}" =~ ^[[:alnum:]]{4,64}$ || "$sha" == null ]]; then # đích không tồn tại/không đọc được = lỗi dùng (mã 4)
+      if [[ "$d" =~ ^[0-9]+$ ]]; then
+        echo "ci-cho: không thấy PR $d ở $REPO (repo fork? đặt REPO=org/ten hoặc \`gh repo set-default\`)" >&2
+      else echo "ci-cho: không giải được đích $d" >&2; fi
+      exit 4
+    fi
+    read -r tong chua so_do < <(tom_tat "$sha")
+    if (( tong > 0 && chua == 0 )); then
+      if [[ -n "${DA_DISPATCH[$sha]:-}" ]]; then # chờ run trễ của sự kiện PR sau dispatch
+        : "${XANH_LUC[$sha]:=$SECONDS}"
+        if (( SECONDS - XANH_LUC[$sha] < SAU_KICH )); then
+          [[ -n "${DA_BAO_TRE[$sha]:-}" ]] || { DA_BAO_TRE[$sha]=1; echo "ci-cho: đã dispatch - chờ thêm ${SAU_KICH}s cho run trễ của sự kiện PR ($d)"; }
+          continue
+        fi
+      fi
+      KQ[$d]="$sha $tong $so_do ${base:--}"
+      xong=$((xong + 1))
+      continue
+    fi
+    if (( tong == 0 )); then
+      khong_run=$((khong_run + 1))
+      : "${THAY_LUC[$sha]:=$SECONDS}"
+      if (( SECONDS - THAY_LUC[$sha] >= TRE )) && [[ -z "${DA_KICH[$sha]:-}" ]]; then
+        DA_KICH[$sha]=1
+        tin=$(su_co_github)
+        echo "ci-cho: $d (${sha:0:12}) chưa có check github-actions sau ${TRE}s. ${tin:-GitHub không báo sự cố ⇒ xem 'on:'/paths-ignore/quyền Actions.}"
+        if (( KICH )) && [[ "$nhanh" != - ]]; then
+          mapfile -t wfs < <(workflows)
+          (( ${#wfs[@]} )) || echo "ci-cho: không có workflow nào khai workflow_dispatch ⇒ không tự kích được (thêm 'workflow_dispatch:' - GIT_WORKFLOW 4.6)."
+          for wf in "${wfs[@]}"; do
+            if gh workflow run "$wf" -R "$REPO" --ref "$nhanh" >/dev/null 2>&1; then
+              DA_DISPATCH[$sha]=1
+              echo "ci-cho: đã dispatch $wf --ref $nhanh"
+            else
+              echo "ci-cho: KHÔNG dispatch được $wf --ref $nhanh (nhánh thiếu workflow_dispatch hoặc API lỗi)"
+            fi
+          done
+        fi
+      fi
+    fi
+  done
+  (( xong == ${#DICH[@]} )) && break
+  if (( troi >= HAN_CHO )); then
+    tin=$(su_co_github)
+    if (( khong_run > 0 )) && [[ -n "$tin" && "$tin" != "không đọc được githubstatus.com" ]]; then
+      echo "ci-cho: HẾT TRẦN ${HAN_CHO}s, $khong_run đích không có run. $tin"
+      exit 3
+    fi
+    echo "ci-cho: HẾT TRẦN ${HAN_CHO}s - xong $xong/${#DICH[@]} đích"
+    exit 2
+  fi
+  if (( troi >= TRE * 2 && da_bao == 0 )); then
+    da_bao=1
+    echo "ci-cho: $(date +%H:%M) đang chờ, xong $xong/${#DICH[@]} đích. $(su_co_github)"
+  fi
+  sleep "$NHIP"
+done
+
+ma=0
+for d in "${DICH[@]}"; do
+  read -r sha tong so_do base <<<"${KQ[$d]}"
+  if (( so_do == 0 )); then
+    thieu=""
+    [[ "$base" == - ]] || thieu=$(thieu_bat_buoc "$sha" "$base")
+    if [[ -n "$thieu" ]]; then
+      echo "ci-cho: THIẾU CHECK BẮT BUỘC $d (${sha:0:12}) - $tong check github-actions xanh nhưng ruleset '$base' còn đòi:"
+      sed 's/^/  - /' <<<"$thieu"
+      echo "  ⇒ workflow tạo check đó chưa chạy (thiếu workflow_dispatch? paths-ignore?) - GIT_WORKFLOW 4.6"
+      (( ma == 1 )) || ma=5
+    else
+      echo "ci-cho: XANH $d (${sha:0:12}) - $tong check github-actions"
+      if [[ "$d" =~ ^[0-9]+$ ]]; then # đo 03/12 (#192): check xanh đủ mà PR vẫn BLOCKED vì bảng check phía PR chưa cập nhật lúc sự cố
+        ms=$(gh api "repos/$REPO/pulls/$d" --jq '.mergeable_state // ""' 2>/dev/null || true)
+        [[ "$ms" != blocked ]] || echo "  LƯU Ý: GitHub vẫn chặn gộp #$d (mergeable_state=blocked): thiếu duyệt bắt buộc, hoặc bảng check phía PR chưa cập nhật (sự cố) ⇒ KHÔNG --admin; chờ/kiểm lại sau."
+      fi
+    fi
+  else
+    echo "ci-cho: ĐỎ $d (${sha:0:12}) - $so_do/$tong check hỏng:"
+    in_loi "$sha"
+    ma=1
+  fi
+done
+exit "$ma"

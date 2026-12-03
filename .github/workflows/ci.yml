@@ -4,6 +4,7 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 
@@ -78,6 +79,28 @@ jobs:
       - run: cargo audit
       - run: cargo deny check
 
+  website:
+    name: Website (build, check-dist, a11y, giao diện)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:a11y
+      - run: npm run check:theme
+
   tray:
     name: Khay Tauri (typecheck, test, clippy)
     runs-on: ubuntu-24.04
@@ -109,3 +132,31 @@ jobs:
         run: |
           mkdir -p dist
           cd src-tauri && cargo clippy --all-targets --locked -- -D warnings
+
+  brand:
+    name: Bộ nhận diện (tệp sinh khớp ảnh gốc)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VTRACER_VERSION: '0.6.4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/brand/package-lock.json
+      - run: npm --prefix tools/brand ci --ignore-scripts
+      - run: npm --prefix tools/brand audit --audit-level=moderate
+      - name: vtracer ghim phiên bản (crates.io, --locked)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: vtracer
+        with:
+          path: ~/.local/opt/vtracer-${{ env.VTRACER_VERSION }}
+          key: vtracer-${{ runner.os }}-${{ env.VTRACER_VERSION }}
+      - if: steps.vtracer.outputs.cache-hit != 'true'
+        run: cargo install vtracer --version "$VTRACER_VERSION" --locked --root "$HOME/.local/opt/vtracer-$VTRACER_VERSION"
+      - run: echo "$HOME/.local/opt/vtracer-${VTRACER_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Tệp nhận diện đã commit khớp ảnh gốc + dây chuyền (BRAND_ASSETS mục 15)
+        run: npm --prefix tools/brand run check

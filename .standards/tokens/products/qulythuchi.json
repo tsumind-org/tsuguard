@@ -15,6 +15,7 @@
   "shape": "mem",
   "motif": "cot-tang-truong",
   "fontDisplay": "Be Vietnam Pro",
+  "fontMono": "JetBrains Mono",
   "colors": {
     "light": {
       "text-link": "#056641",

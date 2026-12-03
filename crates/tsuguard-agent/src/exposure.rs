@@ -206,7 +206,9 @@ pub fn check_file(path: &Path, external: bool) -> Result<Option<AuditItem>, Stri
     if !candidate(&name) {
         return Ok(None);
     }
-    let h = head(path);
+    // Chỉ có trên đám mây: tên tệp vẫn xét được (khoá/.env trên ổ ngoài) nhưng KHÔNG mở - mở là tải về qua mạng.
+    let cloud = tsuguard_core::cloud::path_is_cloud_only(path);
+    let h = if cloud { Vec::new() } else { head(path) };
     if external {
         let key = crate::audit::signing_key_kind(&name, path)
             .filter(|_| !crate::audit::is_test_fixture(path));
@@ -222,6 +224,9 @@ pub fn check_file(path: &Path, external: bool) -> Result<Option<AuditItem>, Stri
                 ),
             )));
         }
+    }
+    if cloud {
+        return Ok(None);
     }
     let Some((format, hits)) = archive_secrets(path, &name, &h)? else {
         return Ok(None);
@@ -253,7 +258,12 @@ pub fn check_file(path: &Path, external: bool) -> Result<Option<AuditItem>, Stri
 }
 
 /// Duyệt các ổ ngoài (S7).
-pub fn scan_mounts(mounts: &[Mount], items: &mut Vec<AuditItem>, errors: &mut Vec<String>) {
+pub fn scan_mounts(
+    mounts: &[Mount],
+    items: &mut Vec<AuditItem>,
+    errors: &mut Vec<String>,
+    cloud_only: &mut Vec<String>,
+) {
     for m in mounts {
         let mut seen = 0usize;
         let mut walker = walkdir::WalkDir::new(&m.path)
@@ -269,6 +279,17 @@ pub fn scan_mounts(mounts: &[Mount], items: &mut Vec<AuditItem>, errors: &mut Ve
                     m.path.display()
                 ));
                 break;
+            }
+            if entry.depth() > 0
+                && entry
+                    .metadata()
+                    .is_ok_and(|m| tsuguard_core::cloud::is_cloud_only(&m))
+            {
+                cloud_only.push(entry.path().display().to_string());
+                if entry.file_type().is_dir() {
+                    walker.skip_current_dir();
+                }
+                continue;
             }
             if entry.file_type().is_dir() {
                 if entry.depth() > 0 && SKIP_DIRS.iter().any(|s| entry.file_name() == *s) {

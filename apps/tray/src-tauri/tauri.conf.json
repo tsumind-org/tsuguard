@@ -14,12 +14,14 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Tsu Guard",
         "width": 960,
         "height": 680,
         "minWidth": 640,
         "minHeight": 480,
-        "visible": true
+        "visible": true,
+        "additionalBrowserArgs": "--disable-background-networking --disable-component-update --disable-domain-reliability --no-pings --disable-sync --disable-client-side-phishing-detection --disable-breakpad --metrics-recording-only --disable-features=msSmartScreenProtection,msWebOOUI,msPdfOOUI,msEdgeDiagnosticData,msImplicitSignin,msEdgeTranslate,AutofillServerCommunication,OptimizationHints,MediaRouter,SpareRendererForSitePerProcess"
       }
     ],
     "security": {

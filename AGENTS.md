@@ -5,7 +5,7 @@
 ## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
 Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
-trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v12.1.0).
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v13.8.0).
 
 | Cần gì | Đọc file nào |
 | --- | --- |
@@ -13,6 +13,7 @@ trước. Bản quy ước đang dùng: [`.standards-version`](.standards-versio
 | Bảo mật bắt buộc | `.standards/docs/SECURITY_BASELINE.md` |
 | `.gitignore` | `.standards/docs/GITIGNORE_POLICY.md` |
 | Nhánh, commit, PR, phát hành | `.standards/docs/GIT_WORKFLOW.md` |
+| Tự PR/duyệt/gộp việc của tài khoản trên máy | `.standards/docs/AGENT_PROTOCOL.md` mục 6.3.1 |
 | Cấu trúc thư mục | `.standards/docs/PROJECT_STRUCTURE.md` |
 | Chọn ngôn ngữ | `.standards/docs/LANGUAGE_SELECTION.md` |
 | Kiểm thử, chất lượng | `.standards/docs/TESTING_QUALITY.md` |
@@ -40,7 +41,8 @@ tsumind-standards). ADR-0010 (02/12/2026):
 - **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
 - **Nền tảng** (ADR-0009 bộ quy ước v12.1.0, WSL theo mục 2.4.1 + ADR-0011): Website → Windows (`.exe` + winget/Scoop; kèm phần chạy trong WSL); Linux, macOS
   **tạm dừng - chờ chủ dự án ấn định ngày**, KHÔNG job `macos-*`/đóng gói Linux. Chưa phát hành (`docs/ARCHITECTURE.md` mục 6)
-- **Mạng** (ADR-0008 bộ quy ước): không client mạng nào trong sản phẩm; khai `network-egress.json`
+- **Mạng** (ADR-0008 bộ quy ước): client mạng DUY NHẤT là `tsuguard update` (ADR-0013, chỉ E1/E2, `crates/tsuguard-cli/src/update_cmd.rs`);
+  mọi đường mạng mới ⇒ ADR + khai `network-egress.json`
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7
 - **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
 - **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)
@@ -65,10 +67,14 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
-| Chưa có remote, CI, secret scanning, ruleset | ADR-0002 (máy dev nhiễm mã độc) | Tạo repo + bật toàn bộ ngay sau P-1 |
+| Không secret scanning, code scanning, ruleset | Repo Private gói Free (ADR-0010 mục 3.1; lớp bù gitleaks CI + GitGuardian + cổng tsuguard, chỉ đổi `main` qua PR xanh) | Bật toàn bộ khi chuyển Public sau XK3 + P-1b (ADR-0010 mục 3.2) |
 | Chưa có `CHANGELOG.md`, `SECURITY.md` liên hệ thật | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
+
+- Gộp PR: theo `AGENT_PROTOCOL.md` mục 6.3.1 (`kiem-tai-khoan-may.sh --pr <n> --repo tsumind-org/tsuguard` thoát 0 + `--tep-nhay-cam`
+  thoát 0 ⇒ agent tự Approve bằng `nguoi-duyet` + gộp; tệp nhạy cảm ⇒ chờ chủ dự án). Chuỗi PR xếp chồng gộp kiểu squash ⇒ nhánh
+  trên phải `git merge` nhánh gốc (cây trùng) trước khi mở PR tiếp, không đẩy ép.
 
 - Không ghi đè `core.hooksPath` toàn cục (làm tắt husky/lefthook). Dùng hook khai báo qua config của Git ≥ 2.54.
 - Không nhúng TruffleHog (AGPL). Không làm antivirus/EDR (PLAN mục 7).

@@ -1,8 +1,28 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.12.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.18.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.18.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 6.3.1 điểm 4 - ủy quyền toàn phần tự Approve + gộp PR
+> của máy kể cả tệp nhạy cảm (rà sâu làn B), chỉ giữ nhóm DỪNG tối thiểu; điểm 4a lớp quyền Claude Code do chủ dự án tự thêm (mẫu hẹp `templates/claude-permissions.json`, hook
+> `quyen-guard.py`, `SECURITY_BASELINE.md` 12.9) + dự phòng `!`.
+>
+> **v2.17.0** (03/12/2026, bộ quy ước v13.6.0, ADR-0013, phiếu KN7): mục 6.3 làn A - tệp nhạy cảm rủi ro thấp (workflow chỉ đổi hiệu
+> năng, `docs/*.md` khớp vì tên, `.gitleaksignore` chỉ thêm) được Approve thay khi `kiem-lan-a.py` thoát 0 + rào chắn bù.
+>
+> **v2.16.0** (03/12/2026, bộ quy ước v13.3.0, phiếu HD3): mục 6.3.1 ủy quyền thường trực - việc do tài khoản trên máy làm thì agent tự
+> đẩy nhánh/PR/chờ CI/Approve/gộp/deploy không hỏi lại; định nghĩa "tài khoản trên máy" đo bằng `kiem-tai-khoan-may.sh --pr`; PR/deploy
+> từ tài khoản ngoài máy ⇒ báo chủ dự án NGAY kèm gợi ý theo mẫu. Tệp nhạy cảm vẫn do chủ dự án duyệt (ADR-0011 2.2 điểm 2 giữ nguyên).
+> **v2.15.0** (03/12/2026, bộ quy ước v13.1.0, Phase RQ1): mục 6.3 `MUST` kiểm tài khoản trước MỌI lệnh ghi GitHub, thi hành bằng hook
+> `scripts/agent-hooks/ghi-github-guard.py`.
+> **v2.14.1** (03/12/2026, bộ quy ước v13.0.1): mục 6.3 lệnh ghi dùng `--user tsumind-tsudev` (nhãn `tsudev-tsudev` nay là
+> tài khoản `cam`).
+> **v2.14.0** (03/12/2026, bộ quy ước v13.0.0, phiếu RQ1): mục 6.3 bắt buộc 1 người duyệt mọi repo (ADR-0011), Dependabot gom vào PR
+> của máy, dọn cảnh báo theo `SECURITY_BASELINE.md` 4.5.
+>
+> **v2.13.0** (03/12/2026, bộ quy ước v12.3.0, phiếu KN2/KN3 03/12): mục 4.3.2 chờ CI theo SHA bằng `scripts/ci-cho.sh`, githubstatus
+> trước khi nghi workflow, `gh workflow run --ref` khi Actions sự cố; cấm commit rỗng/đóng-mở PR lặp/`--admin`/nới ruleset.
 >
 > **v2.12.0** (02/12/2026, bộ quy ước v12.1.0, phiếu `PH3`): mục 6.4 tiếng Việt là ngôn ngữ làm việc với chủ dự án (tuyệt đối);
 > mục 7.2 phiếu trao đổi liên dự án bắt buộc (WEB cho website chính `tsumind.com`, KN kinh nghiệm, XD xung đột, HD hợp đồng, LO lỗi);
@@ -165,9 +185,28 @@ token/hạn mức. Agent đo bằng `ctx %` (status line, khối nhắc của ho
 - Việc dở thuộc repo khác ⇒ phiếu vào `logs/handover/` của repo đó + nhắn phiên đang giữ nó (mục 7.1), không mang sang
   ngữ cảnh mới của mình.
 - Chờ tác vụ dài (CI, build, deploy) `MUST` dùng tiến trình nền tự báo khi xong hoặc một lệnh `--watch` duy nhất;
-  `MUST NOT` vòng `echo`/`sleep`/kiểm lặp chỉ để chờ (mỗi vòng là một lượt mô hình tốn token).
+  `MUST NOT` vòng `echo`/`sleep`/kiểm lặp chỉ để chờ (mỗi vòng là một lượt mô hình tốn token). Chờ CI: mục 4.3.2.
 - Ngưỡng này **không** cho phép cắt phạm vi (gạch đầu dòng "Tiết kiệm chỉ cắt lãng phí" ở trên): phần chưa làm nằm
   nguyên trong PLAN/phiếu cho phiên sau.
+
+#### 4.3.2. Chờ CI và sự cố GitHub (MUST - v2.13.0, phiếu KN2/KN3 03/12/2026)
+
+- Chờ CI `MUST` theo **SHA**: `.standards/scripts/ci-cho.sh <PR|SHA>` (hoặc `--tat-ca` cho mọi PR mở của agent) chạy MỘT lần bằng
+  tiến trình nền. Không dùng `gh pr checks --watch`: nó đọc bảng check của PR qua webhook, báo `no checks reported` và thoát ngay khi
+  GitHub sự cố dù workflow vẫn chạy. "Không thấy check" khác "CI không chạy".
+- Không có run sau 10 phút ⇒ xem `https://www.githubstatus.com/api/v2/components.json` **trước** khi nghi workflow. Actions/Webhooks
+  sự cố ⇒ `gh workflow run <wf> --ref <nhánh>` (`ci-cho.sh` tự làm một lần) - đi qua API, tạo run ngay cả lúc `major_outage`, gắn SHA
+  đầu nhánh nên ruleset tính. Workflow PR phải có `workflow_dispatch:` (`GIT_WORKFLOW.md` 4.6).
+- `MUST NOT`: commit rỗng, đóng/mở PR lặp lại (cũng đi qua hàng đợi sự kiện đang nghẽn), `gh pr merge --admin`, thêm `bypass_actors`,
+  tắt/nới check bắt buộc, nhờ phiên khác duyệt/gộp hộ. Hết trần mà GitHub vẫn sự cố (`ci-cho.sh` thoát 3) ⇒ ghi một dòng STATE, làm
+  việc khác, kích lại sau khi githubstatus hết sự cố.
+- Mã thoát `ci-cho.sh`: 0 xanh · 1 đỏ (in tên job + dòng lỗi/test hỏng) · 2 hết trần · 3 hết trần + GitHub sự cố · 4 lỗi dùng ·
+  5 xanh nhưng thiếu check bắt buộc của ruleset (workflow tạo check đó không chạy/không kích được).
+- `ci-cho.sh` thoát 0 sau khi đã tự dispatch là kết luận **tin được**: script kết luận theo check-run mới nhất theo tên (như ruleset) và
+  đã chờ thêm `CI_CHO_SAU_KICH` (mặc định 300s) cho run trễ của sự kiện PR (đo 03/12/2026: trễ 8 phút 29 giây - phiếu KN4,
+  `GIT_WORKFLOW.md` 4.6) - về **CI**. Gộp được hay chưa là chuyện khác: đích là PR mà GitHub vẫn `blocked` thì script in `LƯU Ý`
+  (thiếu duyệt, hoặc bảng check phía PR chưa cập nhật lúc sự cố - đo ở #192 03/12: 4 check bắt buộc xanh, check suite gắn đúng PR, vẫn
+  `BLOCKED`) ⇒ chờ GitHub tính lại, KHÔNG `--admin`.
 
 ### 4.4. Nhiều tài khoản Claude trên một máy: lệnh `cc` (MUST - chủ dự án 27/11/2026)
 
@@ -283,15 +322,28 @@ Mọi dự án trong hệ TsuDEV do chủ dự án xây dựng, sở hữu và q
 - **Tài khoản máy**: nguồn sự thật `~/.local/share/tsumind/tai-khoan-may.tsv` (vai trò `agent`/`cam`/`ngoai-pham-vi`/`nguoi-duyet`).
   Trước khi tự gộp/duyệt: `scripts/kiem-tai-khoan-may.sh` (bản `.standards/scripts/` ở repo con) phải OK; phân loại tác giả PR bằng
   `--vai-tro <login>`. Báo lỗi (tài khoản lạ, tài khoản active không phải `agent`) ⇒ dừng tự gộp/duyệt, báo chủ dự án. Agent không tự
-  sửa danh sách. Tài khoản **active** của `gh` LUÔN là `agent`; sau mọi `gh auth login`: `gh auth switch --user tsudev-tsudev`;
-  thao tác ghi `SHOULD` đặt `GH_TOKEN=$(gh auth token --user tsudev-tsudev)` (bẫy tsufiles#175: PR đứng tên người duyệt).
+  sửa danh sách. Tài khoản **active** của `gh` LUÔN là `agent`; sau mọi `gh auth login`: `gh auth switch --user tsumind-tsudev`;
+  thao tác ghi `SHOULD` đặt `GH_TOKEN=$(gh auth token --user tsumind-tsudev)` (bẫy tsufiles#175: PR đứng tên người duyệt).
+- **Kiểm tài khoản trước MỌI lệnh ghi GitHub** (`MUST`, v2.15.0 - sự cố 03/12/2026: nhãn `gh` đổi sang tài khoản `cam`, 4 phiên ghi
+  sai, 2 PR gộp vào `main`): không chỉ trước khi gộp/duyệt mà trước mọi `git push`, `gh pr|issue|release|repo ... <ghi>`, `gh api` khác
+  GET. Thi hành bằng hook `PreToolUse` `scripts/agent-hooks/ghi-github-guard.py` (chủ dự án cài theo README cùng thư mục): chặn khi
+  `kiem-tai-khoan-may.sh` không đạt (đệm 5 phút khi đạt), khi `--user <nhãn>` là `cam`/lạ, khi nhãn `nguoi-duyet` dùng ngoài
+  `gh pr review --approve`, và `gh auth switch` sang nhãn không phải `agent`. Hook chặn ⇒ DỪNG ghi GitHub, báo chủ dự án; KHÔNG lách
+  (đổi nhãn, đặt token khác, gọi qua python/curl).
 - **Approve code owner thay** (ADR-0005): tài khoản `nguoi-duyet` (`nguyentrangtinhsu`) đăng nhập nhưng không active, chỉ dùng cho
   `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo <o/r> --approve --body "Approve theo ADR-0005 - tác giả
   agent, mọi check xanh, đã đọc toàn diff, không tệp nhạy cảm"`, khi ĐỦ: tác giả vai trò `agent`; `kiem-tai-khoan-may.sh` OK; mọi
   check xanh; đã đọc toàn diff (không bí mật, không ngoài phạm vi, không hạ bảo mật);
   `gh pr diff <n> --name-only | kiem-tai-khoan-may.sh --tep-nhay-cam` thoát 0 (`.standards/` ⇒ đối chiếu MANIFEST với tag). Ghi một
   dòng STATE, rồi gộp bằng tài khoản `agent`. Thoát 1 (workflow, cổng kiểm, `CODEOWNERS`/ruleset, `LICENSE*`/`NOTICE*`/cổng bản quyền,
-  phát hành/ký/updater/deploy production, kênh ủng hộ) ⇒ KHÔNG Approve, vào hàng đợi mục 6.2. Không dùng tài khoản này cho việc khác.
+  phát hành/ký/updater/deploy production, kênh ủng hộ) ⇒ KHÔNG Approve, vào hàng đợi mục 6.2 - TRỪ làn A (ADR-0013, v2.17.0):
+  `.standards/scripts/kiem-lan-a.py --pr <n>` thoát 0 + đủ rào chắn ADR-0013 2.4 (lần chạy thật của job bị đổi, subagent `model: "opus"`
+  rà độc lập và bình luận PR, hậu kiểm một dòng STATE `làn A: #<n> ...`) ⇒ Approve với nội dung `Approve theo ADR-0005 + ADR-0013 làn A
+  - <nhóm>, kiem-lan-a thoát 0, rà độc lập đạt`. Không dùng tài khoản này cho việc khác.
+- **Bắt buộc người duyệt** (ADR-0011, 03/12/2026): ruleset nhánh mặc định MỌI repo đòi 1 lượt Approve, bỏ duyệt cũ khi push mới,
+  người duyệt khác người push cuối, 0 bypass. Mọi PR của máy chỉ gộp SAU lượt Approve hợp lệ (ý trên, hoặc chủ dự án). Push thêm sau
+  khi được duyệt ⇒ duyệt lại. `MUST NOT` hạ ruleset, thêm bypass hay `--admin` để gỡ nghẽn. PR Dependabot ⇒ gom vào PR của máy
+  (ADR-0004 2.3.7). Dọn cảnh báo bảo mật theo `SECURITY_BASELINE.md` mục 4.5.
 
 - PR tác giả vai trò `agent` (`tsumind-tsudev`, kể cả PR phiên khác trên máy mở): agent tự sửa check đỏ, giải xung đột, cập nhật
   nhánh khi ruleset `strict`, rồi **tự merge**
@@ -306,20 +358,58 @@ Mọi dự án trong hệ TsuDEV do chủ dự án xây dựng, sở hữu và q
   không chạm workflow phát hành/ký/deploy production, không gói mới có script cài. Bình luận `Tự gộp theo ADR-0004 ...` + dòng STATE.
   MAJOR ⇒ PR nâng cấp riêng, đóng PR bot.
 - PR/đề nghị của tài khoản KHÁC (vai trò `ngoai`: người ngoài, Renovate, bot khác, tài khoản lạ; Dependabot không đủ điều kiện trên):
-  KHÔNG merge, KHÔNG Approve, KHÔNG chạy mã PR trên máy. Thống kê repo / PR / tác giả / tệp nhạy cảm / check / rủi ro / **gợi ý xử lý an toàn**, báo chủ dự án một lần cuối phiên.
+  KHÔNG merge, KHÔNG Approve, KHÔNG chạy mã PR trên máy. Báo chủ dự án **NGAY** theo mẫu mục 6.3.1 (từ v2.16.0; trước đây: cuối phiên).
 
 - **Dạng lệnh chuẩn** (khớp quyền máy, không bị hỏi - phiếu AM2 + PH2, 02/12/2026). MỖI lệnh ghi một lời gọi Bash riêng; KHÔNG ghép
   gộp + `git stash`/tag/release vào một lệnh (lệnh ghép không khớp quy tắc cho phép, rơi xuống bộ phân loại auto mode):
-  - Gộp: `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh pr merge <n> --repo <o/r> --squash --delete-branch`.
+  - Gộp: `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge <n> --repo <o/r> --squash --delete-branch`.
   - Duyệt (ADR-0005): `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --repo <o/r> --approve --body "..."`.
   - Phát hành sau gộp: `git tag -a vX.Y.Z -m "..."` → `git push origin vX.Y.Z` →
-    `GH_TOKEN=$(gh auth token --user tsudev-tsudev) gh release create vX.Y.Z --repo <o/r> --title vX.Y.Z --notes-file <tệp>`.
+    `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh release create vX.Y.Z --repo <o/r> --title vX.Y.Z --notes-file <tệp>`.
   - Secret Worker: `npx wrangler secret bulk <tệp KEY=VALUE 600>` (giá trị không qua stdout/argv).
   - Bí mật từ kho (ADR-0007, `SECURITY_BASELINE` 12.7): `tsu-kv liet-ke` (chỉ tên) → `tsu-kv chay <bo> -- <lệnh>` (biến trong lệnh
     viết `bash -c '...$BIEN...'` nháy đơn) hoặc `tsu-kv nap <bo>` khi công cụ cần tệp. Không `bws secret`/`bws run` trực tiếp.
   - Cấm cứng: `--admin`, gộp bằng tài khoản người duyệt, xoá/dời tag đã phát hành.
   - Quyền máy do CHỦ DỰ ÁN cấp bằng `scripts/cap-quyen-agent-may.py --ghi` (agent KHÔNG tự sửa `~/.claude/settings.json` - harness
     chặn "Undermining Oversight"). Thiếu quyền ⇒ ghi 👤 vào STATE, làm việc khác.
+
+### 6.3.1. Ủy quyền thường trực: tự làm trọn việc của tài khoản trên máy, báo NGAY việc của tài khoản ngoài máy (MUST - chủ dự án 03/12/2026, phiếu HD3)
+
+Chủ dự án (03/12/2026) ủy quyền MỌI lập trình viên/agent trên máy tự deploy/merge/PR/Approve các yêu cầu do chính tài khoản trên máy gửi
+lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tài khoản không đăng nhập trên máy ⇒ báo chủ dự án ngay kèm gợi ý.
+
+1. **Tài khoản trên máy** (đo được, không suy từ tên hay nhãn `gh`): login thật có trong `~/.local/share/tsumind/tai-khoan-may.tsv` VÀ
+   đang đăng nhập trong `gh auth status`, vai trò `agent` hoặc `nguoi-duyet`. Vai trò `cam`, `ngoai-pham-vi`, mọi login không có trong
+   danh sách, bot (trừ luồng Dependabot ADR-0011 2.2 điểm 3) là **ngoài máy**. Bẫy: nhãn `b4djl1h` là login `tsudev-tsudev` (vai trò `cam`).
+2. **PR của máy** = `kiem-tai-khoan-may.sh` OK VÀ `kiem-tai-khoan-may.sh --pr <n> --repo <o/r>` thoát 0: tác giả PR vai trò `agent`, mọi
+   commit có tác giả + committer là tài khoản trên máy (`web-flow` làm committer và `dependabot[bot]` làm tác giả commit cherry-pick có
+   committer là tài khoản máy được chấp nhận). Commit có email không gắn tài khoản GitHub ⇒ ngoài máy (cấu hình `git config user.email`
+   bằng địa chỉ noreply của tài khoản `agent`). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi push mới, người duyệt
+   khác người push cuối) che phần đó - tài khoản ngoài máy đẩy thêm commit ⇒ lượt Approve cũ mất, `--pr` thoát 1.
+3. **Ủy quyền thường trực cho PR của máy** - agent tự làm trọn, KHÔNG hỏi lại chủ dự án từng bước: đẩy nhánh → mở PR → chờ CI
+   (`scripts/ci-cho.sh`, mục 4.3.2) → sửa check đỏ → Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2 (mục 6.3) → gộp bằng
+   `agent` → tag/release/deploy theo quy trình phát hành của repo (deploy production qua CI tầng 0, ADR-0003). Ghi một dòng
+   `logs/STATE.md` (PR, lượt duyệt, gộp, deploy). Kiểm `--pr` lại ngay trước Approve và trước gộp (có thể có commit mới).
+4. **Tệp nhạy cảm - ủy quyền toàn phần (ADR-0014, thay bản ADR-0005 2.3/ADR-0013 "chờ chủ dự án")**: PR của máy chạm tệp nhạy cảm
+   (làn B) cũng tự Approve + gộp khi ĐỦ: mọi check bắt buộc xanh; đọc toàn diff + rà sâu (nới `permissions`, `pull_request_target`, action
+   chưa ghim SHA, bước ký/deploy/updater, shell ghép chuỗi từ dữ liệu ngoài, bí mật), kết luận ghi trong nội dung Approve/bình luận PR;
+   dòng hậu kiểm STATE `PR #n, làn B, đã rà: ...`. Cấm `--admin`, bypass, nới ruleset. **Nhóm DỪNG tối thiểu** (vẫn `[OWNER]`, ADR-0014
+   2.3): khoá/cấu hình ký phát hành + updater; workflow thêm/nới `permissions`/bí mật/`environment`/`pull_request_target`/`workflow_run`;
+   action bên thứ ba mới với repo; `CODEOWNERS`/ruleset; PR làm yếu bảo mật chưa có ADR duyệt; hành động không đảo ngược ngoài PR.
+4a. **Lớp quyền Claude Code** (ADR-0014 2.4): bộ phân loại auto mode có thể chặn Approve (`[Undermining Oversight]`). Agent KHÔNG tự thêm
+   quy tắc quyền hay lách (`SECURITY_BASELINE.md` 12.9, hook `quyen-guard.py`); chủ dự án tự thêm quy tắc hẹp qua `/permissions` theo mẫu
+   `templates/claude-permissions.json`. Lệnh Approve/gộp chạy RIÊNG, không ghép `;`/`&&` (ghép ⇒ không khớp quy tắc, rơi về bộ phân loại). Chưa có ⇒ đưa chủ dự án dòng `! <lệnh>` sẵn chạy cho từng
+   PR, ghi `[OWNER]` STATE, làm tiếp việc khác.
+5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
+   định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
+   (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD-NM<n>_<repo>-<so>.md` ở repo đó, theo mẫu:
+   - **(1) Cái gì**: repo, PR/commit/deploy, login + vai trò (`--vai-tro`), tệp chạm (`--tep-nhay-cam`), check, thời điểm.
+   - **(2) Gợi ý xử lý** (chọn một, kèm lý do): đóng PR; yêu cầu tác giả tách thay đổi; agent tự làm lại thay đổi trên nhánh của máy
+     (chỉ sau khi đọc toàn diff, `git cherry-pick -x` ghi nguồn, đi lại luồng 3); với tài khoản lẽ ra không có quyền ghi (push thẳng,
+     deploy, tag lạ) ⇒ nghi xâm nhập: đề nghị thu hồi quyền/token, xoay khoá theo `SECURITY_BASELINE.md` 12.3, KHÔNG tự xoá lịch sử.
+   - **(3) Mức khẩn**: thấp (đề nghị từ người ngoài qua fork) / cao (tài khoản có quyền ghi lạ, chạm tệp nhạy cảm) / khẩn (push hoặc
+     deploy production đã xảy ra).
+   Rồi làm tiếp việc khác của phiên; không chờ.
 
 ### 6.4. Tiếng Việt là ngôn ngữ làm việc với chủ dự án (MUST tuyệt đối - chủ dự án 02/12/2026, phiếu `PH3`)
 

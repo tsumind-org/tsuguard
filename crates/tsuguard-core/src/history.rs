@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -212,7 +212,8 @@ impl Anchor {
         }
     }
 
-    fn authentic(&self, key: &ChainKey) -> bool {
+    /// MAC của mốc neo đúng theo `key` (mốc neo do chuỗi dùng khoá này ghi).
+    pub fn authentic(&self, key: &ChainKey) -> bool {
         mac_eq(&self.mac, &key.anchor_mac(self.seq, &self.hash))
     }
 }
@@ -557,7 +558,7 @@ fn rekey_locked(
     auth: &Auth<'_>,
     reason: &str,
 ) -> Result<RekeyOutcome, RekeyError> {
-    let (entries, integrity) = load(path)?;
+    let (bytes, entries, integrity) = read_locked(file)?;
     if let Integrity::Broken { line, reason } = integrity {
         return Err(RekeyError::Refused(format!(
             "chuỗi băm hỏng ở dòng {line} ({reason}) - giữ nguyên tệp làm bằng chứng"
@@ -606,7 +607,7 @@ fn rekey_locked(
             anchors_matched += 1;
         }
     }
-    let archive = archive_prior(path, now, reason, len)?;
+    let archive = archive_prior(path, &bytes, now, reason, len)?;
     let prev = entries
         .last()
         .map_or_else(|| GENESIS.to_owned(), |e| e.hash.clone());
@@ -643,11 +644,23 @@ pub fn load_verified(
     path: &Path,
     auth: &Auth<'_>,
 ) -> Result<(Vec<Entry>, Integrity), HistoryError> {
-    let (entries, integrity) = load(path)?;
-    if !matches!(integrity, Integrity::Ok { .. }) {
-        return Ok((entries, integrity));
-    }
-    let integrity = verify_auth(&entries, auth);
+    // Khoá CHIA SẺ suốt lúc đọc lịch sử + mốc neo: bên ghi (`append_with`) giữ khoá độc quyền khi ghi mục và cập nhật
+    // mốc neo ⇒ không bao giờ thấy lịch sử cũ với mốc neo mới ("cắt đuôi" giả) hay nửa dòng.
+    let file = match File::open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((Vec::new(), verify_auth(&[], auth)));
+        }
+        Err(e) => return Err(e.into()),
+    };
+    file.lock_shared()?;
+    let (_, entries, integrity) = read_locked(&file)?;
+    let integrity = if matches!(integrity, Integrity::Ok { .. }) {
+        verify_auth(&entries, auth)
+    } else {
+        integrity
+    };
+    file.unlock()?;
     Ok((entries, integrity))
 }
 
@@ -685,8 +698,9 @@ fn open_for_append(path: &Path) -> Result<File, HistoryError> {
         std::fs::create_dir_all(dir)?;
         restrict_permissions(dir, 0o700)?;
     }
+    // `read`: Windows `LockFileEx` đòi quyền đọc hoặc ghi - handle chỉ ghi-thêm bị "Access is denied".
     let mut options = OpenOptions::new();
-    options.create(true).append(true);
+    options.read(true).create(true).append(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let file = options.open(path)?;
@@ -694,10 +708,22 @@ fn open_for_append(path: &Path) -> Result<File, HistoryError> {
     Ok(file)
 }
 
+/// Đọc toàn bộ lịch sử qua CHÍNH handle đang giữ khoá: Windows khoá cứng (mandatory) nên handle khác đọc vùng đã khoá
+/// bị chặn. Ghi vẫn ở cuối tệp bất kể vị trí đọc (chế độ append trên cả Unix lẫn Windows).
+fn read_locked(file: &File) -> Result<(Vec<u8>, Vec<Entry>, Integrity), HistoryError> {
+    let mut reader = file;
+    reader.seek(SeekFrom::Start(0))?;
+    let mut bytes = Vec::new();
+    reader.read_to_end(&mut bytes)?;
+    let (entries, integrity) = parse(bytes.as_slice())?;
+    Ok((bytes, entries, integrity))
+}
+
 /// Chép nguyên văn lịch sử (đang giữ khoá độc quyền) sang `<tệp>.pre-rekey-<now>` chế độ 0400 + tệp nhãn
 /// `<bản lưu>.label.txt` ghi rõ "không xác minh được bằng MAC", lý do và SHA-256 của bản lưu. Không ghi đè bản có sẵn.
 fn archive_prior(
     path: &Path,
+    bytes: &[u8],
     now: i64,
     reason: &str,
     entries: u64,
@@ -714,8 +740,7 @@ fn archive_prior(
             archive.display()
         )));
     }
-    let bytes = std::fs::read(path)?;
-    write_read_only(&archive, &bytes)?;
+    write_read_only(&archive, bytes)?;
     let text = format!(
         "tsuguard - bản lưu lịch sử trước khi thay khoá (ADR-0008 mục 6)\n\
          trạng thái: KHÔNG XÁC MINH ĐƯỢC BẰNG MAC - khoá HMAC cũ đã mất; chỉ kiểm được chuỗi băm SHA-256\n\
@@ -724,7 +749,7 @@ fn archive_prior(
          số mục: {entries}\n\
          sha256 bản lưu: {}\n\
          giữ làm bằng chứng sự cố - KHÔNG xoá, KHÔNG sửa\n",
-        sha256_hex(&bytes)
+        sha256_hex(bytes)
     );
     write_read_only(&label, text.as_bytes())?;
     Ok(archive)
@@ -773,7 +798,7 @@ where
 {
     let mut file = open_for_append(path)?;
     file.lock()?;
-    let (entries, integrity) = load(path)?;
+    let (_, entries, integrity) = read_locked(&file)?;
     let integrity_before = if matches!(integrity, Integrity::Ok { .. }) {
         verify_auth(&entries, auth)
     } else {
@@ -887,9 +912,66 @@ mod tests {
     }
 
     fn temp_path(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("tsuguard-test-{}-{name}", std::process::id()));
+        // Chung thư mục `tsuguard-test` với các bộ test khác ⇒ `scripts/test-windows.sh` dọn được một chỗ.
+        let dir = std::env::temp_dir()
+            .join("tsuguard-test")
+            .join(format!("history-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join("history.jsonl")
+    }
+
+    /// Sự cố 03/12/2026 (đo mạng Phase PE): `history` chạy đúng lúc daemon ghi ⇒ đọc lịch sử TRƯỚC khi ghi, mốc neo SAU
+    /// khi ghi ⇒ báo "cắt đuôi" giả. Đọc-kiểm phải thấy một trạng thái nhất quán dù bên ghi chạy song song.
+    #[test]
+    fn doc_kiem_song_song_voi_ghi_khong_bao_dong_gia() -> Result<(), HistoryError> {
+        let path = temp_path("concurrent");
+        let (k, a) = (key(), anchors(&path));
+        record_scan(
+            &path,
+            &[],
+            &[],
+            1,
+            &Auth {
+                key: &k,
+                anchors: &a,
+            },
+        )?;
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let broken = std::thread::scope(|scope| -> Result<Vec<Integrity>, HistoryError> {
+            let writer = scope.spawn(|| -> Result<(), HistoryError> {
+                let auth = Auth {
+                    key: &k,
+                    anchors: &a,
+                };
+                for t in 2..300 {
+                    record_scan(&path, &[], &[], t, &auth)?;
+                }
+                stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                Ok(())
+            });
+            let auth = Auth {
+                key: &k,
+                anchors: &a,
+            };
+            let mut broken = Vec::new();
+            while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                let (_, integrity) = load_verified(&path, &auth)?;
+                if !matches!(integrity, Integrity::Ok { .. }) {
+                    broken.push(integrity);
+                }
+            }
+            writer
+                .join()
+                .map_err(|_| HistoryError::Format("luồng ghi panic".into()))??;
+            Ok(broken)
+        })?;
+        assert!(
+            broken.is_empty(),
+            "{} lần báo hỏng giả, vd. {:?}",
+            broken.len(),
+            broken.first()
+        );
+        Ok(())
     }
 
     #[test]

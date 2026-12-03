@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// Phiên bản văn bản quyền riêng tư (`PRIVACY.md` + màn hình đồng ý) mà đồng ý hiện hành phải khớp.
-pub const PRIVACY_VERSION: u32 = 3;
+pub const PRIVACY_VERSION: u32 = 5;
 
 pub const SENSORS: [&str; 1] = ["clipboard"];
 

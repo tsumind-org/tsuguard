@@ -226,9 +226,11 @@ phát hành không còn URL `tsudev-org`; (c) tài liệu kiểm bản cũ dùng
 - (b) Tên `b4djl1h` nay **trống**. Repo riêng `b4djl1h-cmdb` (private, ngoài hệ TsuMIND) nay ở `tsudev-tsudev/b4djl1h-cmdb`; `git remote`
   trên máy còn `b4djl1h/b4djl1h-cmdb` (chạy nhờ chuyển hướng, đo 01/12/2026) - phiên repo đó `SHOULD` `git remote set-url` sang tên mới.
   Không có updater/URL công khai nào của hệ trỏ `b4djl1h` (kiểm bằng `gh-url-audit.sh --owner b4djl1h`).
-- (c) Nhãn `gh` trên máy **lệch tên thật**: `gh auth token --user tsudev-tsudev` trả token tài khoản `tsumind-tsudev` (admin org);
-  nhãn `b4djl1h` = tài khoản giữ tên `tsudev-tsudev`. Lệnh mẫu trong `CLAUDE.md` vẫn đúng (chọn theo nhãn). Kiểm tên thật:
-  `GH_TOKEN=$(gh auth token --user <nhãn>) gh api user -q .login`. `MUST NOT` `gh auth switch`/đăng nhập lại để "sửa" nhãn.
+- (c) Nhãn `gh` trên máy **từng lệch tên thật** (tới 03/12/2026): nhãn `tsudev-tsudev` trả token tài khoản `tsumind-tsudev`. **Từ 03/12/2026**
+  (chủ dự án đăng nhập lại) nhãn KHỚP tên thật: nhãn `tsudev-tsudev` = tài khoản giữ tên (vai trò `cam`), nhãn `tsumind-tsudev` = agent.
+  Mọi lệnh ghi `MUST` dùng `GH_TOKEN=$(gh auth token --user tsumind-tsudev)` (hoặc để trống - active là agent); lệnh mẫu cũ
+  `--user tsudev-tsudev` nay ghi bằng tài khoản `cam` (sự cố 03/12: PR tsudisk #110, #111, #113). Kiểm tên thật:
+  `GH_TOKEN=$(gh auth token --user <nhãn>) gh api user -q .login`; `scripts/kiem-tai-khoan-may.sh` trước mọi lệnh ghi.
 - (d) `CODEOWNERS` ghi `@tsudev-tsudev` hết lỗi `codeowners/errors` nhưng nay trỏ **tài khoản giữ tên** (có quyền ghi) - sai chủ thể.
   Sửa bằng team org: tsutramon#113 (đã merge), tsumind#431, lotus-share#119, tsumind-standards#112 (chờ [OWNER] duyệt), tsufiles (phiên repo).
   Sau khi cả 5 repo merge: [OWNER] gỡ quyền ghi của tài khoản giữ tên ở mọi repo (tối thiểu quyền).

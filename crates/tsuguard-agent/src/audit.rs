@@ -56,8 +56,11 @@ const KNOWN_SECRET_FILES: &[&str] = &[
     ".pgpass",
     ".my.cnf",
 ];
-/// Thư mục chứa bí mật phải là 700.
+/// Thư mục chứa bí mật phải là 700 (Windows: chỉ chủ sở hữu theo ACL).
+#[cfg(unix)]
 const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", ".config/tsumind", ".config/tsudev"];
+#[cfg(windows)]
+const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", "AppData/Roaming/gnupg"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -121,6 +124,10 @@ pub struct AuditReport {
     pub entries_seen: usize,
     /// Bỏ qua có chủ đích (vd. phần `gh` ở chặng 1).
     pub skipped: Vec<String>,
+    /// Tệp/thư mục chỉ có trên đám mây (OneDrive, Phone Link `CrossDevice`...): không mở, không đi vào - mở là Windows
+    /// tải về qua mạng ([`tsuguard_core::cloud`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cloud_only: Vec<String>,
 }
 
 pub struct AuditOptions {
@@ -162,8 +169,19 @@ pub fn run(opts: &AuditOptions) -> AuditReport {
     let repos = find_repos(&opts.roots, &mut report.errors);
     report.repos = repos.iter().map(|r| r.display().to_string()).collect();
     walk_home(opts, &mut report);
-    crate::exposure::scan_mounts(&opts.mounts, &mut report.items, &mut report.errors);
+    crate::exposure::scan_mounts(
+        &opts.mounts,
+        &mut report.items,
+        &mut report.errors,
+        &mut report.cloud_only,
+    );
     check_known_secrets(opts, &mut report);
+    if let Some(first) = report.cloud_only.first() {
+        report.skipped.push(format!(
+            "{} tệp/thư mục chỉ có trên đám mây (OneDrive, Phone Link...) - không đọc để khỏi tải về qua mạng (vd. {first})",
+            report.cloud_only.len()
+        ));
+    }
     for repo in &repos {
         gitignore_gaps(repo, &mut report.items);
         insteadof_rewrites(repo, &mut report.items);
@@ -224,6 +242,17 @@ fn walk_home(opts: &AuditOptions, report: &mut AuditReport) {
         }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy();
+        if entry.depth() > 0
+            && entry
+                .metadata()
+                .is_ok_and(|m| tsuguard_core::cloud::is_cloud_only(&m))
+        {
+            report.cloud_only.push(path.display().to_string());
+            if entry.file_type().is_dir() {
+                walker.skip_current_dir();
+            }
+            continue;
+        }
         if entry.file_type().is_dir() {
             let skip = SKIP_DIRS.contains(&name.as_ref())
                 || (path.parent() == Some(cargo.as_path()) && SKIP_CARGO.contains(&name.as_ref()))
@@ -285,6 +314,9 @@ pub(crate) fn is_env_file(lower: &str) -> bool {
 /// Đọc tối đa `SNIFF_BYTES` byte đầu (không theo symlink - người gọi đã lọc tệp thường).
 fn sniff(path: &Path) -> Vec<u8> {
     let mut buf = Vec::new();
+    if tsuguard_core::cloud::path_is_cloud_only(path) {
+        return buf;
+    }
     if let Ok(file) = std::fs::File::open(path) {
         let _ = file.take(SNIFF_BYTES as u64).read_to_end(&mut buf);
     }
@@ -459,7 +491,8 @@ fn in_repo(path: &Path) -> Option<(PathBuf, String)> {
     Some((root, rel))
 }
 
-/// Tệp bí mật nhóm/người khác đọc được ⇒ cao. Chỉ Unix (NTFS qua `/mnt/*` bỏ qua chmod - khi đó báo vị trí sai).
+/// Tệp bí mật nhóm/người khác đọc được ⇒ cao. Unix: mode (NTFS qua `/mnt/*` bỏ qua chmod - khi đó báo vị trí sai);
+/// Windows: DACL cho nhóm rộng đọc (ADR-0012).
 fn permissions_item(path: &Path, what: &str, items: &mut Vec<AuditItem>) {
     #[cfg(unix)]
     {
@@ -479,8 +512,36 @@ fn permissions_item(path: &Path, what: &str, items: &mut Vec<AuditItem>) {
             });
         }
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    if let Some(item) = acl_item(path, what, Severity::High) {
+        items.push(item);
+    }
+    #[cfg(not(any(unix, windows)))]
     let _ = (path, what, items);
+}
+
+/// Windows: nhóm rộng (Everyone, Users...) đọc được theo DACL ⇒ mục cảnh báo. Không đọc được ACL ⇒ im lặng (như
+/// `symlink_metadata` lỗi ở nhánh Unix).
+#[cfg(windows)]
+fn acl_item(path: &Path, what: &str, severity: Severity) -> Option<AuditItem> {
+    let readers = tsuguard_winacl::broad_readers_of(path).ok()?;
+    if readers.is_empty() {
+        return None;
+    }
+    let shown = path.display().to_string();
+    Some(AuditItem {
+        kind: AuditKind::SecretPermissions,
+        severity,
+        subject: shown.clone(),
+        detail: format!(
+            "{what} cho nhóm {} đọc được (ACL) - cần chỉ chủ sở hữu",
+            readers.join(", ")
+        ),
+        // cmd.exe; PowerShell thay `%USERNAME%` bằng `$env:USERNAME`. Tsu Guard không tự sửa ACL.
+        suggestion: Some(format!(
+            "icacls \"{shown}\" /inheritance:r /grant:r \"%USERNAME%:F\""
+        )),
+    })
 }
 
 fn check_known_secrets(opts: &AuditOptions, report: &mut AuditReport) {
@@ -507,6 +568,15 @@ fn check_known_secrets(opts: &AuditOptions, report: &mut AuditReport) {
                 detail: format!("thư mục chứa bí mật có quyền {mode:o} - cần 700"),
                 suggestion: Some(format!("chmod 700 {}", sh_quote(&shown))),
             });
+        }
+    }
+    #[cfg(windows)]
+    for rel in SECRET_DIRS {
+        let dir = opts.home.join(rel);
+        if dir.is_dir()
+            && let Some(item) = acl_item(&dir, "thư mục chứa bí mật", Severity::Medium)
+        {
+            report.items.push(item);
         }
     }
 }
@@ -675,6 +745,7 @@ pub fn linked_worktrees(repo: &Path) -> Vec<PathBuf> {
 }
 
 /// Phân tích `git worktree list --porcelain`: khối đầu là worktree chính (bỏ), khối `bare`/`prunable` bỏ.
+/// Git for Windows in `C:/a/b` ⇒ dựng lại theo thành phần để có dấu phân cách gốc (`C:\a\b`), khớp đường dẫn khác.
 pub fn parse_worktrees(text: &str) -> Vec<PathBuf> {
     text.split("\n\n")
         .filter(|b| !b.trim().is_empty())
@@ -683,7 +754,7 @@ pub fn parse_worktrees(text: &str) -> Vec<PathBuf> {
         .filter_map(|b| {
             b.lines()
                 .find_map(|l| l.strip_prefix("worktree "))
-                .map(PathBuf::from)
+                .map(|p| Path::new(p).components().collect::<PathBuf>())
         })
         .collect()
 }
@@ -787,9 +858,7 @@ impl Weekly {
 
 /// Tuỳ chọn mặc định từ cấu hình người dùng: gốc = `[posture] project_roots` hoặc `~/projects`.
 pub fn default_options(config: &tsuguard_core::config::Config) -> (AuditOptions, u64) {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = crate::paths::home_dir();
     let expand = |s: &String| match s.strip_prefix("~/") {
         Some(rest) => home.join(rest),
         None => PathBuf::from(s),

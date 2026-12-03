@@ -29,9 +29,10 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | Đường dẫn | Vai trò | Phase |
 | --- | --- | --- |
 | `crates/tsuguard-core` | Mô hình phát hiện, kiểu `Secret` không in được, che + vân tay, chính sách. Không I/O mạng, không unsafe | P1 |
-| `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow` | P1-P2 |
+| `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow`; `update` = đường mạng duy nhất (E1/E2, ADR-0013; lõi thuần ở `tsuguard-core::update`) | P1-P2, PE |
 | `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
 | `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8: IOC, mốc task/autorun, Defender, GAC), `audit` (S7), `hygiene` (S9), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
+| `crates/tsuguard-winacl` | Chỉ Windows: đọc DACL cho S7 - crate DUY NHẤT có `unsafe` (FFI `windows-sys`, ADR-0012) | P4b |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
 | `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
 | `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
@@ -40,6 +41,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 ## 4. Quy tắc bảo mật của mã (bắt buộc, kiểm bằng review + test)
 
 1. `#![forbid(unsafe_code)]` ở `tsuguard-core`; crate khác cần unsafe (FFI Windows) thì cô lập trong một module có ADR.
+   Hiện chỉ có `crates/tsuguard-winacl/src/ffi.rs` (ADR-0012); mọi crate còn lại `forbid`.
 2. Giá trị secret chỉ sống trong `secret::Secret` (không `Clone`/`Display`/`Serialize`, `Debug` chỉ in độ dài,
    `zeroize` khi drop); thoát ra ngoài chỉ qua `Masked::of()` (tiền tố công khai + độ dài) và
    `FingerprintKey::fingerprint()` (HMAC-SHA256, 128 bit).
@@ -99,6 +101,8 @@ Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + V
   (cột `rule` mới trong SQLite, tự nâng cấp). Hướng dẫn thu hồi = bảng URL cố định trong `revoke.rs`; webview chỉ gửi mã nhà
   cung cấp, không mở được URL tuỳ ý (WSLg thiếu `xdg-open` ⇒ `explorer.exe` với URL cố định, không qua shell).
 - ACL Tauri: capability `default` chỉ cho 5 lệnh riêng + `core:default`; không fs/shell/http; CSP `'self'`.
+- ADR-0014 (03/12/2026): khay khởi động KHÔNG có WebView - cửa sổ `main` khai `"create": false`, tạo khi người dùng bấm
+  "Mở" (hoặc `--open`), đóng ⇒ huỷ (WebView2 thoát), khay vẫn chạy; không có khay hệ thống ⇒ mở ngay, đóng = thoát.
 - Kiểm: Vitest (jsdom) + Playwright/axe WCAG 2.1 AA (sáng/tối, hộp thoại, bàn phím, khổ 360 px) với API giả
   (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
   bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.
@@ -158,8 +162,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 
 ## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
 
-- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301). Chưa dựng - Phase PW trong `docs/PLAN.md` (chặng 2,
-  sau khi gỡ ADR-0002: deploy cần token Cloudflare tầng 0/1).
+- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301; một nguồn `ten-mien.json`). Mã ở `website/` (dựng 03/12/2026,
+  Phase PW); CHƯA deploy - chờ XK3 đóng (ADR-0010) rồi token tầng 0 của chủ dự án.
 - **Kiểu hero**: **bản chạy thử tương tác** - một terminal mô phỏng (dữ liệu giả, chạy hoàn toàn trong trình duyệt,
   không gửi gì đi) cho người xem gõ `git push` và thấy Tsu Guard chặn kèm thông báo; có ảnh tĩnh thay thế khi tắt JS /
   `prefers-reduced-motion`. Không dùng kiểu "ảnh lớn" hay "thiết bị đặt nghiêng".
@@ -170,6 +174,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
   triển" theo mục 6, không thu email chờ) → câu hỏi thường gặp (khác antivirus thế nào - PLAN mục 7) → nhật ký phiên bản → khối "Thuộc
   hệ sinh thái TsuMIND" → chân trang pháp lý (`/privacy`, `/terms`).
 - **Điểm nhấn riêng**: bảng màu tối kiểu terminal làm mặc định của hero, chuyển động "chặn" ngắn ở dòng thời gian.
+- **Nhận diện**: favicon, PWA, apple-touch, logo `<picture>` lấy nguyên từ `assets/brand/web/` (sinh bởi
+  `tools/brand/build-brand.mjs`, `assets/brand/README.md`); chỉ còn thiếu `og-image.png` - làm cùng website.
 - **Kỹ thuật** (điểm 5): Astro tĩnh trên Cloudflare Pages; LCP ≤ 2,5 s, JS ≤ 170 KB (terminal mô phỏng là đảo Astro
   duy nhất); CSP không `unsafe-inline` cho script, HSTS, `nosniff`, `frame-ancestors 'none'`, `Permissions-Policy` tối
   thiểu; `canonical`, `/og.png`, `sitemap.xml`, `hreflang` vi/en, JSON-LD `SoftwareApplication`; WCAG theo

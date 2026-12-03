@@ -15,6 +15,7 @@
   "shape": "sac",
   "motif": "luoi-quet",
   "fontDisplay": "Be Vietnam Pro",
+  "fontMono": "JetBrains Mono",
   "colors": {
     "light": {
       "text-link": "#056270",

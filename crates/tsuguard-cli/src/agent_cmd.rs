@@ -122,6 +122,14 @@ pub fn run_agent(args: &[String]) -> Result<ExitCode, String> {
             }
             Ok(ExitCode::SUCCESS)
         }
+        // Cầu nối stdio cho khay Windows (ADR-0003 mục 7): khay chạy `wsl.exe ... tsuguard agent ipc-relay`.
+        #[cfg(unix)]
+        Some("ipc-relay") => {
+            let stdin = std::io::stdin();
+            ipc::relay(&ipc::socket_path(), stdin.lock(), std::io::stdout().lock())
+                .map_err(|e| format!("ipc-relay: {e}"))?;
+            Ok(ExitCode::SUCCESS)
+        }
         Some("test-notify") => {
             let mut notifier = Notifier::detect();
             let alert = Alert::system(

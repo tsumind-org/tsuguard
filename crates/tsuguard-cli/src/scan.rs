@@ -250,6 +250,20 @@ fn print_human(o: &Options, report: &Report, elapsed: f64) {
             if s.too_large > 5 { ", …" } else { "" }
         );
     }
+    if s.cloud_only > 0 {
+        println!(
+            "Chỉ có trên đám mây, không đọc để khỏi tải về qua mạng ({}): {}{}",
+            s.cloud_only,
+            report
+                .cloud_only
+                .iter()
+                .take(5)
+                .map(|p| safe(p))
+                .collect::<Vec<_>>()
+                .join(", "),
+            if s.cloud_only > 5 { ", …" } else { "" }
+        );
+    }
     for e in report.errors.iter().take(10) {
         eprintln!("cảnh báo: {}", safe(e));
     }

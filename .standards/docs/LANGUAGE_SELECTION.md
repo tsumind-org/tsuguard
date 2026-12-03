@@ -1,10 +1,13 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.0.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.1.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái tsudev, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
 > Ký hiệu mức độ: `MUST` = bắt buộc, `SHOULD` = nên, `MAY` = tùy chọn.
+>
+> **v4.1.0** (03/12/2026, bộ quy ước v13.7.0, phiếu `KN-tsutmylink`): mục 5.4 MỚI - bẫy lõi Rust + Flutter trên Android (verifier
+> TLS của `reqwest`/rustls, tên tham số FFI trùng từ khoá Dart, quyền do plugin tự chèn vào manifest).
 >
 > **v4.0.0** (02/12/2026, bộ quy ước v12.0.0, ADR-0009, phiếu `UT1`): mục 5.3 viết lại - thứ tự TUYỆT ĐỐI Website → Windows →
 > Android; Linux/macOS/iOS **dừng ngay**, chỉ làm khi chủ dự án ấn định thời gian (riêng Lotus Share làm Linux song song).
@@ -21,6 +24,7 @@
 - [5. Phần mềm desktop và công cụ](#5-phần-mềm-desktop-và-công-cụ)
 - [5.2. Ngôn ngữ mạnh và kiến trúc bảo mật](#52-ngôn-ngữ-mạnh-và-kiến-trúc-bảo-mật-theo-định-hướng-sản-phẩm-từ-v300)
 - [5.3. Thứ tự nền tảng: Website → Windows → Android](#53-thứ-tự-nền-tảng-website--windows--android-v400-adr-0009)
+- [5.4. Lõi Rust + Flutter trên Android: bẫy đã gặp](#54-lõi-rust--flutter-trên-android-bẫy-đã-gặp-v410)
 - [6. Quy trình trước khi khởi tạo project](#6-quy-trình-trước-khi-khởi-tạo-project)
 - [7. Quy trình ngoại lệ](#7-quy-trình-ngoại-lệ)
 - [8. Yêu cầu riêng cho agent AI](#8-yêu-cầu-riêng-cho-agent-ai)
@@ -272,6 +276,27 @@ Chủ dự án chốt 02/12/2026 (thay bản v3.0.0 "GĐ1 Web/Windows/Android �
    đã có `MAY` giữ trong repo, không dựng.
 6. Ngoại lệ thứ tự (vd. sản phẩm chỉ có ý nghĩa trên điện thoại) ⇒ chủ dự án quyết, ghi vào ADR-0009 mục 4.
 
+## 5.4. Lõi Rust + Flutter trên Android: bẫy đã gặp (v4.1.0)
+
+Nguồn: phiếu `20261203-KN-tsutmylink` (P6 tsutmylink, PR #8; AKB `tsutmylink#LES-20261203-1218-89a1`, `-c091`, `-5ab6`). Áp cho mọi
+lõi Rust gọi qua `flutter_rust_bridge` (mục 5.1, 5.2) khi tới bước Android (mục 5.3).
+
+1. **TLS của lõi Rust trên Android** (`MUST`): `reqwest` 0.13 + rustls mặc định dùng `rustls-platform-verifier`; trên Android verifier
+   này cần khởi tạo JNI + gói AAR Kotlin đi kèm, thiếu ⇒ mọi yêu cầu HTTPS lỗi lúc chạy. Không dựa vào verifier mặc định trên Android:
+   dưới `#[cfg(target_os = "android")]` nạp kho gốc Mozilla từ crate `webpki-root-certs` và giao cho `ClientBuilder::tls_certs_only(...)`;
+   Windows (và nền tảng khác) giữ kho chứng chỉ của hệ điều hành. Mẫu: `crates/tmylink-core/src/monitor/net.rs` (`mozilla_roots`) repo
+   tsutmylink. Ghim phiên bản crate kho gốc trong lockfile và để Dependabot cập nhật (kho gốc hết hạn/thu hồi theo thời gian).
+2. **Kiểm trên thiết bị/giả lập Android** (`MUST` trước khi qua bước Android): test Rust chạy trên Linux/Windows KHÔNG phát hiện bẫy
+   điểm 1 (verifier có kho hệ điều hành ở đó). Mã mạng, tệp, đường dẫn của lõi phải có ít nhất một lần chạy thật trên Android (thiết bị
+   hoặc giả lập) trong checklist phát hành.
+3. **Tên trong API FFI** (`MUST`): `flutter_rust_bridge` đổi tham số/trường Rust trùng từ khoá Dart (`on`, `in`, `is`, `if`, `default`,
+   `class`, `new`, `switch`...) thành dạng có hậu tố `_` (vd. `on` ⇒ `on_`), làm API Dart khó đọc và dễ lệch tài liệu. Hàm/kiểu trong
+   mô-đun API FFI đặt tên mô tả, không trùng từ khoá Dart (vd. `enabled` thay `on`); tra danh sách từ khoá Dart khi thêm API.
+4. **Quyền do plugin tự chèn** (`MUST`): plugin Flutter có thể gộp quyền vào `AndroidManifest.xml` cuối (vd. `workmanager` chèn
+   `FOREGROUND_SERVICE*`) - quyền thừa làm hỏng nguyên tắc quyền tối thiểu (mục 5.2 điểm 5) và gây câu hỏi khai báo trên Play Console.
+   Kiểm manifest đã gộp (`build/app/intermediates/merged_manifests/` hoặc `aapt dump permissions` trên APK) trước phát hành; quyền không
+   dùng ⇒ gỡ bằng `<uses-permission android:name="..." tools:node="remove" />` (khai `xmlns:tools`), ghi lý do trong `docs/ARCHITECTURE.md`.
+
 ## 6. Quy trình trước khi khởi tạo project
 
 Mọi project mới `MUST` đi hết 8 bước sau **trước khi** viết dòng mã đầu tiên:
@@ -344,6 +369,7 @@ Dùng trước khi khởi tạo hoặc rà soát một project mới:
 - [ ] Ngôn ngữ mạnh đúng mục 5.2: `strict`, cảnh báo = lỗi trong CI, mã mới đọc dữ liệu không tin cậy an toàn bộ nhớ + fuzz,
       Rust `forbid(unsafe_code)` ở lõi, định dạng/giao thức mới có số phiên bản + tên thuật toán.
 - [ ] `docs/ARCHITECTURE.md` có mục "Nền tảng" (Website → Windows → Android, ngày qua cổng Windows, dòng `Lịch nền tảng (ADR-0009)` nếu chủ dự án đã ấn định); CI không dựng macOS/iOS/đóng gói Linux khi chưa có lịch (mục 5.3).
+- [ ] Có Android + lõi Rust: đã qua 4 điểm mục 5.4 (TLS Android, chạy thật trên Android, tên FFI, manifest đã gộp không thừa quyền).
 - [ ] Có `docs/THREAT_MODEL.md` và website sản phẩm riêng (`PRODUCT_POLICY.md` mục 5.1).
 - [ ] Lựa chọn đã ghi vào `docs/ARCHITECTURE.md` kèm lý do và phương án thay thế.
 - [ ] Đã đối chiếu hạn mức 0 đồng và ghi mục "Hạn mức đang dùng".

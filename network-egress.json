@@ -1,10 +1,52 @@
 {
   "v": 1,
   "product": "tsuguard",
-  "update_hosts": ["tsumind.com", "github.com", "objects.githubusercontent.com"],
-  "store": ["msstore"],
+  "update_hosts": [
+    "tsumind.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
+  ],
+  "store": [
+    "msstore"
+  ],
   "local_network": false,
-  "allow_open_in_browser": ["api.slack.com", "app.sendgrid.com", "cloud.digitalocean.com", "console.anthropic.com", "console.aws.amazon.com", "console.cloud.google.com", "console.twilio.com", "core.telegram.org", "dash.cloudflare.com", "dashboard.heroku.com", "dashboard.stripe.com", "discord.com", "docs.npmjs.com", "github.com", "gitlab.com", "help.shopify.com", "huggingface.co", "platform.openai.com", "portal.azure.com", "pypi.org"],
+  "allow_open_in_browser": [
+    "api.slack.com",
+    "app.sendgrid.com",
+    "cloud.digitalocean.com",
+    "console.anthropic.com",
+    "console.aws.amazon.com",
+    "console.cloud.google.com",
+    "console.twilio.com",
+    "core.telegram.org",
+    "dash.cloudflare.com",
+    "dashboard.heroku.com",
+    "dashboard.stripe.com",
+    "discord.com",
+    "docs.npmjs.com",
+    "github.com",
+    "gitlab.com",
+    "help.shopify.com",
+    "huggingface.co",
+    "platform.openai.com",
+    "portal.azure.com",
+    "pypi.org"
+  ],
   "exceptions": [],
-  "scan_exclude": ["scripts/*", "rules/*", "spikes/*", "fuzz/*", "apps/tray/playwright.config.ts"]
+  "os_components": [
+    {
+      "name": "webview2",
+      "when": "window-open",
+      "adr": "docs/adr/0014-khay-khong-giu-webview-chay-nen.md",
+      "disclosed_in": "PRIVACY.md"
+    }
+  ],
+  "scan_exclude": [
+    "scripts/*",
+    "rules/*",
+    "spikes/*",
+    "fuzz/*",
+    "apps/tray/playwright.config.ts"
+  ]
 }

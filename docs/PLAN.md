@@ -502,9 +502,51 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
 - [x] `network-egress.json` ở gốc repo (kiểm kê + khai)
 - [x] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.1.0 (03/12/2026) (3 dương tính giả `user:pass@` ở `policy.rs` đã được
       bộ quy ước sửa, commit 71d129b)
-- [ ] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy
+- [x] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy - xong 03/12/2026
+      (ADR-0013): `tsuguard-core::update` (thuần) + `tsuguard update status|check|install`; chạy thật Linux + Windows gốc với bản kê
+      thật tsumind.com; thêm `release-assets.githubusercontent.com` vào `update_hosts`. `keys::RELEASE` rỗng tới P7 (máy sạch)
 - [ ] Test chế độ máy bay + đo proxy trên Windows trước phát hành: 0 yêu cầu ngoài E1-E5 (trừ mở trình duyệt do người dùng bấm)
-- [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+      - [x] Công cụ `scripts/do-mang.sh linux|windows|khay|tat-ca` (03/12/2026, không cần admin): Linux trong `unshare -rn` mọi
+            IP định tuyến về `lo` ⇒ đếm gói là phép đo đầy đủ; Windows qua proxy ghi nhật ký (`chan`/`noi`) + lấy mẫu TCP
+      - [x] CLI + daemon Linux/WSL: 18 lệnh + daemon 15 s = **0 gói IP**, mã thoát giống hệt khi có mạng; `update check` chỉ
+            hỏi DNS `tsumind.com`, không mạng ⇒ báo lỗi, không khoá
+      - [x] `tsuguard.exe` gốc: 14 lệnh 0 yêu cầu, 0 kết nối TCP không qua proxy; `update check` chỉ CONNECT `tsumind.com:443`
+            (chặn ⇒ dùng bản đệm, không khoá; nối ⇒ bản kê thật kiểm chữ ký đạt)
+      - [x] Khay: WebView2 gọi `edge.microsoft.com` ⇒ thêm `additionalBrowserArgs` làm cứng ở `tauri.conf.json` ⇒ 0 yêu cầu qua
+            proxy trong 120 s
+      - [x] **Hướng (d) - xong 03/12/2026 (ADR-0014)**: khay khởi động KHÔNG tạo WebView (`"create": false`, tạo khi bấm "Mở"
+            hoặc `--open`; đóng ⇒ huỷ, WebView2 thoát, khay vẫn chạy). `do-mang.sh khay` đo 2 pha: **nền 0 yêu cầu/0 TCP/0
+            tiến trình WebView2**; pha mở 0 yêu cầu qua proxy, 1 kết nối thẳng của WebView2 (`2603:1046:c01:…:443`, thành phần
+            Windows - công bố ở `PRIVACY.md` v5 mục 4, KHÔNG khai E5 vì khuôn E5 không mô tả được; đề xuất bộ quy ước phiếu
+            `20261203-KN6`); đóng ⇒ WebView2 thoát < 1 s, 0 kết nối ⇒ ĐẠT. THREAT_MODEL T-N1. Bác (a) sửa chính sách Edge toàn
+            máy, (b) chỉ khai báo, (c) viết lại giao diện
+      - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
+- [x] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+      - xong 03/12/2026 cùng Phase PW (PR #18): `website/src/pages/privacy.astro` lấy NGUYÊN VĂN `PRIVACY.md` (v5) lúc build
+        + câu tóm tắt đúng nguyên văn trên; lên mạng khi deploy PW (chặn bởi ADR-0010/XK3)
+
+## Kế hoạch huy hiệu
+
+Theo bộ quy ước `CERTIFICATION.md` mục 2-3 + ADR-0012 (phiếu HH1, 03/12/2026). Loại sản phẩm: app Windows (+ CLI, phần chạy trong
+WSL) + website sản phẩm ⇒ C1-C7, C9. Repo **Private** và chưa phát hành (ADR-0010: cấm Public, khoá ký, build phát hành tới khi XK3
+đóng) ⇒ chưa lập hồ sơ nào. Không có bản Android (ADR-0009, `AGENTS.md` B.1) ⇒ C8 không áp dụng. Trả lời hồ sơ: đúng sự thật, bằng
+chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egress.json` + `PRIVACY.md` + kết quả `scripts/do-mang.sh`.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
+| C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa (chỉ đường miễn phí) - một tài khoản Partner Center chung cả hệ (👤), sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
+| C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
+| C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
+| C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
+| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
+
+Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
@@ -530,40 +572,97 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
 Bản debug, không ký, không phân phối - KHÔNG phải bản phát hành (ADR-0010 chỉ cấm khoá ký/build phát hành). Mục tiêu: biểu
 tượng Tsu Guard hiện trong khay Windows, nhận cảnh báo từ daemon WSL.
 
-- [ ] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` (ghim phiên bản; không cần cài VS Build Tools/quyền admin);
-      kiểm WebView2 có sẵn trên Windows 11
-- [ ] Khay Windows: AUMID `TsuDEV.TsuGuard`, biểu tượng `icons/icon.ico`, nối daemon WSL (ADR-0003 phương án D: IPC qua
-      `wsl.exe -- tsuguard agent ...` hoặc cổng localhost chỉ 127.0.0.1 - chọn trong Phase, ghi ADR nếu đổi)
-- [ ] Đặt `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (ngoài repo), lối tắt Startup tuỳ chọn; gỡ = xoá thư mục + lối tắt
-- [ ] Ảnh chụp khay Windows có biểu tượng + bấm mở cửa sổ cảnh báo; Vitest/Playwright khay vẫn xanh
+- [x] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` 0.24.2 (ghim; chủ dự án cài 03/12/2026), LLVM 21 của máy
+      (`llvm-ar`/`llvm-lib`/`llvm-rc` trong `/usr/lib/llvm-21/bin`, script tự thêm PATH), `rust-lld`; không VS Build Tools/admin.
+      `.exe` debug 15 MB; WebView2 có sẵn (Windows 11). Clippy target Windows `-D warnings` sạch (sửa 6 cảnh báo `cfg(unix)`)
+- [x] Khay Windows nối daemon WSL: `wsl.exe` + `tsuguard agent ipc-relay` qua stdin/stdout, KHÔNG cổng mạng (ADR-0003 mục 7,
+      THREAT_MODEL T-W3); `ipc::relay` + `ipc::StdioClient` + 2 test; luôn `windows_subsystem`. Biểu tượng `icons/icon.ico`.
+      AUMID `TsuDEV.TsuGuard` ⇒ chuyển P7: chỉ có hiệu lực qua lối tắt Start menu do bộ cài tạo, và khay không tự bắn toast
+      (daemon bắn qua PowerShell, `toast.ps1`)
+- [x] `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (+ `SHA256SUMS`): `scripts/tray-windows-dev.sh build|install [--startup]|run|uninstall`
+- [x] Ảnh chụp 03/12/2026 (ngoài repo - có cửa sổ khác của chủ dự án): biểu tượng trong khay mở rộng + thanh tác vụ, cửa sổ hiện
+      dữ liệu thật từ daemon WSL (316 thư mục, posture 01:43, DPAPI, 0 cảnh báo); Vitest 13/13, Playwright + axe 9/9
+
+Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đóng cửa sổ để thấy cửa sổ hiện lại (agent không bấm được khay).
 
 ## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)
 
-- [ ] Kiểm lại engine + CLI trên Windows MSVC (ADR-0004 mục 3: chưa build Windows)
-- [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
-- [ ] Chạy lại P0-1/P0-3 trên Windows sạch
-- [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
-      trong WSL), test ≥ 2 bản WSL; THREAT_MODEL đường `\\wsl.localhost`
+- [x] Kiểm lại engine + CLI trên Windows MSVC (03/12/2026, dựng chéo `cargo xwin`, chạy `.exe` test qua interop): workspace dựng +
+      clippy `-D warnings` sạch; test lõi 64/64 + 8/8, agent 26/26, CLI 12/12 xanh trên NTFS. **Lỗi thật đã sửa**: lịch sử
+      (`history.rs`) mở tệp chỉ ghi-thêm rồi `lock()` ⇒ Windows `LockFileEx` "Access is denied", và đọc lại bằng handle khác khi
+      đang khoá (Windows khoá cứng) ⇒ `posture` không ghi được lịch sử trên Windows. Nay mở kèm `read` + đọc qua chính handle đang
+      khoá (`read_locked`); kiểm thật: `tsuguard.exe posture` ×2 + `history --verify` = toàn vẹn 2 mục + mốc neo. `tests/daemon.rs`
+      chỉ Unix (daemon ở WSL)
+- [x] Cổng test tích hợp chạy được trên Windows gốc (03/12/2026): `scripts/test-windows.sh` dựng chéo, chép `.exe` test sang
+      `%TEMP%` (NTFS) và chạy qua interop - **9 bộ xanh** (lõi 64 + 8, agent 27 + P6 3 + PD 4, CLI 12 + `gate` 10 với Git for
+      Windows 2.56.1 + `shell` 6). Test: thư mục tạm `%TEMP%` trên Windows, `CARGO_BIN_EXE_tsuguard` đọc lúc chạy, `PATH` nối bằng
+      `join_paths`, git giả `.bat`, so đường dẫn theo `Path` (không theo chuỗi); test bash/zsh chỉ Unix (`bash` trên Windows là của
+      WSL). **Lỗi thật đã sửa**: (1) `install`/`audit`/`posture`/`publish` chỉ đọc `HOME` ⇒ Windows gốc (không đặt `HOME`) ghi vào
+      đường dẫn rỗng; nay `paths::home_dir()` dự phòng `USERPROFILE`; (2) lệnh hook Git/Claude ghi `'\\?\C:\...'` (tiền tố verbatim
+      của `canonicalize`) mà `sh` của Git for Windows không chạy được; nay `paths::current_exe()` bỏ tiền tố + lệnh hook dùng
+      `C:/.../tsuguard.exe`; (3) `audit` worktree phụ nhận `C:/a/b` từ Git ⇒ chuẩn hoá theo thành phần. Còn: job CI
+      `windows-latest` (👤 duyệt vì chạm workflow - gợi ý trong STATE)
+- [x] S7 quyền tệp bí mật trên Windows (ACL) (03/12/2026, ADR-0012): crate `tsuguard-winacl` (DUY NHẤT có `unsafe`, cô lập
+      ở `ffi.rs`, mỗi khối một thao tác + `// SAFETY:`) đọc DACL qua `GetNamedSecurityInfoW`; hàm thuần `broad_readers` báo
+      Everyone/Users/Authenticated Users/... đọc được (duyệt ACE theo thứ tự, bỏ chỉ-kế-thừa, DACL NULL). `audit` báo tệp bí
+      mật (cao) + `.ssh`/gnupg (trung bình), gợi ý `icacls`. Test thuần 8/8, `acl_windows` 2/2 trên NTFS, test P6 cùng khẳng
+      định cho Unix + Windows; 11 bộ test Windows xanh. Ghi nhận: `tsuguard.exe audit` trên hồ sơ Windows thật chạy > 5 phút
+      (chưa rõ bước nào - xem STATE)
+- [x] `audit` chậm trên Windows (03/12/2026, THREAT_MODEL T-D4): nguyên nhân là tệp chỉ có trên đám mây trong
+      `%USERPROFILE%\CrossDevice` (Phone Link; cùng loại OneDrive Files On-Demand) - mở `.zip` để đọc mục lục làm Windows tải
+      về từ điện thoại (~1,7 GB). Mới: `tsuguard_core::cloud` (thuộc tính `OFFLINE`/`RECALL_ON_*` từ siêu dữ liệu) ⇒ bộ quét lõi,
+      S7, `exposure` không mở/không đi vào, báo `cloud_only`. Đo thật: > 5 phút ⇒ 8,3 s (103 599 mục, 2 878 bỏ qua). Kèm:
+      `scripts/test-windows.sh` dọn `%TEMP%\tsuguard-test` trước/sau (test để sót do tệp chỉ-đọc), test `history` gom vào đó
+- [x] Khay Tauri trên Windows nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D): làm ở P4b-dev (`wsl.exe` ⇄
+      `ipc-relay`); 03/12/2026 dựng lại với mã P4b, cài bản dev, khay chạy. AUMID `TsuDEV.TsuGuard` ⇒ P7 (chỉ hiệu lực qua lối
+      tắt Start menu do bộ cài tạo - xem P4b-dev)
+- [x] Chạy lại P0-1/P0-3 trên Windows đã cài lại (29/11, posture 0 IOC) - 03/12/2026: P0-1 `agent test-notify` kênh toast từ
+      WSL 1 111 ms, từ `tsuguard.exe` gốc 733 ms. P0-3 `spikes/p0-3-git-hooks/run.sh` + Git for Windows 2.56.1 + husky 9.1.7:
+      **9/9** (khớp ADR-0005; tham số 4 phải là đường dẫn `C:/...` - thiếu thì hook báo không chạy). Lefthook trên Windows: chưa
+      kiểm (ngoài ADR-0005; npm trong WSL không cài được binary Windows - cần Node phía Windows)
+- [x] ADR-0011: `tsuguard.exe wsl install|uninstall|sync|status` (03/12/2026, `crates/tsuguard-cli/src/wsl.rs`): ELF qua stdin
+      `wsl.exe` vào kịch bản sh hằng (không qua `\\wsl.localhost` - ADR-0011 mục 5), kiểm sha256 trong WSL, từ chối liên kết tượng
+      trưng; `install --daemon` (unit systemd) + `install --status`; `wsl.json` ghi mục do mình cài ⇒ gỡ chỉ các mục đó. Test 7 + 3
+      tích hợp; chạy thật 2 bản WSL (Ubuntu, Ubuntu-24.04) cài ⇒ sync ⇒ gỡ đúng từng byte; THREAT_MODEL T-W5. ELF musl ⇒ job CI P7
+
+Nghiệm thu: đạt 03/12/2026 - mọi mục `[x]`; clippy `-D warnings` Linux + `x86_64-pc-windows-msvc`, test Windows gốc xanh,
+`wsl` chạy thật trên 2 bản WSL. 👤 duyệt PR #14 (chạm `unsafe` ở `crates/tsuguard-winacl/src/ffi.rs` - ADR-0012).
 
 ## Phase PW - Website `guard.tsumind.com` (phiếu NN1, chặng 2 - sau P-1b, cần token Cloudflare theo ADR-0003)
 
 Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy thử terminal; tính năng = dòng thời gian vòng đời secret).
 
-- [ ] Astro tĩnh `apps/web` (hoặc repo con), token nền + lớp bản sắc `tokens/products/tsuguard`, header tài khoản + khối hệ
-      sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.3-4.4
-- [ ] Khối bắt buộc `PRODUCT_POLICY.md` 5.1 điểm 4: hero có hình, tính năng, nền tảng + tải về ghi rõ giai đoạn, bảo mật và
-      quyền riêng tư, câu hỏi thường gặp, nhật ký phiên bản, `/privacy`, `/terms`, khối hệ sinh thái
-- [ ] Kỹ thuật điểm 5: LCP ≤ 2,5 s, JS ≤ 170 KB, CSP/HSTS/`nosniff`/`frame-ancestors`, `Permissions-Policy`, SEO + JSON-LD,
-      WCAG 2.1 AA (axe), không theo dõi
-- [ ] Deploy Cloudflare Pages qua CI tầng 0 (ADR-0003 bộ quy ước); `guard.tsudev.com` 301 (phiếu TMD1)
+- [x] Astro tĩnh `website/` (theo khuôn chung các website sản phẩm TsuMIND), token nền `.standards/tokens/tokens.css`, khối hệ
+      sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.4 (TM7 đã nhận ⇒ "© TsuMIND"); không header tài khoản (4.3 bỏ theo ADR-0008) -
+      03/12/2026. Lớp bản sắc `guard` (`.standards/tokens/products.css`, `data-product="guard"`, phông mã Chivo Mono qua
+      `--font-mono`) bật từ bộ quy ước 13.6.0 - 03/12/2026 (phiếu FM1/KN8); `check-dist` chặn trang thiếu lớp này
+- [x] Khối bắt buộc 5.1 điểm 4: hero có hình (terminal chạy thử, dữ liệu giả, `public/demo.js` 9 KB tổng JS) · dòng thời gian
+      vòng đời secret S1-S6 + định kỳ S7-S9 · "Không gửi gì ra khỏi máy" · nền tảng + tải về ghi đúng "Windows: đang hoàn thiện,
+      chưa phát hành" / "Linux, macOS: tạm dừng" · hỏi đáp (khác antivirus) · `/nhat-ky/` · `/privacy/` (nguyên văn `PRIVACY.md`)
+      · `/terms/` · `/bao-mat/` (nguyên văn `SECURITY.md`, `security.txt` trỏ về) · khối hệ sinh thái; `og-image.png` sinh tái
+      lập bằng `npm run og`
+- [~] Kỹ thuật điểm 5: CSP `default-src 'none'` + `script-src 'self'` (không inline), HSTS, `nosniff`, `frame-ancestors 'none'`,
+      `Permissions-Policy` (`public/_headers`); `canonical`, `og:*`, `sitemap.xml`, `robots.txt`, JSON-LD `SoftwareApplication`;
+      axe WCAG 2.2 AA 6 trang × sáng/tối 0 lỗi; bộ chọn giao diện 0 lỗi; JS 9,4 KB ≤ 170 KB; cổng `check-dist` chặn JS gọi mạng;
+      không theo dõi. CHƯA: đo LCP bằng Lighthouse trên bản deploy thật; `hreflang` en (chưa có bản tiếng Anh)
+- [ ] Deploy (Workers Static Assets, `website/wrangler.jsonc` đã khai routes `guard.tsumind.com` + `guard.tsudev.com`): **chặn** -
+      ADR-0010 cấm gắn token nền tảng khác GitHub tới khi XK3 đóng; sau đó 👤 cấp token tầng 0 (CI, ADR-0003 bộ quy ước), ghim
+      `account_id`, rồi phiếu `WEB` cho website chính khi ra mắt
+- [x] CI: job `website` (npm ci, audit, build + `check-dist`, axe, giao diện)
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
 
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
-- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng
+- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
+      (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
+      pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
+      "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
+- [ ] Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
+      (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 
