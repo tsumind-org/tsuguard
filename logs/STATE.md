@@ -22,6 +22,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
+| 9 | Dọn nhánh đã gộp (PR #11, #12, #17 MERGED; nội dung đã ở `main`) | B (bộ phân loại chặn xoá nhánh) | Không - chỉ gọn | `! git -C ~/projects/tsuguard push origin --delete chore/sync-v13.3.0 docs/ut1-nb1r feat/brand-logo` rồi `! git -C ~/projects/tsuguard fetch --prune` |
 | 8 | (Nhóm B, tuỳ chọn) Quy tắc quyền để agent Approve/gộp PR tệp nhạy cảm không bị bộ phân loại chặn | B | Agent đưa dòng `!` thay vì tự chạy | Tự thêm qua `/permissions` theo `.standards/docs/templates/claude-permissions.json` (agent KHÔNG tự sửa quyền) |
 
 ## Hàng đợi task (làm từ trên xuống)
@@ -169,6 +170,16 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | PD (commit mã, PR #10) | 2e08a93 | 02/12/2026 |
 
 ## Đang thực hiện
+
+- 03/12/2026 - Hậu kiểm làn B (ADR-0014 2.2 điểm 5):
+  - PR #21, làn B, đã rà: `.standards/` khớp MANIFEST v13.8.0; `check-dist.mjs` chỉ thêm kiểm (regex `<html>` nới nhưng vẫn buộc
+    `data-theme`); ngoài nhóm DỪNG. Approve do chủ dự án chạy dòng `!` (bộ phân loại chặn agent), agent gộp (f7f61c5).
+  - PR #14, làn B, đã rà: đổi gốc → `main` (hai merge giữ cây trùng byte); workflow chỉ thêm job + `workflow_dispatch`, action cùng SHA
+    đã ghim, không `permissions`/`secrets`/trigger mới; `unsafe` chỉ `tsuguard-winacl/src/ffi.rs` (đọc DACL, `SAFETY` đủ; 2 điểm nhỏ
+    cho P7: SID không kiểm `GetLengthSid` theo `AceSize`, ACE object 5/6 xếp `Other`); `keys::RELEASE` rỗng, không cấu hình ký. Lượt
+    Approve cũ còn hiệu lực (gói Free không huỷ duyệt khi push) ⇒ agent gộp vào `main` (e779b6a); cây `main` trùng chuỗi.
+  - Chuỗi PR xếp chồng đã về hết `main`; không còn PR mở. Dọn nhánh đã gộp (`chore/sync-v13.3.0`, `docs/ut1-nb1r`, `feat/brand-logo`
+    ở remote + nhánh cục bộ) bị bộ phân loại chặn ⇒ "Chờ chủ dự án" #9.
 
 - 03/12/2026 - Sync bộ quy ước `v13.8.0` (nhánh `chore/sync-v13.8.0` → `feat/p4b-windows-msvc`): ADR-0014 tự duyệt/gộp toàn phần
   (phiếu KN9R), mục "Chờ chủ dự án", lớp bản sắc `guard` cho website (FM1 mục 1-2), HD4R mục 5. Phiếu HD6 (tsuguard gửi) đã đóng ⇒ ADR-0014.
