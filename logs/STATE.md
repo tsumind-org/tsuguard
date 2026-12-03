@@ -175,6 +175,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - **Phase PK mở** (ADR-0015, nhánh `docs/pk-khay-kiem-phien-ban`): chủ dự án chọn "chỉ báo ở khay" + yêu cầu quy tắc
+  toàn hệ huy hiệu chấm than vàng/đỏ ⇒ phiếu `20261203-HD9` đã đặt ở bộ quy ước + nhắn `tsudev-standards-87`. Xuất dữ liệu = `.tsubak`
+  chép từ tsulink (ủy quyền chọn phương án). Bước kế: **PK1** (crate `tsuguard-tsubak`).
+
 - 03/12/2026 - **P7 mục `wsl` kiểm kiến trúc** (nhánh `feat/p7-wsl-kiem-kien-truc`): Phase PE chỉ còn "chế độ máy bay THẬT trên máy sạch"
   (chặn bởi XK3) ⇒ làm mục P7 không cần khoá ký. `wsl install|sync` so `uname -m` của bản WSL với `e_machine` của ELF trong gói, lệch ⇒ bỏ
   qua, báo "chưa hỗ trợ <arch>"; test `other_arch_distro_is_skipped_without_placing`, `elf_arch_reads_machine`. Workspace test + clippy
