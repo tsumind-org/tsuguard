@@ -14,7 +14,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 tsuguard-agent = { version = "0.1.0", path = "../tsuguard-agent" }
 tsuguard-core = { version = "0.1.0", path = "../tsuguard-core" }
+tsuguard-tsubak = { version = "0.1.0", path = "../tsuguard-tsubak" }
 ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "platform-verifier", "win-system-proxy"] }
+zeroize = "1.9.2"
 
 [lints]
 workspace = true

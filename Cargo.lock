@@ -1183,7 +1183,9 @@ dependencies = [
  "serde_json",
  "tsuguard-agent",
  "tsuguard-core",
+ "tsuguard-tsubak",
  "ureq",
+ "zeroize",
 ]
 
 [[package]]

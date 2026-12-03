@@ -70,7 +70,7 @@ pub fn enforce(command: &str, sub: Option<&str>) -> Option<ExitCode> {
     };
     let (title, body) = update::lock_text(current, latest);
     eprintln!(
-        "⛔ {title}\n   {body}\n   Cập nhật ngay: {}\n   Vẫn dùng được: tsuguard update | uninstall | history (xuất dữ liệu). \
+        "⛔ {title}\n   {body}\n   Cập nhật ngay: {}\n   Vẫn dùng được: tsuguard update | uninstall | history | export (xuất dữ liệu). \
          Cổng Git, hook và daemon vẫn bảo vệ máy trong lúc chờ.",
         ctx.update_hint(&url)
     );
