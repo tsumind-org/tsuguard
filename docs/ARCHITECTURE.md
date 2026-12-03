@@ -143,6 +143,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 | - | Linux (khay, APT/RPM, `systemd --user` cho máy Linux thuần) | Khay Linux có bản debug từ P4a - giữ mã, KHÔNG đóng gói/phát hành | **tạm dừng - chờ chủ dự án ấn định** |
 | - | macOS (Homebrew, `SMAppService`) | - | **tạm dừng - chờ chủ dự án ấn định** |
 
+- **Target phát hành Windows: chỉ `x64`** (ADR-0009 mục 2.2.1 bộ quy ước v13.10.0, phiếu KN5R). Ngoại lệ ARM64: không có. Đánh
+  đổi (bản WSL trên máy Windows 11 ARM) + vòng Debug x64: `docs/vi/PHAT-TRIEN.md`.
 - **Đang ở**: trước Windows - chưa phát hành bản nào (không có bản kê nền tảng nào phải đặt `paused: true`).
 - **Ngày đạt cổng Windows** (ADR-0009 2.3): chưa đạt. Cổng: bản `.exe` + winget/Scoop phát hành ổn định, 0 lỗi mức cao đang
   mở, đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`.

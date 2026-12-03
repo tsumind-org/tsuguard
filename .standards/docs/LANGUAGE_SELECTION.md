@@ -1,10 +1,13 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.1.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.2.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái tsudev, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
 > Ký hiệu mức độ: `MUST` = bắt buộc, `SHOULD` = nên, `MAY` = tùy chọn.
+>
+> **v4.2.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5`): mục 5.3 điểm 7 - Windows một target `x64`, kiến trúc phụ chỉ chạy tay,
+> vòng lập trình Debug x64 (ADR-0009 mục 2.2.1, `TESTING_QUALITY.md` mục 9).
 >
 > **v4.1.0** (03/12/2026, bộ quy ước v13.7.0, phiếu `KN-tsutmylink`): mục 5.4 MỚI - bẫy lõi Rust + Flutter trên Android (verifier
 > TLS của `reqwest`/rustls, tên tham số FFI trùng từ khoá Dart, quyền do plugin tự chèn vào manifest).
@@ -275,6 +278,10 @@ Chủ dự án chốt 02/12/2026 (thay bản v3.0.0 "GĐ1 Web/Windows/Android �
    (`com.tsumind.<x>`, bundle id) chốt sẵn để sau này không phải đổi (bẫy `TSUMIND_MIGRATION.md` 0.5.1). Mã `ios/`/`macos/`/`linux/`
    đã có `MAY` giữ trong repo, không dựng.
 6. Ngoại lệ thứ tự (vd. sản phẩm chỉ có ý nghĩa trên điện thoại) ⇒ chủ dự án quyết, ghi vào ADR-0009 mục 4.
+7. **Windows: một target `x64` cho mọi stack** (.NET `win-x64`, Rust `x86_64-pc-windows-msvc`, Flutter dựng trên `windows-latest`).
+   ARM64 chỉ khi ngoại lệ (a) driver, (b) thành phần nạp vào tiến trình ARM64 gốc, (c) tải nặng có số đo - ADR repo + chủ dự án duyệt +
+   dòng `Ngoại lệ ARM64:` trong `docs/ARCHITECTURE.md`. Job ARM64 trong CI chỉ chạy tay (`workflow_dispatch`, cổng 5j); vòng lập trình
+   Debug x64 theo `TESTING_QUALITY.md` mục 9. Chi tiết: ADR-0009 mục 2.2.1.
 
 ## 5.4. Lõi Rust + Flutter trên Android: bẫy đã gặp (v4.1.0)
 

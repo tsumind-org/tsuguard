@@ -1,6 +1,6 @@
 # ADR-0009: Thứ tự nền tảng tuyệt đối - Website → Windows → Android; Linux/macOS/iOS dừng, chờ chủ dự án ấn định
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án yêu cầu trực tiếp (phiên "tiếp NB1", phiếu `20261202-UT1`). Bộ quy ước `v12.0.0`; bổ sung `v12.1.0` (mục 2.4.1 WSL, mục 4 TsuFiles macOS)
+- **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án yêu cầu trực tiếp (phiên "tiếp NB1", phiếu `20261202-UT1`). Bộ quy ước `v12.0.0`; bổ sung `v12.1.0` (mục 2.4.1 WSL, mục 4 TsuFiles macOS), `v13.10.0` (mục 2.2.1 một target x64, phiếu `KN5`)
 - **Ngày**: 02/12/2026
 - **Thay thế**: `LANGUAGE_SELECTION.md` v3.0.0 mục 5.3 (GĐ1 Web/Windows/Android → GĐ2 Linux → GĐ3 macOS/iOS) và điểm 3-4 của mục đó
   ("giữ job CI đã có", "sản phẩm đã có bản GĐ sau giữ nguyên"); `PRODUCT_POLICY.md` v4.0.0 mục 2, 2.1
@@ -40,6 +40,39 @@ dự án quyết, ghi vào mục 4 của ADR này (sửa ADR, không ghi riêng 
    `MUST NOT` hướng dẫn `irm ... | iex` hay tải-rồi-chạy script không kiểm chữ ký.
 3. Cập nhật một chạm + khoá bản cũ (`APP_INTEGRITY.md`), dữ liệu chỉ ở thiết bị (ADR-0008), chạy được trên Windows 10 22H2 và 11.
 4. Đủ quy ước hệ: định danh/tên (`NAMING_CONVENTION.md`), giao diện riêng (`DESIGN_SYSTEM.md`), tiếp cận, vi/en, `/privacy`, `/terms`.
+
+### 2.2.1. Một target Windows `x64`; kiến trúc phụ chỉ chạy tay (bổ sung 03/12/2026, bộ quy ước `v13.10.0`, phiếu `KN5`)
+
+Chủ dự án chốt 03/12/2026 cho tsufiles (ADR-0010 repo đó) và yêu cầu áp cho mọi dự án: ưu tiên thời gian xây dựng nhưng không hạ độ chính
+xác. Số đo: job `build (win-arm64)` tốn 33,9 phút mỗi lần gộp `main` mà chưa từng ra gói phát hành. Windows 11 ARM chạy bản x64 qua lớp
+giả lập Prism.
+
+1. **`MUST`: một target phát hành cho máy tính Windows là `x64`.** Bản ARM64 phát hành **chỉ** khi rơi vào một ngoại lệ dưới đây. Repo
+   phải có ADR riêng nêu số đo/bằng chứng và được chủ dự án duyệt, rồi khai một dòng trong `docs/ARCHITECTURE.md`:
+   `Ngoại lệ ARM64: (a|b|c) <mô tả> - docs/adr/NNNN-<tên>.md`.
+   - (a) driver chế độ nhân (kernel-mode) hoặc driver máy in: lớp giả lập không chạy driver x64 trên máy ARM;
+   - (b) thành phần nạp vào tiến trình ARM64 gốc của hệ thống: shell extension Explorer (menu chuột phải), IME, plugin của ứng dụng ARM64.
+     DLL x64 không nạp được vào tiến trình ARM64. Lối khác: dựng riêng thành phần đó dạng ARM64EC thay vì cả app ARM64;
+   - (c) tải nặng liên tục (xử lý nền dài, video thời gian thực) có số đo hiệu năng **và** pin của x64 giả lập so với ARM64 gốc.
+
+   Chọn x64 mà sản phẩm có thành phần kiểu (b) ⇒ ghi đánh đổi vào ADR repo (vd. tsufiles: bản x64 mất menu chuột phải Explorer trên máy ARM).
+2. **Bỏ ARM64 đã phát hành**: bản kê phiên bản (`APP_INTEGRITY.md`) `MUST` trỏ bản cài ARM64 đang có sang gói x64 (hoặc giữ mục `arm64`
+   với URL gói x64) để updater của người dùng ARM64 không gãy im lặng. Giữ Release cũ, không xoá asset `arm64`.
+3. **Kiến trúc/nền tảng phụ trong CI chỉ chạy tay**: job ARM64 (runner `windows-11-arm`, `*-arm`; đích `win-arm64`,
+   `aarch64-pc-windows-msvc`, `/p:Platform=ARM64`) chạy bằng `workflow_dispatch` có ô chọn, mặc định tắt - không chạy trên PR, lần gộp
+   `main` hay tag khi không ra gói phát hành. Cách làm gọn: thêm `inputs.arm64` (boolean, mặc định `false`) vào chính `ci.yml` và đặt
+   `if: ${{ inputs.arm64 }}` cho job ARM64 - giữ được cache dùng chung (Zig, NuGet, cargo) mà không nhân đôi workflow. `MUST NOT` dùng
+   `if:` đúng cả lúc push (vd. `inputs.arch != 'x64'`: khi push `inputs` rỗng nên vế này đúng). Tinh thần chung (mở rộng 2.4 điểm 1):
+   **không job dài chạy mỗi lần gộp mà không ra sản phẩm.**
+4. **Workflow của nền tảng đã dừng (2.4): XOÁ**, không giữ dạng "chỉ chạy tay" (vẫn phải bảo trì: Dependabot nâng action, va cổng 5g).
+   Tệp đã dựng nằm trên Release bất biến, ghim SHA-256. Ghi lệnh khôi phục `git show <commit>:<đường dẫn>` vào ADR repo. Mã nền tảng
+   (`ios/`, `macos/`, `Platform.*`, nhánh script) giữ theo 2.4 điểm 3.
+5. **Vòng lập trình hằng ngày: cấu hình Debug, tiến trình x64**, kể cả trên máy Windows ARM - cách làm từng stack ở `TESTING_QUALITY.md`
+   mục 9; mỗi repo có bản Windows có `docs/vi/PHAT-TRIEN.md` (mẫu `docs/templates/PHAT-TRIEN.md`).
+
+Thi hành: `check-standards.sh` mục 5j (`scripts/check-kien-truc-phu.py`, 24 ca test) - job Windows ARM64 tự chạy mà không có dòng
+`Ngoại lệ ARM64:` trỏ ADR có thật ⇒ TRƯỢT; runner ARM không phải Windows (sản phẩm Linux được phép như Lotus Share) ⇒ LƯU Ý. Mục 5g: workflow
+macOS/iOS chỉ còn `workflow_dispatch` ⇒ LƯU Ý "xoá".
 
 ### 2.3. Cổng Windows → Android
 
@@ -84,6 +117,7 @@ repo (`cargo clean` là mất, agent sửa repo là sửa luôn mã đang canh n
 - `scripts/check-standards.sh` (repo sản phẩm) mục 5f: workflow có `runs-on: macos-*` hoặc job tên/đích `ios`/`macos`/`apple` ⇒ TRƯỢT,
   trừ khi `docs/ARCHITECTURE.md` có dòng `Lịch nền tảng (ADR-0009): <nền tảng> từ <ngày>` và ngày đó đã tới. Linux đóng gói (`.deb`,
   `.rpm`, `AppImage`, Flatpak) cảnh báo, Lotus Share được miễn.
+- `check-standards.sh` mục 5j: kiến trúc phụ chỉ chạy tay (mục 2.2.1).
 - Phiếu con UT1 ở mọi repo trên máy; phiên điều phối theo dõi ở `logs/UT1_TRACKER.md`.
 
 ## 3. Hệ quả

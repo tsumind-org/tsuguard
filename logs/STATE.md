@@ -175,6 +175,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 03/12/2026 - **Phiếu KN5R** xong (nhánh `chore/kn5r-standards-13.10.0`): bộ quy ước `v13.10.0`, `docs/vi/PHAT-TRIEN.md` (target x64,
+  vòng Debug x64), ARCHITECTURE mục 6 "chỉ x64", PLAN P7 thêm kiểm `uname -m` bản WSL (máy ARM). Cổng 5j đạt khi chạy bản trung tâm;
+  bản sao trong repo thiếu `check-kien-truc-phu.py` do lỗi sync ⇒ phiếu `20261203-LO5` bộ quy ước, sync lại khi có bản sửa.
 - 03/12/2026 - Hậu kiểm làn B (ADR-0014 2.2 điểm 5):
   - PR #21, làn B, đã rà: `.standards/` khớp MANIFEST v13.8.0; `check-dist.mjs` chỉ thêm kiểm (regex `<html>` nới nhưng vẫn buộc
     `data-theme`); ngoài nhóm DỪNG. Approve do chủ dự án chạy dòng `!` (bộ phân loại chặn agent), agent gộp (f7f61c5).
