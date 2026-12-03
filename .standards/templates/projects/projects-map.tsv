@@ -1,0 +1,7 @@
+# Bản đồ dự án của máy (ADR-0010, PROJECTS_MIGRATION.md). Bản dùng: ~/.local/share/tsumind/projects-map.tsv - CHỈ siêu dữ liệu.
+# Cột cách nhau bằng TAB. Tệp mẫu chỉ có dự án công khai; bản máy có đủ mọi org (không commit vào repo công khai).
+# loai_muc: repo | worktree | chua-repo | khong-phai-du-an | symlink
+id	duong_dan_cu	ten_chuan	loai_muc	remote	bang_chung	rui_ro	trang_thai
+PRJ-0001	tsudev-standards/tsudev-standards	tsumind/std-standards	repo	tsumind-org/tsumind-standards	AGENTS.md; remote	thấp	de-xuat
+PRJ-0007	tsufiles	tsumind/app-files	repo	tsumind-org/tsufiles	README; remote; updater Velopack	vừa	de-xuat
+-	tsufiles-ci	~/worktrees/tsumind/app-files/feat-ci-su-co-kich-lai	worktree	tsumind-org/tsufiles	.git là tệp; git worktree list	thấp	de-xuat

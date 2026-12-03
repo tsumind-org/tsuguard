@@ -61,9 +61,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
 - [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
       scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
-- [ ] **Bước tiếp**: Phase PW website `guard.tsumind.com` (nhánh `feat/pw-website`, xếp trên `feat/p4b-windows-msvc`). Dựng +
+- [ ] **Bước tiếp**: Phase PW website `guard.tsumind.com` (nhánh `feat/pw-website` từ `feat/p4b-windows-msvc`). Dựng +
       kiểm cục bộ được; deploy cần 👤 token Cloudflare Pages theo ADR-0003 bộ quy ước (tầng 0 CI). Phase PE còn 2 mục bị chặn:
       máy bay thật trên máy sạch (P7, chờ XK3) và `/privacy` (làm trong PW)
+- [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
+      `.standards/` + workflow ⇒ 👤 duyệt); PR #11, #12, #14 chạm tệp nhạy cảm ⇒ 👤; #13 gộp theo thứ tự chuỗi
 - [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)

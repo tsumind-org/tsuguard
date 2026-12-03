@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tsumind-org/tsumind-standards/templates/projects/project.schema.json",
+  "title": "Tệp định danh dự án .tsu/project.json (PROJECTS_LAYOUT.md mục 4, ADR-0010)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "org", "kind", "slug", "name", "lifecycle", "repo", "aliases"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "v": { "const": 1, "description": "Phiên bản khuôn tệp" },
+    "id": { "type": "string", "pattern": "^PRJ-[0-9]{4}$", "description": "Bất biến, không tái dùng, không mang nghĩa" },
+    "org": { "enum": ["tsumind", "xanuicam", "personal", "external"] },
+    "kind": { "enum": ["app", "cli", "svc", "web", "lib", "game", "infra", "std", "org", "dist", "data", "lab", "arc"] },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "minLength": 2, "maxLength": 36 },
+    "name": { "type": "string", "minLength": 1, "description": "Tên hiển thị chuẩn (NAMING_CONVENTION.md 3.4)" },
+    "description": { "type": "string" },
+    "lifecycle": { "enum": ["idea", "lab", "active", "maintenance", "frozen", "archived", "transferred"] },
+    "lab_expires": { "type": "string", "format": "date", "description": "Bắt buộc khi kind = lab" },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["remote", "default_branch"],
+      "properties": {
+        "remote": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/repo trên GitHub, không URL, không token" },
+        "default_branch": { "type": "string" }
+      }
+    },
+    "aliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+$" },
+      "description": "Mọi tên cũ: thư mục cũ, remote cũ, slug phân phối, slug AKB"
+    },
+    "website": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$" } },
+    "stack": { "type": "array", "items": { "enum": ["rust", "typescript", "flutter", "dart", "csharp", "cpp", "python", "astro", "nextjs", "tauri", "cloudflare-workers", "cloudflare-pages", "static", "shell"] } },
+    "license": { "type": "string", "description": "SPDX hoặc LicenseRef-Proprietary" },
+    "secrets_group": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "TÊN nhóm bí mật tsu-kv (ADR-0007), không giá trị" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personal_data": { "type": "boolean" },
+        "state_dir": { "type": "string", "pattern": "^~/\\.local/state/tsumind/" }
+      }
+    },
+    "depends_on": { "type": "array", "items": { "type": "string", "pattern": "^(tsumind|xanuicam|personal|external)/[a-z]+-[a-z0-9-]+$" } },
+    "transfer_ready": { "type": "boolean", "description": "true chỉ khi đạt PROJECTS_MIGRATION.md mục 7" },
+    "tags": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "lab" } } }, "then": { "required": ["lab_expires"] } }
+  ]
+}

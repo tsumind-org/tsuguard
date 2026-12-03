@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.7.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.8.1)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -160,6 +160,10 @@ git config core.hooksPath .githooks
   Code security`. Miễn phí với repo Public.
 - `MUST` bật **Branch protection** cho nhánh `main`: cấm push thẳng, bắt buộc PR,
   bắt buộc cổng kiểm CI xanh, cấm force-push, cấm xóa nhánh.
+- `MUST` (ADR-0011, chủ dự án chốt 03/12/2026) ruleset nhánh mặc định MỌI repo đòi **1 người duyệt**
+  (`required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, `require_last_push_approval: true`,
+  `required_review_thread_resolution: true`), `bypass_actors` rỗng (kể cả admin, DeployKey). `MUST NOT` hạ hay
+  thêm ngoại lệ, kể cả tạm thời. Ruleset mẫu và ai duyệt: [ADR-0011](adr/0011-bat-buoc-nguoi-duyet-tren-main-moi-repo.md).
 
 ### 4.3. Lớp 3 - kiểm trên CI (mỗi PR)
 
@@ -180,6 +184,37 @@ git config core.hooksPath .githooks
 - `MUST` xử lý cảnh báo Nghiêm trọng/Cao trong **7 ngày**, Trung bình trong
   **30 ngày**.
 - `SHOULD` chạy quét lại toàn bộ repo hằng tháng theo lịch, không chỉ khi có PR.
+- `MUST` giữ repo ở trạng thái "sạch" theo mục 4.5; kiểm bằng `scripts/gh-ra-quet.sh --cong` (đồng bộ xuống `.standards/scripts/`).
+
+### 4.5. Dọn sạch cảnh báo (MUST - phiếu RQ1, 03/12/2026)
+
+**Sạch** = 0 cảnh báo code scanning/Dependabot/secret scanning mở mà chưa có lý do ghi trong `docs/THREAT_MODEL.md`; 0 PR Dependabot
+mở quá 7 ngày; workflow nhánh mặc định xanh; ruleset đúng mẫu ADR-0011. Agent mỗi repo tự làm cho repo mình (chủ dự án ủy quyền
+03/12/2026), theo đúng thứ tự:
+
+1. **Kiểm kê chỉ đọc**: `.standards/scripts/gh-ra-quet.sh --sau` (workflow đỏ, code scanning, Dependabot, secret scanning chỉ đếm,
+   PR mở, ruleset, cấu hình; cục bộ: `npm audit`/`cargo audit`/`dotnet list package --vulnerable --include-transitive`/`flutter pub
+   outdated`, `gitleaks` binary ghim sha256 toàn lịch sử mọi ref, `tsuguard scan --history --all`). Ghi số "trước".
+2. **PR Dependabot**: vá/minor đủ rào chắn ADR-0004 mục 2.3 ⇒ gom vào MỘT PR của máy (`git cherry-pick -x` từng commit bot, một
+   vòng CI), duyệt theo ADR-0005/0011, gộp, đóng PR bot kèm liên kết. MAJOR ⇒ PR nâng cấp riêng + sửa mã.
+3. **Lỗ hổng phụ thuộc bắc cầu** gói cha chưa nâng (vd. `wrangler` → `miniflare` → `ws@8.21.0`, GHSA-37g9-w4hg-h9qr): `overrides`
+   (npm) / `resolutions` (yarn/pnpm) / `[patch]` (cargo) lên bản vá, ghi lý do trong PR, `audit` = 0; gỡ ghi đè khi gói cha đã nâng.
+4. **Code scanning**: sửa nguyên nhân thật - CodeQL; Scorecard Pinned-Dependencies (không `curl | sh/node/python`, kể cả `curl ... |
+   node -e` chỉ để đọc JSON: giữ phản hồi trong biến rồi phân tích; action/Docker ghim digest); Token-Permissions (`permissions:`
+   tối thiểu từng job). Cảnh báo quy trình KHÔNG sửa được ở mức repo (Maintained < 90 ngày, CII-Best-Practices, Fuzzing với stack
+   Scorecard chưa nhận, SAST khi đã có CodeQL dạng workflow) ⇒ ghi lý do vào `docs/THREAT_MODEL.md` mục rủi ro chấp nhận RỒI mới
+   dismiss "won't fix" kèm trích dẫn mục đó. `MUST NOT` dismiss im lặng hay dismiss cảnh báo sửa được. Code-Review/Branch-Protection
+   KHÔNG dismiss - sửa bằng ruleset ADR-0011.
+5. **Secret scanning / gitleaks / tsuguard có phát hiện** ⇒ HARD STOP mục 12.1 điểm 4(c): coi là đã lộ, báo chủ dự án thu hồi trước,
+   phiếu `XK` (mục 12.3), không tự xoá lịch sử. Phát hiện là dương tính giả ⇒ thêm allowlist có ghi chú (`.gitleaks.toml`) qua PR.
+6. **Cấu hình**: secret scanning + push protection + Dependabot alerts/security updates + private vulnerability reporting BẬT; CodeQL
+   default setup HOẶC workflow riêng (không cả hai); ruleset theo mẫu ADR-0011 (phiên điều phối áp - agent repo con báo điều kiện).
+   `non_provider_patterns`/`validity_checks` `disabled` là trạng thái chấp nhận (mục 11.1).
+7. **Báo về**: số "sau" từng loại + PR vào "Kết quả" phiếu con `RQ1`, nhắn phiên điều phối; điều phối ghi `logs/RQ1_TRACKER.md`.
+
+**Cổng định kỳ**: phiên điều phối chạy `gh-ra-quet.sh --tom-tat --cong` cho mọi repo hằng tuần (`--kiem` của điều phối; workflow lịch
+chỉ khi chủ dự án duyệt token đọc chéo repo). Thoát 4 (cảnh báo cao/nghiêm trọng mở > 7 ngày, PR Dependabot > 7 ngày, workflow đỏ,
+secret mở) ⇒ phiếu `LO` cho repo đó.
 
 ---
 
@@ -268,7 +303,7 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
 | --- | --- | --- |
 | A01 | Hỏng kiểm soát truy cập | Mục 6.3. Có test tự động cho ít nhất một ca IDOR |
 | A02 | Hỏng mật mã | TLS 1.2+ bắt buộc, băm mật khẩu theo 6.1, mã hóa D2/D3 khi lưu |
-| A03 | Tiêm mã (Injection) | Chỉ dùng truy vấn tham số hóa hoặc ORM; sanitize HTML theo `RICH_TEXT_EDITOR.md` mục 5.4 |
+| A03 | Tiêm mã (Injection) | Chỉ dùng truy vấn tham số hóa hoặc ORM; sanitize HTML theo `RICH_TEXT_EDITOR.md` mục 7 |
 | A04 | Thiết kế thiếu an toàn | Rà soát mối đe dọa cho mọi tính năng đụng D2/D3 |
 | A05 | Cấu hình sai | Tắt debug ở production, đổi mọi tài khoản mặc định, header theo 7.2 |
 | A06 | Thành phần lỗi thời | Dependabot + cổng kiểm mục 4.3 |
@@ -438,6 +473,20 @@ yêu cầu gói trả phí.
 | Đối chiếu mật khẩu đã lộ | **Have I Been Pwned Range API** | Miễn phí, dùng k-anonymity nên không gửi mật khẩu đi |
 | Giám sát lỗi | **Sentry** gói miễn phí, hoặc **GlitchTip** tự vận hành | 5.000 sự kiện/tháng ở gói miễn phí |
 
+### 11.1. Bảo mật chi phí 0 - thay tính năng trả phí (MUST - chủ dự án chốt 03/12/2026, ADR-0011 mục 2.6)
+
+Toàn hệ mã nguồn mở, chi phí 0 đồng. `MUST NOT` mua GitHub Secret Protection / Code Security / Advanced Security hay gói trả phí khác
+cho bảo mật; đề xuất bảo mật chỉ dùng tính năng/công cụ miễn phí.
+
+| Tính năng trả phí | Thay bằng (miễn phí) |
+| --- | --- |
+| Secret scanning mẫu không theo nhà cung cấp (`non_provider_patterns`) | `gitleaks` (binary ghim sha256) trên CI mọi PR + push `main`, toàn lịch sử; pre-commit (mục 4.1); `tsuguard scan --staged`/`--history` |
+| Kiểm tra hiệu lực bí mật (`validity_checks`) | Coi MỌI phát hiện là đã lộ (12.1 điểm 4(c)) ⇒ thu hồi/xoay, không cần kiểm hiệu lực |
+| Secret scanning / push protection cho repo Private | Repo Private theo lớp bù ADR-0006 (gitleaks CI + pre-commit, `tsuguard`) |
+| Code scanning cho repo Private | Semgrep CE / CodeQL CLI trong CI (ADR-0006) |
+| Dependency review (Private) | `npm audit`/`cargo audit`/`dotnet list package --vulnerable`/OSV-Scanner trong CI; Dependabot alerts (miễn phí) |
+| Security overview toàn org | `scripts/gh-ra-quet.sh --tom-tat` cho mọi repo + `logs/RQ1_TRACKER.md` |
+
 ---
 
 ## 12. Yêu cầu riêng cho agent AI
@@ -537,6 +586,9 @@ suất và chống lạm dụng mọi API công khai; mã hoá khi truyền và 
 thời - `MUST` dừng, viết ADR nêu rủi ro và chờ chủ dự án duyệt. Phát hiện điểm yếu kiến trúc ngoài task: báo theo mục 12
 ý 7, không tự sửa ngoài phạm vi.
 
+Sự cố CI/GitHub (Actions, Webhooks) **không** phải lý do nới lớp bảo vệ: `MUST NOT` `gh pr merge --admin`, thêm `bypass_actors`, tắt
+check bắt buộc hay nhờ phiên khác duyệt/gộp hộ - kích lại bằng `workflow_dispatch` (`GIT_WORKFLOW.md` 4.6) hoặc chờ khôi phục (v3.7.1).
+
 ### 12.5. Tài khoản phê duyệt trên máy agent (MUST - DUY1 01/12/2026, sửa bởi ADR-0005 02/12/2026)
 
 - Tài khoản người duyệt (`nguyentrangtinhsu`, vai trò `nguoi-duyet`) ĐƯỢC đăng nhập trong `gh` trên máy agent (chủ dự án chọn,
@@ -549,8 +601,9 @@ thời - `MUST` dừng, viết ADR nêu rủi ro và chờ chủ dự án duyệ
   dấu hiệu máy bị chiếm). Đảo lại khi cần: `gh auth logout --user nguyentrangtinhsu` + Revoke "GitHub CLI" ở Authorized OAuth Apps.
 - Giảm lượt duyệt chỉ bằng cơ chế TẤT ĐỊNH chạy trong CI với cấu hình ở nhánh gốc (`doi_ten_duoc_phep`, `templates/ban-quyen/`),
   không bằng bypass ruleset hay tài khoản agent trong danh sách duyệt.
-- Ruleset không đòi review (0 lượt): agent được tự merge PR do chính tài khoản agent của máy tạo khi mọi check xanh, theo rào chắn
-  ADR-0002 (`AGENT_PROTOCOL.md` mục 6.3). Đó không phải "Approve thay": không tài khoản nào đóng vai người duyệt.
+- Từ ADR-0011 (03/12/2026) ruleset MỌI repo đòi 1 người duyệt: agent gộp PR của máy chỉ SAU lượt Approve hợp lệ (tài khoản
+  `nguoi-duyet` theo rào chắn ADR-0005, hoặc chủ dự án cho tệp nhạy cảm), theo ADR-0002 (`AGENT_PROTOCOL.md` mục 6.3). Ruleset 0 lượt
+  duyệt là vi phạm, không còn là đường tự gộp.
   Tài khoản người duyệt đăng nhập nhưng không active, kiểm bằng `scripts/kiem-tai-khoan-may.sh` (ADR-0004, ADR-0005).
 
 

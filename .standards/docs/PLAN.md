@@ -12,6 +12,16 @@
 Ký hiệu: **[OWNER]** chỉ chủ dự án làm được (đăng nhập, 2FA, tạo token, bấm Allow, thanh toán - R-05).
 **[Gx]** cổng phê duyệt ở `TSUMIND_MIGRATION.md` R-04.
 
+## Kế hoạch huy hiệu
+
+Theo [`CERTIFICATION.md`](CERTIFICATION.md) mục 3 (ADR-0012). Loại repo: bộ quy ước (tài liệu + script) ⇒ C1-C3.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | đang nộp (id 17429; chạy thử 100%) ⇒ silver sau | `docs/certification/openssf-best-practices.md` | passing 05/12/2026, silver 31/01/2027 | agent |
+| C2 | OpenSSF Scorecard | đang chạy (`scorecard.yml`); còn Code-Review/Branch-Protection theo ADR-0011 | `docs/THREAT_MODEL.md` mục 3 | 31/12/2026 | agent |
+| C3 | Chữ ký/chứng thực bản phát hành | không áp dụng: bản phát hành là tag git có chú thích + `MANIFEST.sha256`, không có tệp nhị phân | - | - | - |
+
 ## Phase TM1 - Nền móng: quy ước đặt tên, kế hoạch, bộ logo
 
 - [x] `docs/NAMING_CONVENTION.md` v1.1.0: danh mục mọi sản phẩm (mục 3.4), chốt mục 17
@@ -219,6 +229,8 @@ Nghiệm thu: `node --test templates/ban-quyen/bao-ve-ban-quyen.test.mjs` 25/25;
 
 ## Phase TM-L - Làm phẳng thư mục bộ quy ước (D-11)
 
+> 03/12/2026 (ADR-0010): đích đổi thành `~/projects/tsumind/std-standards`; Phase này làm như **CT5 lô B** theo `docs/PROJECTS_MIGRATION.md` mục 4.
+
 > 02/12/2026 (D-NB4, phiếu NB1 mục 3.4): chủ dự án chốt làm theo lịch - đã nhắn các phiên; đổi 5 thư mục `~/projects/tsudev*` + symlink tên cũ.
 > 02/12/2026 21:30: tsuguard-a6, tsutmylink-7b, tsufiles-c8 đã báo "sẵn sàng TM-L" (thư mục của họ không đổi tên). Chỉ còn phiên điều phối
 > chạy trong `~/projects/tsudev-standards` ⇒ làm TM-L từ một phiên MỚI mở ở `~/projects` (không mở trong thư mục sắp đổi tên).
@@ -406,3 +418,183 @@ Phiếu NB1 mục 3.3. Đo 02/12: 116 tệp / 804 dòng, ~245 dòng sót thật.
 - [ ] Release
 
 Nghiệm thu: số dòng sót = 0 theo script; CI xanh.
+
+## Phase CT1 - Chuẩn bố cục `~/projects/<org>/<kind>-<slug>` + tầng điều hướng agent (ADR-0010, `v12.2.0`) - Opus
+
+Chủ dự án yêu cầu 03/12/2026 (hai bản nháp `TSUMIND-PROJECTS-RESTRUCTURE-SPEC.md`, `TSU-STD-001_*` ở thư mục vỏ); chọn phương án "Lai"
+và phân loại org; ủy quyền chọn cách thống nhất tên remote.
+
+- [x] Kiểm kê chỉ đọc (54 mục, 0/54 đúng quy ước; 10 worktree trông như dự án; 2 clone trùng)
+- [x] ADR-0010, `PROJECTS_LAYOUT.md` v1.0.0, `PROJECTS_MIGRATION.md` v1.0.0, `templates/projects/` (schema, mẫu, settings, L1/L1b)
+- [x] `scripts/projects-inventory.sh` + `scripts/test-projects-inventory.sh` (33 ca); bản đồ máy `~/.local/share/tsumind/projects-map.tsv` (66 dòng, `de-xuat`)
+- [x] NAMING_CONVENTION 1.2.0 mục 6.2, `00-INDEX`, `AGENTS.md`; phát hành `v12.2.0`
+- [ ] Nối `test-projects-inventory.sh` vào `standards.yml` (PR workflow ⇒ chủ dự án duyệt; gộp cùng PR cổng CT2)
+- [x] **G1** (03/12, chủ dự án ủy quyền agent chọn): bản đồ máy 62 dòng `duyet`, cấp `PRJ-0001`..`PRJ-0040`; `tsumind/app-compass`, `xanuicam/web-ubnd`, `xanuicam/web-quansu`; `ban-do-3d` là symlink (gỡ ở CT6); `ubnd-app-tong` → worktree
+
+Nghiệm thu: test đạt; `check-standards.sh` đạt; CI xanh.
+
+## Phase CT0 - Kiểm kê sâu + sao lưu (chỉ đọc, `PROJECTS_MIGRATION.md` mục 2) - XONG phần agent 03/12; G0 chờ phiên repo
+
+- [x] `inventory-20261203.tsv`, `agent-config-audit.tsv`, `path-refs.tsv`, `MIGRATION-LOG.md` ở `~/.local/state/tsumind/migration/`
+- [x] `git bundle --all` 40 repo (589 MiB, verify 40/40) + WIP chưa commit (508 tệp) + `~/.claude/projects`; bản `age -r` ở `/mnt/e/tsudev-sao-luu/`
+      đã giải mã thử (`sha256sum -c` 40/40); khôi phục thử `tsulink` (cargo test) + `tsusync` (npm run check)
+- [ ] G0: 37 repo có thay đổi chưa commit/nhánh chưa đẩy/worktree ⇒ phiếu `20261203-CT0` đã gửi từng repo; chờ "Kết quả" (không trả lời sau 24 giờ ⇒ lô sau). 04:50: 2/37 xong (tsuguard, tsufiles)
+- [x] `PROJECTS_MIGRATION.md` v1.0.1: bài học CT0 (verify trong repo, worktree lồng, chụp WIP, `age -r`, `dd bs=64k` trên drvfs)
+
+## Phase CT2 - Công cụ `tsu` (Rust, repo mới `tsumind-org/cli-tsu`)
+
+- [ ] `inventory`, `doctor [--agents]`, `find`, `mv --dry-run` (mặc định), `registry`, `new`, `export --sanitize`; test cây giả; clippy/deny xanh
+- [ ] Cổng 5h `check-standards.sh` (`.tsu/project.json` hợp schema) + nối test vào CI (PR cổng ⇒ 👤)
+- [ ] `akb` nhận bí danh slug (repo agent-kb)
+
+## Phase CT3 - Tầng L1/L1b (`~/projects/CLAUDE.md`, `~/projects/<org>/AGENTS.md`)
+
+- [ ] Tạo tệp theo `templates/projects/AGENTS.workspace.md`, `AGENTS.org.md`; TsuMIND nhận BẢN SAO khối ⛔ 🔑 🏗️ 🤝 từ L0
+- [ ] Kiểm `/memory` trong phiên thử: L0 → L1 → L1b → L2, không trùng
+
+## Phase CT4 - Thí điểm: `tsusync` → `tsumind/arc-sync`, `tsumind-infra` → `tsumind/infra-core`
+
+- [ ] Mục 4 checklist 11 bước; G3: build/test, phiên Claude cũ mở lại được; ghi bài học vào chuẩn
+
+## Phase CT5 - Chuyển theo lô A-G (mỗi lô 3-5 mục, phiếu `CT` + "sẵn sàng" của từng phiên)
+
+- [ ] A worktree + rác · B `std-standards` (TM-L) · C lib/dist/org/web-main · D game · E-F app · G xanuicam/personal/external
+
+## Phase CT6 - Khoá chuẩn
+
+- [ ] Gỡ symlink sau 30 ngày; L0 `~/.claude/CLAUDE.md` <= 120 dòng; `tsu doctor` vào SessionStart + pre-commit; `--tom-tat` thoát 0
+
+## Phase CT7 - (tuỳ chọn) Đổi tên remote repo không có người dùng ngoài
+
+- [ ] Mỗi repo một phiếu; tên cũ vào khối ⛔ bất khả xâm phạm
+
+## Phase CI1 - Sự cố GitHub Actions + lối thư viện cho cổng egress (phiếu 03/12 KN1, KN2 x2, KN3, LO2) - XONG `v12.3.0`
+
+- [x] `AGENT_PROTOCOL.md` mục chờ CI: chờ theo SHA/tên check, 10 phút không run ⇒ `githubstatus.com` trước; `gh workflow run --ref` tạo run kể cả
+      lúc Actions `major_outage` (đã kiểm ở #192 03/12); CẤM commit rỗng/đóng-mở PR lặp/`--admin`/nới ruleset
+- [x] Script chung `scripts/ci-cho.sh` (gộp tsulink `ci-cho.sh` + tsufiles `kich-lai-ci.sh`) qua `sync-scripts.list`; cổng LƯU Ý workflow có
+      `pull_request` thiếu `workflow_dispatch`
+- [x] `GIT_WORKFLOW.md`: test theo đồ thị phụ thuộc trước khi đẩy (KN2 tsumind); nhắc chạy đủ test sau sync đổi nguyên văn (KN1)
+- [x] LO2: `network-egress.json` `"kind": "library"` cho phép `update_hosts` rỗng + test; ADR-0008 2.6
+- [x] KN1: cập nhật `NN1_TRACKER.md` dòng website chính; quyết định cổng `og-image.png`
+
+
+
+## Phase RQ1 - Rà quét sâu + dọn sạch cảnh báo bảo mật MỌI repo (phiếu `20261203-RQ1` từ tsudisk, chủ dự án yêu cầu 03/12) - ưu tiên CAO - Opus
+
+- [x] Đưa `tsudisk/scripts/gh-ra-quet.sh` vào `scripts/` + `sync-scripts.list` (chỉ đọc; thêm audit theo stack, `gitleaks` ghim sha256, `tsuguard scan`) + test
+- [x] Mục "Dọn sạch cảnh báo" (`SECURITY_BASELINE.md` hoặc `GITHUB_REPO.md`): quy trình 7 bước phiếu RQ1 mục 2.1 (gom PR Dependabot bằng
+      `cherry-pick -x`, `overrides` cho lỗ hổng bắc cầu, dismiss chỉ khi có lý do trong `THREAT_MODEL.md`, secret ⇒ HARD STOP 4(c))
+- [x] Sửa ADR-0002 điểm 4 cho repo chỉ cho squash (bài học RQ1 mục 4)
+- [x] **Chủ dự án CHỐT 03/12/2026**: BẬT bắt buộc người duyệt trên ruleset `main` của MỌI repo; mọi lập trình viên/agent tuân thủ tuyệt đối,
+      bảo mật tối đa. Số người duyệt = 1 (máy chỉ có một tài khoản duyệt khác tác giả, ADR-0005 - 2 người duyệt sẽ khoá mọi PR)
+- [x] ADR ghi quyết định trên: ruleset mẫu (`required_approving_review_count: 1`, bỏ duyệt cũ khi có push mới, người duyệt khác người push
+      cuối, 0 bypass), duyệt PR agent qua tài khoản ADR-0005, tệp nhạy cảm chờ chủ dự án; sửa ADR-0002 (tự gộp) cho khớp; lộ trình áp từng repo
+- [x] Phát phiếu con `20261203-RQ1-<repo>` cho mọi repo trong `~/projects` (kể cả `ubnd*`, `wedding-sumy` - chỉ phần repo) + nhắn phiên đang chạy
+- [x] Bảng tiến độ `logs/RQ1_TRACKER.md` (repo × cảnh báo trước/sau); cổng định kỳ tuần (mục 2.2) - workflow ⇒ 👤 duyệt
+- [x] **Chủ dự án CHỐT 03/12/2026**: KHÔNG dùng GitHub Secret Protection (trả phí). Định hướng toàn hệ: mã nguồn mở, chi phí 0 đồng ⇒ ưu tiên
+      nền tảng/tính năng/cấu hình bảo mật MIỄN PHÍ. Thay `non_provider_patterns`/`validity_checks` bằng `gitleaks` (ghim sha256) toàn lịch sử +
+      pre-commit, `tsuguard scan`, push protection/secret scanning miễn phí (repo công khai), CodeQL/Scorecard/Dependabot miễn phí
+- [x] Ghi nguyên tắc "bảo mật chi phí 0" vào `SECURITY_BASELINE.md` (bảng thay thế tính năng trả phí bằng công cụ miễn phí)
+
+- [x] Gộp PR RQ1 (#198, chủ dự án) + tag/release `v13.0.0` (👤 duyệt: PR chạm workflow `standards.yml` + script cổng)
+- [x] Thí điểm ADR-0011 trên repo này sau gộp: ruleset 1 người duyệt + 3 cờ, gỡ bypass `DeployKey`, branch protection cổ điển
+      `required_approving_review_count: 1`; đo `gh-ra-quet.sh`; dismiss Fuzzing/CII/SAST theo `docs/THREAT_MODEL.md` mục 3.2
+      (03/12 11:10: ruleset 27450984 + branch protection áp xong, `gh-ra-quet.sh` báo 1 người duyệt/0 bypass; dismiss #1 Fuzzing, #4 CII;
+      #3 Code-Review, #5 Branch-Protection chờ Scorecard chạy lại. Kèm: tsudisk báo phiếu con xong ⇒ áp ruleset 27380272)
+- [x] Sửa lệnh mẫu `--user tsudev-tsudev` ⇒ `--user tsumind-tsudev` (nhãn nay là tài khoản `cam`), bộ quy ước 13.0.1
+- [x] `gh-ra-quet.sh --sau`: audit npm khi `package-lock.json` ở thư mục con (vd. `website/`) - tsudisk đề xuất 03/12 (13.1.0, cả `Cargo.lock`)
+- [x] Cổng kiểm: mọi tham chiếu "mục X.Y" trong `docs/*.md` trỏ tới tiêu đề có thật (bài học LO3) - cổng 6c + `check-section-refs.py`, sửa 3 chỗ
+- [x] Chặn tất định thao tác ghi GitHub khi tài khoản sai (sự cố 03/12: 4 phiên ghi bằng tài khoản `cam`, 2 PR gộp vào `main` tsudisk): hook
+      PreToolUse chạy `kiem-tai-khoan-may.sh` (có đệm vài phút) trước `git push`/`gh pr create|merge|review|comment`/`gh api -X` ⇒ thoát 1 thì
+      chặn; agent không tự cài hook máy - đề xuất 👤 duyệt; thêm vào `AGENT_PROTOCOL.md` 6.3 "chạy kiem-tai-khoan-may trước MỌI lệnh ghi"
+      (13.1.0: `scripts/agent-hooks/ghi-github-guard.py` + 29 ca test, `AGENT_PROTOCOL.md` v2.15.0; 👤 cài vào `~/.claude/settings.json`)
+- [ ] 👤 Đăng ký huy hiệu OpenSSF Best Practices (miễn phí, bestpractices.dev - cần chủ dự án đăng nhập)
+- [ ] Theo dõi "Kết quả" 39 phiếu con, cập nhật `logs/RQ1_TRACKER.md`; áp ruleset từng repo khi báo về (quá 48 giờ ⇒ vẫn áp, ADR-0011 2.5);
+      cổng tuần `gh-ra-quet.sh --tom-tat --cong`
+
+Tiến độ 03/12/2026 (phiên `tsudev-standards-87`): `gh-ra-quet.sh` + test 17 ca (CI), ADR-0011, `SECURITY_BASELINE.md` v3.8.0 (4.2, 4.5, 11.1),
+ADR-0002/0004 sửa, `AGENT_PROTOCOL.md` v2.14.0, `THREAT_MODEL.md` repo này, `ci-cho.sh` bỏ ống `curl | python`; đo "trước" 39 repo, phát 39
+phiếu con. Kèm LO3 (tiêu đề `APP_INTEGRITY.md` 2.2). Bộ quy ước `13.0.0`.
+
+Nghiệm thu: mọi repo có phiếu con và báo về 0 cảnh báo chưa có lý do; `check-standards.sh` đạt; CI xanh.
+
+## Phase HH1 - Chương trình huy hiệu/chứng nhận cho mọi sản phẩm (chủ dự án yêu cầu 03/12/2026) - ưu tiên CAO - Opus - XONG 03/12/2026
+
+Chủ dự án (03/12/2026, nguyên ý): bổ sung bộ quy ước bắt buộc mọi lập trình viên/agent khi xây dựng dự án/sản phẩm phải có KẾ HOẠCH và QUY TRÌNH
+đăng ký huy hiệu/nhãn/thương hiệu/bản quyền (OpenSSF Best Practices, Microsoft, Google và nền tảng/nhà cung cấp khác); agent được tự mở trình duyệt
+điền/nhập đầy đủ, chính xác thông tin để hồ sơ được chấp nhận. Ủy quyền agent đăng ký OpenSSF Best Practices cho `tsumind-standards`.
+
+- [x] ADR-0012 + tài liệu `CERTIFICATION.md` (hoặc mục trong `STORE_SUBMISSION.md`): danh mục huy hiệu/chứng nhận theo loại sản phẩm (OpenSSF Best
+      Practices + Scorecard, Microsoft Store/Partner Center + ký mã, Google Play, đăng ký nhãn hiệu/bản quyền - chỉ hồ sơ miễn phí hoặc chủ dự án
+      duyệt phí), mục "Kế hoạch huy hiệu" bắt buộc trong `docs/PLAN.md` mỗi repo, hồ sơ trả lời lưu trong repo (`docs/certification/<nen-tang>.md`)
+- [x] Rào chắn trình duyệt: chủ dự án tự đăng nhập/2FA (agent KHÔNG nhập mật khẩu, mã 2FA, thông tin thanh toán, giấy tờ tuỳ thân); không dùng
+      tài khoản `nguoi-duyet`/`cam` trong trình duyệt; trả lời ĐÚNG SỰ THẬT kèm bằng chứng (URL tệp/commit) - không khai "Met" cho tiêu chí chưa
+      đạt (khai sai ⇒ bị thu hồi, `CLAUDE.md` mục sản phẩm đứng tên chủ dự án); thiếu tiêu chí ⇒ làm cho đạt trước rồi mới khai; nộp cuối do agent
+      bấm chỉ khi chủ dự án đã xem bản nháp hoặc ủy quyền rõ cho đúng hồ sơ đó
+- [x] Công cụ: `~/projects/logs/tools/bestpractices/bp-wsl.cjs` (Chromium Playwright qua WSLg, hồ sơ `~/.config/tsumind/bp-profile`,
+      đăng nhập OAuth GitHub `tsumind-tsudev` = chủ mọi hồ sơ BP, không mật khẩu)
+- [x] Bản nháp OpenSSF Best Practices (mức Passing, ~67 tiêu chí) cho `tsumind-standards`: từng tiêu chí Met/Unmet/N/A + bằng chứng; liệt kê tiêu
+      chí chưa đạt và việc cần làm; nộp; gắn huy hiệu README; đóng cảnh báo Scorecard CII-Best-Practices
+      (03/12: hồ sơ 17429 tạo, `docs/certification/openssf-best-practices.*` 60 Met/6 N/A/1 Unmet gợi ý, chạy thử 100%; làm cho đạt trước:
+      shellcheck 0 cảnh báo + cổng 6e, phần tiếng Anh README/CONTRIBUTING/SECURITY, mẫu Issue báo lỗi, chính sách test, bảng phiên bản hỗ trợ
+      SECURITY. 03/12: PR #204 gộp (`7843967`) ⇒ NỘP ⇒ **passing** 100%; huy hiệu README sẵn; cảnh báo Scorecard #4 CII đã dismiss
+      trước, lần chạy Scorecard kế tiếp sẽ đọc được huy hiệu)
+- [x] Phiếu con `HH1` cho mọi repo: lập "Kế hoạch huy hiệu" theo ADR-0012 (03/12: 39 phiếu `20261203-HH1-<repo>` trong
+      `logs/handover/` từng repo, hạn kế hoạch 10/12/2026; danh sách repo = `logs/RQ1_TRACKER.md`)
+
+Nghiệm thu: ADR-0012 + tài liệu có trong bộ quy ước; hồ sơ OpenSSF `tsumind-standards` nộp và được cấp (hoặc danh sách tiêu chí còn thiếu có hạn);
+`check-standards.sh` đạt.
+
+## Phase KN5 - Một target Windows x64, kiến trúc phụ chạy tay, vòng lập trình Debug x64, ưu tiên độ chính xác (phiếu `20261203-KN5` từ tsufiles, chủ dự án yêu cầu MUST) - ưu tiên CAO
+
+- [ ] MUST một target phát hành Windows `x64`; ARM64 chỉ khi ngoại lệ (a) driver nhân/máy in, (b) thành phần nạp vào tiến trình ARM64
+      gốc (shell extension, IME, plugin; lối khác ARM64EC), (c) tải nặng có số đo - kèm ADR repo + 👤 duyệt (`PRODUCT_POLICY.md`/ADR-0009, `LANGUAGE_SELECTION.md`)
+- [ ] Kiến trúc/nền tảng phụ trong CI chỉ `workflow_dispatch` (mặc định tắt) + cổng `check-standards.sh`: job `*-arm`/`windows-11-arm` có
+      trigger `push`/`pull_request` mà không khai ngoại lệ ⇒ TRƯỢT (+ test)
+- [ ] Workflow nền tảng đã dừng: XOÁ (không giữ chạy tay); ghi lệnh khôi phục `git show` vào ADR repo
+- [ ] Vòng lập trình Debug x64 (`TESTING_QUALITY.md`): .NET (IL trung lập, host x64, không `-r` tại chỗ), Rust/Tauri, Flutter; mẫu
+      `docs/vi/PHAT-TRIEN.md` cho mọi repo
+- [ ] Ưu tiên độ chính xác chuyển đổi + nguyên tắc tinh gọn (`TESTING_QUALITY.md` + `PRODUCT_POLICY.md`): bộ so sánh trước/sau trên tệp mẫu thật
+- [ ] Phát hành + phiếu con cho mọi repo có bản Windows; DEC AKB; điền mục 7 phiếu KN5
+
+Nghiệm thu: `check-standards.sh` đạt; test cổng mới đạt; CI xanh; phiếu con đã gửi.
+
+## Phase CI1c - `ci-cho.sh` ở repo fork (phiếu `20261203-LO1` từ tsufiles) - XONG trong VA1 (`13.2.1`)
+
+- [x] Chọn đúng repo khi `gh repo view` trả upstream của fork; mã thoát 4 (không phải 1) cho ca này + ca test
+- [x] Điền mục 7 phiếu LO1, nhắn tsufiles
+
+Nghiệm thu: `test-ci-cho.sh` đạt mọi ca cũ + mới; `check-standards.sh` đạt.
+
+## Phase CI1b - Sửa `ci-cho.sh` theo lần chạy thật lúc sự cố (phiếu `20261203-KN4`) - làm TRƯỚC khi tag `v12.3.0` - mã XONG (test 20 ca, cổng đạt; thoát 5 khi thiếu check bắt buộc)
+
+- [x] Kết luận theo check-run MỚI NHẤT theo tên (`group_by(.name) | map(max_by(.started_at))`) + 2 ca test (đỏ cũ/xanh mới, xanh cũ/đỏ mới)
+- [x] Đã dispatch ⇒ sau khi xanh chờ thêm `CI_CHO_SAU_KICH` (mặc định 300s) cho run trễ của sự kiện PR + ca test
+- [x] (Tuỳ chọn) đối chiếu `required_status_checks` của ruleset trong kết luận
+- [x] `GIT_WORKFLOW` 4.6 + `AGENT_PROTOCOL` 4.3.2 + `CHANGELOG` 12.3.0: bằng chứng đo 03/12 (bảng thời gian phiếu KN4 mục 3)
+- [x] Nhắn tsulink/tsufiles/tsumind; điền mục 7 phiếu KN4
+
+Tiêu chí nghiệm thu: `test-ci-cho.sh` đạt mọi ca (cũ + mới), `check-standards.sh` đạt, CI #194 xanh (dùng `ci-cho.sh` để chờ).
+
+## Phase VA1 - Bản vá script `13.2.1` (phiếu `20261203-LO4` từ tsumind + CI1c) - mã XONG 03/12/2026, chờ 👤 duyệt PR (chạm `scripts/`)
+
+- [x] `gh-ra-quet.sh --sau`: bẫy `pipefail` + `|| echo 0` ở npm/cargo/flutter ⇒ `so_nguyen`; 3 ca test (mã cũ trượt 7 ca)
+- [x] `ci-cho.sh`: REPO từ `origin` trước `gh repo view`; PR không tồn tại ⇒ mã 4; 5 ca test (CI1c)
+- [x] Sửa nhãn `tsudev-tsudev` sót: `ci-cho.sh` `GH_USER` mặc định, câu ủy quyền phát hành trong `cap-quyen-agent-may.py`
+- [x] VERSION/CHANGELOG `13.2.1`, MANIFEST, điền mục 7 phiếu LO4 + LO1, nhắn phiên gửi
+- [x] gộp #206 (`2ccaa95`) ⇒ tag có chú thích + release `v13.2.1` (03/12, phiên HD3); 👤 chạy lại `cap-quyen-agent-may.py --ghi` trên máy
+
+Nghiệm thu: `test-gh-ra-quet.sh` 22/22, `test-ci-cho.sh` 27/27, `check-standards.sh` đạt, CI xanh.
+
+## Phase HD3 - Ủy quyền thường trực tự PR/duyệt/gộp/deploy việc của máy; ngoài máy báo ngay (phiếu `20261203-HD3`, chủ dự án 03/12/2026) - ưu tiên CAO - XONG 03/12/2026
+
+- [x] `AGENT_PROTOCOL.md` v2.16.0 mục 6.3.1 + `GIT_WORKFLOW.md` v2.3.0 mục 4.5 + ADR-0011 2.2 điểm 5
+- [x] Định nghĩa "tài khoản trên máy" đo được; cờ `kiem-tai-khoan-may.sh --pr <n>` + 13 ca test; chạy thật #204-#206
+- [x] Luồng ngoài máy: báo NGAY + phiếu `NM<n>` + mẫu gợi ý 3 phần
+- [x] Điểm cần chủ dự án xác nhận (tệp nhạy cảm): giữ phương án A mặc định (không hạ bảo mật); muốn mở rộng ⇒ ADR mới + chủ dự án duyệt
+- [x] Bộ quy ước `13.3.0`, phiếu con `20261203-HD3-<repo>` mọi repo
+- [ ] PR theo chính luồng 6.3.1 (PR chạm `scripts/kiem-*` = tệp nhạy cảm ⇒ 👤 duyệt) ⇒ tag + release `v13.3.0`
+
+Nghiệm thu: `check-standards.sh` đạt; `test-kiem-tai-khoan-may.sh` mọi ca đạt; phiếu HD3 điền mục 7.
+

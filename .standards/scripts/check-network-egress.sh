@@ -10,6 +10,7 @@
 #
 # Cách dùng:
 #   ./scripts/check-network-egress.sh [--root DIR] [--manifest network-egress.json]
+# "kind": "library" (thư viện, không updater) cho phép "update_hosts" rỗng; mặc định "app".
 # Mã thoát: 0 đạt, 1 có vi phạm, 2 tệp khai sai/thiếu (fail-closed).
 # Giới hạn: không bắt được URL ghép chuỗi hay mã nhị phân - bổ sung bằng test chế độ máy bay + đo proxy (ADR-0008).
 set -euo pipefail
@@ -20,7 +21,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
     --manifest) MANIFEST="$2"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Tham số không hiểu: $1" >&2; exit 2 ;;
   esac
 done
@@ -58,8 +59,11 @@ def host_list(key):
 
 update_hosts = host_list("update_hosts")
 browser_hosts = host_list("allow_open_in_browser")
-if not update_hosts:
-    die('"update_hosts" rỗng - tối thiểu phải có máy chủ bản kê phiên bản (E1)')
+kind = m.get("kind", "app")  # "library": thư viện/crate/gói dùng chung - không updater, không bản kê (LO2 03/12/2026)
+if kind not in ("app", "library"):
+    die('"kind" phải là "app" (mặc định) hoặc "library"')
+if not update_hosts and kind == "app":
+    die('"update_hosts" rỗng - tối thiểu phải có máy chủ bản kê phiên bản (E1); thư viện khai "kind": "library"')
 local_network = m.get("local_network", False)
 if not isinstance(local_network, bool):
     die('"local_network" phải là true/false')
@@ -245,5 +249,5 @@ if viol:
         print(f"  TRƯỢT {v}", file=sys.stderr)
     print(f"check-network-egress: {len(viol)} vi phạm (ADR-0008).", file=sys.stderr)
     sys.exit(1)
-print(f"check-network-egress: ĐẠT - {m['product']} chỉ dùng đường mạng đã khai.")
+print(f"check-network-egress: ĐẠT - {m['product']} ({kind}) chỉ dùng đường mạng đã khai.")
 PY

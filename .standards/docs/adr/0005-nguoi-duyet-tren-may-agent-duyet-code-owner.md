@@ -34,6 +34,8 @@ người duyệt (đã đóng, mở lại #176 bằng tài khoản agent). Đi�
 - Tài khoản **active** của `gh` `MUST` luôn có vai trò `agent` (`tsumind-tsudev`, nhãn `tsudev-tsudev`). Sau mọi `gh auth login`:
   `gh auth switch --user tsudev-tsudev`. Thao tác ghi trong script/agent `SHOULD` đặt `GH_TOKEN=$(gh auth token --user tsudev-tsudev)`
   thay vì dựa vào tài khoản active.
+  > **Cập nhật 03/12/2026**: nhãn `gh` nay khớp tên thật - dùng `--user tsumind-tsudev` (agent) thay `--user tsudev-tsudev` (nay là
+  > tài khoản `cam`) ở mọi lệnh trên; xem `TSUMIND_MIGRATION.md` mục (c), `AGENT_PROTOCOL.md` 6.3.
 - `scripts/kiem-tai-khoan-may.sh` thoát 1 khi: tài khoản lạ; tài khoản active không phải vai trò `agent` (kể cả `nguoi-duyet` active).
   `nguoi-duyet` đăng nhập nhưng không active ⇒ OK. Chỉ chủ dự án thêm/đổi vai trò trong danh sách (giữ nguyên ADR-0004).
 

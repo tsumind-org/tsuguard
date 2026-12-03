@@ -97,7 +97,10 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
    `build.gradle*`) ⇒ TRƯỢT.
 3. Web: CSP `connect-src` chỉ chứa `'self'` + miền đã khai; không `*`, không `https:` trần.
 4. Android: `allowBackup` không `true`; không quyền mạng thừa (`ACCESS_WIFI_STATE`/`CHANGE_WIFI_MULTICAST_STATE` chỉ khi khai E4).
-5. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
+5. Loại repo (`"kind"`, v12.3.0, phiếu LO2 03/12/2026): `app` (mặc định) bắt buộc `update_hosts` khác rỗng (E1); `library` (thư viện/crate/gói
+   dùng chung, không updater, không bản kê) được `update_hosts: []` - các kiểm 1-4 vẫn áp nguyên. Không khai miền phát hành mã nguồn
+   (`github.com`) chỉ để qua cổng.
+6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ
 tính năng trừ kiểm cập nhật; và đo bằng proxy trước phát hành (0 yêu cầu ngoài E1-E5).
