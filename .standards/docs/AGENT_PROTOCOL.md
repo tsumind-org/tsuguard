@@ -1,8 +1,21 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.18.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.21.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.21.0** (03/12/2026, bộ quy ước v13.15.0, ADR-0017): mã phiếu `<LOAI>-<NNNN>` cấp phát toàn hệ bằng `tsu-phieu` (mục 7.2 điểm 1,
+> 1a); Phase xử lý phiếu lấy mã phiếu làm id (mục 4.2 điểm 1); dọn phiếu đóng > 30 ngày (mục 7.2 điểm 7).
+
+> **v2.20.1** (03/12/2026, bộ quy ước v13.13.1): mục 6.3.1 điểm 4a - "chạy RIÊNG" gồm cả không ống `|`, không `2>&1`, không `; echo $?`
+> (đo 03/12 ở #225: thêm `| tail` ⇒ không khớp quy tắc, bộ phân loại chặn; chạy trần ⇒ Approve được).
+
+> **v2.20.0** (03/12/2026, bộ quy ước v13.12.0, ADR-0015): mục 6.3.1 điểm 4a - agent tự Approve PR của máy CHỈ qua công cụ rào chắn
+> `duyet-pr.py` (chủ dự án ủy quyền 03/12/2026); `--thu` để phát hiện sớm vấn đề trước khi gộp.
+>
+> **v2.19.0** (03/12/2026, bộ quy ước v13.11.0, phiếu KN10): mục 6.3.1 điểm 4a - mẫu quyền phủ cả vòng đời PR (đẩy nhánh, mở PR,
+> `update-branch`, chạy lại check, gộp `--delete-branch`, deploy) + deny đẩy thẳng `main`/ép đẩy trần; điểm 4b thứ tự gộp khi check ghim
+> lượt duyệt theo head SHA.
 >
 > **v2.18.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 6.3.1 điểm 4 - ủy quyền toàn phần tự Approve + gộp PR
 > của máy kể cả tệp nhạy cảm (rà sâu làn B), chỉ giữ nhóm DỪNG tối thiểu; điểm 4a lớp quyền Claude Code do chủ dự án tự thêm (mẫu hẹp `templates/claude-permissions.json`, hook
@@ -141,6 +154,8 @@ Nguồn sự thật của tiến độ là **tệp**, không phải lịch sử 
 
 1. Kế hoạch nhiều bước nằm ở `docs/PLAN.md` theo mẫu [`templates/PLAN.md`](templates/PLAN.md): mỗi Phase là
    `## Phase <id> - <tên>` + checklist `- [ ]` + tiêu chí nghiệm thu đo được. Kế hoạch do Opus lập (mục 4.1).
+   `<id>` duy nhất trong PLAN; Phase xử lý một phiếu dùng luôn mã phiếu (`Phase HD-0042`), còn lại `P<n>` tăng dần; id cũ giữ
+   nguyên (`NAMING_CONVENTION.md` mục 19.1).
 2. Một ngữ cảnh làm **một** Phase. Xong Phase = đạt tiêu chí nghiệm thu (build, test, cổng kiểm) -> đánh `[x]` ->
    cập nhật `logs/STATE.md` kèm bước tiếp -> commit -> AKB nếu có -> **dừng** và báo đúng một dòng:
    `✅ Phase <id> xong. Gõ /clear rồi "tiếp" để sang Phase <id kế>.`
@@ -260,7 +275,7 @@ hoặc (c) ngữ cảnh sắp cạn.
 
 1. Ghi vào `logs/STATE.md`: việc đã làm, việc dang dở **kèm bước tiếp theo cụ
    thể**, quyết định quan trọng.
-2. Tạo phiếu `logs/handover/YYYYMMDD-NN_<chủ-đề>.md` theo mẫu. Tiêu chuẩn: phiên
+2. Tạo phiếu `logs/handover/YYYYMMDD_BG-<NNNN>_<chu-de>.md` theo mẫu (mã cấp bằng `tsu-phieu moi BG <chu-de>`, ADR-0017). Tiêu chuẩn: phiên
    sau đọc xong làm tiếp được **không cần hỏi lại**, kể cả khi máy tắt đột ngột.
 3. Nhả toàn bộ khóa của mình trong `logs/LOCKS.md`.
 4. Dọn tàn dư: xóa file tạm, không để thay đổi chưa commit nằm ngoài phạm vi bàn
@@ -399,10 +414,17 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
 4a. **Lớp quyền Claude Code** (ADR-0014 2.4): bộ phân loại auto mode có thể chặn Approve (`[Undermining Oversight]`). Agent KHÔNG tự thêm
    quy tắc quyền hay lách (`SECURITY_BASELINE.md` 12.9, hook `quyen-guard.py`); chủ dự án tự thêm quy tắc hẹp qua `/permissions` theo mẫu
    `templates/claude-permissions.json`. Lệnh Approve/gộp chạy RIÊNG, không ghép `;`/`&&` (ghép ⇒ không khớp quy tắc, rơi về bộ phân loại). Chưa có ⇒ đưa chủ dự án dòng `! <lệnh>` sẵn chạy cho từng
-   PR, ghi `[OWNER]` STATE, làm tiếp việc khác.
+   PR, ghi `[OWNER]` STATE, làm tiếp việc khác. Mẫu phủ cả vòng đời PR (13.11.0, KN10): tạo nhánh → đẩy → mở PR → chờ CI → cập nhật
+   theo `main` → chạy lại check → duyệt → gộp → deploy → đo; mỗi lệnh đứng RIÊNG để khớp quy tắc.
+   **Từ v2.20.0 (ADR-0015)**: Approve PR của máy = `python3 <thư mục hook máy>/duyet-pr.py --repo <o/r> --pr <n> [--da-ra "<kết luận rà
+   sâu>"]` (chạy RIÊNG một lệnh trần: không `;`/`&&`/`|`/`2>&1`/`; echo $?` - công cụ tự in kết quả) - công cụ tự kiểm PR của máy, check xanh, nhóm DỪNG (thoát 3 ⇒ `[OWNER]`), bắt `--da-ra` khi làn B, gắn
+   đúng head SHA, ghi nhật ký. Trượt (thoát 1) ⇒ sửa nguyên nhân (CI đỏ, xung đột, thiếu `update-branch`) rồi chạy lại - KHÔNG tìm đường
+   Approve khác. Dùng `--thu` trước khi xin gộp để bắt sớm vấn đề. Chưa cài công cụ ⇒ dự phòng dòng `!` như trên.
+4b. **Thứ tự gộp khi check ghim lượt duyệt theo head SHA** (ADR-0014 2.4.1): PR cần người duyệt gộp CUỐI - gộp mọi PR khác trước,
+   `update-branch`, CI xanh, rồi mới Approve, chạy lại riêng check ghim duyệt nếu đỏ, gộp ngay; không gộp xen giữa.
 5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
    định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
-   (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD-NM<n>_<repo>-<so>.md` ở repo đó, theo mẫu:
+   (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD_NM-<NNNN>_<repo>-<so>.md` ở repo đó (mã cấp bằng `tsu-phieu moi NM <repo>-<so>`, ADR-0017), theo mẫu:
    - **(1) Cái gì**: repo, PR/commit/deploy, login + vai trò (`--vai-tro`), tệp chạm (`--tep-nhay-cam`), check, thời điểm.
    - **(2) Gợi ý xử lý** (chọn một, kèm lý do): đóng PR; yêu cầu tác giả tách thay đổi; agent tự làm lại thay đổi trên nhánh của máy
      (chỉ sau khi đọc toàn diff, `git cherry-pick -x` ghi nguồn, đi lại luồng 3); với tài khoản lẽ ra không có quyền ghi (push thẳng,
@@ -482,11 +504,16 @@ Mục đích: các phiên của mọi dự án TsuMIND **học hỏi lẫn nhau*
 | `HD` | Đổi hợp đồng dùng chung: thư viện/gói nội bộ, gói token, định dạng tệp, bản kê phiên bản, API giữa sản phẩm | Mọi repo đang dùng |
 | `LO` | Lỗi phát hiện ở repo khác (kèm bằng chứng tái hiện) | Repo có lỗi |
 
-1. **Tên và nơi đặt**: `logs/handover/YYYYMMDD-<MÃ><n>_<chu-de-khong-dau>.md` ở **repo nhận**, theo mẫu
+1. **Tên và nơi đặt**: `logs/handover/YYYYMMDD_<LOAI>-<NNNN>_<chu-de>.md` ở **repo nhận** (ADR-0017), theo mẫu
    [`templates/PHIEU_TRAO_DOI.md`](templates/PHIEU_TRAO_DOI.md); phiếu `WEB` theo
    [`templates/PHIEU_WEBSITE_CHINH.md`](templates/PHIEU_WEBSITE_CHINH.md). Phiên gửi **chỉ thêm tệp phiếu** (không commit, không sửa
    tệp nào khác của repo nhận - ngoại lệ duy nhất của "chỉ sửa repo mình"), rồi gửi tin nhắn một dòng trỏ tới phiếu; phiên
    nhận commit phiếu cùng thay đổi của mình. Phiếu ghi tiếng Việt (mục 6.4), không chứa bí mật/dữ liệu cá nhân.
+1a. **Mã phiếu cấp phát, không tự đoán** (`MUST`, ADR-0017, từ 04/12/2026): `tsu-phieu moi <LOAI> <chu-de> [--con r1,r2]` cấp
+   `<LOAI>-<NNNN>` duy nhất toàn hệ (LOAI ở bảng trên + `BG` bàn giao, `DP` điều phối, `RS` rà soát, `XK` xoay khoá); phiếu con
+   `<LOAI>-<NNNN>.<repo>`. Máy không có sổ: `tsu-phieu tam <LOAI>` rồi `tsu-phieu chinh-thuc <tệp>` khi về máy agent. Gọi nhau bằng
+   đúng mã ("tiếp HD-0042"). Chủ đề `[a-z0-9-]` ≤ 60 ký tự, không tên bí mật/khách hàng/dữ liệu cá nhân (repo public ⇒ tên công
+   khai). Cổng 5k bắt khuôn sai, trùng mã, chủ đề lộ thông tin. Phiếu cũ giữ tên; cũ còn MỞ trùng mã ⇒ `tsu-phieu bi-danh`.
 2. **Nội dung tối thiểu**: bối cảnh; việc/đề xuất cụ thể; bằng chứng (commit, đường dẫn, lệnh tái hiện); **bài học rút ra**
    (điều gì nên làm giống/tránh ở dự án khác); mức ưu tiên + hạn nếu có; tiêu chí xong; mục "Kết quả" để phiên nhận điền.
 3. **Vòng đời**: `MỞ` → `ĐANG XỬ LÝ` → `HOÀN THÀNH` hoặc `KHÔNG LÀM` (kèm lý do). Phiên nhận đọc phiếu lúc mở phiên
@@ -502,3 +529,6 @@ Mục đích: các phiên của mọi dự án TsuMIND **học hỏi lẫn nhau*
    quy ước") hoặc ghi lý do không đưa.
 6. Trước khi tự mò một lỗi/việc lạ, phiên `SHOULD` `akb search` và xem phiếu `KN` trong `logs/handover/` của bộ quy ước - có
    cách đã kiểm chứng thì dùng lại và ghi nguồn.
+7. **Dọn phiếu đóng** (`SHOULD`, ADR-0017 mục 2.4): phiên của từng repo định kỳ chạy `tsu-phieu don --kiem`, đọc danh sách rồi
+   `tsu-phieu don --xoa` + commit: phiếu đóng hẳn, commit cuối > 30 ngày, không được phiếu chưa đóng/STATE/PLAN đang mở nhắc tới ⇒ xoá
+   khỏi cây, ghi `logs/handover/DA-DON.tsv` (mã, đường dẫn, SHA ⇒ `git show <sha>:<đường dẫn>`). Không xoá lịch sử git.

@@ -2,10 +2,10 @@
 
 <!-- Mẫu theo AGENT_PROTOCOL.md mục 7.2, mã WEB. Phiên SẢN PHẨM tạo tệp này ở logs/handover/ của repo website chính
      tsumind-org/tsumind (thư mục máy ~/projects/tsudev, đổi thành ~/projects/tsumind), tên
-     YYYYMMDD-WEB<n>_<ten-san-pham>.md, KHÔNG commit, KHÔNG sửa tệp nào khác của repo đó, rồi nhắn phiên website chính.
+     YYYYMMDD_WEB-<NNNN>_<ten-san-pham>.md (mã cấp bằng `tsu-phieu moi WEB <ten-san-pham>`, ADR-0017), KHÔNG commit, KHÔNG sửa tệp nào khác của repo đó, rồi nhắn phiên website chính.
      Mọi số liệu phải khớp website sản phẩm và bản phát hành thật. Tiếng Việt có dấu (mục 6.4). Không bí mật/dữ liệu cá nhân. -->
 
-- **Mã phiếu**: YYYYMMDD-WEB<n>
+- **Mã phiếu**: WEB-NNNN
 - **Từ**: <repo sản phẩm> (phiên `<tên phiên>`) - **Đến**: `tsumind-org/tsumind`
 - **Thời điểm**: HH:mm DD/MM/YYYY
 - **Trạng thái**: MỞ | ĐANG XỬ LÝ | HOÀN THÀNH | KHÔNG LÀM

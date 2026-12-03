@@ -3,7 +3,7 @@
 <!-- Mẫu phiếu TM7 do repo bộ quy ước phát sang từng repo (logs/handover/ của repo đó).
      Điền {{...}}; mục 4 là phần riêng của repo. Theo dõi chung: tsudev-standards logs/TM7_TRACKER.md. -->
 
-- **Mã phiếu**: {{NGAY}}-TM7-{{REPO}}
+- **Mã phiếu**: {{MA}}.{{REPO}} (phiếu con của phiếu điều phối `{{MA}}` = `DP-NNNN`, cấp bằng `tsu-phieu moi DP <chu-de> --con <repo,...>`; mẫu cũ dùng `{{NGAY}}-TM7-{{REPO}}`)
 - **Từ**: phiên điều phối `tsudev-standards` (lane B `TM-B-phieu-repo`, phiếu gốc `20261130-TM7R`) - **Đến**: phiên agent của repo `{{REPO}}`
 - **Thời điểm**: {{GIO}}
 - **Trạng thái**: MỞ

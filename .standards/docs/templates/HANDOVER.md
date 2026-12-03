@@ -1,6 +1,6 @@
 # PHIẾU BÀN GIAO - <chủ đề ngắn gọn>
 
-- **Mã phiếu**: YYYYMMDD-NN (ví dụ 20260824-01)
+- **Mã phiếu**: BG-NNNN (ví dụ BG-0012; cấp bằng `tsu-phieu moi <LOAI> <chu-de>` (ADR-0017; máy không có sổ: `tsu-phieu tam`); tệp `logs/handover/YYYYMMDD_BG-NNNN_<chu-de>.md`)
 - **Từ**: <agent hoặc người gửi> - **Đến**: <agent giữ khóa / phiên sau>
 - **Thời điểm**: HH:mm DD/MM/YYYY
 - **Trạng thái**: MỞ | ĐANG XỬ LÝ | HOÀN THÀNH

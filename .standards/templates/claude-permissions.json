@@ -1,13 +1,24 @@
 {
   "permissions": {
     "allow": [
-      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve)",
-      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve --body *)",
+      "Bash(python3 ~/.claude/hooks/duyet-pr.py *)",
       "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge)",
       "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge --match-head-commit *)",
       "Bash(npx wrangler r2:*)",
       "Bash(npx wrangler d1 migrations list:*)",
-      "Bash(npx wrangler d1 migrations apply:*)"
+      "Bash(npx wrangler d1 migrations apply:*)",
+      "Bash(git push)",
+      "Bash(git push -u origin *)",
+      "Bash(git push --force-with-lease origin *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) git push)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) git push -u origin *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) git push --force-with-lease origin *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr create *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr update-branch *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh run rerun *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge --delete-branch)",
+      "Bash(npm --workspace apps/* run deploy)",
+      "Bash(npm --workspace apps/* run deploy -- --kiem)"
     ],
     "ask": [
       "Bash(npx wrangler d1 migrations apply * --remote*)",
@@ -22,8 +33,9 @@
       "Bash(gh pr merge --admin*)",
       "Bash(GH_TOKEN=* gh pr merge * --admin*)",
       "Bash(GH_TOKEN=* gh pr merge --admin*)",
-      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr merge*)",
-      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --request-changes*)",
+      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) *)",
+      "Bash(GH_TOKEN=* gh pr review * --approve*)",
+      "Bash(gh pr review * --approve*)",
       "Bash(GH_TOKEN=$(gh auth token --user tsudev-tsudev) *)",
       "Bash(gh auth switch*)",
       "Bash(gh repo delete*)",
@@ -51,7 +63,23 @@
       "Edit(~/.claude/hooks/**)",
       "Edit(~/.claude.json)",
       "Edit(**/.claude/settings.json)",
-      "Edit(**/.claude/settings.local.json)"
+      "Edit(**/.claude/settings.local.json)",
+      "Bash(git push origin main*)",
+      "Bash(git push * main)",
+      "Bash(git push * HEAD:main*)",
+      "Bash(git push *:main*)",
+      "Bash(git push --force *)",
+      "Bash(git push * --force)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f)",
+      "Bash(git push * +*)",
+      "Bash(GH_TOKEN=* git push origin main*)",
+      "Bash(GH_TOKEN=* git push * main)",
+      "Bash(GH_TOKEN=* git push *:main*)",
+      "Bash(GH_TOKEN=* git push --force *)",
+      "Bash(GH_TOKEN=* git push * --force)",
+      "Bash(GH_TOKEN=* git push -f*)",
+      "Bash(GH_TOKEN=* git push * +*)"
     ]
   }
 }

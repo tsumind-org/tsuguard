@@ -1,4 +1,4 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.0.1)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.1.0)
 
 > **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | **2.0.0** (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba - **v2.0.0: tuyệt đối, chỉ kiểm phiên bản (D-NB1, ADR-0008)** |
 
@@ -156,6 +156,62 @@ Sản phẩm đã có cơ chế riêng nhẹ hơn chuẩn (vd. TsuFiles `files.t
 - **Bản phát hành kế tiếp** `MUST` đọc bản kê chung và hiện modal khoá theo mục 2.2 + 2.1.1. Không có ân hạn: Q-I1 "khoá ngay" giữ nguyên
   (phiếu CN1 hỏi lại 27/11; chủ dự án ủy quyền chọn 02/12 - chọn giữ, chỉ thêm điều kiện theo nền tảng).
 
+### 2.6. Huy hiệu "bản cũ" - chấm than vàng/đỏ (`MUST`, từ v2.1.0, phiếu `20261203-HD9`)
+
+Chủ dự án chốt 03/12/2026 (qua tsuguard): app chưa lên bản mới nhất **MUST** mang huy hiệu dấu chấm than ở góc dưới phải biểu tượng của
+chính nó, thống nhất toàn hệ, dùng ĐÚNG bộ biểu tượng chung [`templates/update-badge/`](../templates/update-badge/README.md) (bóng kính 3D,
+gradient). Huy hiệu là **chỉ báo**, KHÔNG thay modal khoá mục 2.2: mở app vẫn hiện modal.
+
+**Mức** (tính từ bản kê đã kiểm chữ ký - mục 2.1, 2.1.1; `k` = số bản phát hành mới hơn bản đang chạy trên kênh + nền tảng của app):
+
+| `k` | Huy hiệu | Nhãn trợ năng bắt buộc (tooltip / `aria-label` / `contentDescription`) |
+| --- | --- | --- |
+| 0 | không | - |
+| 1 | `warning` vàng | vi: `Có phiên bản mới - cần cập nhật` · en: `Update available - please update` |
+| ≥ 2 | `critical` đỏ | vi: `Đã cũ nhiều phiên bản - cần cập nhật ngay` · en: `Several versions behind - update now` |
+
+**Đếm `k` - trường `recent` của bản kê** (thêm, không đổi `v`; TRƯỚC khi ký bản kê đầu tiên có `recent`, repo bản kê kiểm
+mọi app đã phát hành có cổng không từ chối trường lạ - từ chối ⇒ chờ các app đó ra bản đọc được rồi mới thêm):
+
+```json
+"github": {
+  "latest": "26.12.1501",
+  "recent": ["26.12.1501", "26.12.0101", "26.11.2501"],
+  "url": "https://github.com/tsumind-org/<repo>/releases/latest",
+  "platforms": { "windows": { "latest": "26.12.1501", "recent": ["26.12.1501", "26.12.0101", "26.11.2501"] } }
+}
+```
+
+- `recent` (ở kênh hoặc `platforms.<nền tảng>`) = các phiên bản **đã tải được thật** trên đúng kênh/nền tảng đó (chốt chặn mục 2.1), giảm
+  dần, không trùng, `recent[0]` == `latest` cùng cấp, tối đa 10 mục. Pipeline ký bản kê kiểm các điều này, sai ⇒ không ký. Có `platforms`:
+  `recent` cấp kênh chỉ gồm phiên bản ≤ `latest` cấp kênh (giữ tương thích ngược mục 2.1.1).
+- App đọc `platforms.<nền tảng>.recent` nếu có, không có ⇒ `recent` cấp kênh. `k` = số phần tử của `recent` lớn hơn bản đang chạy (so theo
+  [`VERSIONING.md`](VERSIONING.md) mục 2).
+- Không có `recent` (bản kê chưa nâng cấp) mà bản đang chạy < `latest` ⇒ `k` = 1 (vàng): không đoán số bản bằng hiệu số phiên bản (khuôn
+  `YY.M.DDNN` là ngày, không phải số thứ tự).
+- Bản kê không đọc được/hết hạn/không có bản kê đệm ⇒ không huy hiệu (không biết thì không báo - giống mục 2.2 "không mạng").
+- KHÔNG thêm lượt mạng: dùng đúng lượt kiểm mục 2.2 (khi mở, quay lại sau ≥ 30 phút, mỗi 6 giờ) + bản kê đã đệm (E1, ADR-0008).
+
+**Nơi hiện (`MUST` ở mọi nơi app tự vẽ được biểu tượng):**
+
+| Nền tảng | Nơi | Cách |
+| --- | --- | --- |
+| Windows | biểu tượng khay | đổi sang biểu tượng đã ghép (`ghep-huy-hieu.mjs`), tooltip = nhãn trợ năng |
+| Windows | nút thanh tác vụ | `ITaskbarList3::SetOverlayIcon` với `ico/badge-update-<mức>.ico` + chuỗi mô tả = nhãn trợ năng |
+| mọi nền tảng | trong app (đầu trang / hộp Giới thiệu / cạnh số phiên bản) | biểu tượng đã ghép hoặc huy hiệu đặt góc dưới phải logo |
+| mọi nền tảng | thông báo hệ điều hành (nếu app gửi) | ảnh lớn = biểu tượng đã ghép |
+| Android | thông báo | biểu tượng nhỏ thanh trạng thái phải đơn sắc ⇒ huy hiệu ở **ảnh lớn** (`setLargeIcon`) |
+| Web/PWA | favicon + `navigator.setAppBadge()` (nếu trình duyệt hỗ trợ) | favicon đã ghép; `setAppBadge` chỉ là chấm phụ, không thay favicon |
+
+- **Ngoại lệ (ghi rõ, không phải lỗi):** biểu tượng launcher Android / Start menu / lối tắt màn hình nền / Dock là tĩnh, app không đổi được
+  lúc chạy ⇒ không áp. Sản phẩm không có giao diện (CLI thuần) ⇒ in một dòng cảnh báo cùng nhãn trợ năng khi chạy, khai `badge.na`.
+- App chạy nền (khay, dịch vụ) **SHOULD NOT** tự bật cửa sổ chỉ để báo cập nhật; MAY gửi **một** thông báo hệ điều hành cho mỗi phiên bản
+  mới (không lặp). Modal khoá hiện khi người dùng mở app (mục 2.2).
+- Chế độ tương phản cao (Windows High Contrast / CSS `forced-colors`) ⇒ dùng bản `-hc`. Huy hiệu ≤ 24 px ⇒ bản `-small` (công cụ ghép tự
+  chọn). Gỡ huy hiệu ngay khi bản kê cho `k` = 0 (sau cập nhật).
+- Test (`MUST`, khai ở `app-integrity.json` `update_gate.badge.test` - mục 8.1): ba ca bản kê giả có chữ ký thử ⇒ `k` = 0 không huy hiệu,
+  `k` = 1 vàng, `k` ≥ 2 đỏ; thêm ca thiếu `recent` ⇒ vàng.
+
 ## 3. (LỊCH SỬ - bỏ từ v2.0.0, ADR-0008) Chứng thực app và thiết bị
 
 > Không áp dụng cho mã mới. Giữ để gỡ đúng chỗ ở sản phẩm đã có (Key Attestation, Play Integrity, App Attest, DPoP `jkt`).
@@ -255,6 +311,7 @@ dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumin
 - [ ] `network-egress.json` + `check-network-egress.sh` đạt; test chế độ máy bay đạt; không SDK bên thứ ba có mạng (I5).
 - [ ] OPEN: gia cố mục 5.2. PRIVATE: làm rối mục 5.2 + cổng 5.4 đạt.
 - [ ] Bản kê theo nền tảng mục 2.1.1 nếu kênh phục vụ nhiều hệ điều hành; cổng phát hành 8.1 đạt.
+- [ ] Huy hiệu "bản cũ" vàng/đỏ mục 2.6 bằng bộ biểu tượng chung, có nhãn trợ năng + test ba mức.
 
 ### 8.1. Cổng phát hành (`MUST`, từ v1.2.0 - phiếu CN1)
 
@@ -267,12 +324,19 @@ chưa đạt. Repo có sản phẩm phát hành khai tệp gốc `app-integrity.
   "product": "<ma-san-pham trong bản kê>",
   "channels": ["github", "winget", "scoop", "play"],
   "platforms": ["windows", "linux"],
-  "update_gate": { "since": "<phiên bản đầu tiên có cổng>", "test": "<đường dẫn test bản cũ thấy modal>" },
+  "update_gate": {
+    "since": "<phiên bản đầu tiên có cổng>",
+    "test": "<đường dẫn test bản cũ thấy modal>",
+    "badge": { "icons": "<thư mục biểu tượng đã ghép huy hiệu>", "test": "<đường dẫn test huy hiệu vàng/đỏ>" }
+  },
   "legacy_mechanism": "<URL cơ chế riêng còn giữ theo mục 2.5, hoặc null>"
 }
 ```
 
-Workflow phát hành `MUST` chạy test `update_gate.test` trước khi tạo Release/đẩy lên cửa hàng. Thư viện, bộ quy ước, gói chỉ chứa
+`update_gate.badge` (từ v2.1.0, mục 2.6): `icons` + `test` trỏ tệp/thư mục có thật; sản phẩm không giao diện khai `{"na": "<lý do>"}`.
+Cổng 5e báo LƯU Ý khi thiếu (hạn chót = bản phát hành kế tiếp của từng repo).
+
+Workflow phát hành `MUST` chạy test `update_gate.test` (và `update_gate.badge.test`) trước khi tạo Release/đẩy lên cửa hàng. Thư viện, bộ quy ước, gói chỉ chứa
 manifest (scoop-bucket, homebrew-tap, linux-packages) không có sản phẩm chạy được ⇒ không cần tệp này.
 
 **Checklist phát hành (một dòng mọi agent phải tự hỏi):** *"Bản cũ mở lên có thấy yêu cầu cập nhật không?"* - không trả lời "có" kèm test ⇒
