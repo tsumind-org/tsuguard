@@ -1,4 +1,4 @@
-# TÀI SẢN THƯƠNG HIỆU (v4.5.0)
+# TÀI SẢN THƯƠNG HIỆU (v4.5.1)
 
 > Logo, dấu hiệu thu gọn, wordmark, favicon và icon ứng dụng của hệ sinh thái
 > tsudev: bản gốc nằm ở đâu, sinh ra bằng gì, dùng dấu hiệu nào ở cỡ nào.
@@ -372,6 +372,9 @@ tệp rỗng do build bị cắt ngang).
 </picture>
 ```
 
+- **Sổ tay TSUMIND 1.0 của chủ dự án ↔ bộ quy ước** (phiếu XD4, 03/12/2026): bảng đối chiếu ở
+  [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) mục 0 - giao diện số theo token; Midnight Navy `#0A1B3D` chỉ làm nền đặc của
+  tài sản đồ hoạ (OG, cửa hàng, icon Android, màn chờ PWA). `head-snippet.html` sinh `theme-color` theo `bg-base` hai chế độ.
 - Dải chữ `TSUMIND` in hoa trong logo là đồ hoạ. Mọi văn bản `MUST` viết `TsuMIND`
   ([`NAMING_CONVENTION.md`](NAMING_CONVENTION.md) mục 3.1, chủ dự án chốt lại 27/11/2026).
 - Favicon 16px là giới hạn vật lý của hình chi tiết: đọc được dạng đĩa tròn có mắt sáng; không thay bằng bản vẽ khác

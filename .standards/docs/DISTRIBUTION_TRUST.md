@@ -1,4 +1,4 @@
-# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.4.1)
+# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.5.0)
 
 > Mọi sản phẩm tsudev phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
@@ -105,8 +105,8 @@ theo [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) mục 2.1, để đầu 2027 chỉ
 
 - Tệp tải `MUST` đến từ HTTPS trên tên miền của hệ (GitHub Releases của `tsudev-org`, `pkg.tsudev.com`, URL presign
   của tsudev.com). Không dùng dịch vụ rút gọn link, không nén lồng có mật khẩu, không đổi đuôi tệp để lách.
-- `tsudev.com` và các tên miền tải `SHOULD` có trong **Google Search Console** (theo dõi Safe Browsing) và Bing Webmaster
-  Tools. Bị gắn cờ ⇒ yêu cầu xem xét ngay (mục 3).
+- `tsumind.com` (thuộc tính Domain, phủ mọi tên miền con kể cả tên miền tải) `MUST` có trong **Google Search Console** (theo dõi
+  Safe Browsing) và Bing Webmaster Tools - một lần cho cả hệ, `CERTIFICATION.md` mục 2.2. Bị gắn cờ ⇒ yêu cầu xem xét ngay (mục 3).
 
 ## 2. Chuỗi cung ứng - chứng minh tệp là của tsudev (MUST)
 
@@ -193,18 +193,19 @@ Mọi hồ sơ dưới đây có biểu mẫu trên web: agent đề xuất và 
 | --- | --- | --- | --- | --- |
 | Microsoft Partner Center (Store, tài khoản cá nhân) | mọi app Windows | 👤 đăng ký, agent soạn mô tả/ảnh | 0 đồng | Xếp hạng tuổi IARC + URL chính sách quyền riêng tư |
 | winget-pkgs (PR theo từng bản) | app Windows | agent (komac/wingetcreate trong CI) | 0 đồng | Cần `WINGET_TOKEN` (👤 tạo) |
-| SignPath Foundation hoặc Certum OSS | tệp Windows tải trực tiếp | 👤 | 0 đồng / khoảng 49-69 EUR/năm | Trang chính sách ký mã công khai tại tsudev.com |
+| SignPath Foundation | tệp Windows tải trực tiếp | 👤 | 0 đồng | Trang chính sách ký mã công khai; chứng thư có phí (Certum...) không áp dụng - nguyên tắc chi phí 0 (`CERTIFICATION.md` mục 1 điểm 5) |
 | Google Play Console + xác minh nhà phát triển | mọi app Android, mọi package name | 👤 (đã có tài khoản) | đã trả | An toàn dữ liệu, IARC, đối tượng, quyền truy cập app |
 | Apple Developer Program | macOS (notarize) + iOS (App Store) | 👤 | 99 USD/năm | **Đầu 2027** - một tài khoản cho cả hai nền tảng |
 | Flathub (xác minh tên miền tsudev.com) | app Linux có giao diện | agent soạn manifest, 👤 xác minh tên miền | 0 đồng | Tuỳ chọn, sau APT/RPM |
-| Google Search Console + Bing Webmaster Tools | tsudev.com, pkg.tsudev.com | 👤 xác minh DNS | 0 đồng | Theo dõi Safe Browsing |
+| Google Search Console + Bing Webmaster Tools | thuộc tính Domain `tsumind.com` (một lần cho cả hệ) | phiên điều phối xác minh DNS + nộp sitemap | 0 đồng | Sản phẩm hiện ra khi tìm kiếm + theo dõi Safe Browsing (`CERTIFICATION.md` mục 2.2) |
 | VirusTotal (tài khoản + API key) | mọi tệp phát hành | 👤 tạo khoá, agent lắp CI | 0 đồng | Bí mật tổ chức `VT_API_KEY` |
 | OpenSSF Best Practices (bestpractices.dev) | MỌI repo Public | agent điền + nộp (`CERTIFICATION.md`, ADR-0012) | 0 đồng | Đạt "passing" ⇒ gắn huy hiệu README; tiến tới silver |
 | OpenSSF Scorecard | MỌI repo Public | agent (workflow `scorecard.yml` ghim SHA, mẫu ở `tsudev-org/.github`) | 0 đồng | Mục tiêu ≥ 7 |
 | Microsoft Security Intelligence (WDSI) | tệp Windows mỗi bản lớn + khi bị gắn cờ | agent soạn + điền, 👤 đăng nhập tài khoản Microsoft | 0 đồng | Chọn "Software developer", kèm gói hồ sơ mục 3.1 |
 
 Xác minh Google Search Console / Bing **bằng bản ghi DNS TXT** trên Cloudflare (thuộc tính kiểu *Domain* phủ mọi tên
-miền con `*.tsudev.com` một lần) - agent tạo bản ghi qua API Cloudflare khi 👤 cấp token tạm có quyền `DNS:Edit`.
+miền con `*.tsumind.com` một lần) - phiên điều phối tạo bản ghi qua API Cloudflare khi 👤 cấp token tạm có quyền `DNS:Edit`; repo sản phẩm
+không thêm bản ghi xác minh riêng.
 
 ## 6. Thứ tự làm cho mỗi sản phẩm
 

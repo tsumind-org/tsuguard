@@ -15,6 +15,7 @@
   "shape": "chuan",
   "motif": "quang-sang",
   "fontDisplay": "Exo 2",
+  "fontMono": "Chivo Mono",
   "colors": {
     "light": {
       "text-link": "#025A9A",

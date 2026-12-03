@@ -1,8 +1,15 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.16.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.18.0)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
+>
+> **v2.18.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 6.3.1 điểm 4 - ủy quyền toàn phần tự Approve + gộp PR
+> của máy kể cả tệp nhạy cảm (rà sâu làn B), chỉ giữ nhóm DỪNG tối thiểu; điểm 4a lớp quyền Claude Code do chủ dự án tự thêm (mẫu hẹp `templates/claude-permissions.json`, hook
+> `quyen-guard.py`, `SECURITY_BASELINE.md` 12.9) + dự phòng `!`.
+>
+> **v2.17.0** (03/12/2026, bộ quy ước v13.6.0, ADR-0013, phiếu KN7): mục 6.3 làn A - tệp nhạy cảm rủi ro thấp (workflow chỉ đổi hiệu
+> năng, `docs/*.md` khớp vì tên, `.gitleaksignore` chỉ thêm) được Approve thay khi `kiem-lan-a.py` thoát 0 + rào chắn bù.
 >
 > **v2.16.0** (03/12/2026, bộ quy ước v13.3.0, phiếu HD3): mục 6.3.1 ủy quyền thường trực - việc do tài khoản trên máy làm thì agent tự
 > đẩy nhánh/PR/chờ CI/Approve/gộp/deploy không hỏi lại; định nghĩa "tài khoản trên máy" đo bằng `kiem-tai-khoan-may.sh --pr`; PR/deploy
@@ -329,7 +336,10 @@ Mọi dự án trong hệ TsuDEV do chủ dự án xây dựng, sở hữu và q
   check xanh; đã đọc toàn diff (không bí mật, không ngoài phạm vi, không hạ bảo mật);
   `gh pr diff <n> --name-only | kiem-tai-khoan-may.sh --tep-nhay-cam` thoát 0 (`.standards/` ⇒ đối chiếu MANIFEST với tag). Ghi một
   dòng STATE, rồi gộp bằng tài khoản `agent`. Thoát 1 (workflow, cổng kiểm, `CODEOWNERS`/ruleset, `LICENSE*`/`NOTICE*`/cổng bản quyền,
-  phát hành/ký/updater/deploy production, kênh ủng hộ) ⇒ KHÔNG Approve, vào hàng đợi mục 6.2. Không dùng tài khoản này cho việc khác.
+  phát hành/ký/updater/deploy production, kênh ủng hộ) ⇒ KHÔNG Approve, vào hàng đợi mục 6.2 - TRỪ làn A (ADR-0013, v2.17.0):
+  `.standards/scripts/kiem-lan-a.py --pr <n>` thoát 0 + đủ rào chắn ADR-0013 2.4 (lần chạy thật của job bị đổi, subagent `model: "opus"`
+  rà độc lập và bình luận PR, hậu kiểm một dòng STATE `làn A: #<n> ...`) ⇒ Approve với nội dung `Approve theo ADR-0005 + ADR-0013 làn A
+  - <nhóm>, kiem-lan-a thoát 0, rà độc lập đạt`. Không dùng tài khoản này cho việc khác.
 - **Bắt buộc người duyệt** (ADR-0011, 03/12/2026): ruleset nhánh mặc định MỌI repo đòi 1 lượt Approve, bỏ duyệt cũ khi push mới,
   người duyệt khác người push cuối, 0 bypass. Mọi PR của máy chỉ gộp SAU lượt Approve hợp lệ (ý trên, hoặc chủ dự án). Push thêm sau
   khi được duyệt ⇒ duyệt lại. `MUST NOT` hạ ruleset, thêm bypass hay `--admin` để gỡ nghẽn. PR Dependabot ⇒ gom vào PR của máy
@@ -380,9 +390,16 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
    (`scripts/ci-cho.sh`, mục 4.3.2) → sửa check đỏ → Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2 (mục 6.3) → gộp bằng
    `agent` → tag/release/deploy theo quy trình phát hành của repo (deploy production qua CI tầng 0, ADR-0003). Ghi một dòng
    `logs/STATE.md` (PR, lượt duyệt, gộp, deploy). Kiểm `--pr` lại ngay trước Approve và trước gộp (có thể có commit mới).
-4. **Giữ nguyên, không thuộc ủy quyền** (không làm YẾU bảo mật - `SECURITY_BASELINE.md` 12.4): PR chạm tệp nhạy cảm
-   (`--tep-nhay-cam` thoát 1: workflow, cổng, `CODEOWNERS`/ruleset, bản quyền, phát hành/ký/updater/deploy, kênh ủng hộ) và PR làm yếu
-   bảo mật vẫn chờ chủ dự án duyệt (ADR-0011 2.2 điểm 2, hàng đợi mục 6.2); cấm `--admin`, bypass, nới ruleset; khoá ký phát hành ngoài phạm vi.
+4. **Tệp nhạy cảm - ủy quyền toàn phần (ADR-0014, thay bản ADR-0005 2.3/ADR-0013 "chờ chủ dự án")**: PR của máy chạm tệp nhạy cảm
+   (làn B) cũng tự Approve + gộp khi ĐỦ: mọi check bắt buộc xanh; đọc toàn diff + rà sâu (nới `permissions`, `pull_request_target`, action
+   chưa ghim SHA, bước ký/deploy/updater, shell ghép chuỗi từ dữ liệu ngoài, bí mật), kết luận ghi trong nội dung Approve/bình luận PR;
+   dòng hậu kiểm STATE `PR #n, làn B, đã rà: ...`. Cấm `--admin`, bypass, nới ruleset. **Nhóm DỪNG tối thiểu** (vẫn `[OWNER]`, ADR-0014
+   2.3): khoá/cấu hình ký phát hành + updater; workflow thêm/nới `permissions`/bí mật/`environment`/`pull_request_target`/`workflow_run`;
+   action bên thứ ba mới với repo; `CODEOWNERS`/ruleset; PR làm yếu bảo mật chưa có ADR duyệt; hành động không đảo ngược ngoài PR.
+4a. **Lớp quyền Claude Code** (ADR-0014 2.4): bộ phân loại auto mode có thể chặn Approve (`[Undermining Oversight]`). Agent KHÔNG tự thêm
+   quy tắc quyền hay lách (`SECURITY_BASELINE.md` 12.9, hook `quyen-guard.py`); chủ dự án tự thêm quy tắc hẹp qua `/permissions` theo mẫu
+   `templates/claude-permissions.json`. Lệnh Approve/gộp chạy RIÊNG, không ghép `;`/`&&` (ghép ⇒ không khớp quy tắc, rơi về bộ phân loại). Chưa có ⇒ đưa chủ dự án dòng `! <lệnh>` sẵn chạy cho từng
+   PR, ghi `[OWNER]` STATE, làm tiếp việc khác.
 5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
    định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
    (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD-NM<n>_<repo>-<so>.md` ở repo đó, theo mẫu:

@@ -1,6 +1,7 @@
-# HUY HIỆU, CHỨNG NHẬN, NHÃN HIỆU, BẢN QUYỀN - KẾ HOẠCH VÀ QUY TRÌNH ĐĂNG KÝ (v1.0.0)
+# HUY HIỆU, CHỨNG NHẬN, NHÃN HIỆU, BẢN QUYỀN - KẾ HOẠCH VÀ QUY TRÌNH ĐĂNG KÝ (v1.1.0)
 
-> Quyết định: [ADR-0012](adr/0012-chuong-trinh-huy-hieu-chung-nhan.md) (chủ dự án 03/12/2026, Phase HH1). Áp MỌI repo/sản phẩm hệ
+> Quyết định: [ADR-0012](adr/0012-chuong-trinh-huy-hieu-chung-nhan.md) (chủ dự án 03/12/2026, Phase HH1; bổ sung mục 2.8 - chi phí 0,
+> C4/C9/C10/C11, phiếu `20261203-HD4`). Áp MỌI repo/sản phẩm hệ
 > TsuMIND. Phiên trình duyệt: [`STORE_SUBMISSION.md`](STORE_SUBMISSION.md) mục 2 + 5; kênh phân phối tin cậy:
 > [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) mục 5-6; nhãn hiệu: [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) mục 9.
 
@@ -15,6 +16,9 @@
 5. **Chi phí 0 tuyệt đối** (chủ dự án 03/12/2026, phiếu `20261203-KN-tsuguard`): mục tiêu mọi dự án là 0 đồng - chỉ lập hồ sơ khi đăng
    ký/duyệt HOÀN TOÀN miễn phí, không dùng nền tảng tính phí trong quy trình. Mục có phí (C6 nhánh Certum, C10, C11, mọi lệ phí) mặc định
    `không áp dụng: có phí`; chỉ lập khi có đường miễn phí. Ngoại lệ duy nhất: khoản đã trả trước ngày này (tài khoản Google Play, C8).
+   Chi phí 0 là **mục tiêu tuyệt đối của hệ**, không phải mục "chủ dự án duyệt phí" (chủ dự án chốt lại 03/12/2026, phiếu `20261203-HD4`):
+   agent ghi `không áp dụng: có phí (nguyên tắc chi phí 0)` và **không đề xuất/hỏi lại** chương trình có phí ở từng repo - chỉ mở lại khi
+   chính chủ dự án tự nêu. Chính sách phí đổi (vd. chương trình trước miễn phí nay thu phí) ⇒ dừng ở bước đăng ký, ghi `không áp dụng`.
 6. **Thứ tự nền tảng** (ADR-0009): chỉ lập hồ sơ cho website, Windows, Android; Apple/Linux đang DỪNG.
 
 ## 2. Danh mục theo loại sản phẩm
@@ -24,16 +28,39 @@
 | C1 | OpenSSF Best Practices (bestpractices.dev) | MỌI repo Public | 0 | agent soạn + điền + nộp (ADR-0012 2.5a), 👤 đăng nhập | `passing` ⇒ `silver` |
 | C2 | OpenSSF Scorecard (`scorecard.yml` ghim SHA) | MỌI repo Public | 0 | agent | >= 7; cảnh báo còn lại có lý do (`THREAT_MODEL.md`) |
 | C3 | Chữ ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | repo có Release | 0 | agent (CI) | mọi tệp phát hành |
-| C4 | Microsoft Partner Center (Store) + xếp hạng IARC | app Windows | 0 | 👤 tài khoản, agent soạn + điền hồ sơ | đã duyệt trên Store |
+| C4 | Microsoft Partner Center (Store) + xếp hạng IARC | app Windows | 0 (chỉ đường miễn phí, mục 2.1) | 👤 tạo MỘT tài khoản cho cả hệ, agent soạn + điền hồ sơ từng app | đã duyệt trên Store |
 | C5 | winget-pkgs / Scoop | app Windows | 0 | agent (CI) | gói mỗi bản |
-| C6 | Ký mã Windows (SignPath Foundation; Certum OSS có phí ⇒ không áp dụng) | `.exe` tải trực tiếp | 0 | 👤 | khi đủ điều kiện SignPath |
+| C6 | Ký mã Windows - chỉ SignPath Foundation (miễn phí cho mã nguồn mở) | `.exe` tải trực tiếp | 0 | 👤 | khi đủ điều kiện SignPath; chưa đủ ⇒ `chưa`, không thay bằng chứng thư có phí |
 | C7 | Microsoft Security Intelligence (WDSI) báo nhầm | tệp Windows bị gắn cờ | 0 | agent soạn + điền, 👤 đăng nhập | 0 engine gắn cờ |
 | C8 | Google Play Console (An toàn dữ liệu, IARC, quyền truy cập app) | app Android | đã trả | 👤 tài khoản, agent soạn + điền | đã duyệt |
-| C9 | Google Search Console + Bing Webmaster (tên miền) | website sản phẩm | 0 | 👤 xác minh DNS, agent theo dõi | không cảnh báo Safe Browsing |
-| C10 | Nhãn hiệu (Cục SHTT Việt Nam, nhóm 9/42/35) | thương hiệu TsuMIND + tên sản phẩm chủ lực | có phí ⇒ mặc định không áp dụng | 👤 nộp, agent soạn hồ sơ | dùng ™; nộp chỉ khi có đường miễn phí |
-| C11 | Quyền tác giả phần mềm/logo (Cục Bản quyền tác giả) | sản phẩm chủ lực, logo | có phí ⇒ mặc định không áp dụng | 👤 nộp, agent soạn hồ sơ | giữ bằng chứng nguồn gốc (git, `MANIFEST`); nộp chỉ khi miễn phí |
+| C9 | Google Search Console + Bing Webmaster - MỘT thuộc tính Domain `tsumind.com` cho cả hệ (mục 2.2) | website sản phẩm | 0 | phiên điều phối/website chính xác minh + nộp sitemap; repo sản phẩm làm website đạt mục 2.2 | sản phẩm hiện ra khi tìm tên; không lỗi lập chỉ mục, không cảnh báo Safe Browsing |
+| C10 | Nhãn hiệu (Cục SHTT Việt Nam) | - | có phí | - | **không áp dụng: có phí (nguyên tắc chi phí 0, chủ dự án 03/12/2026)** - vẫn dùng ™ theo `BRAND_GUIDELINES.md` mục 9 (không tốn phí) |
+| C11 | Quyền tác giả phần mềm/logo (Cục Bản quyền tác giả) | - | có phí | - | **không áp dụng: có phí (nguyên tắc chi phí 0, chủ dự án 03/12/2026)** - bảo vệ bằng `LICENSE` + thông báo bản quyền + lịch sử git/`MANIFEST` (quyền tác giả phát sinh khi tạo ra tác phẩm, không cần đăng ký) |
 
-Website sản phẩm: C1-C2 (repo), C9. App Windows: C1-C7. App Android: C1-C3, C8. Thư viện/công cụ/bộ quy ước: C1-C3.
+Website sản phẩm: C1-C2 (repo), C9. App Windows: C1-C7. App Android: C1-C3, C8. Thư viện/công cụ/bộ quy ước: C1-C3. C10/C11 ghi
+`không áp dụng` ở mọi repo có dòng đó (cổng `check-standards.sh` 5i nhắc).
+
+### 2.1. C4 Microsoft Store - chỉ đường miễn phí
+
+- MỘT tài khoản Partner Center cho cả hệ (👤 tạo, loại tài khoản nhà phát triển cá nhân). Ngay lúc đăng ký 👤/agent đối chiếu chính sách
+  phí trên trang Partner Center và ghi **ngày đối chiếu + nguyên văn câu phí** vào hồ sơ. Trang đòi thanh toán (phí đăng ký, phí năm, thẻ
+  để "xác minh" có trừ tiền) ⇒ dừng, ghi `không áp dụng: có phí (đối chiếu <ngày>)`.
+- Mỗi app một hồ sơ `docs/certification/microsoft-store.md` (tên, mô tả, ảnh, IARC, quyền riêng tư theo `STORE_SUBMISSION.md`); không chọn
+  dịch vụ trả phí của Store (quảng cáo, gói hỗ trợ).
+
+### 2.2. C9 hiển thị khi tìm kiếm - xác minh một lần ở mức tên miền
+
+Mục đích ưu tiên (chủ dự án 03/12/2026): **sản phẩm hiện ra khi người dùng tìm kiếm**.
+
+1. **Xác minh** (phiên điều phối/repo website chính `tsumind-org/tsumind`, một lần): thuộc tính kiểu *Domain* `tsumind.com` bằng bản ghi DNS
+   TXT ở cả Google Search Console và Bing Webmaster Tools - phủ mọi `<sp>.tsumind.com`. Repo sản phẩm KHÔNG thêm bản ghi DNS/thẻ xác minh riêng.
+   Sản phẩm có tên miền ngoài `tsumind.com` (khách, `ubnd*`) mới xác minh riêng.
+2. **Website sản phẩm MUST có** (repo sản phẩm làm, `PRODUCT_POLICY.md` mục 5.1): `sitemap.xml`; `robots.txt` có dòng `Sitemap: <URL tuyệt đối>`;
+   `<title>`, `meta description`, `og:title`/`og:description`/`og:image` đúng tên sản phẩm; `canonical`; JSON-LD `SoftwareApplication` (`name`,
+   `operatingSystem`, `applicationCategory`, `offers` giá `0`, `downloadUrl`). Mẫu đang chạy: tsufiles `website/src/pages/sitemap.xml.ts` +
+   `website/public/robots.txt`.
+3. **Nộp + theo dõi** (phiên điều phối): nộp sitemap từng sản phẩm khi website ra mắt/đổi URL (phiếu `WEB` báo); theo dõi báo cáo lập chỉ mục
+   + Security issues; lỗi thuộc repo nào ⇒ phiếu `LO` tới repo đó.
 
 ## 3. Mẫu "Kế hoạch huy hiệu" trong `docs/PLAN.md` (MUST)
 
@@ -43,7 +70,10 @@ Website sản phẩm: C1-C2 (repo), C9. App Windows: C1-C7. App Android: C1-C3, 
 | Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
 | --- | --- | --- | --- | --- | --- |
 | C1 | OpenSSF Best Practices | passing (id 16719) ⇒ silver | `docs/certification/openssf-best-practices.md` | 31/01/2027 | agent |
-| C4 | Microsoft Store | chưa | `docs/certification/microsoft-store.md` | sau bản 1.0 | 👤 + agent |
+| C4 | Microsoft Store | chưa (chỉ đường miễn phí) | `docs/certification/microsoft-store.md` | sau bản 1.0 | 👤 + agent |
+| C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2; sitemap đã nộp <ngày> | `website/public/robots.txt` | khi ra mắt website | phiên điều phối + agent |
+| C10 | Nhãn hiệu | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
+| C11 | Quyền tác giả | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 ```
 
 Trạng thái: `chưa` / `đang soạn` / `đã nộp <ngày>` / `đạt <mức> (<id>)` / `không áp dụng: <lý do>` (vd. `không áp dụng: có phí`).

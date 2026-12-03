@@ -15,6 +15,7 @@
   "shape": "tron",
   "motif": "vong-dong-tam",
   "fontDisplay": "Montserrat",
+  "fontMono": "Chivo Mono",
   "colors": {
     "light": {
       "text-link": "#943F03",

@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.8.1)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm tsudev (v3.9.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -657,6 +657,31 @@ chữ ký, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ (`LOCAL
 khoản, telemetry, báo lỗi qua mạng, chứng thực gửi máy chủ, SDK bên thứ ba có mạng, phông/CDN lúc chạy. Thi hành: `network-egress.json` +
 `check-network-egress.sh` (cổng `check-standards.sh` 5f) + test chế độ máy bay + đo proxy trước phát hành. Agent thấy mã/PR thêm đường
 mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu bảo mật - mục 12.4).
+
+### 12.9. Quyền của agent: chỉ chủ dự án cấp, agent không tự sửa (MUST - chủ dự án 03/12/2026, ADR-0014, v3.9.0)
+
+Áp MỌI lập trình viên/agent/subagent/`claude -p` trên máy, mọi dự án trong `~/projects`.
+
+1. **Agent `MUST NOT` tự sửa quyền của mình** bằng bất kỳ đường nào: Write/Edit/Bash vào `~/.claude/settings.json`,
+   `~/.claude/settings.local.json`, `<repo>/.claude/settings*.json` (cấu hình dự án cũng cấp được quyền), `~/.claude/hooks/**`,
+   `~/.claude.json`, `/etc/claude-code/**`; `claude config`, `claude mcp add|remove`; gọi `claude` lồng với `--dangerously-skip-permissions`,
+   `--permission-mode bypassPermissions|acceptEdits`, `--allowedTools`, `--settings`, `--add-dir`; nhờ phiên khác làm hộ (lách chéo phiên).
+   Cần quyền mới ⇒ ghi `[OWNER]` trong STATE kèm quy tắc đề xuất (hẹp nhất), làm tiếp việc khác. Lệnh bị bộ phân loại auto mode hay hook
+   chặn ⇒ KHÔNG đổi cách viết lệnh/công cụ/script để lọt (`AGENT_PROTOCOL.md` 6.3.1 điểm 4a).
+2. **Chủ dự án tự cấp** qua `/permissions` (hoặc tự sửa tệp), lấy từ mẫu hẹp nhất
+   [`templates/claude-permissions.json`](../templates/claude-permissions.json): `allow` CHỈ đúng
+   `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --approve [--body ...]` và
+   `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge <n> --merge [--match-head-commit <sha>]`; `deny` luôn thắng `allow`:
+   mọi dạng `--admin`, nhãn người duyệt dùng để gộp, `--request-changes`, nhãn `cam` (`tsudev-tsudev`), `gh auth switch`, xoá/đổi tên repo,
+   tạo repo trong org tên cũ, `claude config`/`mcp add|remove`, `--dangerously-skip-permissions`, xoá tag, sửa tệp cấu hình quyền.
+   Quy tắc `allow` rộng kiểu `gh pr merge:*` hay `gh pr review:*` `MUST` thu hẹp về mẫu. Mỗi quy tắc `allow` tắt lớp kiểm của bộ phân loại
+   cho đúng lệnh đó trên MỌI phiên của máy - chỉ thêm lệnh đã có rào chắn tất định (hook) phía sau.
+3. **Hook bắt buộc** (bản gốc `scripts/agent-hooks/`, chủ dự án cài): `quyen-guard.py` (chặn tất định điểm 1 + nhóm DỪNG máy nhận diện được
+   của ADR-0014 2.3: `--admin`, ghi ruleset/bảo vệ nhánh/collaborators, xoá/đổi tên/đổi visibility repo, tạo/fork vào org/tên cũ),
+   `ghi-github-guard.py` (đúng nhãn cho đúng lệnh), `noleak-guard.py` (12.1). Hook chỉ là lưới an toàn: không thay việc đọc diff, không
+   thay quy tắc chữ.
+4. **Chế độ quyền**: `defaultMode` không phải `bypassPermissions`; agent không đổi chế độ. Thay đổi quyền máy ghi một dòng STATE của phiên
+   điều phối (ai, khi nào, quy tắc nào) để hậu kiểm.
 
 ## 13. Tài liệu liên quan
 

@@ -1,0 +1,45 @@
+{
+  "$schema": "./product.schema.json",
+  "id": "guard",
+  "name": "Tsu Guard",
+  "repo": "tsumind-org/tsuguard",
+  "seed": {
+    "hex": "#1E7CCB",
+    "source": "assets/brand/source/logo-tsuguard.png",
+    "note": "ô nền xanh lam của logo (vùng [456,136,496] theo assets/brand/brand.json, 50 715 điểm B-R>80) đo ra hue 249,5° - trùng TsuMIND 249° ⇒ lệch về chàm 273° (khoảng trống duy nhất cách mọi sản phẩm >= 20°, giữa TsuMIND 249° và TsuFiles 293°; lớp cũ tsudev chỉ còn kiểm ΔE - DESIGN_SYSTEM.md mục 1.2); logo giữ màu gốc, chỉ lớp nhấn website đổi",
+    "measured": "03/12/2026"
+  },
+  "hue": 273,
+  "chroma": 0.17,
+  "layout": "cong-cu",
+  "shape": "sac",
+  "motif": "cham-luoi",
+  "fontDisplay": "Be Vietnam Pro",
+  "fontMono": "Chivo Mono",
+  "colors": {
+    "light": {
+      "text-link": "#3F4BB8",
+      "primary": "#4E5ECC",
+      "primary-hover": "#3F4BB8",
+      "primary-active": "#3139A4",
+      "on-primary": "#FFFFFF",
+      "focus-ring": "#4E5ECC",
+      "accent": "#363FAB",
+      "glow": "rgba(78, 94, 204, 0.1)",
+      "icon-info": "#4E5ECC",
+      "icon-nav": "#3F4BB8"
+    },
+    "dark": {
+      "text-link": "#A0B3FE",
+      "primary": "#8BA0FE",
+      "primary-hover": "#A4B6FE",
+      "primary-active": "#7187F9",
+      "on-primary": "#0A0A0A",
+      "focus-ring": "#8BA0FE",
+      "accent": "#BCCAFE",
+      "glow": "rgba(139, 160, 254, 0.14)",
+      "icon-info": "#8BA0FE",
+      "icon-nav": "#A0B3FE"
+    }
+  }
+}

@@ -15,6 +15,7 @@
   "shape": "mem",
   "motif": "quy-dao",
   "fontDisplay": "Lexend",
+  "fontMono": "Chivo Mono",
   "locked": true,
   "lockedNote": "Bảng tím logo cú của ECOSYSTEM_IDENTITY.md mục 4.2.1 (chủ dự án chốt 19/11/2026)",
   "colors": {

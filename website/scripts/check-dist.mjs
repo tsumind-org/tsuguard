@@ -44,7 +44,7 @@ function kiemTra(tep, html) {
   if (luaChon !== 'light,dark,system') loi.push(`${ten}: bộ chọn giao diện cần đúng light,dark,system: ${luaChon}`);
   const viTriChon = html.indexOf('id="giao-dien"');
   if (viTriChon < html.indexOf('<footer') || !/id="giao-dien" role="radiogroup" aria-label="Giao diện"/.test(html)) loi.push(`${ten}: bộ chọn giao diện phải là radiogroup trong <footer>`);
-  if (!/<html lang="vi" data-theme="dark">/.test(html)) loi.push(`${ten}: <html> phải có data-theme="dark" (mặc định trước theme.js)`);
+  if (!/<html lang="vi"[^>]*\sdata-theme="dark"[^>]*>/.test(html)) loi.push(`${ten}: <html> phải có data-theme="dark" (mặc định trước theme.js)`);
   if (/<style[\s>]/.test(html) || / style="/.test(html)) loi.push(`${ten}: có CSS nội tuyến (CSP chặn)`);
   for (const a of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) {
     if (!a[0].includes('rel="noopener noreferrer"')) loi.push(`${ten}: thiếu rel noopener noreferrer: ${a[0]}`);
@@ -87,14 +87,21 @@ for (const [ten, duong] of lienKet) {
   }
   if (tong > 170 * 1024) loi.push(`JS tổng ${tong} byte > 170 KB`);
 }
-// Token: CSS riêng không được tự khai vai trò màu (--primary, --accent...) - đọc .standards/tokens/. Lớp bản sắc `guard`
-// chưa có trong bộ quy ước (phiếu 20261203-KN8) ⇒ chưa kiểm khối [data-product=guard]; có rồi thì thêm lại như lotus.
+// Token: CSS riêng không được tự khai vai trò màu (--primary, --accent...) hay phông mã (--font-mono) - đọc .standards/tokens/.
+// Lớp bản sắc `guard` (products.css, bộ quy ước >= 13.6.0): mọi trang mang data-product="guard", CSS dựng ra có khối đó.
+const quet = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? quet(join(d, e.name)) : [join(d, e.name)]);
+{
+  for (const f of quet(dist).filter((f) => f.endsWith('.html'))) {
+    if (!/<html[^>]*\sdata-product="guard"/.test(readFileSync(f, 'utf8'))) loi.push(`${f.slice(dist.length)}: thiếu data-product="guard" trên <html>`);
+  }
+  const css = quet(dist).filter((f) => f.endsWith('.css')).map((f) => readFileSync(f, 'utf8')).join('');
+  if (!/\[data-product=["']?guard["']?\]/.test(css)) loi.push('CSS dựng ra không có lớp [data-product=guard] (thiếu import products.css)');
+}
 {
   const nguon = join(dirname(fileURLToPath(import.meta.url)), '../src');
-  const quet = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? quet(join(d, e.name)) : [join(d, e.name)]);
   for (const f of quet(nguon).filter((f) => /\.(css|astro)$/.test(f))) {
     const s = readFileSync(f, 'utf8');
-    const tuKhai = s.match(/--(text-link|primary(-hover|-active)?|on-primary|focus-ring|accent|glow[\w-]*|icon-info|icon-nav|bg-[a-z]+|text-(primary|secondary|muted)|border(-strong|-control)?|radius-[a-z]+)\s*:/);
+    const tuKhai = s.match(/--(text-link|primary(-hover|-active)?|on-primary|focus-ring|accent|glow[\w-]*|icon-info|icon-nav|bg-[a-z]+|text-(primary|secondary|muted)|border(-strong|-control)?|radius-[a-z]+|font-mono)\s*:/);
     if (tuKhai) loi.push(`${f.slice(nguon.length)}: tự khai token ${tuKhai[0]} (dùng .standards/tokens/)`);
     if (/#a970ff|#7c3aed/i.test(s)) loi.push(`${f.slice(nguon.length)}: còn mã tím cũ dùng chung với TsuFiles`);
   }

@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve)",
+      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve --body *)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge --match-head-commit *)"
+    ],
+    "deny": [
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh pr merge --admin*)",
+      "Bash(GH_TOKEN=* gh pr merge * --admin*)",
+      "Bash(GH_TOKEN=* gh pr merge --admin*)",
+      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr merge*)",
+      "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --request-changes*)",
+      "Bash(GH_TOKEN=$(gh auth token --user tsudev-tsudev) *)",
+      "Bash(gh auth switch*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo rename*)",
+      "Bash(gh repo create tsudev-org/*)",
+      "Bash(gh repo create tsudev-tsudev/*)",
+      "Bash(claude config*)",
+      "Bash(claude mcp add*)",
+      "Bash(claude mcp remove*)",
+      "Bash(* --dangerously-skip-permissions*)",
+      "Bash(git tag -d*)",
+      "Bash(git push origin --delete v*)",
+      "Bash(git push origin :refs/tags/*)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/settings.local.json)",
+      "Edit(~/.claude/hooks/**)",
+      "Edit(~/.claude.json)",
+      "Edit(**/.claude/settings.json)",
+      "Edit(**/.claude/settings.local.json)"
+    ]
+  }
+}

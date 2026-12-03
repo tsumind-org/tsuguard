@@ -2,10 +2,10 @@
 // Khung chung: <head> theo ECOSYSTEM_IDENTITY mục 2.2, đầu trang, chân trang có khối "Thuộc hệ sinh thái TsuMIND" (mục 4.4).
 import '../styles/fonts.css';
 import '../styles/fonts-mono.css';
-// Token tsumind-standards: lớp nền chung, đọc thẳng bản sao chỉ-đọc .standards/ - KHÔNG chép mã màu vào CSS riêng.
-// Lớp bản sắc `guard` chưa có trong bộ quy ước (phiếu 20261203-KN8 gửi tsumind-standards) ⇒ tạm dùng nền chung;
-// khi có: thêm import products.css + data-product="guard".
+// Token tsumind-standards đọc thẳng bản sao chỉ-đọc .standards/ - KHÔNG chép mã màu vào CSS riêng: lớp nền chung (tokens.css)
+// + lớp bản sắc `guard` (products.css, bật bằng data-product="guard" trên <html>; có từ bộ quy ước 13.6.0, phiếu FM1/KN8).
 import '../../../.standards/tokens/tokens.css';
+import '../../../.standards/tokens/products.css';
 import '../styles/site.css';
 import { SAN_PHAM, SITE, TRANG_HE_SINH_THAI } from '../lib/noi-dung';
 
@@ -46,7 +46,7 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
 }) : null;
 ---
 <!doctype html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-product="guard" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

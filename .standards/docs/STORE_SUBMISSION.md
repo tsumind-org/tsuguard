@@ -1,4 +1,4 @@
-# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.1)
+# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.2)
 
 > Quyết định chủ dự án 19/11/2026: agent của từng dự án `MUST` có quy trình **đề xuất chủ dự án mở một phiên riêng**
 > trong đó agent **tự mở trình duyệt và tự điền** từng trường của các biểu mẫu nộp duyệt (Google Play Console,
@@ -159,7 +159,7 @@ từ bây giờ. Dựng, ký, tải bản lên TestFlight và danh sách kiểm 
 | Flathub - PR thêm ứng dụng + xác minh tên miền | App Linux có giao diện |
 | winget-pkgs / Scoop / Homebrew | Tự động bằng CI - không cần phiên trình duyệt |
 | OpenSSF Best Practices (bestpractices.dev) | Mọi repo Public: agent điền từng tiêu chí "passing" kèm URL bằng chứng trong repo; quy trình + công cụ + sổ hồ sơ ở `CERTIFICATION.md` (ADR-0012) |
-| Google Search Console / Bing - xác minh tên miền | Một lần cho `tsudev.com` (thuộc tính Domain, DNS TXT qua API Cloudflare); sản phẩm tên miền riêng làm riêng |
+| Google Search Console / Bing - xác minh tên miền | Một lần cho `tsumind.com` do phiên điều phối làm (thuộc tính Domain, DNS TXT qua API Cloudflare; `CERTIFICATION.md` mục 2.2); sản phẩm tên miền riêng làm riêng |
 
 ## 5. An toàn của phiên trình duyệt
 

@@ -15,6 +15,7 @@
   "shape": "mem",
   "motif": "duong-bieu-do",
   "fontDisplay": "JetBrains Mono",
+  "fontMono": "JetBrains Mono",
   "colors": {
     "light": {
       "text-link": "#5F5901",
