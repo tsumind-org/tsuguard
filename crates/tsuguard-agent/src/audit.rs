@@ -483,12 +483,17 @@ fn dump_item(path: &Path, what: &str, items: &mut Vec<AuditItem>) {
 
 fn in_repo(path: &Path) -> Option<(PathBuf, String)> {
     let root = repo_root(path.parent()?)?;
-    let rel = path
-        .strip_prefix(&root)
-        .ok()?
-        .to_string_lossy()
-        .replace('\\', "/");
-    Some((root, rel))
+    let rel = match path.strip_prefix(&root) {
+        Ok(rel) => rel.to_path_buf(),
+        // Windows: đường dẫn quét có thể mang tên ngắn 8.3 (`C:\Users\RUNNER~1\...` từ %TEMP%) còn git trả tên dài ⇒ so trên
+        // bản đã chuẩn hoá (như `scan`), nếu không tệp bị git theo dõi sẽ bị xếp nhầm thành "ngoài repo" (CI Windows 03/12/2026).
+        Err(_) => {
+            let path = std::fs::canonicalize(path).ok()?;
+            let root = std::fs::canonicalize(&root).ok()?;
+            path.strip_prefix(&root).ok()?.to_path_buf()
+        }
+    };
+    Some((root, rel.to_string_lossy().replace('\\', "/")))
 }
 
 /// Tệp bí mật nhóm/người khác đọc được ⇒ cao. Unix: mode (NTFS qua `/mnt/*` bỏ qua chmod - khi đó báo vị trí sai);

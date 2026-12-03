@@ -1,0 +1,5 @@
+# Mọi tệp văn bản checkout ra LF trên mọi nền tảng (kể cả Git for Windows `core.autocrlf=true`).
+# Vì sao: bộ luật nhúng bằng `include_str!` có mã băm ghim (`rules::tests::ruleset_pinned_sha256`) và mẫu shell thay chỗ đánh
+# dấu theo dòng `#@PUBLISH@\n` - checkout CRLF làm bản dựng Windows nhúng bộ luật khác bản đã ghim và mẫu bash/pwsh thiếu
+# khối bọc phát hành (CI Windows 03/12/2026). Tệp nhị phân Git tự nhận diện (`text=auto`).
+* text=auto eol=lf
