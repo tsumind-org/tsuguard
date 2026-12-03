@@ -46,3 +46,20 @@ phiên điều phối xác định: phát triển + test phần WSL được ti�
   ghi ngoài `~/.local/bin` và `~/.config`.
 - Trong lúc chưa có bản Windows (chặng 1), máy chủ dự án dùng bản tự dựng cục bộ `cargo install --path crates/tsuguard-cli --locked`
   (bản dùng riêng, không phân phối, không ký - không phải "bản phát hành" theo ADR-0010).
+
+## 5. Bổ sung khi làm (03/12/2026, P4b)
+
+1. **Chép qua stdin của `wsl.exe`, không qua `\\wsl.localhost`** (thay câu "chép ELF qua `\\wsl.localhost\...`" ở mục 3.3): qua
+   9P, Windows đi theo liên kết tượng trưng trong thư mục đích và không làm được thao tác nguyên tử/kiểm chủ sở hữu theo nghĩa Linux.
+   Nay `wsl.exe --distribution <bản> --cd ~ --exec sh -c <kịch bản hằng> tsuguard-wsl <sha256>` nhận ELF trên stdin; kịch bản chạy dưới
+   quyền người dùng WSL, từ chối `~/.local`/`~/.local/bin`/đích là liên kết hoặc không thuộc người dùng, ghi tệp tạm cùng thư mục, kiểm
+   sha256 TRONG WSL rồi mới `chmod 755` + `mv`. Đáp ứng đúng yêu cầu mục 4 (kiểm sha256 sau chép, không theo symlink, chỉ ghi
+   `~/.local/bin`) - THREAT_MODEL T-W5.
+2. **Daemon**: thêm `tsuguard install --daemon` (unit `systemd --user`, cùng luật sao lưu/gỡ ADR-0005; unit đã có mà không có trong nhật
+   ký ⇒ không ghi đè). Bản WSL không chạy systemd ⇒ không cài daemon, báo cách bật.
+3. **Chỉ gỡ phần mình cài**: `tsuguard install --status --json` trước/sau ⇒ `wsl.json` ghi `components`; `wsl uninstall` chỉ gỡ các mục
+   đó (cổng đã cài sẵn bằng bản khác giữ nguyên) và không xoá ELF khi gỡ trong WSL lỗi.
+4. Mã thoát `wsl install`: 2 khi một mục chưa cài được (vd. Git < 2.54) dù phần còn lại đã cài - bộ cài P7 hiển thị dòng báo.
+5. Kiểm thật 03/12/2026 bằng ELF glibc bản dev (`--elf`; dựng musl cần `musl-tools` ⇒ làm ở job CI P7 theo mục 3.1): Ubuntu-24.04
+   (Git 2.43 ⇒ bỏ cổng Git, hook Claude + daemon cài, `sync` thay bản + khởi động lại daemon, gỡ khôi phục đúng từng byte) và Ubuntu
+   (mục đã cài bằng `~/.cargo/bin` giữ nguyên, unit tự viết không bị ghi đè; gỡ chỉ xoá ELF, 3 tệp cấu hình khớp sha256 trước/sau).

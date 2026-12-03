@@ -578,8 +578,13 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
       WSL 1 111 ms, từ `tsuguard.exe` gốc 733 ms. P0-3 `spikes/p0-3-git-hooks/run.sh` + Git for Windows 2.56.1 + husky 9.1.7:
       **9/9** (khớp ADR-0005; tham số 4 phải là đường dẫn `C:/...` - thiếu thì hook báo không chạy). Lefthook trên Windows: chưa
       kiểm (ngoài ADR-0005; npm trong WSL không cài được binary Windows - cần Node phía Windows)
-- [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
-      trong WSL), test ≥ 2 bản WSL; THREAT_MODEL đường `\\wsl.localhost`
+- [x] ADR-0011: `tsuguard.exe wsl install|uninstall|sync|status` (03/12/2026, `crates/tsuguard-cli/src/wsl.rs`): ELF qua stdin
+      `wsl.exe` vào kịch bản sh hằng (không qua `\\wsl.localhost` - ADR-0011 mục 5), kiểm sha256 trong WSL, từ chối liên kết tượng
+      trưng; `install --daemon` (unit systemd) + `install --status`; `wsl.json` ghi mục do mình cài ⇒ gỡ chỉ các mục đó. Test 7 + 3
+      tích hợp; chạy thật 2 bản WSL (Ubuntu, Ubuntu-24.04) cài ⇒ sync ⇒ gỡ đúng từng byte; THREAT_MODEL T-W5. ELF musl ⇒ job CI P7
+
+Nghiệm thu: đạt 03/12/2026 - mọi mục `[x]`; clippy `-D warnings` Linux + `x86_64-pc-windows-msvc`, test Windows gốc xanh,
+`wsl` chạy thật trên 2 bản WSL. 👤 duyệt PR #14 (chạm `unsafe` ở `crates/tsuguard-winacl/src/ffi.rs` - ADR-0012).
 
 ## Phase PW - Website `guard.tsumind.com` (phiếu NN1, chặng 2 - sau P-1b, cần token Cloudflare theo ADR-0003)
 
@@ -598,7 +603,8 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
-- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng
+- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
+      (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW

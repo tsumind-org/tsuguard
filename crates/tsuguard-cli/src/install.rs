@@ -7,6 +7,9 @@
 //! - Git: chỉ khối `[hook "tsuguard"]`, không đụng `core.hooksPath`; Git < 2.54 ⇒ từ chối (Git cũ bỏ qua im lặng).
 //! - Shell (S3/S5, `--shell bash|zsh|pwsh`): một khối có đánh dấu trong `~/.bashrc`, `${ZDOTDIR:-~}/.zshrc` hoặc
 //!   `$PROFILE`, nạp `tsuguard shell init`. Không bao giờ cài khi không chọn rõ (đọc mọi dòng lệnh - PRIVACY.md).
+//! - Daemon (`--daemon`, Linux/WSL): unit `systemd --user` `tsuguard.service` + `enable --now`; gỡ ⇒ `disable --now` rồi
+//!   khôi phục như mọi tệp khác. `tsuguard.exe wsl install` gọi lệnh này trong từng bản WSL (ADR-0011).
+//! - `--status [--json]`: các mục đang cài theo nhật ký (`tsuguard.exe wsl` dùng để chỉ gỡ đúng phần mình đã cài).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -23,6 +26,9 @@ const CLAUDE_MATCHER: &str = "Bash|Write|Edit|MultiEdit|NotebookEdit";
 struct Opts {
     git: bool,
     claude: bool,
+    daemon: bool,
+    /// Không chọn mục nào ⇒ mặc định `--git --claude` (gỡ không cờ: gỡ cả daemon + shell đang cài).
+    defaulted: bool,
     shells: Vec<Shell>,
     /// Tệp khởi động shell thay cho mặc định (chỉ khi chọn đúng một shell).
     rc: Option<PathBuf>,
@@ -34,6 +40,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut o = Opts {
         git: false,
         claude: false,
+        daemon: false,
+        defaulted: false,
         shells: Vec::new(),
         rc: None,
         dry_run: false,
@@ -44,6 +52,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         match a.as_str() {
             "--git" => o.git = true,
             "--claude" => o.claude = true,
+            "--daemon" => o.daemon = true,
             "--shell" => {
                 for name in it.next().ok_or("--shell cần bash|zsh|pwsh")?.split(',') {
                     let sh = Shell::parse(name.trim())
@@ -62,9 +71,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     if o.rc.is_some() && o.shells.len() != 1 {
         return Err("--rc chỉ dùng cùng đúng một --shell".into());
     }
-    if !o.git && !o.claude && o.shells.is_empty() {
+    if !o.git && !o.claude && !o.daemon && o.shells.is_empty() {
         o.git = true;
         o.claude = true;
+        o.defaulted = true;
     }
     Ok(o)
 }
@@ -555,6 +565,122 @@ fn install_shell(sh: Shell, o: &Opts) -> Result<String, String> {
     ))
 }
 
+// ---------------------------------------------------------------- Daemon (systemd --user)
+
+const UNIT_NAME: &str = "tsuguard.service";
+
+fn systemd_unit_path() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join(".config"))
+        .join("systemd/user")
+        .join(UNIT_NAME)
+}
+
+/// Cách `sd_booted()` kiểm: hệ thống khởi động bằng systemd (bản WSL bật `[boot] systemd=true`).
+fn systemd_running() -> bool {
+    Path::new("/run/systemd/system").is_dir()
+}
+
+fn systemctl(args: &[&str]) -> Result<(), String> {
+    let out = Command::new("systemctl")
+        .arg("--user")
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("không chạy được systemctl: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "systemctl --user {} lỗi: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
+    }
+}
+
+fn install_daemon(o: &Opts) -> Result<String, String> {
+    if !cfg!(target_os = "linux") {
+        return Err("--daemon chỉ dùng trên Linux/WSL (systemd --user)".into());
+    }
+    let file = systemd_unit_path();
+    let fs = file.display().to_string();
+    if read_opt(&file)?.is_some() {
+        if active_install("daemon")?.is_some() {
+            return Ok(format!("Daemon: đã cài {fs} (giữ nguyên)."));
+        }
+        return Err(format!(
+            "{fs} đã có nhưng không có trong nhật ký cài đặt (unit tự viết?) - không ghi đè. Xoá tệp đó nếu muốn Tsu Guard quản lý."
+        ));
+    }
+    let exe = tsuguard_agent::paths::current_exe()
+        .map_err(|e| format!("không xác định được đường dẫn tsuguard: {e}"))?;
+    let unit = tsuguard_agent::daemon::unit(&exe);
+    if o.dry_run {
+        return Ok(format!("[dry-run] sẽ ghi {fs}:\n{unit}"));
+    }
+    let (existed, sha_before, backup_path) = backup("daemon", &file)?;
+    write_atomic(&file, unit.as_bytes())?;
+    log(json!({
+        "ts": now(), "action": "install", "target": "daemon", "file": fs, "existed": existed,
+        "sha256_before": sha_before, "sha256_after": sha256_hex(unit.as_bytes()), "backup": backup_path,
+    }))?;
+    if !systemd_running() {
+        return Ok(format!(
+            "Daemon: đã ghi {fs} nhưng hệ thống không chạy systemd ⇒ daemon CHƯA tự chạy. Bật: thêm `[boot]` + `systemd=true` vào /etc/wsl.conf, chạy `wsl.exe --shutdown`, rồi `systemctl --user enable --now {UNIT_NAME}`."
+        ));
+    }
+    systemctl(&["daemon-reload"])?;
+    systemctl(&["enable", "--now", UNIT_NAME])?;
+    Ok(format!(
+        "Daemon: đã ghi {fs} và bật `systemctl --user enable --now {UNIT_NAME}` (S4 theo dõi project_roots, S8 định kỳ)."
+    ))
+}
+
+/// Tắt unit trước khi gỡ tệp (lỗi bỏ qua: unit có thể chưa từng chạy).
+fn stop_daemon() {
+    if systemd_running() {
+        let _ = systemctl(&["disable", "--now", UNIT_NAME]);
+    }
+}
+
+const TARGETS: [&str; 6] = [
+    "git",
+    "claude",
+    "daemon",
+    "shell-bash",
+    "shell-zsh",
+    "shell-pwsh",
+];
+
+/// `install --status [--json]`: mục đang cài theo nhật ký.
+fn status(json_out: bool) -> Result<ExitCode, String> {
+    let mut active = Vec::new();
+    for t in TARGETS {
+        if let Some(entry) = active_install(t)? {
+            let file = entry
+                .get("file")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            active.push((t, file));
+        }
+    }
+    if json_out {
+        let names: Vec<&str> = active.iter().map(|(t, _)| *t).collect();
+        println!("{}", json!({ "active": names }));
+    } else if active.is_empty() {
+        println!("Chưa cài mục nào (nhật ký {}).", log_path().display());
+    } else {
+        for (t, file) in &active {
+            println!("{t}\t{file}");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 // ---------------------------------------------------------------- Gỡ
 
 fn uninstall_target(target: &str, o: &Opts) -> Result<String, String> {
@@ -624,6 +750,8 @@ fn uninstall_target(target: &str, o: &Opts) -> Result<String, String> {
                     write_atomic(&file, remove_shell_block(&text).as_bytes())?;
                 }
             }
+            // Unit người dùng đã sửa: đã tắt ở `stop_daemon`, giữ nguyên tệp.
+            "daemon" => {}
             "git" => {
                 if current.is_some() {
                     let _ = git(
@@ -658,6 +786,13 @@ fn uninstall_target(target: &str, o: &Opts) -> Result<String, String> {
 }
 
 pub fn run(args: &[String], uninstall: bool) -> Result<ExitCode, String> {
+    if !uninstall && args.first().map(String::as_str) == Some("--status") {
+        return match &args[1..] {
+            [] => status(false),
+            [j] if j == "--json" => status(true),
+            _ => Err("cách dùng: tsuguard install --status [--json]".into()),
+        };
+    }
     let o = parse(args)?;
     let mut failed = false;
     let mut out = |r: Result<String, String>| match r {
@@ -681,9 +816,24 @@ pub fn run(args: &[String], uninstall: bool) -> Result<ExitCode, String> {
             install_claude(&o)
         });
     }
+    // `uninstall` không cờ: gỡ cả daemon + tích hợp shell đang cài.
+    let bare = o.defaulted;
+    if o.daemon || (uninstall && bare && active_install("daemon")?.is_some()) {
+        out(if uninstall {
+            if !o.dry_run && active_install("daemon")?.is_some() {
+                stop_daemon();
+            }
+            let r = uninstall_target("daemon", &o);
+            if !o.dry_run && systemd_running() {
+                let _ = systemctl(&["daemon-reload"]);
+            }
+            r
+        } else {
+            install_daemon(&o)
+        });
+    }
     let mut shells = o.shells.clone();
-    // `uninstall` không cờ: gỡ cả tích hợp shell đang cài.
-    if uninstall && o.git && o.claude && shells.is_empty() {
+    if uninstall && bare {
         for sh in [Shell::Bash, Shell::Zsh, Shell::Pwsh] {
             if active_install(&format!("shell-{}", sh.key()))?.is_some() {
                 shells.push(sh);

@@ -12,6 +12,7 @@ mod publish;
 mod report;
 mod scan;
 mod shell;
+mod wsl;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -54,9 +55,15 @@ Cách dùng:
                                             gh release upload|create); chặn ⇒ mã 1
   tsuguard shell init bash|zsh|pwsh [--bin ĐƯỜNG_DẪN]
                                             In đoạn tích hợp shell (S3 + S5) để nạp từ ~/.bashrc, ~/.zshrc, $PROFILE
-  tsuguard install|uninstall [--git] [--claude] [--shell bash|zsh|pwsh] [--rc TỆP] [--dry-run] [--git-bin GIT]
+  tsuguard install|uninstall [--git] [--claude] [--daemon] [--shell bash|zsh|pwsh] [--rc TỆP] [--dry-run] [--git-bin GIT]
                                             Cài/gỡ cổng (sao lưu + sha256; gỡ khôi phục đúng từng byte).
-                                            Không cờ = --git --claude; shell (S3, đọc mọi dòng lệnh) chỉ khi chọn rõ --shell
+                                            Không cờ = --git --claude (gỡ không cờ: gỡ cả daemon/shell đang cài);
+                                            --daemon = unit systemd --user (Linux/WSL); shell (S3, đọc mọi dòng lệnh)
+                                            chỉ khi chọn rõ --shell
+  tsuguard install --status [--json]        Mục đang cài theo nhật ký cài đặt
+  tsuguard wsl install [--distro TÊN]... [--all] | uninstall [--distro TÊN]... | sync | status
+                                            (Windows, ADR-0011) Đặt bản Linux đi kèm gói vào ~/.local/bin của bản WSL
+                                            (kiểm sha256 trong WSL) + cài cổng Git, hook Claude, daemon bên trong
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
@@ -265,6 +272,7 @@ fn main() -> ExitCode {
         Some("daemon") => agent_cmd::run_daemon(&args[1..]),
         Some("agent") => agent_cmd::run_agent(&args[1..]),
         Some("shell") => shell::run(&args[1..]),
+        Some("wsl") => wsl::run(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
             Some("git") => Ok(hook::run_git(&args[2..])),
             Some("claude") => Ok(claude::run()),

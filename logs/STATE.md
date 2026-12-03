@@ -33,13 +33,17 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
 - [x] **Phase P4b-dev** - xong 03/12/2026 (nhánh `feat/p4b-dev-khay-windows`): khay Windows bản dev chạy, biểu tượng trong khay,
       dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
-- [ ] **Phase P4b** (nhánh `feat/p4b-windows-msvc`, PR #14) - đã xong: engine/CLI trên MSVC, 11 bộ test Windows gốc
-      (`scripts/test-windows.sh`), S7 ACL Windows (03/12/2026, ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒
-      👤 nên rà `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR), khay Windows qua IPC (AUMID ⇒ P7), P0-1/P0-3 trên Windows
-      đã cài lại (toast 733 ms; husky 9/9). **Còn**: ADR-0011 `wsl install|uninstall|sync` (mục cuối P4b). `audit` Windows > 5 phút ĐÃ SỬA 03/12 (tệp đám mây Phone Link bị tải về khi
-      mở ⇒ `tsuguard_core::cloud`, nay 8,3 s; T-D4). 👤 lần chạy cũ đã kéo ~1,7 GB vào `%USERPROFILE%\CrossDevice` (MAKET.zip
-      930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong `Download` của điện thoại có
-      `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại
+- [x] **Phase P4b** - xong 03/12/2026 (nhánh `feat/p4b-windows-msvc`, PR #14): engine/CLI trên MSVC, 11 bộ test Windows gốc
+      (`scripts/test-windows.sh`), S7 ACL Windows (ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒ 👤 nên rà
+      `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR), khay Windows qua IPC (AUMID ⇒ P7), P0-1/P0-3 trên Windows đã cài lại,
+      `audit` Windows 8,3 s (tệp đám mây, T-D4), **`tsuguard.exe wsl install|uninstall|sync|status`** (ADR-0011 mục 5: chép qua
+      stdin `wsl.exe`, kiểm sha256 trong WSL; `install --daemon` + `install --status`; chạy thật Ubuntu + Ubuntu-24.04, gỡ đúng từng
+      byte; THREAT_MODEL T-W5). Ubuntu-24.04 có Git 2.43 ⇒ cổng Git không cài được ở đó (chưa cần). 👤 lần chạy cũ đã kéo ~1,7 GB vào
+      `%USERPROFILE%\CrossDevice` (MAKET.zip 930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong
+      `Download` của điện thoại có `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại.
+      Ghi nhận: test `daemon.rs` S4 trượt ngưỡng 2 s khi máy tải cao (load 3,8 - cũng trượt trên mã trước thay đổi; chạy lại 1 312 ms)
+- [ ] **Bước tiếp**: Phase PE (mục kế: updater P7 chỉ E1/E2) hoặc PW website - theo thứ tự ADR-0009 (Website trước) nhưng PW cần
+      P-1b + token Cloudflare ⇒ PE trước
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 
