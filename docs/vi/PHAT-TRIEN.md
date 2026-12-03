@@ -10,8 +10,8 @@
   đều gọi `tsuguard.exe` thành tiến trình riêng), không có tải nặng liên tục (c: quét theo sự kiện; ngưỡng hook p95 ≤ 300 ms ở ADR-0004 mục 6).
 - Đánh đổi đã chấp nhận khi chọn x64: **phần chạy trong WSL** (ADR-0011) là ELF `x86_64-unknown-linux-musl`. Trên máy Windows 11 ARM,
   bản WSL là distro `aarch64` và Prism không giả lập bên trong WSL ⇒ `tsuguard.exe wsl install` không dùng được ở đó (cổng Git, hook
-  Claude Code trong WSL không có). Phần Windows gốc (khay, CLI, S7) vẫn chạy. Việc P7: `wsl install` kiểm `uname -m` của từng bản WSL
-  và báo rõ "chưa hỗ trợ aarch64" thay vì lỗi `Exec format error` (`docs/PLAN.md` Phase P7). Thêm ELF `aarch64` chỉ khi có người dùng
+  Claude Code trong WSL không có). Phần Windows gốc (khay, CLI, S7) vẫn chạy. `wsl install|sync` kiểm `uname -m` của từng bản WSL
+  với kiến trúc đọc từ header ELF trong gói, lệch ⇒ bỏ qua bản đó, báo rõ "chưa hỗ trợ aarch64" thay vì lỗi `Exec format error` (03/12/2026). Thêm ELF `aarch64` chỉ khi có người dùng
   thật cần, qua ADR repo + chủ dự án duyệt.
 
 ## 2. Vòng lặp nhanh (Debug, tiến trình x64)
