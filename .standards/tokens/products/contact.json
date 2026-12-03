@@ -15,6 +15,7 @@
   "shape": "tron",
   "motif": "the-xep",
   "fontDisplay": "Nunito",
+  "fontMono": "JetBrains Mono",
   "colors": {
     "light": {
       "text-link": "#973069",

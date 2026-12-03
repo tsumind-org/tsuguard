@@ -53,6 +53,10 @@ ADR repo `MUST` nêu: chức năng chính nào cần internet, vì sao không l�
 1. Phương thức tối thiểu (vd. chỉ `HEAD` - không `GET` thân, không `POST`/`PUT`).
 2. Đích chỉ là địa chỉ người dùng tự nhập hoặc trong gói/danh bạ người dùng tự nạp - không đích do nhà phát triển cài cứng ngoài E1/E2.
 3. Tắt mặc định; người dùng bật rõ ràng cho từng mục hoặc từng nhóm; tắt lại được bất cứ lúc nào.
+   Bổ sung `v13.7.0` (phiếu `20261203-KN-tsutmylink`, ADR-0007 mục 9 trong repo tsutmylink): dữ liệu nhập từ bên ngoài (gói cấu hình, danh bạ,
+   tệp nhập, mã QR, liên kết sâu) - kể cả gói **đã ký bằng khoá đã ghim** - chỉ được **gợi ý** bật; cờ bật thật luôn do người dùng chọn
+   trên màn đối chiếu (ô chọn mặc định KHÔNG chọn, nêu rõ đích + phương thức sẽ gửi). Bộ nhập `MUST` bỏ qua/đặt lại mọi cờ bật mạng
+   trong dữ liệu nhập; test có ca "gói khai bật ⇒ sau nhập vẫn tắt". Chữ ký chứng minh nguồn gói, không thay người dùng đồng ý.
 4. Chặn loopback, link-local, dải IP riêng, IP kim loại đám mây (`169.254.169.254`); kiểm lại từng bước chuyển hướng (giới hạn số bước).
    Bổ sung `v12.1.0` (chủ dự án ủy quyền duyệt 02/12/2026, mẫu: ADR-0007 repo tsutmylink): dải IP riêng chặn MẶC ĐỊNH; được mở cho
    từng đích chỉ khi gói/danh bạ **đã ký bằng khoá đã ghim** khai đích hẹp (IPv4 ≤ `/24`, IPv6 ≤ `/64`, ≤ 16 mục; khai rộng hơn ⇒ từ chối

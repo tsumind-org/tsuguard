@@ -15,6 +15,7 @@
   "shape": "sac",
   "motif": "mach-in",
   "fontDisplay": "Space Grotesk",
+  "fontMono": "Chivo Mono",
   "colors": {
     "light": {
       "text-link": "#7E4D00",

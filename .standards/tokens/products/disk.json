@@ -15,6 +15,7 @@
   "shape": "chuan",
   "motif": "khoi-phan-vung",
   "fontDisplay": "Montserrat",
+  "fontMono": "Chivo Mono",
   "colors": {
     "light": {
       "text-link": "#016359",

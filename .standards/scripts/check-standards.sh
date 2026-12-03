@@ -517,6 +517,29 @@ else
   pass "mọi workflow chạy cho pull_request đều có workflow_dispatch (hoặc không có workflow PR)"
 fi
 
+# 5i. Kế hoạch huy hiệu (CERTIFICATION.md mục 3, ADR-0012 mục 2.1 + 2.8 - phiếu HD4 03/12/2026). Mức LƯU Ý.
+#     Thiếu mục "## Kế hoạch huy hiệu" trong docs/PLAN.md, hoặc dòng C10/C11 (nhãn hiệu, quyền tác giả - có phí) khác "không áp dụng".
+if [[ -f docs/PLAN.md ]]; then
+  echo
+  echo "5i. Kế hoạch huy hiệu (CERTIFICATION.md mục 3)"
+  if ! grep -qE '^##+ Kế hoạch huy hiệu' docs/PLAN.md; then
+    warn "docs/PLAN.md thiếu mục '## Kế hoạch huy hiệu' - lập theo CERTIFICATION.md mục 3 (ADR-0012)"
+  else
+    hh_co_phi="$(awk -F'|' '
+      /^##+ Kế hoạch huy hiệu/ { f = 1; next }
+      f && /^##+ / { f = 0 }
+      f && $2 ~ /^[[:space:]]*C1[01][[:space:]]*$/ {
+        st = $4; sub(/^[[:space:]]+/, "", st)
+        if (st !~ /^không áp dụng/) { c = $2; gsub(/[[:space:]]/, "", c); printf "%s ", c }
+      }' docs/PLAN.md)"
+    if [[ -n "$hh_co_phi" ]]; then
+      warn "Kế hoạch huy hiệu: ${hh_co_phi}phải là 'không áp dụng: có phí (nguyên tắc chi phí 0)' - CERTIFICATION.md mục 1 điểm 5, ADR-0012 mục 2.8"
+    else
+      pass "có Kế hoạch huy hiệu; C10/C11 (nếu có) ghi không áp dụng"
+    fi
+  fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
@@ -654,6 +677,13 @@ if [[ $IS_CENTRAL == 1 ]]; then
       pass "ghi-github-guard.py: mọi ca kiểm thử đạt"
     else
       fail "ghi-github-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-ghi-github-guard.py"
+    fi
+    if [[ -f scripts/agent-hooks/test-quyen-guard.py ]]; then
+      if python3 scripts/agent-hooks/test-quyen-guard.py >/dev/null 2>&1; then
+        pass "quyen-guard.py: agent không tự sửa quyền - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9)"
+      else
+        fail "quyen-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-quyen-guard.py"
+      fi
     fi
   else
     warn "thiếu python3 - bỏ qua kiểm thử hook"

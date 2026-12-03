@@ -15,6 +15,7 @@
   "shape": "chuan",
   "motif": "song-am",
   "fontDisplay": "Space Grotesk",
+  "fontMono": "Chivo Mono",
   "colors": {
     "light": {
       "text-link": "#3E6102",

@@ -1,4 +1,4 @@
-# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.3.0)
+# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.4.0)
 
 > Mọi app/tool tsudev có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
 > chính thống của từng hệ điều hành, với gói do chính tsudev đóng gói, ký và kiểm. Tài liệu này quy định kênh,
@@ -11,12 +11,22 @@
 | Nền tảng | Kênh | Lệnh người dùng | Mức |
 | --- | --- | --- | --- |
 | Windows | **winget** (kho `microsoft/winget-pkgs`) | `winget install --id tsudev.<Ten> -e` | `SHOULD` cho mọi app Windows |
-| Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsudev https://github.com/tsumind-org/scoop-bucket` rồi `scoop install tsudev/<ten>` | `SHOULD` cho bản portable / CLI |
+| Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsumind https://github.com/tsumind-org/scoop-bucket` rồi `scoop install tsumind/<ten>` (mục 1.1) | `SHOULD` cho bản portable / CLI |
 | Debian, Ubuntu, Mint | **Kho APT** ký GPG tại `https://pkg.tsudev.com/apt` | `sudo apt install tsudev-<ten>` (sau bước thêm kho, mục 5) | `SHOULD` cho app Linux |
 | Fedora, RHEL, openSUSE | **Kho RPM** ký GPG tại `https://pkg.tsudev.com/rpm` | `sudo dnf install tsudev-<ten>` | `MAY` |
 | macOS (và Linux) | **Homebrew** tap `tsudev-org/homebrew-tap` | `brew install tsudev-org/tap/<ten>` | `SHOULD` cho app macOS |
 | Android | **GitHub Releases** + kho F-Droid riêng `https://pkg.tsudev.com/fdroid` | Obtainium / thêm kho vào F-Droid | `MAY` (Play Store vẫn là kênh chính nếu có) |
 | Mọi nơi | **Lệnh cài một dòng** (mục 6) | `irm https://tsudev.com/install.ps1 \| iex` · `curl -fsSL https://tsudev.com/install.sh \| sh` | `MAY` |
+
+### 1.1. Tên kho Scoop cục bộ (v1.4.0, phiếu HD5)
+
+- Tên kho cục bộ chuẩn là **`tsumind`** (D-18): website, README, ghi chú phát hành và script cài `MUST` in
+  `scoop bucket add tsumind https://github.com/tsumind-org/scoop-bucket` + `scoop install tsumind/<ten>`.
+- Tên kho cục bộ là chữ người dùng gõ trên máy họ, không phải định danh kho: máy đã thêm kho dưới tên cũ `tsudev`
+  (cùng URL) vẫn `scoop update` bình thường, không cần làm gì.
+- Script cài (`install.ps1`, hướng dẫn tự động) `MUST` tìm kho theo **URL** trong `scoop bucket list`: đã có (dù tên
+  `tsudev` hay `tsumind`) ⇒ dùng tên đang có, `MUST NOT` thêm kho thứ hai trỏ cùng URL (hai bản sao cùng gói làm
+  `scoop update` báo trùng và người dùng không biết bản nào đang chạy).
 
 Không dùng kênh ngoài bảng (Chocolatey, Snap Store, Flathub, AUR, npm cho app desktop...) khi chưa có đề xuất
 trong `proposals/`. Lý do: mỗi kênh thêm một nơi phải giữ khóa, phải cập nhật, phải trả lời báo lỗi; kênh bỏ quên
@@ -58,7 +68,7 @@ repo cũ ở `AGENTS.md` mục 4. Đổi tên gói không bao giờ là "xoá t�
 | APT | Mỗi bản phát hành kèm gói **chuyển tiếp rỗng** tên cũ, cùng phiên bản: `Depends: <ten-moi> (>= V)`, `Section: oldlibs`. Bản rỗng thay bản cũ nên tệp cũ tự được gỡ; `Replaces:`/`Breaks:` chỉ cần khi hai gói dùng chung đường dẫn tệp | Chỉ thêm `Provides:` ở gói mới - `apt upgrade` không tự chuyển máy đã cài |
 | RPM | Gói mới khai `Provides: <ten-cu> = V` + `Obsoletes: <ten-cu> < V` (nfpm: `provides` + `replaces`), theo Fedora Packaging Guidelines "Renaming/Replacing" | Thiếu `Provides:` - gói khác `Requires: <ten-cu>` sẽ gãy |
 | Homebrew (tap riêng) | **Giữ** cask tên cũ, `deprecate! date: ..., because: "is renamed to <moi>", replacement_cask: "<moi>"`, vẫn trỏ bản mới | `cask_renames.json` - với tap bên thứ ba **không** chuyển máy đã cài (đã thử 12/11/2026, CI đỏ) |
-| Scoop | **Giữ** manifest tên cũ, vẫn trỏ bản mới (cùng `autoupdate`), `notes` ghi lệnh chuyển: `scoop uninstall <cu>; scoop install tsudev/<moi>` | Xoá manifest cũ - `scoop update` báo "không tìm thấy" và máy cài dừng ở bản cũ |
+| Scoop | **Giữ** manifest tên cũ, vẫn trỏ bản mới (cùng `autoupdate`), `notes` ghi lệnh chuyển: `scoop uninstall <cu>; scoop install tsumind/<moi>` | Xoá manifest cũ - `scoop update` báo "không tìm thấy" và máy cài dừng ở bản cũ |
 | winget | Mã đã được **duyệt vào `winget-pkgs`** `MUST NOT` đổi (winget không có cơ chế đổi tên chuyển máy đã cài; `tsudev.SWICO`, `tsudev.cwico` giữ nguyên). Mã **chưa từng được duyệt** `MAY` thay bằng mã mới (`tsudev.Lotus` thành `tsudev.LotusShare`) | Mở PR đổi `PackageIdentifier` của gói đã duyệt |
 | Android | `applicationId` **không bao giờ đổi** (Play và mọi trình cập nhật coi là app khác); chỉ đổi tên hiển thị | - |
 
@@ -147,7 +157,7 @@ Mỗi kênh có một danh mục máy đọc, **sinh cùng lần** với kho/man
 | Kênh | Địa chỉ |
 | --- | --- |
 | APT + RPM | `https://pkg.tsudev.com/catalog.json` |
-| Scoop | `https://raw.githubusercontent.com/tsudev-org/scoop-bucket/main/catalog.json` |
+| Scoop | `https://raw.githubusercontent.com/tsumind-org/scoop-bucket/main/catalog.json` |
 | Homebrew | `https://raw.githubusercontent.com/tsudev-org/homebrew-tap/main/catalog.json` |
 
 - `schema: 1`. Mỗi gói có tối thiểu: `name`, `version`, `homepage`, `arch`, `install` (lệnh ngắn), `installFull` (kèm

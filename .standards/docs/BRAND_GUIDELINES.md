@@ -1,14 +1,34 @@
-# SỔ TAY NHẬN DIỆN THƯƠNG HIỆU TSUMIND (v1.0.0)
+# SỔ TAY NHẬN DIỆN THƯƠNG HIỆU TSUMIND (v1.3.0)
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 1.1.0 (bộ quy ước `v10.2.0`, 28/11/2026) |
+| Phiên bản | 1.3.0 (bộ quy ước `v13.6.0`, 03/12/2026 - phông mã Chivo Mono, mục 6); 1.2.0 (bộ quy ước `v13.5.0`, 03/12/2026 - mục 0, phiếu `20261203-XD4`); 1.1.0 (`v10.2.0`, 28/11/2026) |
 | Nguồn | Sổ tay Quy chuẩn Nhận diện Thương hiệu TSUMIND v1.0 do chủ dự án giao 27/11/2026, chuẩn hoá theo bộ quy ước; hình logo: 5 hình chủ dự án chốt 28/11/2026 |
 | Trạng thái | Bắt buộc (Normative) cho mọi sản phẩm, website, tài liệu, kênh truyền thông của hệ sinh thái |
 | Đi cùng | [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md) (cách viết tên), [`BRAND_ASSETS.md`](BRAND_ASSETS.md) mục 16 (tệp logo), [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) (token giao diện), [`TSUMIND_MIGRATION.md`](TSUMIND_MIGRATION.md) (lộ trình) |
 
 > Tài liệu này nói về **thương hiệu**: ý nghĩa, biến thể logo, tỷ lệ, màu, phông, giọng văn, điều cấm, bảo hộ.
 > Màu giao diện cụ thể (nút, liên kết, nền) lấy từ token - KHÔNG chép mã màu ở đây vào CSS.
+
+## 0. Nguồn sự thật và quan hệ với Sổ tay TSUMIND 1.0 (phiếu `20261203-XD4`, 03/12/2026)
+
+Sổ tay gốc của chủ dự án (`TSUMIND – Sổ tay Quy chuẩn Nhận diện Thương hiệu` bản 1.0, .md/.docx/.pdf ở repo website chính
+`TsuMIND/`) là **tài liệu thương hiệu đầu vào**. Nguồn sự thật cho agent/lập trình viên là **bộ quy ước**: tài liệu này (bản chuẩn hoá
+sổ tay) + token (`tokens/design-tokens.json`, `tokens/products/tsumind.json`). Hai bên khác nhau ⇒ bộ quy ước thắng; sổ tay bản sau
+(1.1) nên trỏ về đây.
+
+| Điểm | Sổ tay 1.0 | Bộ quy ước (áp dụng) | Lý do |
+|---|---|---|---|
+| Nền giao diện số | Midnight Navy `#0A1B3D` "nền chính" | Token `bg-base`: Tối `#0A0A0A`, Sáng `#EEF1F5`. `<meta name="theme-color">` theo `bg-base` từng chế độ (`media`) | Cặp màu chữ/nền của mọi sản phẩm đã đo WCAG trên lớp nền chung |
+| Midnight Navy dùng ở đâu | mọi nơi | Nền đặc của **tài sản đồ hoạ**: ảnh OG, ảnh cửa hàng, icon Android adaptive (lớp nền), apple-touch/maskable, `site.webmanifest` (`theme_color`/`background_color` màn chờ), chữ logo bản `-light`, in ấn | Giữ nhận diện ở chỗ ảnh đứng một mình |
+| Màu nhấn | Electric Blue `#1E9BFF`, Neon Cyan `#3CD2F5` | Lớp `tsumind` sinh từ Electric Blue (hue 249, mục 5.1): Tối `#4DAAFF`, Sáng `#046CB6`. Lớp `tsudev` (`#38BDF8`) đã `supersededBy: tsumind` | Electric Blue thuần trượt AA trên nền sáng (2,92) |
+| Phông tiêu đề | Exo 2 / Orbitron | Exo 2 (`fontDisplay` lớp `tsumind`). **Đo 03/12/2026**: 30 chữ hoa hai dấu (Ầ..Ậ, Ằ..Ặ, Ề..Ệ, Ồ..Ộ, Ờ..Ợ, Ừ..Ự) ở nét 600 dựng đúng vị trí, dấu không chạm (dấu thấp, gọn hơn Be Vietnam Pro) ⇒ đạt phép thử `DESIGN_SYSTEM.md` mục 4. Orbitron chỉ chữ không dấu | |
+| Phông nội dung, mã | Inter, JetBrains Mono | Nội dung: Inter (token chung). **Mã: Chivo Mono** cho TsuMIND (chủ dự án chốt 03/12/2026: số 0 trơn cho `tsumind.com` và sản phẩm phần mềm/công cụ phù hợp, mỗi sản phẩm tự khai `fontMono` - `DESIGN_SYSTEM.md` mục 4.1). Website chính còn dùng Be Vietnam Pro cho nội dung (ADR-0007 repo `tsumind`) - **lệch đã ghi nhận**, xử lý ở Phase TM7b của website | Một họ phông chung giảm số lần đổi phông khi tải |
+| Cách viết tên | `TSUMIND` in hoa | `TsuMIND` trong mọi văn bản; `TSUMIND` in hoa chỉ là đồ hoạ trong logo (mục 1.1, `NAMING_CONVENTION.md` D-18) | Chủ dự án chốt 27/11/2026 |
+| Tên sản phẩm con | `TSUMIND [Tên]` | `TsuCwico`, `TsuSwico`... (`NAMING_CONVENTION.md` mục 3.4) | Tên đã phát hành, định danh cửa hàng |
+| Bảo hộ (mục 7 sổ tay) | đăng ký nhãn hiệu + quyền tác giả | Không áp dụng - có phí (nguyên tắc chi phí 0, `CERTIFICATION.md` C10/C11, ADR-0012 mục 2.8); dùng ™ | Chủ dự án 03/12/2026 |
+| Nền tảng (mục 8 sổ tay) | Windows/macOS/Linux/Android/iOS | Website → Windows → Android; macOS/Linux/iOS DỪNG (ADR-0009). Tệp icon macOS/Linux/iOS trong `dist/` giữ nhưng không dùng tới khi mở lại | |
+| Lộ trình (mục 10 sổ tay) | đổi tên miền quý I/2027, khi 20+ sản phẩm | Đã đổi 30/11/2026 (D-18, `TSUMIND_MIGRATION.md`); `tsudev.com` chỉ còn 301 | |
 
 ## 1. Thương hiệu
 
@@ -81,7 +101,7 @@ Giá trị tham chiếu của Sổ tay (cần đối chiếu lại trên tệp v
 
 | Tên | HEX | RGB | Vai trò |
 |---|---|---|---|
-| **Midnight Navy** | `#0A1B3D` | 10, 27, 61 | Nền chính; chữ tiêu đề trên nền sáng; `theme-color` |
+| **Midnight Navy** | `#0A1B3D` | 10, 27, 61 | Nền đặc của tài sản đồ hoạ (OG, cửa hàng, icon, màn chờ PWA); chữ tiêu đề trên nền sáng - nền giao diện số theo token (mục 0) |
 | **Deep Circuit Blue** | `#13408A` | 19, 64, 138 | Màu phụ, nền khối, đường viền |
 | **Electric Blue** | `#1E9BFF` | 30, 155, 255 | Màu nhấn chính (nút, liên kết) - xem lưu ý tương phản |
 | **Neon Cyan** | `#3CD2F5` | 60, 210, 245 | Điểm nhấn phát sáng, viền, biểu tượng |
@@ -120,7 +140,7 @@ Hệ quả bắt buộc:
 | Tiêu đề, tên sản phẩm | **Exo 2** (SemiBold/Bold) | Có tiếng Việt; token `fontDisplay` của `tsumind` |
 | Tiêu đề trang trí cỡ lớn | Orbitron | Chỉ chữ không dấu (không đủ dấu tiếng Việt), cỡ ≥ 32px |
 | Nội dung, giao diện | **Inter** (Regular/Medium) | Đủ dấu tiếng Việt; trùng `typography.font-family` chung |
-| Mã, thông số, phiên bản | **JetBrains Mono** | |
+| Mã, lệnh cài, thông số, phiên bản | **Chivo Mono** | Số 0 trơn, có subset `vietnamese`; token `fontMono` của `tsumind` (chủ dự án chốt 03/12/2026, thay JetBrains Mono). Sản phẩm khác theo `fontMono` riêng (`DESIGN_SYSTEM.md` mục 4.1) |
 | Dự phòng | Segoe UI, Roboto, Arial, sans-serif | |
 
 - Tất cả giấy phép SIL OFL. Tự lưu trữ (self-host) - không gọi Google Fonts lúc chạy (quyền riêng tư, 0 đồng).
@@ -167,7 +187,7 @@ Agent không làm thay các bước pháp lý; chỉ chuẩn bị tài liệu kh
 
 | Nền tảng | Chuẩn |
 |---|---|
-| Website | Header: logo ngang cao 36-44px; chân trang: logo ngang (đơn sắc khi nền phức tạp). `<head>`: `favicon.ico` + PNG 32px, `apple-touch-icon` 180px, PWA 192/512 + maskable, `theme-color` `#0A1B3D`. Open Graph 1200x630 (`social/og-image-1200x630.png`) |
+| Website | Header: logo ngang cao 36-44px; chân trang: logo ngang (đơn sắc khi nền phức tạp). `<head>`: `favicon.ico` + PNG 32px, `apple-touch-icon` 180px, PWA 192/512 + maskable, `theme-color` theo `bg-base` từng chế độ (mục 0; `head-snippet.html` sinh sẵn). Open Graph 1200x630 (`social/og-image-1200x630.png`) |
 | Windows | `app-icon/tsumind-app.ico` 16/24/32 (biểu tượng tròn) + 48/64/128/256 (squircle) |
 | macOS | `app-icon/tsumind.icns` (squircle theo lưới Apple 824/1024, 16-1024 gồm @2x) |
 | Linux | `app-icon/linux/hicolor/<cỡ>/apps/tsumind.png` 16-512px |

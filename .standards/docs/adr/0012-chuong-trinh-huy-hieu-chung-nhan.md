@@ -37,6 +37,16 @@
 6. **Sổ hồ sơ toàn hệ**: bảng ID hồ sơ ↔ repo ở `CERTIFICATION.md` mục 6; đổi tên org/repo/tên miền ⇒ sửa `repo_url`/`homepage_url` các
    hồ sơ trong cùng đợt đổi tên.
 7. **Phạm vi nền tảng**: chỉ hồ sơ của nền tảng đang làm theo ADR-0009 (website, Windows, Android); Apple/Linux đã DỪNG ⇒ không lập hồ sơ mới.
+8. **Bổ sung 03/12/2026 - chi phí 0 là mục tiêu tuyệt đối** (chủ dự án trả lời phiên `tsufiles` khi làm HH1, phiếu `20261203-HD4`): "Mục tiêu
+   của mọi dự án là xây dựng và phát triển với chi phí 0 đồng."
+   - Chương trình có phí ⇒ `không áp dụng: có phí (nguyên tắc chi phí 0)`; agent không đề xuất/hỏi lại ở từng repo, chỉ mở lại khi chủ dự án
+     tự nêu (`CERTIFICATION.md` mục 1 điểm 5).
+   - **C4 Microsoft Store**: đưa lên Store chỉ khi không tốn phí - một tài khoản Partner Center cho cả hệ, đối chiếu chính sách phí lúc đăng ký
+     và ghi ngày vào hồ sơ; phải trả ⇒ `không áp dụng` (`CERTIFICATION.md` mục 2.1).
+   - **C9 Search Console + Bing**: xác minh một lần thuộc tính Domain `tsumind.com` (phiên điều phối/website chính), ưu tiên sản phẩm hiện ra khi
+     tìm kiếm; website sản phẩm MUST có sitemap, `robots.txt`, thẻ meta/OG, JSON-LD `SoftwareApplication` (`CERTIFICATION.md` mục 2.2).
+   - **C10 nhãn hiệu, C11 quyền tác giả**: không áp dụng (có phí). Vẫn dùng ™ (`BRAND_GUIDELINES.md` mục 9); bảo vệ bằng giấy phép + thông
+     báo bản quyền + lịch sử git. **C6**: chỉ SignPath Foundation, bỏ nhánh chứng thư có phí.
 
 ## 3. Hệ quả
 
@@ -49,3 +59,5 @@
 - Chỉ ghi kênh ở `DISTRIBUTION_TRUST.md` (hiện trạng): không có kế hoạch theo repo, không có hồ sơ lưu ⇒ lặp việc, khai lệch.
 - Agent tự đăng nhập bằng mật khẩu lưu sẵn: vi phạm Zero Secret Exposure + ADR-0005; bỏ.
 - Để 👤 tự điền toàn bộ: chậm, dễ khai thiếu bằng chứng; agent soạn + điền, 👤 chỉ đăng nhập/duyệt là cân bằng tốt nhất.
+- (mục 2.8) Giữ "có phí ⇒ chủ dự án duyệt từng lần": agent hỏi lại cùng một câu ở mỗi repo, trái mục tiêu 0 đồng; bỏ.
+- (mục 2.8) Mỗi repo tự xác minh tên miền con trên Search Console: nhiều bản ghi DNS, mỗi repo cần token DNS; thuộc tính Domain gốc phủ hết.

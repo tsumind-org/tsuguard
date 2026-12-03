@@ -15,6 +15,7 @@
   "shape": "tron",
   "motif": "canh-sen",
   "fontDisplay": "Quicksand",
+  "fontMono": "JetBrains Mono",
   "colors": {
     "light": {
       "text-link": "#8D25A3",

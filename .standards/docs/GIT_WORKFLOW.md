@@ -1,5 +1,10 @@
-# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.3.0)
+# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.5.0)
 
+> **v2.5.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 4.5 - PR của máy chạm tệp nhạy cảm cũng tự Approve + gộp
+> (rà sâu, hậu kiểm STATE), chỉ nhóm DỪNG tối thiểu ADR-0014 2.3 chờ chủ dự án.
+>
+> **v2.4.0** (03/12/2026, bộ quy ước v13.6.0, phiếu KN7): mục 4.5 làn A tự duyệt tệp nhạy cảm rủi ro thấp (ADR-0013); mục 4.7 khuôn
+> "CI PR <= 10 phút".
 > **v2.3.0** (03/12/2026, bộ quy ước v13.3.0, phiếu HD3): mục 4.5 ủy quyền thường trực - PR của tài khoản trên máy agent tự làm
 > trọn PR → CI → Approve → gộp → deploy; PR ngoài máy báo chủ dự án ngay (`AGENT_PROTOCOL.md` 6.3.1).
 > **v2.2.0** (03/12/2026, bộ quy ước v12.3.0, phiếu KN1/KN2/KN3 03/12): mục 4.1 test theo đồ thị phụ thuộc + chạy đủ test sau
@@ -142,7 +147,10 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
 - **Merge commit**: chỉ cho nhánh phát hành.
 - **Ai bấm gộp** (hệ TsuMIND, `AGENT_PROTOCOL.md` 6.3.1, phiếu HD3): PR của tài khoản trên máy (`kiem-tai-khoan-may.sh --pr <n>`
   thoát 0) ⇒ agent tự làm trọn: đẩy nhánh, mở PR, chờ CI, Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2, gộp bằng `agent`,
-  tag/release/deploy theo quy trình repo - không hỏi lại chủ dự án. PR chạm tệp nhạy cảm hoặc làm yếu bảo mật ⇒ chủ dự án duyệt.
+  tag/release/deploy theo quy trình repo - không hỏi lại chủ dự án. PR chạm tệp nhạy cảm (làn A hay B của ADR-0013) cũng tự Approve
+  + gộp theo **ADR-0014**: check xanh, đọc toàn diff + rà sâu (làn B: quyền, trigger, action, ký/deploy, bí mật), kết luận ghi ở PR,
+  hậu kiểm một dòng `logs/STATE.md`. Chỉ **nhóm DỪNG tối thiểu** (ADR-0014 2.3: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
+  `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, làm yếu bảo mật chưa có ADR) chờ chủ dự án.
   PR/deploy của tài khoản ngoài máy (`--pr` thoát 1) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
 
 ### 4.6. CI và sự cố GitHub (`MUST`, v2.2.0 - phiếu KN2/KN3 03/12/2026)
@@ -178,6 +186,23 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
   thật. Bốn loại đầu là phía GitHub - xem `https://www.githubstatus.com/api/v2/components.json` TRƯỚC khi đụng workflow.
 - "Đường nhanh" (khuyến nghị): repo có thể cho PR chỉ sửa tài liệu/`.standards/` vẫn thoả check bắt buộc bằng job nhẹ (lọc `paths` trong
   job, không `paths-ignore` ở `on:` - check bắt buộc bị bỏ qua sẽ treo PR) để hàng đợi sau sự cố tan nhanh.
+
+### 4.7. Khuôn "CI PR <= 10 phút" (`SHOULD`, v2.4.0 - gom KN2, KN5, tsufiles TG2 #200/#206)
+
+Mục tiêu: PR mã thường xanh trong <= 10 phút, PR tài liệu <= 2 phút. Đổi workflow theo khuôn này thường thuộc làn A (ADR-0013) nếu
+không chạm quyền/bí mật/action mới.
+
+1. **Một target chính** cho PR (vd. tsufiles ADR-0010: chỉ `win-x64`); target khác chạy ở `push` vào `main`/lịch/phát hành. Nền tảng đã
+   dừng (ADR-0009) xoá hẳn khỏi ma trận.
+2. **Job `changes`** (lọc `paths` TRONG job, không ở `on:`) ⇒ PR chỉ tài liệu bỏ qua build/test nhưng check bắt buộc vẫn báo
+   `SUCCESS` (mục 4.6 "đường nhanh").
+3. **Chia mảnh test chậm** (UI/tích hợp) bằng `strategy.matrix.shard` song song; gộp kết quả bằng job nhẹ `needs` mọi mảnh để ruleset chỉ
+   cần một tên check (đo tsufiles #206: ~65 ⇒ ~22 phút).
+4. **Cache gói theo lock file** (`actions/cache` hoặc `setup-*` `cache:`) với khoá `hashFiles('**/packages.lock.json')`,
+   `Cargo.lock`, `package-lock.json`...
+5. **`format`/lint tách job song song** với build, không nối đuôi.
+6. **`concurrency: { group: <workflow>-${{ github.ref }}, cancel-in-progress: true }`** cho PR (không đặt cho workflow phát hành/deploy).
+7. `timeout-minutes` cho mọi job (mặc định 360 phút giữ runner treo); đo trước/sau bằng `gh run view --json jobs` ghi vào mô tả PR.
 
 ## 5. Phát hành
 

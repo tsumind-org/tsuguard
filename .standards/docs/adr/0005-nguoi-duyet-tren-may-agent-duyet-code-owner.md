@@ -53,6 +53,9 @@ người duyệt (đã đóng, mở lại #176 bằng tài khoản agent). Đi�
 
 ### 2.3. Tệp nhạy cảm - VẪN chờ chủ dự án tự duyệt trên web/GitHub Mobile
 
+> **Sửa bởi ADR-0014 (03/12/2026)**: tệp nhạy cảm/làn B không còn bắt buộc chờ chủ dự án - agent trên máy tự Approve + gộp với rào
+> chắn bù ADR-0014 2.2; chỉ nhóm DỪNG tối thiểu ADR-0014 2.3 vẫn chờ.
+
 - Workflow và cổng kiểm: `.github/workflows/**`, `.github/actions/**` (gồm workflow phát hành/ký/deploy production), script cổng
   (`scripts/check-*`, `scripts/kiem-*`), cấu hình cổng (`.gitleaks*`, `.github/codeql/**`, `dependabot.yml`), mọi tệp có `ban-quyen`
   trong đường dẫn (`config/ban-quyen.json`, `scripts/bao-ve-ban-quyen*.mjs`, `templates/ban-quyen/**`).
@@ -67,6 +70,10 @@ người duyệt (đã đóng, mở lại #176 bằng tài khoản agent). Đi�
 - Kênh ủng hộ: `FUNDING.yml`, tệp có `ung-ho`/`donat`/`sponsor` trong tên.
 
 Danh sách tất định này là lớp lọc đầu (thoát 1 ⇒ chắc chắn chờ người); thoát 0 không thay việc đọc diff (điều kiện 2.2.5).
+
+> **Sửa bởi ADR-0013 (03/12/2026, bộ quy ước v13.6.0)**: tệp nhạy cảm chia làn A (tự duyệt có điều kiện - workflow chỉ đổi hiệu
+> năng, `docs/*.md` khớp vì tên, `.gitleaksignore` chỉ thêm luật chung; quyết bằng `scripts/kiem-lan-a.py`) và làn B (giữ nguyên mục
+> này). Điều kiện 2.2.5 đọc theo ADR-0013 mục 2.3.
 
 ### 2.4. Giữ nguyên
 

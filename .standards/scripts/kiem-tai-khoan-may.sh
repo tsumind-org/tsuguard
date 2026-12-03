@@ -32,24 +32,7 @@
 # Không in token: chỉ gọi `GH_TOKEN=$(gh auth token --user <nhãn>) gh api user` để biết login thật của nhãn.
 set -euo pipefail
 
-ds="${TAI_KHOAN_MAY:-$HOME/.local/share/tsumind/tai-khoan-may.tsv}"
-[[ -f "$ds" ]] || { echo "kiem-tai-khoan-may: thiếu danh sách $ds (mẫu templates/tai-khoan-may.tsv)." >&2; exit 2; }
-
-declare -A vai
-while IFS=$'\t' read -r login _nhan v _rest; do
-  [[ -z "${login// }" || "$login" == \#* || "$login" == login ]] && continue
-  case "$v" in agent|cam|ngoai-pham-vi|nguoi-duyet) ;; *)
-    echo "kiem-tai-khoan-may: vai trò không hợp lệ '$v' cho '$login' trong $ds." >&2; exit 2 ;;
-  esac
-  vai["${login,,}"]="$v"
-done < "$ds"
-
-vai_tro() {
-  local l="${1,,}"
-  case "$l" in dependabot\[bot\]|app/dependabot) echo bot-dependabot; return ;; esac
-  echo "${vai[$l]:-ngoai}"
-}
-
+# --tep-nhay-cam không cần danh sách tài khoản (scripts/kiem-lan-a.py và CI gọi được khi máy không có tai-khoan-may.tsv).
 # ADR-0005 mục 2.3 - lớp lọc tất định; không thay việc đọc diff.
 ly_do_nhay_cam() {
   local p="$1" b="${1##*/}" lb
@@ -88,6 +71,24 @@ if [[ "${1:-}" == --tep-nhay-cam ]]; then
   if (( nc )); then echo "kiem-tai-khoan-may: $nc/$n tệp nhạy cảm - KHÔNG Approve thay, chờ chủ dự án (ADR-0005 2.3)."; exit 1; fi
   echo "kiem-tai-khoan-may: $n tệp, không tệp nhạy cảm theo danh sách - VẪN phải đọc toàn diff (ADR-0005 2.2)."; exit 0
 fi
+
+ds="${TAI_KHOAN_MAY:-$HOME/.local/share/tsumind/tai-khoan-may.tsv}"
+[[ -f "$ds" ]] || { echo "kiem-tai-khoan-may: thiếu danh sách $ds (mẫu templates/tai-khoan-may.tsv)." >&2; exit 2; }
+
+declare -A vai
+while IFS=$'\t' read -r login _nhan v _rest; do
+  [[ -z "${login// }" || "$login" == \#* || "$login" == login ]] && continue
+  case "$v" in agent|cam|ngoai-pham-vi|nguoi-duyet) ;; *)
+    echo "kiem-tai-khoan-may: vai trò không hợp lệ '$v' cho '$login' trong $ds." >&2; exit 2 ;;
+  esac
+  vai["${login,,}"]="$v"
+done < "$ds"
+
+vai_tro() {
+  local l="${1,,}"
+  case "$l" in dependabot\[bot\]|app/dependabot) echo bot-dependabot; return ;; esac
+  echo "${vai[$l]:-ngoai}"
+}
 
 if [[ "${1:-}" == --pr ]]; then
   so="${2:-}"; repo=""
