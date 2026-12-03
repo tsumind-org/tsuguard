@@ -79,9 +79,10 @@ fn pd_env_copied_to_removable_drive_is_reported() {
     );
     write(&usb.join("System Volume Information/.env"), "X=1\n");
 
-    let (mut items, mut errors) = (Vec::new(), Vec::new());
-    exposure::scan_mounts(&mounts, &mut items, &mut errors);
+    let (mut items, mut errors, mut cloud) = (Vec::new(), Vec::new(), Vec::new());
+    exposure::scan_mounts(&mounts, &mut items, &mut errors, &mut cloud);
     assert!(errors.is_empty(), "{errors:?}");
+    assert!(cloud.is_empty(), "{cloud:?}");
     items.sort_by(|a, b| a.subject.cmp(&b.subject));
     let got: Vec<(String, Severity)> = items
         .iter()

@@ -17,6 +17,8 @@ pub(crate) struct Walk {
     /// Thư mục có `.git` (repo hoặc worktree/submodule) gặp trong lúc duyệt.
     pub repos: Vec<PathBuf>,
     pub errors: Vec<String>,
+    /// Tệp/thư mục chỉ có trên đám mây (tương đối với gốc): không đọc, không đi vào ([`crate::cloud`]).
+    pub cloud_only: Vec<String>,
 }
 
 pub(crate) fn rel_string(path: &Path) -> String {
@@ -33,6 +35,7 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
         files: Vec::new(),
         repos: Vec::new(),
         errors: Vec::new(),
+        cloud_only: Vec::new(),
     };
     if root.is_file() {
         let rel = root
@@ -45,6 +48,7 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
         });
         return out;
     }
+    let mut cloud_only = Vec::new();
     let walker = walkdir::WalkDir::new(root)
         .follow_links(false)
         .into_iter()
@@ -53,6 +57,10 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
                 return true;
             }
             let rel = rel_string(e.path().strip_prefix(root).unwrap_or(e.path()));
+            if e.metadata().is_ok_and(|m| crate::cloud::is_cloud_only(&m)) {
+                cloud_only.push(rel);
+                return false;
+            }
             if e.file_type().is_dir() {
                 let name = e.file_name().to_string_lossy();
                 if DEFAULT_SKIP_DIRS.contains(&name.as_ref()) {
@@ -93,12 +101,15 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
             rel,
         });
     }
+    out.cloud_only = cloud_only;
     out
 }
 
 pub(crate) enum Content {
     /// Bị allowlist đường dẫn toàn cục bỏ qua (lockfile, `node_modules/`...): không đọc.
     Skipped,
+    /// Chỉ có trên đám mây: mở sẽ kéo dữ liệu qua mạng ⇒ không mở ([`crate::cloud`]).
+    CloudOnly,
     Text(Vec<u8>),
     /// Đã quét xong, chỉ còn độ dài (để thống kê).
     TextLen(u64),
@@ -110,6 +121,10 @@ pub(crate) enum Content {
 const BINARY_SNIFF: usize = 8000;
 
 pub(crate) fn read_content(path: &Path, max: u64) -> Content {
+    // Trước khi mở: với RECALL_ON_OPEN chính lệnh mở đã kích hoạt tải về.
+    if crate::cloud::path_is_cloud_only(path) {
+        return Content::CloudOnly;
+    }
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
     #[cfg(unix)]

@@ -36,8 +36,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] **Phase P4b** (nhánh `feat/p4b-windows-msvc`, PR #14) - đã xong: engine/CLI trên MSVC, 11 bộ test Windows gốc
       (`scripts/test-windows.sh`), S7 ACL Windows (03/12/2026, ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒
       👤 nên rà `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR). Còn: khay Windows qua IPC (AUMID), P0-1/P0-3 trên Windows
-      sạch, ADR-0011 `wsl install|uninstall|sync`. Mới phát hiện: `tsuguard.exe audit --no-history --no-write` trên hồ sơ
-      Windows thật chạy > 5 phút (bị cắt, chưa rõ bước nào - nghi duyệt cả `%USERPROFILE%` hoặc ổ gắn ngoài) ⇒ điều tra ở P4b
+      sạch, ADR-0011 `wsl install|uninstall|sync`. `audit` Windows > 5 phút ĐÃ SỬA 03/12 (tệp đám mây Phone Link bị tải về khi
+      mở ⇒ `tsuguard_core::cloud`, nay 8,3 s; T-D4). 👤 lần chạy cũ đã kéo ~1,7 GB vào `%USERPROFILE%\CrossDevice` (MAKET.zip
+      930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong `Download` của điện thoại có
+      `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 

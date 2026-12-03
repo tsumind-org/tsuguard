@@ -2,6 +2,7 @@
 //! Không I/O mạng. Xem `docs/ARCHITECTURE.md` và `docs/THREAT_MODEL.md`.
 
 pub mod archive;
+pub mod cloud;
 pub mod config;
 pub mod finding;
 pub mod hash;

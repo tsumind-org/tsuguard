@@ -566,6 +566,11 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
       mật (cao) + `.ssh`/gnupg (trung bình), gợi ý `icacls`. Test thuần 8/8, `acl_windows` 2/2 trên NTFS, test P6 cùng khẳng
       định cho Unix + Windows; 11 bộ test Windows xanh. Ghi nhận: `tsuguard.exe audit` trên hồ sơ Windows thật chạy > 5 phút
       (chưa rõ bước nào - xem STATE)
+- [x] `audit` chậm trên Windows (03/12/2026, THREAT_MODEL T-D4): nguyên nhân là tệp chỉ có trên đám mây trong
+      `%USERPROFILE%\CrossDevice` (Phone Link; cùng loại OneDrive Files On-Demand) - mở `.zip` để đọc mục lục làm Windows tải
+      về từ điện thoại (~1,7 GB). Mới: `tsuguard_core::cloud` (thuộc tính `OFFLINE`/`RECALL_ON_*` từ siêu dữ liệu) ⇒ bộ quét lõi,
+      S7, `exposure` không mở/không đi vào, báo `cloud_only`. Đo thật: > 5 phút ⇒ 8,3 s (103 599 mục, 2 878 bỏ qua). Kèm:
+      `scripts/test-windows.sh` dọn `%TEMP%\tsuguard-test` trước/sau (test để sót do tệp chỉ-đọc), test `history` gom vào đó
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
 - [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng

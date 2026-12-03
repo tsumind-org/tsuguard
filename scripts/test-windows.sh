@@ -41,8 +41,12 @@ dest_win="$win_temp\\tsuguard-wintest"
 dest="$(wslpath -u "$win_temp")/tsuguard-wintest"
 mkdir -p "$dest"
 
+# Thư mục tạm của test (`%TEMP%\tsuguard-test`): `remove_dir_all` trên Windows lỗi với tệp chỉ-đọc (object `.git`) nên test
+# để sót ⇒ dọn trước và sau mỗi lần chạy (WSL `rm` gỡ được tệp chỉ-đọc trên NTFS).
+test_tmp="$(wslpath -u "$win_temp")/tsuguard-test"
+rm -rf "$test_tmp"
 list="$(mktemp)"
-trap 'rm -f "$list"' EXIT
+trap 'rm -f "$list"; rm -rf "$test_tmp"' EXIT
 (cd "$ROOT" && cargo xwin test --locked --no-run --target "$TARGET" --workspace --message-format=json 2>/dev/null) \
   | python3 -I -c '
 import json, sys

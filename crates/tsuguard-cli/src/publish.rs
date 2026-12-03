@@ -892,6 +892,9 @@ pub fn check(target: &Target, cwd: &Path) -> Result<Checked, String> {
         report
             .too_large
             .extend(r.too_large.into_iter().map(|p| format!("{label}/{p}")));
+        report
+            .cloud_only
+            .extend(r.cloud_only.into_iter().map(|p| format!("{label}/{p}")));
     }
     for (label, file) in &c.files {
         let r = scanner.scan_detached(file);
@@ -902,6 +905,9 @@ pub fn check(target: &Target, cwd: &Path) -> Result<Checked, String> {
         report
             .too_large
             .extend(r.too_large.iter().map(|_| label.clone()));
+        report
+            .cloud_only
+            .extend(r.cloud_only.iter().map(|_| label.clone()));
     }
     for (label, text) in &c.texts {
         let mut fs = scanner.scan_bytes(label, text.as_bytes());
@@ -913,6 +919,13 @@ pub fn check(target: &Target, cwd: &Path) -> Result<Checked, String> {
             "{} tệp quá lớn không quét (vd. {})",
             report.too_large.len(),
             safe(&report.too_large[0])
+        ));
+    }
+    if !report.cloud_only.is_empty() {
+        c.notes.push(format!(
+            "{} tệp chỉ có trên đám mây (OneDrive...) không quét - Tsu Guard không tải về; đặt \"luôn giữ trên thiết bị\" rồi chạy lại (vd. {})",
+            report.cloud_only.len(),
+            safe(&report.cloud_only[0])
         ));
     }
     let decision = gate::decide(

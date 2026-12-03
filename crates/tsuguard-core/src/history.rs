@@ -899,7 +899,10 @@ mod tests {
     }
 
     fn temp_path(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("tsuguard-test-{}-{name}", std::process::id()));
+        // Chung thư mục `tsuguard-test` với các bộ test khác ⇒ `scripts/test-windows.sh` dọn được một chỗ.
+        let dir = std::env::temp_dir()
+            .join("tsuguard-test")
+            .join(format!("history-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join("history.jsonl")
     }

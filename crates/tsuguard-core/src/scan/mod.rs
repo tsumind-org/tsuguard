@@ -27,6 +27,8 @@ pub struct Stats {
     /// Phát hiện bị bỏ qua do allowlist người dùng (`.tsuguard.toml`, `.gitleaksignore`).
     pub allowed: usize,
     pub commits: usize,
+    /// Tệp/thư mục chỉ có trên đám mây, bỏ qua nội dung ([`crate::cloud`]).
+    pub cloud_only: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -35,6 +37,9 @@ pub struct Report {
     pub stats: Stats,
     /// Tệp quá lớn bị bỏ qua nội dung (vẫn xét luật theo tên tệp).
     pub too_large: Vec<String>,
+    /// Tệp/thư mục chỉ có trên đám mây (OneDrive, Phone Link...): không đọc để khỏi tải về qua mạng.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cloud_only: Vec<String>,
     pub errors: Vec<String>,
     /// Chế độ nghiêm: phát hiện mà chỉ cấu hình **repo** (`.tsuguard.toml`, `.gitleaksignore`, `scan.exclude` của repo)
     /// bỏ qua. Chính sách quyết định có được bỏ qua thật không (ADR-0007).
@@ -195,6 +200,7 @@ impl Scanner {
         report.findings.sort_by_key(key);
         report.repo_suppressed.sort_by_key(key);
         report.too_large.sort();
+        report.cloud_only.sort();
         report
     }
 
@@ -286,6 +292,11 @@ impl Scanner {
             .collect();
         let mut report = Report {
             errors: walk.errors,
+            stats: Stats {
+                cloud_only: walk.cloud_only.len(),
+                ..Default::default()
+            },
+            cloud_only: walk.cloud_only,
             ..Default::default()
         };
         for (found, content, rel) in outcomes {
@@ -293,6 +304,11 @@ impl Scanner {
             let st = &mut report.stats;
             match content {
                 fs::Content::Skipped => continue,
+                fs::Content::CloudOnly => {
+                    report.stats.cloud_only += 1;
+                    report.cloud_only.push(rel.to_owned());
+                    continue;
+                }
                 fs::Content::TextLen(n) => st.bytes += n,
                 fs::Content::Text(data) => st.bytes += data.len() as u64,
                 fs::Content::Binary => st.binary += 1,
