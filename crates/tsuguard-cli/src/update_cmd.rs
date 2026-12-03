@@ -105,7 +105,10 @@ struct Ctx {
     version: Option<AppVersion>,
     channel: Channel,
     platform: &'static str,
+    /// Bản kê đã ký + chữ ký (giữ khoá dính ADR-0013 mục 2.4) - thư mục dữ liệu, không phải bộ đệm.
     dir: PathBuf,
+    /// Bộ cài tải về - bộ đệm xoá được (`INSTALL_LOCATIONS.md`, Phase DP-0003).
+    downloads: PathBuf,
 }
 
 impl Ctx {
@@ -118,6 +121,7 @@ impl Ctx {
             channel: Channel::from_exe_path(&exe),
             platform: if cfg!(windows) { "windows" } else { "linux" },
             dir: paths::data_dir().join("update"),
+            downloads: paths::cache_dir().join("update"),
         }
     }
 
@@ -380,7 +384,7 @@ fn install(download_only: bool) -> Result<ExitCode, String> {
     let verified =
         release::verify(&rel, &sig, keys::RELEASE, latest, current).map_err(|e| e.to_string())?;
 
-    let dir = ctx.dir.join(latest.to_string());
+    let dir = ctx.downloads.join(latest.to_string());
     paths::create_private_dir(&dir).map_err(|e| format!("tạo {}: {e}", dir.display()))?;
     let target = dir.join(&verified.installer.name);
     download_checked(
@@ -556,14 +560,19 @@ mod tests {
             ),
             ("khong-ro", Gate::Unknown, None, loi, false),
         ] {
-            let path = format!(
-                "{}/../../testdata/hop-dong/update-check-{ten}.json",
-                env!("CARGO_MANIFEST_DIR")
-            );
-            let want: serde_json::Value = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|t| serde_json::from_str(&t).ok())
-                .unwrap_or_else(|| panic!("đọc mẫu {path}"));
+            // Nhúng lúc dựng (chạy được cả bản dựng chéo trên Windows gốc, `scripts/test-windows.sh`).
+            let text = match ten {
+                "vang" => include_str!("../../../testdata/hop-dong/update-check-vang.json"),
+                "do" => include_str!("../../../testdata/hop-dong/update-check-do.json"),
+                "khoa-dinh" => {
+                    include_str!("../../../testdata/hop-dong/update-check-khoa-dinh.json")
+                }
+                "moi-nhat" => include_str!("../../../testdata/hop-dong/update-check-moi-nhat.json"),
+                "khong-ro" => include_str!("../../../testdata/hop-dong/update-check-khong-ro.json"),
+                _ => panic!("chưa nhúng mẫu {ten}"),
+            };
+            let want: serde_json::Value =
+                serde_json::from_str(text).unwrap_or_else(|_| panic!("đọc mẫu {ten}"));
             let got = check_json(
                 "26.12.0101",
                 "github",

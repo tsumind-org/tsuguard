@@ -17,8 +17,13 @@ struct Env {
 
 impl Env {
     fn new(name: &str) -> Result<Self, String> {
-        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("export-{name}-{}", std::process::id()));
+        // Bản dựng chéo chạy trên Windows gốc (`scripts/test-windows.sh`): `CARGO_TARGET_TMPDIR` là đường dẫn Linux.
+        let base = if cfg!(windows) {
+            std::env::temp_dir().join("tsuguard-test")
+        } else {
+            PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        };
+        let root = base.join(format!("export-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for d in [
             "home",
@@ -75,19 +80,22 @@ impl Env {
     }
 
     fn run(&self, args: &[&str], stdin: &[u8]) -> Result<Output, String> {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tsuguard"))
-            .args(args)
-            .env_remove("TSUGUARD_HOME")
-            .env("HOME", self.root.join("home"))
-            .env("XDG_DATA_HOME", self.root.join("xdg-data"))
-            .env("XDG_CONFIG_HOME", self.root.join("xdg-config"))
-            .env("LOCALAPPDATA", self.root.join("xdg-data"))
-            .env("APPDATA", self.root.join("xdg-config"))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        let mut child = Command::new(std::env::var_os("CARGO_BIN_EXE_tsuguard").map_or_else(
+            || PathBuf::from(env!("CARGO_BIN_EXE_tsuguard")),
+            PathBuf::from,
+        ))
+        .args(args)
+        .env_remove("TSUGUARD_HOME")
+        .env("HOME", self.root.join("home"))
+        .env("XDG_DATA_HOME", self.root.join("xdg-data"))
+        .env("XDG_CONFIG_HOME", self.root.join("xdg-config"))
+        .env("LOCALAPPDATA", self.root.join("xdg-data"))
+        .env("APPDATA", self.root.join("xdg-config"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
         child
             .stdin
             .take()

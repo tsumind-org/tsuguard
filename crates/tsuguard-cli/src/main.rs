@@ -77,8 +77,8 @@ Cách dùng:
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
 Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa | 4 bản này đã cũ, phải cập nhật (ADR-0013).
-Dữ liệu: $TSUGUARD_HOME (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard): history.jsonl, fingerprint.key.
-Cấu hình: ~/.config/tsuguard/config.toml + .tsuguard.toml, .gitleaksignore ở gốc repo.";
+Dữ liệu: $TSUGUARD_HOME (mặc định ~/.local/share/tsumind/tsuguard, Windows %LOCALAPPDATA%\\TsuMIND\\TsuGuard\\Data): history.jsonl, fingerprint.key.
+Cấu hình: ~/.config/tsumind/tsuguard/config.toml (Windows %APPDATA%\\TsuMIND\\TsuGuard) + .tsuguard.toml, .gitleaksignore ở gốc repo.";
 
 fn history_path() -> PathBuf {
     paths::data_dir().join("history.jsonl")
@@ -269,6 +269,20 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Phase DP-0003: chép một lần chỗ cũ ⇒ `TsuMIND\TsuGuard` / `tsumind/tsuguard` trước khi lệnh nào chạm thư mục.
+    // Lỗi ⇒ tiến trình này dùng chỗ cũ, báo một dòng (không chặn cổng Git/hook).
+    match tsuguard_agent::migrate::run_default() {
+        Ok(r) => {
+            for (from, to, _) in &r.copied {
+                eprintln!(
+                    "Tsu Guard: đã chép dữ liệu {} ⇒ {} (chỗ cũ giữ nguyên).",
+                    from.display(),
+                    to.display()
+                );
+            }
+        }
+        Err(e) => eprintln!("Tsu Guard: {e}"),
+    }
     // ADR-0013 mục 2.4: bản cũ bị khoá ⇒ từ chối lệnh tương tác (mã 4); lớp bảo vệ, cập nhật, gỡ, xuất dữ liệu vẫn chạy.
     if let Some(command) = args.first()
         && let Some(code) = update_cmd::enforce(command, args.get(1).map(String::as_str))

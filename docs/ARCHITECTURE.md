@@ -58,8 +58,8 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 26/11/2026: chỉ phát triển cục bộ theo ADR-0002 (máy dev còn nhiễm mã độc). Chưa có remote, CI, khoá ký.
 
 Đã có (Phase P1a): `tsuguard-core` (`ioc`, `snapshot`, `posture`, `history`, `hash`) và `tsuguard-cli` (`probe`,
-`report`). Lịch sử: `$TSUGUARD_HOME/history.jsonl` (mặc định `~/.local/share/tsuguard`, Windows
-`%LOCALAPPDATA%\TsuGuard`). Bộ IOC đóng gói vào tệp nhị phân bằng `include_str!`, không tải từ mạng.
+`report`). Lịch sử: `$TSUGUARD_HOME/history.jsonl` (mặc định `~/.local/share/tsumind/tsuguard`, Windows
+`%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` - mục 8). Bộ IOC đóng gói vào tệp nhị phân bằng `include_str!`, không tải từ mạng.
 
 Phase P1 (đang làm): lõi phát hiện theo ADR-0004 - `secret` (che, vân tay), `rules` (bộ luật gitleaks v8.30.1 ghim
 sha256 + `rules/tsuguard.toml`, lọc aho-corasick, regex biên dịch lười), `validate` (kiểm hình thức), `finding` (mức
@@ -190,20 +190,26 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 thường `tsuguard`. Mọi đường dẫn lấy từ biến của hệ điều hành trong `crates/tsuguard-agent/src/paths.rs`; `TSUGUARD_HOME` ghi đè (test,
 bản di động).
 
-| Loại | Hiện tại (bản dev) | Chuẩn (đích Phase DP-0003) | Ghi chú |
+| Loại | Trước DP-0003 (bản dev) | Hiện tại (Phase DP-0003, 04/12/2026) | Ghi chú |
 | --- | --- | --- | --- |
 | Chương trình Windows | chưa đóng gói (`bundle.active: false`) | thư mục theo người dùng của Tauri NSIS (`installMode: "currentUser"`, P7) | không vá công cụ (`INSTALL_LOCATIONS.md` mục 3); `tsuguard.exe` + `wsl\tsuguard` cùng thư mục chương trình |
 | Cấu hình Windows | `%APPDATA%\TsuGuard` | `%APPDATA%\TsuMIND\TsuGuard` | `config.toml`, `ioc/` - theo người dùng sang máy khác được |
-| Dữ liệu Windows | `%LOCALAPPDATA%\TsuGuard` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` | **gắn với máy** (MAY, mục 2): khoá HMAC/vân tay bọc DPAPI, mốc neo lịch sử, SQLite cảnh báo, `wsl.json` liệt kê bản WSL của chính máy này - đi theo hồ sơ roaming sang máy khác sẽ báo động giả "lịch sử bị sửa" (ADR-0008 mục 8) |
-| Bộ đệm Windows | `%LOCALAPPDATA%\TsuGuard\update`, `tmp` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` | gói cập nhật tải về, tệp tạm của S5 |
+| Dữ liệu Windows | `%LOCALAPPDATA%\TsuGuard` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` | **gắn với máy** (MAY, mục 2): khoá HMAC/vân tay bọc DPAPI, mốc neo lịch sử (cả `anchors\` của các bản WSL), SQLite cảnh báo, `wsl.json`, bản kê cập nhật đã ký `update\versions.json` (giữ khoá dính ADR-0013 2.4 - không phải bộ đệm) - đi theo hồ sơ roaming sang máy khác sẽ báo động giả "lịch sử bị sửa" (ADR-0008 mục 8) |
+| Bộ đệm Windows | `%LOCALAPPDATA%\TsuGuard\update\<bản>`, `tmp` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` (`update\<bản>`); `tmp` của S5 tạm ở `Data\tmp` | bộ cài tải về; chuyển `tmp` sang `Cache` chạm `publish.rs` (nhóm DỪNG ADR-0014 2.3 theo tên tệp) ⇒ chờ chủ dự án duyệt PR riêng |
 | Cấu hình Linux/WSL | `~/.config/tsuguard` | `$XDG_CONFIG_HOME/tsumind/tsuguard` | bản WSL chạy theo ADR-0011 |
 | Dữ liệu Linux/WSL | `~/.local/share/tsuguard` | `$XDG_DATA_HOME/tsumind/tsuguard` | |
 | Bộ đệm Linux/WSL | trong thư mục dữ liệu | `$XDG_CACHE_HOME/tsumind/tsuguard` | |
 | Lối tắt | chưa có | Start Menu theo người dùng do NSIS tạo (P7) | |
 
+Mã: `crates/tsuguard-agent/src/paths.rs` (`resolve`, `cache_dir`), chép một lần `crates/tsuguard-agent/src/migrate.rs` (gọi đầu `main`
+của CLI): chỗ mới trống + chỗ cũ có dữ liệu ⇒ chép vào thư mục tạm cạnh chỗ mới, kiểm sha256 từng tệp, ghi `migrated-from.json`, đổi tên
+nguyên tử; chỗ cũ giữ nguyên (tới TM11); lỗi ⇒ tiến trình đó dùng chỗ cũ, lần sau thử lại. Mốc neo phía Windows của bản WSL
+(`Data\anchors\wsl-<id>.json`, `id` theo thư mục dữ liệu mới) nhận lại mốc neo cũ khi MAC đúng khoá (`keystore::windows_anchor_for`).
+Khoá DPAPI không gắn đường dẫn (entropy cố định) ⇒ blob chép sang mở được.
+
 - Không thư mục nào ở Documents/Desktop/OneDrive; không `HKLM`; tệp xuất `.tsubak` do người dùng chọn qua hộp chọn tệp (luật 5).
-- Đổi chỗ: bản dev đang chạy thật trên máy này (daemon, lịch sử HMAC, `config.toml`) ⇒ Phase DP-0003 chép một lần sang chỗ mới, kiểm đủ,
-  giữ chỗ cũ (mục 6, làm dù chưa phát hành để không mất lịch sử pháp y).
+- Đổi chỗ: bản dev đang chạy thật trên máy này (daemon, lịch sử HMAC, `config.toml`) ⇒ chép một lần như trên (mục 6, làm dù chưa phát
+  hành để không mất lịch sử pháp y).
 - Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): hiện `tsuguard update install` mở bộ cài có giao diện và khay mở trình duyệt khi lỗi ⇒
   chưa đạt; sửa ở Phase DP-0003. `app-integrity.json`: `install_scope: "per-user"`; `silent_update` khai `true` khi luồng 2.7 + test
   (a)-(e) xong.
