@@ -1,2 +1,3 @@
 # Miễn trừ cổng kiểm tệp nhạy cảm (GITIGNORE_POLICY.md mục 6). Đủ 3 cột: đường dẫn | lý do | hạn.
 apps/tray/.npmrc | Chỉ chứa save-exact, ignore-scripts, audit, fund (không token registry); ignore-scripts là rào chuỗi cung ứng nên phải theo git | 30/06/2027
+website/.npmrc | Chỉ chứa save-exact, ignore-scripts, audit, fund (không token registry); ignore-scripts là rào chuỗi cung ứng nên phải theo git | 30/06/2027

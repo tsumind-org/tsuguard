@@ -68,6 +68,7 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
 | Không secret scanning, code scanning, ruleset | Repo Private gói Free (ADR-0010 mục 3.1; lớp bù gitleaks CI + GitGuardian + cổng tsuguard, chỉ đổi `main` qua PR xanh) | Bật toàn bộ khi chuyển Public sau XK3 + P-1b (ADR-0010 mục 3.2) |
+| Website chưa có lớp bản sắc `data-product="guard"` | `tokens/products/guard` chưa có trong bộ quy ước (phiếu `20261203-KN7`) | Sync bộ quy ước có lớp đó ⇒ thêm import `products.css` + kiểm ở `check-dist` |
 | Chưa có `CHANGELOG.md`, `SECURITY.md` liên hệ thật | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa

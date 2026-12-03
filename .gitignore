@@ -62,6 +62,7 @@ GoogleService-Info.plist
 .npmrc
 # Chỉ cấu hình an toàn (ignore-scripts, save-exact) - không token; gitleaks CI canh.
 !apps/tray/.npmrc
+!website/.npmrc
 .yarnrc.yml
 .pypirc
 .netrc

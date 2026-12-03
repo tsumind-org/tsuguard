@@ -1,0 +1,12 @@
+---
+// Chính sách bảo mật + cách báo lỗ hổng: NGUYÊN VĂN SECURITY.md của repo (security.txt trỏ về trang này).
+import Trang from '../layouts/Trang.astro';
+import { vanBan } from '../lib/noi-dung';
+const html = vanBan('SECURITY.md');
+---
+<Trang tieuDe="Bảo mật" moTa="Chính sách bảo mật của Tsu Guard: phiên bản được hỗ trợ, cách báo lỗ hổng riêng tư, thời hạn phản hồi và cam kết khi xử lý báo cáo." duongDan="/bao-mat/">
+  <article class="khung van-ban">
+    <h1>Bảo mật và báo lỗ hổng</h1>
+    <Fragment set:html={html} />
+  </article>
+</Trang>
