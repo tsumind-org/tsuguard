@@ -212,7 +212,8 @@ impl Anchor {
         }
     }
 
-    fn authentic(&self, key: &ChainKey) -> bool {
+    /// MAC của mốc neo đúng theo `key` (mốc neo do chuỗi dùng khoá này ghi).
+    pub fn authentic(&self, key: &ChainKey) -> bool {
         mac_eq(&self.mac, &key.anchor_mac(self.seq, &self.hash))
     }
 }
@@ -643,11 +644,23 @@ pub fn load_verified(
     path: &Path,
     auth: &Auth<'_>,
 ) -> Result<(Vec<Entry>, Integrity), HistoryError> {
-    let (entries, integrity) = load(path)?;
-    if !matches!(integrity, Integrity::Ok { .. }) {
-        return Ok((entries, integrity));
-    }
-    let integrity = verify_auth(&entries, auth);
+    // Khoá CHIA SẺ suốt lúc đọc lịch sử + mốc neo: bên ghi (`append_with`) giữ khoá độc quyền khi ghi mục và cập nhật
+    // mốc neo ⇒ không bao giờ thấy lịch sử cũ với mốc neo mới ("cắt đuôi" giả) hay nửa dòng.
+    let file = match File::open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((Vec::new(), verify_auth(&[], auth)));
+        }
+        Err(e) => return Err(e.into()),
+    };
+    file.lock_shared()?;
+    let (_, entries, integrity) = read_locked(&file)?;
+    let integrity = if matches!(integrity, Integrity::Ok { .. }) {
+        verify_auth(&entries, auth)
+    } else {
+        integrity
+    };
+    file.unlock()?;
     Ok((entries, integrity))
 }
 
@@ -905,6 +918,60 @@ mod tests {
             .join(format!("history-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join("history.jsonl")
+    }
+
+    /// Sự cố 03/12/2026 (đo mạng Phase PE): `history` chạy đúng lúc daemon ghi ⇒ đọc lịch sử TRƯỚC khi ghi, mốc neo SAU
+    /// khi ghi ⇒ báo "cắt đuôi" giả. Đọc-kiểm phải thấy một trạng thái nhất quán dù bên ghi chạy song song.
+    #[test]
+    fn doc_kiem_song_song_voi_ghi_khong_bao_dong_gia() -> Result<(), HistoryError> {
+        let path = temp_path("concurrent");
+        let (k, a) = (key(), anchors(&path));
+        record_scan(
+            &path,
+            &[],
+            &[],
+            1,
+            &Auth {
+                key: &k,
+                anchors: &a,
+            },
+        )?;
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let broken = std::thread::scope(|scope| -> Result<Vec<Integrity>, HistoryError> {
+            let writer = scope.spawn(|| -> Result<(), HistoryError> {
+                let auth = Auth {
+                    key: &k,
+                    anchors: &a,
+                };
+                for t in 2..300 {
+                    record_scan(&path, &[], &[], t, &auth)?;
+                }
+                stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                Ok(())
+            });
+            let auth = Auth {
+                key: &k,
+                anchors: &a,
+            };
+            let mut broken = Vec::new();
+            while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                let (_, integrity) = load_verified(&path, &auth)?;
+                if !matches!(integrity, Integrity::Ok { .. }) {
+                    broken.push(integrity);
+                }
+            }
+            writer
+                .join()
+                .map_err(|_| HistoryError::Format("luồng ghi panic".into()))??;
+            Ok(broken)
+        })?;
+        assert!(
+            broken.is_empty(),
+            "{} lần báo hỏng giả, vd. {:?}",
+            broken.len(),
+            broken.first()
+        );
+        Ok(())
     }
 
     #[test]
