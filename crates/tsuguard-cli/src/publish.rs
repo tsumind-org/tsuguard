@@ -466,7 +466,7 @@ struct Work(PathBuf);
 
 impl Work {
     fn new() -> Result<Self, String> {
-        let base = paths::data_dir().join("tmp");
+        let base = paths::cache_dir().join("tmp");
         paths::create_private_dir(&base).map_err(|e| format!("{}: {e}", base.display()))?;
         // Dọn thư mục tạm của lượt cũ bị ngắt (quá hạn, tiến trình bị giết) sau 1 ngày.
         if let Ok(rd) = std::fs::read_dir(&base) {

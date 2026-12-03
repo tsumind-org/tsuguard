@@ -37,7 +37,7 @@ impl Action {
 #[serde(rename_all = "lowercase")]
 pub enum Origin {
     Default,
-    /// `~/.config/tsuguard/config.toml` hoặc `--config`.
+    /// `~/.config/tsumind/tsuguard/config.toml` (Windows `%APPDATA%\TsuMIND\TsuGuard`) hoặc `--config`.
     User,
     /// `.tsuguard.toml` / `.gitleaksignore` trong repo đang quét (không đáng tin).
     Repo,

@@ -5,12 +5,9 @@ use super::*;
 const APP: &str = "qulythuchi";
 /// Mật khẩu thử công khai của tệp mẫu `conformance/tsubak-v1-mau.json` (đọc lúc chạy, không gõ cứng trong mã).
 static PW_BUF: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/conformance/tsubak-v1-mau.json"
-    );
+    // Nhúng lúc dựng: `scripts/test-windows.sh` chạy bản dựng chéo trên Windows gốc, không đọc được đường dẫn Linux.
     let v: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).expect("đọc vector"))
+        serde_json::from_str(include_str!("../conformance/tsubak-v1-mau.json"))
             .expect("JSON vector");
     v["password"].as_str().expect("password").to_owned()
 });
@@ -410,13 +407,20 @@ fn noise(n: usize, seed: u64) -> Vec<u8> {
         .collect()
 }
 
+/// Tệp mẫu nhúng lúc dựng (chạy được cả bản dựng chéo trên Windows gốc).
 fn mau(name: &str) -> Vec<u8> {
-    std::fs::read(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("conformance")
-            .join(name),
-    )
-    .unwrap()
+    match name {
+        "tsubak-v1-mau-plain.tsubak" => {
+            include_bytes!("../conformance/tsubak-v1-mau-plain.tsubak").to_vec()
+        }
+        "tsubak-v1-mau-enc.tsubak" => {
+            include_bytes!("../conformance/tsubak-v1-mau-enc.tsubak").to_vec()
+        }
+        "tsubak-v1-mau-enc-nhieu-khoi.tsubak" => {
+            include_bytes!("../conformance/tsubak-v1-mau-enc-nhieu-khoi.tsubak").to_vec()
+        }
+        _ => panic!("chưa nhúng tệp mẫu {name}"),
+    }
 }
 
 fn ls(d: &std::path::Path) -> Vec<String> {

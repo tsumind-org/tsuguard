@@ -137,3 +137,11 @@ tệp chung chuyển sang `anchors\wsl-….json`, `history --verify` toàn vẹn
 ghi mục + cập nhật mốc neo ⇒ đọc lịch sử cũ, mốc neo mới ⇒ "mất 1 mục cuối (cắt đuôi)" giả (`tsuguard history` đúng lúc
 daemon ghi). Sửa: bên đọc giữ khoá CHIA SẺ trên tệp lịch sử suốt lúc đọc lịch sử + mốc neo (đọc qua chính handle giữ khoá -
 Windows khoá cứng). Test `doc_kiem_song_song_voi_ghi_khong_bao_dong_gia`: mã cũ 254 lần báo hỏng giả / 300 lần ghi, mã mới 0.
+
+## 9. Bổ sung 04/12/2026 - đổi vị trí theo `INSTALL_LOCATIONS.md` (Phase DP-0003)
+
+Thư mục dữ liệu chuyển sang `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` / `$XDG_DATA_HOME/tsumind/tsuguard`, cấu hình sang
+`%APPDATA%\TsuMIND\TsuGuard` / `$XDG_CONFIG_HOME/tsumind/tsuguard` (`docs/ARCHITECTURE.md` mục 8). Mốc neo phía Windows ở mục 8 nay là
+`%LOCALAPPDATA%\TsuMIND\TsuGuard\Data\anchors\<wsl|win>-<id>.json` (`id` tính theo thư mục dữ liệu MỚI); lần mở đầu nhận lại mốc neo
+cũ `%LOCALAPPDATA%\TsuGuard\anchors\...` (id theo thư mục dữ liệu cũ) khi MAC đúng khoá của mình, KHÔNG xoá bản cũ. Khoá DPAPI dùng
+entropy cố định, không gắn đường dẫn ⇒ blob chép sang mở được; mốc neo/lịch sử không chứa đường dẫn ⇒ kiểm toàn vẹn đạt sau chép.

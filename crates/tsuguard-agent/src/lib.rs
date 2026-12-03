@@ -13,6 +13,7 @@ pub mod exposure;
 pub mod hygiene;
 pub mod ipc;
 pub mod keystore;
+pub mod migrate;
 pub mod notifier;
 pub mod paths;
 pub mod powershell;

@@ -712,12 +712,17 @@ nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (�
 thật ⇒ kiểm ở P7.
 
 - [x] Sync bộ quy ước `13.22.0`; bảng vị trí ở ARCHITECTURE mục 8; `app-integrity.json` (`install_scope: "per-user"`)
-- [ ] `paths.rs`: Windows cấu hình `%APPDATA%\TsuMIND\TsuGuard`, dữ liệu `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data`, bộ đệm `...\Cache`;
-      Linux/WSL `$XDG_*_HOME/tsumind/tsuguard`; thêm `cache_dir()`; chuyển `update/`, `tmp` sang bộ đệm
-- [ ] Chép một lần chỗ cũ ⇒ chỗ mới (chỗ mới trống, chỗ cũ có dữ liệu): kiểm đủ từng tệp + toàn vẹn lịch sử (mốc neo, HMAC), ghi dấu
-      đã chuyển, giữ chỗ cũ; khoá DPAPI không gắn đường dẫn (kiểm); mốc neo Windows `anchors\` đi theo
-- [ ] Test đường dẫn dựng từ biến HĐH ra đúng `TsuMIND\TsuGuard`/`tsumind/tsuguard`, không dưới thư mục chương trình; test bước chép
-      (có/không dữ liệu cũ, chép dở thì chạy lại, lịch sử kiểm toàn vẹn đạt sau chép)
+- [x] `paths.rs`: Windows cấu hình `%APPDATA%\TsuMIND\TsuGuard`, dữ liệu `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data`, bộ đệm `...\Cache`;
+      Linux/WSL `$XDG_*_HOME/tsumind/tsuguard`; thêm `cache_dir()`; chuyển `update/`, `tmp` sang bộ đệm - xong 04/12/2026: bộ cài tải
+      về + `tmp` ⇒ `Cache`; bản kê đã ký `update/versions.json` Ở LẠI `Data` (giữ khoá dính ADR-0013 2.4, không phải bộ đệm)
+- [x] Chép một lần chỗ cũ ⇒ chỗ mới (chỗ mới trống, chỗ cũ có dữ liệu): kiểm đủ từng tệp + toàn vẹn lịch sử (mốc neo, HMAC), ghi dấu
+      đã chuyển, giữ chỗ cũ; khoá DPAPI không gắn đường dẫn (kiểm); mốc neo Windows `anchors\` đi theo - xong 04/12/2026:
+      `migrate.rs` (thư mục tạm + sha256 từng tệp + `migrated-from.json` + đổi tên nguyên tử; lỗi ⇒ tiến trình dùng chỗ cũ),
+      `keystore::windows_anchor_for` nhận mốc neo WSL cũ khi MAC đúng; THREAT_MODEL T-T10, ADR-0008 mục 9, PRIVACY mục 3 (giữ v6)
+- [x] Test đường dẫn dựng từ biến HĐH ra đúng `TsuMIND\TsuGuard`/`tsumind/tsuguard`, không dưới thư mục chương trình; test bước chép
+      (có/không dữ liệu cũ, chép dở thì chạy lại, lịch sử kiểm toàn vẹn đạt sau chép) - xong 04/12/2026: `paths::tests` (Windows +
+      XDG), `migrate::tests` (6), `keystore::tests::chep_sang_cho_moi_lich_su_van_toan_ven`, `blob_dpapi_chep_sang_cho_moi_mo_duoc`.
+      PR riêng (`INSTALL_LOCATIONS.md` 6.3) nhánh `feat/dp-0003-vi-tri-du-lieu`; phần 2.7 dưới đây ở PR sau
 - [ ] Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): `update install` chạy bộ cài NSIS im lặng (`/S`, currentUser) thay vì mở giao diện;
       Scoop/winget ⇒ khay gọi ngầm `scoop update tsuguard` / `winget upgrade --id ... --silent`, CLI in lệnh; khay: tiến trình % + dung
       lượng + Huỷ trong modal, lỗi ⇒ một câu + Thử lại + Tải thủ công (KHÔNG tự mở trình duyệt), tự khởi động lại khay, daemon/hook chờ

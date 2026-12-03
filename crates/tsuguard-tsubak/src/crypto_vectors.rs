@@ -12,11 +12,9 @@ fn pattern(n: usize) -> Vec<u8> {
 }
 
 fn vectors() -> Value {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/conformance/tsubak-vectors-v1.json"
-    );
-    serde_json::from_str(&std::fs::read_to_string(path).expect("đọc vector")).expect("JSON vector")
+    // Nhúng lúc dựng (chạy được cả bản dựng chéo trên Windows gốc).
+    serde_json::from_str(include_str!("../conformance/tsubak-vectors-v1.json"))
+        .expect("JSON vector")
 }
 
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {

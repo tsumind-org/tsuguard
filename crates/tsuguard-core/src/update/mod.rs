@@ -661,10 +661,8 @@ mod tests {
     /// Văn bản khoá phải KHỚP NGUYÊN VĂN bảng APP_INTEGRITY 2.2 của bộ quy ước (đọc tệp `.standards/` lúc test).
     #[test]
     fn van_ban_khoa_khop_nguyen_van_bo_quy_uoc() -> Result<(), Box<dyn std::error::Error>> {
-        let doc = std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../.standards/docs/APP_INTEGRITY.md"),
-        )?;
+        // Nhúng lúc dựng: `scripts/test-windows.sh` chạy bản dựng chéo trên Windows gốc, không đọc được đường dẫn Linux.
+        let doc = include_str!("../../../../.standards/docs/APP_INTEGRITY.md");
         let start = doc.find("### 2.2.").ok_or("thiếu mục 2.2")?;
         let end = doc[start..].find("### 2.3.").ok_or("thiếu mục 2.3")? + start;
         let row = |label: &str| -> Result<(String, String), String> {

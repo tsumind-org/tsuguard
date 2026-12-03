@@ -6,7 +6,8 @@
 //! - Không có PowerShell (Linux thuần): tệp 600 `history.key`; `posture` báo "khoá chưa ở kho khoá HĐH".
 //! - Blob DPAPI đã có mà không mở được ⇒ LỖI, không bao giờ tự sinh khoá mới (sẽ xoá dấu vết của chuỗi cũ).
 //! - Mốc neo: cạnh lịch sử + thư mục cấu hình + phía Windows (khi có) ở
-//!   `%LOCALAPPDATA%\TsuGuard\anchors\<wsl|win>-<id>.json`, `id` riêng cho từng bản cài (machine-id của distro +
+//!   `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data\anchors\<wsl|win>-<id>.json` (trước Phase DP-0003:
+//!   `%LOCALAPPDATA%\TsuGuard\anchors\...`, nhận lại khi MAC đúng), `id` riêng cho từng bản cài (machine-id của distro +
 //!   thư mục dữ liệu). Trước 03/12/2026 mọi bản cài (mọi distro WSL, `tsuguard.exe` gốc) dùng chung một tệp
 //!   `TsuGuard\history.anchor.json` ⇒ ghi đè mốc neo của nhau ⇒ báo động giả "lịch sử bị sửa"; tệp chung đó được
 //!   chuyển sang chỗ mới khi xác thực được bằng khoá của mình (`migrate_shared_anchor`).
@@ -200,9 +201,10 @@ pub fn open(
         .filter(|_| windows_anchor)
         .and_then(|d| windows_dir_to_local(&d))
     {
-        let shared = dir.join("TsuGuard");
-        if let Some(path) = windows_anchor_path(&shared, data_dir, &install_tag()) {
-            migrate_shared_anchor(&shared, &path, &key);
+        let legacy_data = paths::legacy_dir(paths::Kind::Data);
+        if let Some(path) =
+            windows_anchor_for(&dir, data_dir, legacy_data.as_deref(), &install_tag(), &key)
+        {
             anchors.push(Box::new(FileAnchor(path)));
         }
     }
@@ -348,11 +350,41 @@ fn windows_anchor_path(shared: &Path, data_dir: &Path, tag: &str) -> Option<Path
     )
 }
 
+/// Mốc neo phía Windows của bản cài này dưới `<LocalAppData>\TsuMIND\TsuGuard\Data` (Phase DP-0003). Nhận lại mốc neo
+/// cũ (chỉ khi MAC đúng khoá của mình, chỉ khi chỗ mới chưa có): trước tiên mốc neo riêng theo thư mục dữ liệu cũ
+/// `<LocalAppData>\TsuGuard\anchors\...` (giữ nguyên, không xoá - chỗ cũ giữ tới TM11), rồi tệp chung đời đầu
+/// `<LocalAppData>\TsuGuard\history.anchor.json` (xoá sau khi nhận, như trước).
+fn windows_anchor_for(
+    local_appdata: &Path,
+    data_dir: &Path,
+    legacy_data: Option<&Path>,
+    tag: &str,
+    key: &ChainKey,
+) -> Option<PathBuf> {
+    let shared = local_appdata.join("TsuMIND").join("TsuGuard").join("Data");
+    let own = windows_anchor_path(&shared, data_dir, tag)?;
+    let legacy_shared = local_appdata.join("TsuGuard");
+    if let Some(old) = legacy_data.and_then(|d| windows_anchor_path(&legacy_shared, d, tag)) {
+        adopt_anchor(&old, &own, key, false);
+    }
+    migrate_shared_anchor(&legacy_shared, &own, key);
+    Some(own)
+}
+
 /// Tệp mốc neo chung cũ `<TsuGuard>\history.anchor.json`: chỉ khi MAC đúng theo khoá của mình (= của chuỗi này) thì
 /// chép sang chỗ riêng (nếu chỗ riêng chưa có) rồi xoá. Của bản cài khác (hoặc là mốc neo cạnh lịch sử của
 /// `tsuguard.exe` gốc) ⇒ không đụng. Lỗi đọc/ghi ⇒ bỏ qua: không bao giờ chặn việc mở lịch sử.
 fn migrate_shared_anchor(shared: &Path, own: &Path, key: &ChainKey) {
-    let legacy = FileAnchor(shared.join(ANCHOR));
+    adopt_anchor(&shared.join(ANCHOR), own, key, true);
+}
+
+/// Nhận mốc neo `src` vào `own` khi MAC đúng khoá và `own` chưa có; `remove_src` ⇒ xoá `src` sau khi nhận (hoặc khi
+/// `own` đã có).
+fn adopt_anchor(src: &Path, own: &Path, key: &ChainKey, remove_src: bool) {
+    if src == own {
+        return;
+    }
+    let legacy = FileAnchor(src.to_path_buf());
     let Ok(Some(old)) = legacy.load() else {
         return;
     };
@@ -369,7 +401,9 @@ fn migrate_shared_anchor(shared: &Path, own: &Path, key: &ChainKey) {
         }
         Err(_) => return,
     }
-    let _ = std::fs::remove_file(&legacy.0);
+    if remove_src {
+        let _ = std::fs::remove_file(&legacy.0);
+    }
 }
 
 fn windows_dir_to_local(dir: &str) -> Option<PathBuf> {
@@ -477,7 +511,7 @@ mod tests {
             second
                 .anchor_names()
                 .iter()
-                .any(|n| n.contains("/mnt/c/fakeappdata/TsuGuard"))
+                .any(|n| n.contains("/mnt/c/fakeappdata/TsuMIND/TsuGuard/Data/anchors/wsl-"))
         );
         // Cùng khoá ⇒ chuỗi cũ vẫn kiểm được (bỏ mốc neo phía Windows giả không tồn tại).
         let (_, integrity) =
@@ -780,6 +814,104 @@ mod tests {
             FileAnchor(own).load().ok().flatten().map(|a| a.seq),
             Some(7)
         );
+        Ok(())
+    }
+
+    /// Phase DP-0003: bản WSL cũ (dữ liệu `~/.local/share/tsuguard`, mốc neo phía Windows `Local\TsuGuard\anchors`)
+    /// ⇒ chép thư mục sang chỗ mới + nhận mốc neo cũ ⇒ lịch sử kiểm toàn vẹn đạt ở chỗ mới, đủ mọi mốc neo.
+    #[test]
+    fn chep_sang_cho_moi_lich_su_van_toan_ven() -> Result<(), String> {
+        let root = temp("dp0003");
+        let local = root.join("Local");
+        let (old_data, old_cfg) = (
+            root.join("old/share/tsuguard"),
+            root.join("old/config/tsuguard"),
+        );
+        let (new_data, new_cfg) = (
+            root.join("new/share/tsumind/tsuguard"),
+            root.join("new/config/tsumind/tsuguard"),
+        );
+        let key = ChainKey::generate().map_err(|e| e.to_string())?;
+        let old_win =
+            windows_anchor_path(&local.join("TsuGuard"), &old_data, "distro").ok_or("old")?;
+        let auth_of = |data: &Path, cfg: &Path, win: PathBuf| -> Vec<Box<dyn AnchorStore>> {
+            vec![
+                Box::new(FileAnchor(data.join(ANCHOR))),
+                Box::new(FileAnchor(cfg.join(ANCHOR))),
+                Box::new(FileAnchor(win)),
+            ]
+        };
+        std::fs::create_dir_all(&old_cfg).map_err(|e| e.to_string())?;
+        let old_anchors = auth_of(&old_data, &old_cfg, old_win.clone());
+        for t in 1..=3 {
+            history::record_scan(
+                &old_data.join("history.jsonl"),
+                &[],
+                &[],
+                t,
+                &Auth {
+                    key: &key,
+                    anchors: &old_anchors,
+                },
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        crate::migrate::migrate_dir(&old_cfg, &new_cfg, &[])?;
+        crate::migrate::migrate_dir(&old_data, &new_data, &["update", "tmp"])?;
+        let own =
+            windows_anchor_for(&local, &new_data, Some(&old_data), "distro", &key).ok_or("own")?;
+        assert_ne!(own, old_win);
+        assert!(own.starts_with(local.join("TsuMIND/TsuGuard/Data/anchors")));
+        assert!(old_win.is_file(), "mốc neo cũ phải giữ nguyên");
+        let new_anchors = auth_of(&new_data, &new_cfg, own);
+        let auth = Auth {
+            key: &key,
+            anchors: &new_anchors,
+        };
+        let outcome = history::load_verified(&new_data.join("history.jsonl"), &auth)
+            .map_err(|e| e.to_string())?;
+        assert!(
+            matches!(outcome.1, Integrity::Ok { entries: 3 }),
+            "{:?}",
+            outcome.1
+        );
+        // Ghi tiếp ở chỗ mới vẫn liền chuỗi.
+        history::record_scan(&new_data.join("history.jsonl"), &[], &[], 4, &auth)
+            .map_err(|e| e.to_string())?;
+        let outcome = history::load_verified(&new_data.join("history.jsonl"), &auth)
+            .map_err(|e| e.to_string())?;
+        assert!(
+            matches!(outcome.1, Integrity::Ok { entries: 4 }),
+            "{:?}",
+            outcome.1
+        );
+        // Khoá khác (bản cài khác) không được nhận mốc neo cũ.
+        let other = ChainKey::generate().map_err(|e| e.to_string())?;
+        let foreign = windows_anchor_for(
+            &local,
+            &root.join("khac"),
+            Some(&old_data),
+            "distro",
+            &other,
+        )
+        .ok_or("f")?;
+        assert!(!foreign.exists());
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
+    }
+
+    /// Khoá DPAPI không gắn đường dẫn: blob chép sang chỗ mới mở được, cùng khoá.
+    #[test]
+    fn blob_dpapi_chep_sang_cho_moi_mo_duoc() -> Result<(), String> {
+        let root = temp("dp0003-blob");
+        let (old, new) = (root.join("old"), root.join("new"));
+        let ps = fake_ps(&root.join("bin"), false).map_err(|e| e.to_string())?;
+        let first = open(&old, &old, Some(ps.clone()), false)?;
+        crate::migrate::migrate_dir(&old, &new, &[])?;
+        let second = open(&new, &new, Some(ps), false)?;
+        assert_eq!(second.backend, Backend::Dpapi);
+        assert_eq!(first.key.expose(), second.key.expose());
+        let _ = std::fs::remove_dir_all(&root);
         Ok(())
     }
 }

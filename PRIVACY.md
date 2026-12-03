@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
 **Phiên bản văn bản: 6** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015). Số này phải khớp `PRIVACY_VERSION` trong
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -48,7 +48,11 @@ Chi tiết riêng:
 
 ## 3. Lưu gì, ở đâu
 
-Thư mục dữ liệu: `~/.local/share/tsuguard/` (Linux/WSL), `%LOCALAPPDATA%\TsuGuard\` (Windows), hoặc `$TSUGUARD_HOME`.
+Thư mục dữ liệu: `~/.local/share/tsumind/tsuguard/` (Linux/WSL), `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data\` (Windows), hoặc
+`$TSUGUARD_HOME`. Cấu hình: `~/.config/tsumind/tsuguard/`, `%APPDATA%\TsuMIND\TsuGuard\`. Bộ đệm xoá được (gói cập nhật tải về, tệp tạm):
+`~/.cache/tsumind/tsuguard/`, `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache\`. Bản trước 04/12/2026 dùng `~/.local/share/tsuguard/`,
+`%LOCALAPPDATA%\TsuGuard\`: lần chạy đầu của bản mới CHÉP sang chỗ mới trên chính máy này (không gửi đi đâu) và giữ chỗ cũ - xoá tay
+được khi đã thấy dữ liệu ở chỗ mới.
 Các tệp có quyền 600 và nằm trong thư mục 700.
 
 | Tệp | Nội dung | Chứa secret gốc? |
