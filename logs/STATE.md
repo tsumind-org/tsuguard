@@ -48,18 +48,21 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
       👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ.
       Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
-      Đã đẩy 03/12/2026 (tài khoản máy đạt lại): **PR #15** (base `feat/p4b-windows-msvc`) - 👤 duyệt (chạm mạng + `PRIVACY.md`)
-- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, PR #15): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
-      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: thêm cờ làm cứng WebView2 (`tauri.conf.json`), còn 1 kết nối thẳng
-      của tiến trình chính WebView2 ⇒ 👤 chọn hướng (a)/(b)/(c) trong PLAN rồi ADR.
+      PR #15 ĐÃ GỘP vào `feat/p4b-windows-msvc` (0f8e35e)
+- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, **PR #16** base `feat/p4b-windows-msvc` - 👤 duyệt: chạm `PRIVACY.md` v5): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
+      WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
+      chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
+      Còn lại của Phase PE: chế độ máy bay THẬT trên máy sạch (P7, chờ XK3) + `/privacy` website (PW).
       **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
       SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
       đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
       👤 Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` (daemon cũ
       còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
 - [ ] **Phiếu RQ1** (điều phối, hạn 05/12/2026): bước 1 xong (mọi số 0), bước 6-7 chờ tài khoản máy đạt lại
-- [ ] **Bước tiếp**: chờ 👤 chọn hướng cho kết nối còn lại của WebView2 (PLAN Phase PE); trong lúc đó PW website (cần P-1b +
-      token Cloudflare) hoặc mục `/privacy` của Phase PE cùng PW
+- [ ] **Bước tiếp**: Phase PE - thực thi hướng (d) "khay không giữ WebView chạy nền" (đã chốt 03/12/2026, các bước trong PLAN
+      Phase PE), làm trên nhánh `feat/pe-updater` hoặc nhánh mới xếp trên nó. Sau đó PW website.
+- [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 

@@ -101,6 +101,8 @@ Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + V
   (cột `rule` mới trong SQLite, tự nâng cấp). Hướng dẫn thu hồi = bảng URL cố định trong `revoke.rs`; webview chỉ gửi mã nhà
   cung cấp, không mở được URL tuỳ ý (WSLg thiếu `xdg-open` ⇒ `explorer.exe` với URL cố định, không qua shell).
 - ACL Tauri: capability `default` chỉ cho 5 lệnh riêng + `core:default`; không fs/shell/http; CSP `'self'`.
+- ADR-0014 (03/12/2026): khay khởi động KHÔNG có WebView - cửa sổ `main` khai `"create": false`, tạo khi người dùng bấm
+  "Mở" (hoặc `--open`), đóng ⇒ huỷ (WebView2 thoát), khay vẫn chạy; không có khay hệ thống ⇒ mở ngay, đóng = thoát.
 - Kiểm: Vitest (jsdom) + Playwright/axe WCAG 2.1 AA (sáng/tối, hộp thoại, bàn phím, khổ 360 px) với API giả
   (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
   bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.

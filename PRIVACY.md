@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
-**Phiên bản văn bản: 4** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013). Số này phải khớp `PRIVACY_VERSION` trong
+**Phiên bản văn bản: 5** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -72,6 +72,10 @@ Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không 
   `tsuguard update install` tải gói đã ký từ GitHub Releases, không gửi gì ngoài yêu cầu GET tệp. Không có kết quả quét,
   đường dẫn, tên repo hay lịch sử nào rời máy. Tính năng duy nhất mở trình duyệt là nút "hướng dẫn thu hồi", và nút đó chỉ
   mở trang của nhà cung cấp (GitHub, AWS...) khi bạn bấm.
+- Khay chạy nền **không có trình duyệt nhúng** (ADR-0014). Cửa sổ Tsu Guard chỉ được tạo khi bạn bấm "Mở Tsu Guard" và bị
+  huỷ khi bạn đóng. Trong lúc cửa sổ mở, thành phần WebView2 của Windows (không phải mã Tsu Guard) có thể tự giữ một kết
+  nối tới Microsoft; trang của Tsu Guard bị CSP chặn mọi kết nối mạng nên kết nối đó không mang dữ liệu Tsu Guard nào. Muốn
+  không có cả kết nối này: dùng thông báo, menu khay hoặc CLI `tsuguard`.
 - Không lưu, không sao lưu, không đồng bộ giá trị secret.
 - Không đọc clipboard khi chưa có đồng ý. Không đọc lịch sử clipboard (Win+V).
 - Không tự xoá tệp, không tự sửa mã của bạn. Thêm `.gitignore` hay đánh dấu dương tính giả chỉ xảy ra khi bạn bấm.

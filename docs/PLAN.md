@@ -514,13 +514,37 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
             (chặn ⇒ dùng bản đệm, không khoá; nối ⇒ bản kê thật kiểm chữ ký đạt)
       - [x] Khay: WebView2 gọi `edge.microsoft.com` ⇒ thêm `additionalBrowserArgs` làm cứng ở `tauri.conf.json` ⇒ 0 yêu cầu qua
             proxy trong 120 s
-      - [ ] 👤 **Còn lại**: tiến trình CHÍNH `msedgewebview2.exe` của khay giữ một kết nối TCP thẳng tới Microsoft
-            (`2603:1046:c01:…:443`, bỏ qua `--proxy-server` - ngoài ngăn mạng Chromium, chưa xác định dịch vụ). Cần chủ dự án
-            chọn hướng + ADR: (a) chính sách WebView2/Edge của Windows (registry) tắt dữ liệu chẩn đoán rồi đo lại;
-            (b) khai ngoại lệ E5 "thành phần HĐH, không mang dữ liệu Tsu Guard"; (c) khay không dùng WebView (menu khay +
-            thông báo gốc, cửa sổ mở khi người dùng bấm). Agent đề xuất (a) rồi (c) nếu không tắt được
+      - [x] **Hướng (d) - xong 03/12/2026 (ADR-0014)**: khay khởi động KHÔNG tạo WebView (`"create": false`, tạo khi bấm "Mở"
+            hoặc `--open`; đóng ⇒ huỷ, WebView2 thoát, khay vẫn chạy). `do-mang.sh khay` đo 2 pha: **nền 0 yêu cầu/0 TCP/0
+            tiến trình WebView2**; pha mở 0 yêu cầu qua proxy, 1 kết nối thẳng của WebView2 (`2603:1046:c01:…:443`, thành phần
+            Windows - công bố ở `PRIVACY.md` v5 mục 4, KHÔNG khai E5 vì khuôn E5 không mô tả được; đề xuất bộ quy ước phiếu
+            `20261203-KN6`); đóng ⇒ WebView2 thoát < 1 s, 0 kết nối ⇒ ĐẠT. THREAT_MODEL T-N1. Bác (a) sửa chính sách Edge toàn
+            máy, (b) chỉ khai báo, (c) viết lại giao diện
       - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
 - [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+
+## Kế hoạch huy hiệu
+
+Theo bộ quy ước `CERTIFICATION.md` mục 2-3 + ADR-0012 (phiếu HH1, 03/12/2026). Loại sản phẩm: app Windows (+ CLI, phần chạy trong
+WSL) + website sản phẩm ⇒ C1-C7, C9. Repo **Private** và chưa phát hành (ADR-0010: cấm Public, khoá ký, build phát hành tới khi XK3
+đóng) ⇒ chưa lập hồ sơ nào. Không có bản Android (ADR-0009, `AGENTS.md` B.1) ⇒ C8 không áp dụng. Trả lời hồ sơ: đúng sự thật, bằng
+chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egress.json` + `PRIVACY.md` + kết quả `scripts/do-mang.sh`.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
+| C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa - sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
+| C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
+| C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
+| C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (chủ dự án 03/12/2026: mục tiêu mọi dự án 0 đồng, chỉ làm khi mọi bước đăng ký/duyệt miễn phí) | - | - | - |
+| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (như C10) | - | - | - |
+
+Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
