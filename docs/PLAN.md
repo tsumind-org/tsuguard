@@ -571,8 +571,13 @@ Nghiệm thu: đạt. 👤 tuỳ chọn: bấm biểu tượng khay sau khi đó
       về từ điện thoại (~1,7 GB). Mới: `tsuguard_core::cloud` (thuộc tính `OFFLINE`/`RECALL_ON_*` từ siêu dữ liệu) ⇒ bộ quét lõi,
       S7, `exposure` không mở/không đi vào, báo `cloud_only`. Đo thật: > 5 phút ⇒ 8,3 s (103 599 mục, 2 878 bỏ qua). Kèm:
       `scripts/test-windows.sh` dọn `%TEMP%\tsuguard-test` trước/sau (test để sót do tệp chỉ-đọc), test `history` gom vào đó
-- [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
-- [ ] Chạy lại P0-1/P0-3 trên Windows sạch
+- [x] Khay Tauri trên Windows nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D): làm ở P4b-dev (`wsl.exe` ⇄
+      `ipc-relay`); 03/12/2026 dựng lại với mã P4b, cài bản dev, khay chạy. AUMID `TsuDEV.TsuGuard` ⇒ P7 (chỉ hiệu lực qua lối
+      tắt Start menu do bộ cài tạo - xem P4b-dev)
+- [x] Chạy lại P0-1/P0-3 trên Windows đã cài lại (29/11, posture 0 IOC) - 03/12/2026: P0-1 `agent test-notify` kênh toast từ
+      WSL 1 111 ms, từ `tsuguard.exe` gốc 733 ms. P0-3 `spikes/p0-3-git-hooks/run.sh` + Git for Windows 2.56.1 + husky 9.1.7:
+      **9/9** (khớp ADR-0005; tham số 4 phải là đường dẫn `C:/...` - thiếu thì hook báo không chạy). Lefthook trên Windows: chưa
+      kiểm (ngoài ADR-0005; npm trong WSL không cài được binary Windows - cần Node phía Windows)
 - [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
       trong WSL), test ≥ 2 bản WSL; THREAT_MODEL đường `\\wsl.localhost`
 

@@ -35,8 +35,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       dữ liệu thật qua cầu nối `wsl.exe` ⇄ `ipc-relay` (ADR-0003 mục 7). Sau đó chặng 2 chờ XK3
 - [ ] **Phase P4b** (nhánh `feat/p4b-windows-msvc`, PR #14) - đã xong: engine/CLI trên MSVC, 11 bộ test Windows gốc
       (`scripts/test-windows.sh`), S7 ACL Windows (03/12/2026, ADR-0012: crate `tsuguard-winacl` là nơi DUY NHẤT có `unsafe` ⇒
-      👤 nên rà `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR). Còn: khay Windows qua IPC (AUMID), P0-1/P0-3 trên Windows
-      sạch, ADR-0011 `wsl install|uninstall|sync`. `audit` Windows > 5 phút ĐÃ SỬA 03/12 (tệp đám mây Phone Link bị tải về khi
+      👤 nên rà `crates/tsuguard-winacl/src/ffi.rs` khi duyệt PR), khay Windows qua IPC (AUMID ⇒ P7), P0-1/P0-3 trên Windows
+      đã cài lại (toast 733 ms; husky 9/9). **Còn**: ADR-0011 `wsl install|uninstall|sync` (mục cuối P4b). `audit` Windows > 5 phút ĐÃ SỬA 03/12 (tệp đám mây Phone Link bị tải về khi
       mở ⇒ `tsuguard_core::cloud`, nay 8,3 s; T-D4). 👤 lần chạy cũ đã kéo ~1,7 GB vào `%USERPROFILE%\CrossDevice` (MAKET.zip
       930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong `Download` của điện thoại có
       `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại
