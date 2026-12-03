@@ -95,6 +95,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       `eol=lf`); `audit` không nhận ra khoá ký do git theo dõi khi đường dẫn là tên ngắn 8.3 (sửa: chuẩn hoá trong `in_repo`);
       nhãn `cargo publish` in `src\lib.rs` (sửa: dùng `/`)
 
+- [~] **Phase PK** (ADR-0015): **PK1 xong 03/12/2026** (nhánh `feat/pk1-tsubak`): crate `crates/tsuguard-tsubak` = bản chép
+      NGUYÊN module `tsubak` của tsulink `75b244a` (Apache-2.0, `SOURCE.md` ghi sha256 + 4 chỗ sửa; test `tests/nguon_ghim.rs`
+      ghim 9 tệp nguyên). 36 vector chéo + 23 test nhập/xuất/zip bom/đường dẫn thoát xanh (1 test bộ nhớ 1 GiB `#[ignore]` như
+      nguồn); clippy/deny/audit/machete đạt; 3 target fuzz `tsubak_*` thêm vào `fuzz/run.sh`. Phiếu `20261203-KN10` gửi tsulink
+      (đề xuất tách crate `tsubak` không mạng). Bước kế: **PK2** `tsuguard export`
+
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
 - [x] Binary dùng riêng `~/.cargo/bin/tsuguard` (`cargo install --path crates/tsuguard-cli --locked`; không phải bản phát hành -

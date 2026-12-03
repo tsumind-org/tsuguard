@@ -15,6 +15,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 tsuguard-core = { path = "../crates/tsuguard-core" }
 tsuguard-agent = { path = "../crates/tsuguard-agent" }
+tsuguard-tsubak = { path = "../crates/tsuguard-tsubak" }
 serde_json = "1.0.154"
 
 [[bin]]
@@ -72,6 +73,27 @@ debug = 1
 [[bin]]
 name = "archive_list"
 path = "fuzz_targets/archive_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tsubak_open"
+path = "fuzz_targets/tsubak_open.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tsubak_inner"
+path = "fuzz_targets/tsubak_inner.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tsubak_payload"
+path = "fuzz_targets/tsubak_payload.rs"
 test = false
 doc = false
 bench = false

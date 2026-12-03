@@ -1,0 +1,25 @@
+[package]
+name = "tsuguard-tsubak"
+description = "Khuôn sao lưu .tsubak bản 1 - bản chép nguyên module tsubak của tsulink (ADR-0015 mục 2.4, nguồn ở SOURCE.md)"
+version.workspace = true
+edition.workspace = true
+# Giữ giấy phép của mã nguồn gốc (tsulink, Apache-2.0, cùng chủ bản quyền) - xem LICENSE, NOTICE của crate này.
+license = "Apache-2.0"
+rust-version.workspace = true
+publish.workspace = true
+
+# Phụ thuộc + phiên bản trùng tsulink (crates/tsulink/Cargo.toml) để bản chép chạy giống từng byte. KHÔNG mã mạng.
+[dependencies]
+crc32fast = "1.5.6"
+dryoc = { version = "=2.0.1", default-features = false, features = ["std"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+getrandom = "0.4.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.0"
+unicode-normalization = "0.1.26"
+zeroize = "1.9.2"
+zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints]
+workspace = true

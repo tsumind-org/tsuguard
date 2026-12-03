@@ -1,0 +1,3 @@
+# Test chép nguyên từ tsulink dùng unwrap/expect; mã thư viện vẫn bị cấm (lint workspace).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
