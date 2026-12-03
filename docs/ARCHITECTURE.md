@@ -183,3 +183,27 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
   duy nhất); CSP không `unsafe-inline` cho script, HSTS, `nosniff`, `frame-ancestors 'none'`, `Permissions-Policy` tối
   thiểu; `canonical`, `/og.png`, `sitemap.xml`, `hreflang` vi/en, JSON-LD `SoftwareApplication`; WCAG theo
   `ACCESSIBILITY.md`; không SDK theo dõi.
+
+## 8. Vị trí cài đặt và dữ liệu (`INSTALL_LOCATIONS.md` v1.0.0, phiếu DP-0003, 04/12/2026)
+
+Đối chiếu 04/12/2026 (chưa phát hành bản nào ⇒ chưa có người dùng ngoài; chỉ bản dev trên máy chủ dự án). `<Sp>` = `TsuGuard`, chữ
+thường `tsuguard`. Mọi đường dẫn lấy từ biến của hệ điều hành trong `crates/tsuguard-agent/src/paths.rs`; `TSUGUARD_HOME` ghi đè (test,
+bản di động).
+
+| Loại | Hiện tại (bản dev) | Chuẩn (đích Phase DP-0003) | Ghi chú |
+| --- | --- | --- | --- |
+| Chương trình Windows | chưa đóng gói (`bundle.active: false`) | thư mục theo người dùng của Tauri NSIS (`installMode: "currentUser"`, P7) | không vá công cụ (`INSTALL_LOCATIONS.md` mục 3); `tsuguard.exe` + `wsl\tsuguard` cùng thư mục chương trình |
+| Cấu hình Windows | `%APPDATA%\TsuGuard` | `%APPDATA%\TsuMIND\TsuGuard` | `config.toml`, `ioc/` - theo người dùng sang máy khác được |
+| Dữ liệu Windows | `%LOCALAPPDATA%\TsuGuard` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data` | **gắn với máy** (MAY, mục 2): khoá HMAC/vân tay bọc DPAPI, mốc neo lịch sử, SQLite cảnh báo, `wsl.json` liệt kê bản WSL của chính máy này - đi theo hồ sơ roaming sang máy khác sẽ báo động giả "lịch sử bị sửa" (ADR-0008 mục 8) |
+| Bộ đệm Windows | `%LOCALAPPDATA%\TsuGuard\update`, `tmp` | `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` | gói cập nhật tải về, tệp tạm của S5 |
+| Cấu hình Linux/WSL | `~/.config/tsuguard` | `$XDG_CONFIG_HOME/tsumind/tsuguard` | bản WSL chạy theo ADR-0011 |
+| Dữ liệu Linux/WSL | `~/.local/share/tsuguard` | `$XDG_DATA_HOME/tsumind/tsuguard` | |
+| Bộ đệm Linux/WSL | trong thư mục dữ liệu | `$XDG_CACHE_HOME/tsumind/tsuguard` | |
+| Lối tắt | chưa có | Start Menu theo người dùng do NSIS tạo (P7) | |
+
+- Không thư mục nào ở Documents/Desktop/OneDrive; không `HKLM`; tệp xuất `.tsubak` do người dùng chọn qua hộp chọn tệp (luật 5).
+- Đổi chỗ: bản dev đang chạy thật trên máy này (daemon, lịch sử HMAC, `config.toml`) ⇒ Phase DP-0003 chép một lần sang chỗ mới, kiểm đủ,
+  giữ chỗ cũ (mục 6, làm dù chưa phát hành để không mất lịch sử pháp y).
+- Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): hiện `tsuguard update install` mở bộ cài có giao diện và khay mở trình duyệt khi lỗi ⇒
+  chưa đạt; sửa ở Phase DP-0003. `app-integrity.json`: `install_scope: "per-user"`; `silent_update` khai `true` khi luồng 2.7 + test
+  (a)-(e) xong.

@@ -8,11 +8,12 @@ qua `/permissions` không có dạng `Tool(...)` nên không khớp lệnh nào)
   TRUNG       một quy tắc lặp lại trong cùng danh sách (allow/ask/deny)
   CHET        quy tắc `allow`/`ask` trùng hệt một quy tắc `deny` (deny thắng ⇒ allow/ask vô tác dụng)
   MO-HO       cùng quy tắc ở cả `allow` và `ask`
+  QUA-RONG    `allow` cho trọn một công cụ có tác dụng (`Bash`, `Bash(*)`, `Bash(:*)`, `Edit`, `Write(**)`...) - HD-0002
 
 Chỉ đọc và sửa khoá `permissions`; không bao giờ in hay đổi khoá khác (env, hook...).
 
   python3 scripts/kiem-quyen-claude.py              kiểm mọi tệp mặc định; thoát 1 khi có lỗi
-  python3 scripts/kiem-quyen-claude.py --sua        (chủ dự án) sao lưu <tệp>.bak-<giờ> rồi gỡ SAI-KHUON, TRUNG, CHET
+  python3 scripts/kiem-quyen-claude.py --sua        (chủ dự án) sao lưu <tệp>.bak-<giờ> rồi gỡ SAI-KHUON, TRUNG, CHET, QUA-RONG
   python3 scripts/kiem-quyen-claude.py --tep A B    chỉ kiểm các tệp chỉ định
   python3 scripts/kiem-quyen-claude.py --quy-tac "Bash(git push *)"   kiểm một quy tắc trước khi thêm (thoát 1 nếu sai)
 
@@ -37,6 +38,20 @@ CONG_CU = {
 MCP_RE = re.compile(r"^mcp__[A-Za-z0-9_-]+(__[A-Za-z0-9_*-]+)?$")
 QUY_TAC_RE = re.compile(r"^(?P<ten>[A-Za-z_][A-Za-z0-9_-]*)(?:\((?P<chi>.*)\))?$", re.S)
 DANH_SACH = ("allow", "ask", "deny")
+# Công cụ có tác dụng: `allow` trọn công cụ (không chỉ định, hoặc chỉ định toàn ký tự đại diện) mở mọi lệnh/tệp ⇒ QUA-RONG.
+CONG_CU_TAC_DUNG = {"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "Agent", "Task", "Skill"}
+DAI_DIEN_RE = re.compile(r"^[\s*:/.~]*$")
+
+
+def qua_rong(r: object) -> bool:
+    """True khi quy tắc (đã đúng khuôn) cho trọn một công cụ có tác dụng."""
+    if not isinstance(r, str):
+        return False
+    m = QUY_TAC_RE.match(r)
+    if not m or m.group("ten") not in CONG_CU_TAC_DUNG:
+        return False
+    chi = m.group("chi")
+    return chi is None or bool(DAI_DIEN_RE.match(chi))
 
 
 def loi_quy_tac(r: object) -> str | None:
@@ -86,11 +101,13 @@ def kiem_perm(perm: dict) -> list[tuple[str, str, str]]:
     for r in dict.fromkeys(lists["allow"]):
         if r in set(lists["ask"]):
             out.append(("MO-HO", "allow+ask", r))
+        if not loi_quy_tac(r) and qua_rong(r):
+            out.append(("QUA-RONG", "allow", r))
     return out
 
 
 def sua_perm(perm: dict) -> int:
-    """Gỡ SAI-KHUON, TRUNG, CHET; trả về số mục đã gỡ."""
+    """Gỡ SAI-KHUON, TRUNG, CHET và `allow` QUA-RONG; trả về số mục đã gỡ."""
     n = 0
     deny = {r for r in perm.get("deny", []) if isinstance(r, str) and not loi_quy_tac(r)}
     for k in DANH_SACH:
@@ -99,7 +116,7 @@ def sua_perm(perm: dict) -> int:
             continue
         moi, seen = [], set()
         for r in v:
-            if loi_quy_tac(r) or r in seen or (k != "deny" and r in deny):
+            if loi_quy_tac(r) or r in seen or (k != "deny" and r in deny) or (k == "allow" and qua_rong(r)):
                 n += 1
                 continue
             seen.add(r)
@@ -132,6 +149,10 @@ def main() -> int:
 
     if a.quy_tac is not None:
         e = loi_quy_tac(a.quy_tac)
+        if not e and qua_rong(a.quy_tac):
+            e = "QUA-RONG: allow trọn một công cụ có tác dụng - thu hẹp chỉ định"
+            print(e)
+            return 1
         print(f"SAI-KHUON: {e}" if e else "OK: quy tắc đúng khuôn")
         return 1 if e else 0
 

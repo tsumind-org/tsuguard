@@ -1,4 +1,7 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.2.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.3.0)
+
+> **v2.3.0** (04/12/2026, bộ quy ước v13.22.0, gợi ý từ tsuguard - AKB ISS-20261204-0113-78c3): mục 5 bẫy `ETXTBSY` khi test ghi
+> tệp thực thi giả rồi chạy ngay trong tiến trình nhiều luồng.
 
 > **v2.1.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5` từ tsufiles): mục 9 vòng lập trình Debug x64 theo từng stack, mục 10 độ chính
 > xác chuyển đổi đặt trên thời gian build, mục 11 nguyên tắc tinh gọn. Nền: ADR-0009 mục 2.2.1 (một target Windows `x64`).
@@ -52,6 +55,10 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
 - `MUST NOT` có test phụ thuộc thứ tự chạy, phụ thuộc thời gian thật, hay phụ
   thuộc mạng. Cố định đồng hồ, giả lập mạng.
 - `MUST NOT` có `sleep` cố định trong E2E. Chờ theo điều kiện.
+- **Bẫy `ETXTBSY` ("Text file busy")**: test ghi một tệp thực thi giả (script giả lập lệnh) bằng `fs::write`/`open` trong chính tiến trình
+  test rồi `exec` ngay sẽ chập chờn khi bộ chạy test đa luồng: luồng test khác đang `fork` thừa hưởng fd ghi còn mở ⇒ Linux từ chối chạy
+  tệp. `MUST` ghi tệp thực thi giả qua **tiến trình con** (vd. `sh -c 'cat > f; chmod +x f'`) hoặc mở với `O_CLOEXEC` + đóng trước khi chạy
+  và một helper chung cho cả bộ test (mẫu tsuguard `ghi_thuc_thi` ở `tsuguard-agent/src/test_support.rs`). Không "sửa" bằng thử lại/`sleep`.
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
 
 ## 6. Cổng kiểm tự động
