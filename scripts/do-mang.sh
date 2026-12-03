@@ -7,8 +7,9 @@
 #                                 bẫy DNS/TCP ghi đích. Không ra được Internet = chế độ máy bay thật.
 #   scripts/do-mang.sh windows    `tsuguard.exe` gốc: proxy ghi nhật ký (`chan` = máy bay giả lập, `noi` = chỉ E1/E2) + lấy
 #                                 mẫu `Get-NetTCPConnection` của tiến trình (bắt kết nối không đi qua proxy).
-#   scripts/do-mang.sh khay [GIÂY] Khay Windows (Tauri/WebView2) đang cài ở %LOCALAPPDATA%\TsuGuard-dev: chạy lại với
-#                                 proxy cho cả Rust và WebView2 (`--proxy-server`), mặc định 60 giây, rồi mở lại như cũ.
+#   scripts/do-mang.sh khay [GIÂY] Khay Windows (Tauri/WebView2) đang cài ở %LOCALAPPDATA%\TsuGuard-dev, proxy cho cả Rust
+#                                 và WebView2 (`--proxy-server`), mỗi pha mặc định 60 giây: pha nền (không cửa sổ) rồi pha
+#                                 mở cửa sổ + đóng (ADR-0014); xong mở lại khay như cũ.
 #   scripts/do-mang.sh tat-ca
 #
 # Kết quả: thư mục `$DO_MANG_OUT` (mặc định tạm) - `*.tsv` + `bao-cao.md`; thoát 0 = đạt, 1 = vi phạm, 2 = lỗi dùng.
@@ -243,31 +244,85 @@ windows() {
 }
 
 # ---------------------------------------------------------------- Khay Windows ------------------------------------
-khay() {
-  local giay="${1:-60}" la exe dang_chay=0
-  la="$("$WIN/cmd.exe" /d /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')"
-  exe="$(wslpath -u "$la")/TsuGuard-dev/tsuguard-tray.exe"
-  [[ -f "$exe" ]] || die "chưa cài khay dev - chạy: scripts/tray-windows-dev.sh install"
-  "$WIN/tasklist.exe" /FI "IMAGENAME eq tsuguard-tray.exe" 2>/dev/null | grep -qi tsuguard-tray && dang_chay=1
-  "$WIN/taskkill.exe" /IM tsuguard-tray.exe /F >/dev/null 2>&1 || true
-  sleep 2
+# ADR-0014 (hướng (d)): khay chạy nền KHÔNG có WebView. Đo 2 pha, mỗi pha một lần chạy mới, cùng proxy CHẶN:
+#   nen  khởi động bình thường (không cửa sổ) - phải 0 yêu cầu, 0 kết nối TCP, 0 tiến trình WebView2;
+#   mo   `--open` (như người dùng bấm "Mở") - 0 yêu cầu qua proxy; kết nối thẳng của tiến trình WebView2 là ngoại lệ đã
+#        khai (ADR-0014, ghi riêng); rồi đóng cửa sổ ⇒ WebView2 phải thoát hết (<= 15 s), khay vẫn chạy, 10 s sau 0 kết nối.
+dem_wv() {
+  "$PS" -NoProfile -NonInteractive -Command "@(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" -EA 0 |
+    Where-Object { \$_.CommandLine -match 'tsuguard' }).Count" </dev/null 2>/dev/null | tr -d '\r\n '
+}
+khay_con_chay() { "$WIN/tasklist.exe" /FI "IMAGENAME eq tsuguard-tray.exe" 2>/dev/null | grep -qi tsuguard-tray; }
+khay_tat() { "$WIN/taskkill.exe" /IM tsuguard-tray.exe /F >/dev/null 2>&1 || true; sleep 2; }
+# Gửi WM_CLOSE tới cửa sổ chính (như bấm nút X) - không giết tiến trình. `CloseMainWindow()` có thể không ăn khi cửa sổ
+# đang bận ⇒ gửi lại tới khi cửa sổ "Tsu Guard" biến mất (tối đa 10 s); in `dong` hoặc `khong-dong`.
+dong_cua_so() {
+  "$PS" -NoProfile -NonInteractive -Command "
+    for (\$i = 0; \$i -lt 20; \$i++) {
+      \$w = @(Get-Process tsuguard-tray -EA 0 | Where-Object { \$_.MainWindowTitle -eq 'Tsu Guard' })
+      if (-not \$w.Count) { 'dong'; exit }
+      \$w | ForEach-Object { [void]\$_.CloseMainWindow() }
+      Start-Sleep -Milliseconds 500
+    }
+    'khong-dong'" </dev/null 2>/dev/null | tr -d '\r\n '
+}
+# Chờ tiến trình WebView2 của khay thoát hết (tối đa 15 s); in số còn lại + số giây đã chờ.
+cho_wv_thoat() {
+  local i n
+  for i in $(seq 0 15); do
+    n="$(dem_wv)"
+    [[ "$n" == 0 ]] && break
+    sleep 1
+  done
+  echo "$n $i"
+}
 
-  echo "▶ Khay: chạy $giay giây với proxy CHẶN cho Rust + WebView2"
-  bat_proxy chan "$OUT/khay-proxy.log"
-  local mau
-  mau="$(lay_mau_bat "$OUT/khay-tcp.log" "$OUT/khay-tcp.dung")"
+khay_chay() { # $1 = pha, $2.. = tham số khay
+  local pha="$1"; shift
+  local co
   # Biến môi trường này có thể THAY cờ app tự đặt ⇒ luôn đưa lại đúng `additionalBrowserArgs` của tauri.conf.json
   # (hoặc DO_MANG_WV2_THEM để thử tổ hợp khác) kèm proxy - đo đúng cấu hình phát hành.
-  local co
   co="${DO_MANG_WV2_THEM-$(python3 -I -c 'import json,sys; w=json.load(open(sys.argv[1]))["app"]["windows"][0]; print(w.get("additionalBrowserArgs",""))' "$ROOT/apps/tray/src-tauri/tauri.conf.json")}"
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--proxy-server=$PROXY $co" \
     WSLENV="WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS${WSLENV:+:$WSLENV}" \
-    voi_proxy "$exe" </dev/null >/dev/null 2>&1 &
+    voi_proxy "$KHAY_EXE" "$@" </dev/null >/dev/null 2>&1 &
+}
+
+khay() {
+  local giay="${1:-60}" la dang_chay=0 mau
+  la="$("$WIN/cmd.exe" /d /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')"
+  KHAY_EXE="$(wslpath -u "$la")/TsuGuard-dev/tsuguard-tray.exe"
+  [[ -f "$KHAY_EXE" ]] || die "chưa cài khay dev - chạy: scripts/tray-windows-dev.sh install"
+  khay_con_chay && dang_chay=1
+  khay_tat
+
+  echo "▶ Khay pha nền: $giay giây, không mở cửa sổ, proxy CHẶN cho Rust + WebView2"
+  bat_proxy chan "$OUT/khay-nen-proxy.log"
+  mau="$(lay_mau_bat "$OUT/khay-nen-tcp.log" "$OUT/khay-nen-tcp.dung")"
+  khay_chay nen
   sleep "$giay"
-  "$WIN/taskkill.exe" /IM tsuguard-tray.exe /F >/dev/null 2>&1 || true
-  sleep 2
-  lay_mau_tat "$mau" "$OUT/khay-tcp.dung"
+  dem_wv > "$OUT/khay-nen-wv.txt"
+  khay_con_chay && echo 1 > "$OUT/khay-nen-song.txt" || echo 0 > "$OUT/khay-nen-song.txt"
+  khay_tat
+  lay_mau_tat "$mau" "$OUT/khay-nen-tcp.dung"
   tat_proxy
+
+  echo "▶ Khay pha mở cửa sổ: $giay giây với --open, rồi đóng cửa sổ + 10 giây"
+  bat_proxy chan "$OUT/khay-mo-proxy.log"
+  mau="$(lay_mau_bat "$OUT/khay-mo-tcp.log" "$OUT/khay-mo-tcp.dung")"
+  khay_chay mo --open
+  sleep "$giay"
+  dem_wv > "$OUT/khay-mo-wv-mo.txt"
+  lay_mau_tat "$mau" "$OUT/khay-mo-tcp.dung"
+  dong_cua_so > "$OUT/khay-mo-dong.txt"
+  cho_wv_thoat > "$OUT/khay-mo-wv-dong.txt"
+  mau="$(lay_mau_bat "$OUT/khay-dong-tcp.log" "$OUT/khay-dong-tcp.dung")"
+  sleep 10
+  khay_con_chay && echo 1 > "$OUT/khay-dong-song.txt" || echo 0 > "$OUT/khay-dong-song.txt"
+  lay_mau_tat "$mau" "$OUT/khay-dong-tcp.dung"
+  khay_tat
+  tat_proxy
+
   if [[ "$dang_chay" == 1 ]]; then
     "$ROOT/scripts/tray-windows-dev.sh" run >/dev/null || true
     echo "  (đã mở lại khay như trước)"
@@ -332,13 +387,32 @@ kiem_windows() {
 }
 
 kiem_khay() {
-  [[ -f "$OUT/khay-tcp.log" ]] || return 0
-  touch "$OUT/khay-proxy.log"
-  echo "## Khay Windows (Rust + WebView2 qua proxy chặn)"
-  echo "Yêu cầu qua proxy: $(grep -c . "$OUT/khay-proxy.log" || true) - $(cut -f2 "$OUT/khay-proxy.log" | sort -u | xargs)"
-  echo "Kết nối TCP không qua proxy (lấy mẫu): $(sort -u "$OUT/khay-tcp.log" 2>/dev/null | grep -c . || true)"
-  grep -q . "$OUT/khay-proxy.log" && vi_pham "khay ra mạng: $(cut -f2 "$OUT/khay-proxy.log" | sort -u | xargs)"
-  grep -q . "$OUT/khay-tcp.log" 2>/dev/null && vi_pham "khay có kết nối TCP không qua proxy: $(sort -u "$OUT/khay-tcp.log" | xargs)"
+  [[ -f "$OUT/khay-nen-tcp.log" ]] || return 0
+  touch "$OUT"/khay-{nen,mo}-proxy.log "$OUT"/khay-{nen,mo,dong}-tcp.log
+  local f
+  echo "## Khay Windows (Rust + WebView2 qua proxy chặn; ADR-0014)"
+  echo "### Pha nền (không mở cửa sổ)"
+  echo "Yêu cầu qua proxy: $(grep -c . "$OUT/khay-nen-proxy.log" || true); kết nối TCP (lấy mẫu): $(sort -u "$OUT/khay-nen-tcp.log" | grep -c . || true); tiến trình WebView2: $(cat "$OUT/khay-nen-wv.txt")"
+  [[ "$(cat "$OUT/khay-nen-song.txt")" == 1 ]] || vi_pham "khay pha nền không chạy (tự thoát?)"
+  [[ "$(cat "$OUT/khay-nen-wv.txt")" == 0 ]] || vi_pham "khay pha nền có tiến trình WebView2"
+  grep -q . "$OUT/khay-nen-proxy.log" && vi_pham "khay pha nền ra mạng: $(cut -f2 "$OUT/khay-nen-proxy.log" | sort -u | xargs)"
+  grep -q . "$OUT/khay-nen-tcp.log" && vi_pham "khay pha nền có kết nối TCP: $(sort -u "$OUT/khay-nen-tcp.log" | xargs)"
+  echo
+  echo "### Pha mở cửa sổ (--open) rồi đóng"
+  local wv_con wv_giay
+  read -r wv_con wv_giay < "$OUT/khay-mo-wv-dong.txt"
+  echo "Tiến trình WebView2 khi mở: $(cat "$OUT/khay-mo-wv-mo.txt"); đóng cửa sổ: $(cat "$OUT/khay-mo-dong.txt"); sau đóng còn $wv_con (chờ ${wv_giay} s); khay còn chạy sau đóng: $(cat "$OUT/khay-dong-song.txt")"
+  echo "Yêu cầu qua proxy: $(grep -c . "$OUT/khay-mo-proxy.log" || true) - $(cut -f2 "$OUT/khay-mo-proxy.log" | sort -u | xargs)"
+  f="$(grep -v '^msedgewebview2' "$OUT/khay-mo-tcp.log" | sort -u || true)"
+  echo "Kết nối TCP thẳng của WebView2 khi cửa sổ mở (ngoại lệ ADR-0014, chỉ ghi nhận): $(grep '^msedgewebview2' "$OUT/khay-mo-tcp.log" | sort -u | grep -c . || true) - $(grep '^msedgewebview2' "$OUT/khay-mo-tcp.log" | cut -f3 | sort -u | xargs)"
+  echo "Kết nối TCP sau khi đóng (lấy mẫu 10 s): $(sort -u "$OUT/khay-dong-tcp.log" | grep -c . || true)"
+  [[ "$(cat "$OUT/khay-mo-wv-mo.txt")" -gt 0 ]] 2>/dev/null || vi_pham "pha mở: không thấy tiến trình WebView2 (cửa sổ không mở?)"
+  [[ "$(cat "$OUT/khay-mo-dong.txt")" == dong ]] || vi_pham "không đóng được cửa sổ bằng WM_CLOSE"
+  [[ "$wv_con" == 0 ]] || vi_pham "đóng cửa sổ 15 s mà WebView2 chưa thoát ($wv_con tiến trình)"
+  [[ "$(cat "$OUT/khay-dong-song.txt")" == 1 ]] || vi_pham "đóng cửa sổ làm thoát cả khay"
+  grep -q . "$OUT/khay-mo-proxy.log" && vi_pham "khay pha mở ra mạng qua proxy: $(cut -f2 "$OUT/khay-mo-proxy.log" | sort -u | xargs)"
+  [[ -z "$f" ]] || vi_pham "pha mở: kết nối TCP không phải của WebView2: $(echo "$f" | xargs)"
+  grep -q . "$OUT/khay-dong-tcp.log" && vi_pham "sau khi đóng cửa sổ còn kết nối TCP: $(sort -u "$OUT/khay-dong-tcp.log" | xargs)"
   echo
 }
 

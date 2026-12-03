@@ -7,11 +7,12 @@
 use serde_json::Value;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Manager};
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::revoke;
 
 const MAX_ALERTS: usize = 200;
+const MAIN: &str = "main";
 
 /// Linux/WSLg: nói thẳng với Unix socket của daemon.
 #[cfg(unix)]
@@ -137,12 +138,31 @@ fn open_guide(app: AppHandle, provider: String) -> Result<(), String> {
     }
 }
 
+/// Hướng (d) của Phase PE (ADR-0014): khay KHÔNG giữ WebView chạy nền. Cửa sổ (và tiến trình WebView2/WebKit của nó)
+/// chỉ được tạo khi người dùng bấm "Mở"; đóng cửa sổ ⇒ huỷ hẳn, tiến trình WebView thoát. Cấu hình cửa sổ vẫn nằm trong
+/// `tauri.conf.json` (`"create": false`) - CSP, cờ làm cứng WebView2 giữ nguyên một chỗ.
 fn show_main(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        return;
     }
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == MAIN) else {
+        eprintln!("tauri.conf.json thiếu cửa sổ \"{MAIN}\"");
+        return;
+    };
+    match tauri::WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
+        Ok(window) => {
+            let _ = window.set_focus();
+        }
+        Err(e) => eprintln!("không mở được cửa sổ Tsu Guard: {e}"),
+    }
+}
+
+/// Tham số dòng lệnh `--open`: mở cửa sổ ngay khi khởi động (đo mạng pha "mở cửa sổ", lối tắt người dùng tự đặt).
+fn open_at_start() -> bool {
+    std::env::args().skip(1).any(|a| a == "--open")
 }
 
 /// Trạng thái đồng ý (S6 clipboard) + phiên bản văn bản quyền riêng tư hiện hành của daemon.
@@ -206,24 +226,36 @@ fn main() {
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
-            // Môi trường không có khay hệ thống (vd. WSLg): cửa sổ vẫn dùng được.
-            if let Err(e) = tray.build(app) {
-                eprintln!("không tạo được biểu tượng khay: {e}");
+            // Môi trường không có khay hệ thống (vd. WSLg): không có chỗ bấm "Mở" ⇒ mở cửa sổ ngay, đóng cửa sổ = thoát.
+            let has_tray = match tray.build(app) {
+                Ok(_) => true,
+                Err(e) => {
+                    eprintln!("không tạo được biểu tượng khay: {e}");
+                    false
+                }
+            };
+            if !has_tray || open_at_start() {
+                show_main(app.handle());
             }
             Ok(())
         })
-        .on_window_event(|window, event| {
-            // Đóng cửa sổ = ẩn xuống khay; thoát bằng menu khay.
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && window.app_handle().tray_by_id("main").is_some()
-            {
-                api.prevent_close();
-                let _ = window.hide();
-            }
-        })
-        .run(tauri::generate_context!());
-    if let Err(e) = result {
-        eprintln!("Tsu Guard (khay) lỗi: {e}");
-        std::process::exit(1);
-    }
+        .build(tauri::generate_context!());
+    let app = match result {
+        Ok(app) => app,
+        Err(e) => {
+            eprintln!("Tsu Guard (khay) lỗi: {e}");
+            std::process::exit(1);
+        }
+    };
+    app.run(|app, event| {
+        // Đóng cửa sổ cuối cùng ⇒ cửa sổ bị huỷ (WebView thoát) nhưng khay vẫn chạy; thoát thật chỉ qua menu
+        // "Thoát khay" (`app.exit(0)` mang mã thoát ⇒ không chặn).
+        if let tauri::RunEvent::ExitRequested {
+            code: None, api, ..
+        } = event
+            && app.tray_by_id("main").is_some()
+        {
+            api.prevent_exit();
+        }
+    });
 }

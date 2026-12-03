@@ -514,17 +514,12 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
             (chặn ⇒ dùng bản đệm, không khoá; nối ⇒ bản kê thật kiểm chữ ký đạt)
       - [x] Khay: WebView2 gọi `edge.microsoft.com` ⇒ thêm `additionalBrowserArgs` làm cứng ở `tauri.conf.json` ⇒ 0 yêu cầu qua
             proxy trong 120 s
-      - [ ] **Còn lại - hướng đã chốt 03/12/2026 (chủ dự án ủy quyền agent chọn): (d) khay không giữ WebView chạy nền.**
-            Bước: (1) khay khởi động KHÔNG tạo cửa sổ (`tauri.conf.json` bỏ cửa sổ tĩnh / `visible:false` + tạo `WebviewWindow` khi
-            người dùng bấm "Mở"; đóng ⇒ `destroy()` để tiến trình WebView2 thoát); thông báo + menu khay chạy không cần WebView;
-            (2) `do-mang.sh khay`: pha nền (không mở cửa sổ) phải 0 kết nối, pha mở cửa sổ đo riêng; (3) ADR-0014 (bác (a) sửa chính
-            sách Edge toàn máy, (b) chỉ khai báo, (c) viết lại giao diện) + khai `network-egress.json` ngoại lệ "WebView2 của HĐH
-            khi người dùng mở cửa sổ, CSP chặn mọi kết nối từ trang, không mang dữ liệu Tsu Guard"; (4) THREAT_MODEL + PRIVACY nếu cần.
-            Ghi chú đo cũ: tiến trình CHÍNH `msedgewebview2.exe` của khay giữ một kết nối TCP thẳng tới Microsoft
-            (`2603:1046:c01:…:443`, bỏ qua `--proxy-server` - ngoài ngăn mạng Chromium, chưa xác định dịch vụ). Cần chủ dự án
-            chọn hướng + ADR: (a) chính sách WebView2/Edge của Windows (registry) tắt dữ liệu chẩn đoán rồi đo lại;
-            (b) khai ngoại lệ E5 "thành phần HĐH, không mang dữ liệu Tsu Guard"; (c) khay không dùng WebView (menu khay +
-            thông báo gốc, cửa sổ mở khi người dùng bấm). Agent đề xuất (a) rồi (c) nếu không tắt được
+      - [x] **Hướng (d) - xong 03/12/2026 (ADR-0014)**: khay khởi động KHÔNG tạo WebView (`"create": false`, tạo khi bấm "Mở"
+            hoặc `--open`; đóng ⇒ huỷ, WebView2 thoát, khay vẫn chạy). `do-mang.sh khay` đo 2 pha: **nền 0 yêu cầu/0 TCP/0
+            tiến trình WebView2**; pha mở 0 yêu cầu qua proxy, 1 kết nối thẳng của WebView2 (`2603:1046:c01:…:443`, thành phần
+            Windows - công bố ở `PRIVACY.md` v5 mục 4, KHÔNG khai E5 vì khuôn E5 không mô tả được; đề xuất bộ quy ước phiếu
+            `20261203-KN6`); đóng ⇒ WebView2 thoát < 1 s, 0 kết nối ⇒ ĐẠT. THREAT_MODEL T-N1. Bác (a) sửa chính sách Edge toàn
+            máy, (b) chỉ khai báo, (c) viết lại giao diện
       - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
 - [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
 

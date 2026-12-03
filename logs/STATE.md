@@ -50,8 +50,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
       Đã đẩy 03/12/2026 (tài khoản máy đạt lại): **PR #15** (base `feat/p4b-windows-msvc`) - 👤 duyệt (chạm mạng + `PRIVACY.md`)
 - [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, PR #15): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
-      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: thêm cờ làm cứng WebView2 (`tauri.conf.json`), còn 1 kết nối thẳng
-      của tiến trình chính WebView2 ⇒ 👤 chọn hướng (a)/(b)/(c) trong PLAN rồi ADR.
+      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
+      WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
+      chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
+      Còn lại của Phase PE: chế độ máy bay THẬT trên máy sạch (P7, chờ XK3) + `/privacy` website (PW).
       **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
       SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
       đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
