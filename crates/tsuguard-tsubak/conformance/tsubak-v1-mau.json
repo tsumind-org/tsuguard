@@ -1,0 +1,11 @@
+{
+  "format": "tsubak-v1-mau",
+  "adr": "ADR-0006",
+  "notes": "Ba tệp .tsubak mẫu do tsulink v0.8.1 (79a40e3) ghi - vector chỉ THÊM, mọi bản sau PHẢI mở được. Mật khẩu thử CÔNG KHAI có chủ đích, không phải bí mật. nhieu.bin = xorshift64 (x^=x<<13; x^=x>>7; x^=x<<17; byte = x & 0xff) từ seed.",
+  "app": "qulythuchi",
+  "password": "Mật khẩu sao lưu 2026",
+  "created_at": 1795000000,
+  "schema_version": 3,
+  "files": ["tsubak-v1-mau-plain.tsubak", "tsubak-v1-mau-enc.tsubak", "tsubak-v1-mau-enc-nhieu-khoi.tsubak"],
+  "nhieu_bin": {"path": "files/nhieu.bin", "size": 150000, "seed": "0x9E3779B97F4A7C15"}
+}

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/tsuguard-core", "crates/tsuguard-agent", "crates/tsuguard-cli", "crates/tsuguard-winacl"]
+members = ["crates/tsuguard-core", "crates/tsuguard-agent", "crates/tsuguard-cli", "crates/tsuguard-tsubak", "crates/tsuguard-winacl"]
 # Khay Tauri là workspace riêng (cây phụ thuộc GUI lớn): apps/tray/src-tauri.
 exclude = ["apps/tray/src-tauri"]
 

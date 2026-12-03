@@ -657,7 +657,7 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
 Một ngữ cảnh một bước lớn; mỗi bước một PR.
 
 - [x] ADR-0015 + phiếu `20261203-HD9` (bộ quy ước: huy hiệu chấm than vàng/đỏ toàn hệ, chủ dự án yêu cầu) - 03/12/2026
-- [ ] PK1 - crate `crates/tsuguard-tsubak`: chép nguyên `tsubak` của tsulink (`SOURCE.md` ghi commit + sha256 từng tệp), bỏ
+- [x] PK1 - crate `crates/tsuguard-tsubak`: chép nguyên `tsubak` của tsulink (`SOURCE.md` ghi commit + sha256 từng tệp), bỏ
       `CancelToken`/`crate::Error` bằng kiểu lỗi riêng, 36 vector chéo + test nhập/xuất/zip bom/đường dẫn thoát chạy xanh;
       `cargo deny`/`audit`/`machete` đạt; phiếu tới tsulink đề xuất tách crate `tsubak` không mạng
 - [ ] PK2 - `tsuguard export --out <tệp> [--no-encrypt]` (mật khẩu qua stdin, mặc định mã hoá, danh sách tệp theo ADR-0015
