@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
-**Phiên bản văn bản: 5** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014). Số này phải khớp `PRIVACY_VERSION` trong
+**Phiên bản văn bản: 6** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -62,6 +62,13 @@ Các tệp có quyền 600 và nằm trong thư mục 700.
 | `posture-baseline.json` | Mốc S8: dấu băm SHA-256 của các task/autorun bạn đã chấp nhận | Không |
 | `fingerprint.key`, khoá lịch sử | Khoá HMAC sinh ngẫu nhiên trên máy (Windows bọc DPAPI) | Không (là khoá của Tsu Guard) |
 
+**Xuất dữ liệu** (`tsuguard export`, hoặc nút "Xuất dữ liệu" của ứng dụng khay - ADR-0015): chỉ khi bạn chạy/bấm, Tsu Guard
+ghi MỘT tệp `.tsubak` vào đúng nơi bạn chọn, quyền 600, mặc định mã hoá bằng mật khẩu bạn đặt (Argon2id +
+XChaCha20-Poly1305; mật khẩu chỉ đọc qua stdin, không lưu ở đâu). Tệp gồm: `history.jsonl` và các bản lưu
+`history.jsonl.pre-*`, cảnh báo của daemon (từ `agent.sqlite`, dạng JSON), `consent.json`, `bypass.jsonl`, `reports/*.md`,
+`config.toml`, `ioc/*.toml`. KHÔNG gồm khoá HMAC/khoá lịch sử, mốc neo, bộ đệm cập nhật, bản sao lưu cấu hình công cụ khác.
+Tệp không được gửi đi đâu; bạn tự giữ. Chọn `--no-encrypt` thì ai có tệp cũng đọc được (vẫn chỉ là bản che + vân tay).
+
 Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không ghi log gỡ lỗi chứa nội dung bạn gõ hay chép.
 
 ## 4. Không làm gì
@@ -96,4 +103,5 @@ Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không 
 
 - `tsuguard uninstall` gỡ cổng Git, hook Claude Code và đoạn tích hợp shell. Các tệp cấu hình được khôi phục đúng từng
   byte theo bản sao lưu.
+- Muốn giữ lại lịch sử trước khi xoá: `tsuguard export --out du-lieu.tsubak` (mục 3).
 - Muốn xoá dữ liệu: dừng daemon rồi xoá thư mục dữ liệu ở mục 3.

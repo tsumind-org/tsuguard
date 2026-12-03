@@ -99,7 +99,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       NGUYÊN module `tsubak` của tsulink `75b244a` (Apache-2.0, `SOURCE.md` ghi sha256 + 4 chỗ sửa; test `tests/nguon_ghim.rs`
       ghim 9 tệp nguyên). 36 vector chéo + 23 test nhập/xuất/zip bom/đường dẫn thoát xanh (1 test bộ nhớ 1 GiB `#[ignore]` như
       nguồn); clippy/deny/audit/machete đạt; 3 target fuzz `tsubak_*` thêm vào `fuzz/run.sh`, chạy 10 phút/target: open 758 312, inner 190 457, payload 2 699 705 lượt, 0 crash. Phiếu `20261203-KN10` gửi tsulink
-      (đề xuất tách crate `tsubak` không mạng). Bước kế: **PK2** `tsuguard export`
+      (đề xuất tách crate `tsubak` không mạng). PR #28 xanh 9/9 (PK2 = PR mới trên `feat/pk2-xuat`; PR #29 đóng do commit cũ bị GitGuardian báo dương tính giả mật khẩu thử, đẩy ép bị chặn), agent đã rà làn B (`.gitleaksignore` 8 dòng vector công khai,
+      LICENSE/NOTICE Apache-2.0); bộ phân loại quyền chặn lệnh Approve/gộp ⇒ chủ dự án chạy, **PR #28 ĐÃ GỘP 03/12/2026** (ffa9ae5).
+      **PK2 xong 03/12/2026** (nhánh `feat/pk2-xuat` xếp trên PK1): `tsuguard export --out TỆP [--no-encrypt] [--overwrite] [--json]`,
+      mật khẩu chỉ qua stdin (terminal ⇒ từ chối), danh sách CHO PHÉP (lịch sử + bản lưu, `alerts.json` từ SQLite, đồng ý, bypass,
+      báo cáo, `config.toml`, `ioc/`), không khoá/mốc neo/`update/`/`backups/`; ghi 600 nguyên tử; `export` vào `allowed_when_locked`;
+      `PRIVACY.md` **v6** (đồng ý S6 cũ hết hiệu lực, chưa ai bật); THREAT_MODEL T-I10; test `tests/export.rs` (xuất ⇒ nhập khớp từng
+      byte, sai mật khẩu, mật khẩu yếu không ghi tệp). Chạy thật: 8 tệp, 25 KB, 600. Bước kế: **PK3** khay Rust (sau khi sync 13.14.0 cho HD9R)
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
       **PK3** sau khi sync 13.14.0 (ADR-0015 mục 2.2 tạm đếm theo `major.minor`)

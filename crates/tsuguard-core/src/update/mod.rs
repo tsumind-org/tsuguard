@@ -154,12 +154,13 @@ pub fn decide_sticky(
 }
 
 /// Lệnh CLI còn chạy được khi bị khoá (ADR-0013 mục 2.4 điểm 2): cập nhật, gỡ cài đặt, xem/xuất dữ liệu (`history`,
-/// APP_INTEGRITY I6), trợ giúp/phiên bản - và mọi lớp bảo vệ tự động (`hook`, `daemon`, cầu nối khay `agent ipc-relay`),
-/// vì Tsu Guard KHÔNG BAO GIỜ ngừng bảo vệ do bản cũ. Còn lại (quét tay, posture, audit, policy, install, wsl...) từ chối.
+/// `export` - APP_INTEGRITY I6, ADR-0015), trợ giúp/phiên bản - và mọi lớp bảo vệ tự động (`hook`, `daemon`, cầu nối
+/// khay `agent ipc-relay`), vì Tsu Guard KHÔNG BAO GIỜ ngừng bảo vệ do bản cũ. Còn lại (quét tay, posture, audit,
+/// policy, install, wsl...) từ chối.
 pub fn allowed_when_locked(command: &str, sub: Option<&str>) -> bool {
     match command {
-        "update" | "uninstall" | "history" | "hook" | "daemon" | "--version" | "-V" | "--help"
-        | "-h" | "help" => true,
+        "update" | "uninstall" | "history" | "export" | "hook" | "daemon" | "--version" | "-V"
+        | "--help" | "-h" | "help" => true,
         "agent" => sub == Some("ipc-relay"),
         _ => false,
     }
@@ -418,6 +419,7 @@ mod tests {
             ("update", None),
             ("uninstall", None),
             ("history", None),
+            ("export", None),
             ("hook", Some("git")),
             ("daemon", None),
             ("agent", Some("ipc-relay")),

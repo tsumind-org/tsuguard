@@ -3,6 +3,7 @@
 mod agent_cmd;
 mod audit_cmd;
 mod claude;
+mod export;
 mod gate;
 mod gate_status;
 mod hook;
@@ -46,6 +47,9 @@ Cách dùng:
   tsuguard history [--all] [--verify]       Xem lịch sử phát hiện; --verify chỉ kiểm chuỗi băm (0 nguyên vẹn, 2 bị sửa)
   tsuguard history rekey --confirm-lost-key [--reason LÝ_DO]
                                             Thay khoá HMAC khi khoá DPAPI cũ mất hẳn (cài lại Windows), ADR-0008 mục 6
+  tsuguard export --out TỆP.tsubak [--no-encrypt] [--overwrite] [--json]
+                                            Xuất lịch sử, cảnh báo, cấu hình ra một tệp .tsubak (ADR-0015), mặc định mã
+                                            hoá; mật khẩu (>= 10 ký tự) đọc từ stdin. Không gồm khoá, mốc neo
   tsuguard policy explain [--remote URL] [ĐƯỜNG_DẪN]
                                             Chính sách chặn/cảnh báo hiệu lực + vì sao (ADR-0007)
   tsuguard hook git [pre-commit | pre-push <remote> <url>]
@@ -277,6 +281,7 @@ fn main() -> ExitCode {
         Some("audit") => audit_cmd::run_audit(&args[1..]),
         Some("hygiene") => audit_cmd::run_hygiene(&args[1..]),
         Some("history") => show_history(&args[1..]),
+        Some("export") => export::run(&args[1..]),
         Some("policy") => policy_cmd::run(&args[1..]),
         Some("install") => install::run(&args[1..], false),
         Some("uninstall") => install::run(&args[1..], true),
