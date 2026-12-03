@@ -547,15 +547,26 @@ fi
 
 # 5j. Kiến trúc phụ trong CI chỉ chạy tay (ADR-0009 mục 2.2.1, phiếu KN5 03/12/2026): job Windows ARM64 (runner `windows-11-arm`,
 #     đích `win-arm64`/`aarch64-pc-windows-msvc`...) tự chạy theo push/PR/tag mà không khai `Ngoại lệ ARM64:` ⇒ TRƯỢT;
-#     runner ARM không phải Windows ⇒ LƯU Ý. Logic + 24 ca test: scripts/check-kien-truc-phu.py, test-check-kien-truc-phu.sh.
+#     runner ARM không phải Windows ⇒ LƯU Ý. Logic + 24 ca test: scripts/check-kien-truc-phu.sh, test-check-kien-truc-phu.sh.
+#     13.10.1 (phiếu LO5): cổng là vỏ .sh nhúng Python - sync cũ (v12.1.1-v13.10.0) chỉ chép `*.sh` nên bản .py 13.10.0 không tới repo
+#     con. Bản ghim >= 13.10.1 mà thiếu cổng = sync hỏng ⇒ TRƯỢT (không còn che bằng LƯU Ý); bản ghim cũ hơn ⇒ LƯU Ý.
 if compgen -G ".github/workflows/*.y*ml" >/dev/null; then
   echo
   echo "5j. Kiến trúc phụ (ARM64) chỉ chạy tay (ADR-0009 mục 2.2.1)"
-  KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.py"
+  KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.sh"
+  [[ -f "$KTP_GATE" ]] || KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.py"
+  ktp_ver="$(tr -d '[:space:]' < "$STD_DIR/VERSION" 2>/dev/null || true)"
   if [[ ! -f "$KTP_GATE" ]]; then
-    warn "thiếu $KTP_GATE - chạy ./scripts/sync-standards.sh (bộ quy ước >= 13.10.0)"
+    if [[ -n "$ktp_ver" && "$(printf '%s\n%s\n' 13.10.1 "$ktp_ver" | sort -V | head -n1)" == "13.10.1" ]]; then
+      fail "thiếu $STD_DIR/scripts/check-kien-truc-phu.sh dù bộ quy ước ghim $ktp_ver - sync hỏng; chạy lại ./scripts/sync-standards.sh"
+    else
+      warn "thiếu $STD_DIR/scripts/check-kien-truc-phu.sh - chạy ./scripts/sync-standards.sh (bộ quy ước >= 13.10.1)"
+    fi
   else
-    ktp_out="$(python3 -I "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$?
+    case "$KTP_GATE" in
+      *.sh) ktp_out="$(bash "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
+      *)    ktp_out="$(python3 -I "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
+    esac
     case "$ktp_rc" in
       0) pass "không có job Windows ARM64 tự chạy (hoặc đã khai ngoại lệ có ADR)"
          [[ -n "$ktp_out" ]] && printf '%s\n' "$ktp_out" | sed 's/^/        /' ;;

@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-KN5R-tsuguard (`HD` - quy tắc dùng chung mọi repo có bản Windows)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối, Phase KN5) - **Đến**: repo `tsuguard`
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: HOÀN THÀNH (03/12/2026; cổng 5j chạy bằng bản trung tâm do lỗi sync - phiếu LO5 bộ quy ước)
+- **Trạng thái**: HOÀN THÀNH (03/12/2026; sync `v13.10.1` sửa LO5 ⇒ cổng 5j chạy thật trong repo, ĐẠT)
 - **Ưu tiên / hạn**: cao - chủ dự án yêu cầu MUST; sync bộ quy ước `13.10.0` và xử lý trong 7 ngày (10/12/2026)
 - **Chuẩn**: bộ quy ước `v13.10.0` - ADR-0009 mục 2.2.1, `TESTING_QUALITY.md` v2.1.0 mục 9-11, `PRODUCT_POLICY.md` v5.4.0 mục 2.2,
   cổng `check-standards.sh` 5j (`scripts/check-kien-truc-phu.py`); nguồn: phiếu `20261203-KN5` (tsufiles)
@@ -54,5 +54,7 @@ Chủ dự án chốt 03/12/2026: ưu tiên thời gian xây dựng, không hạ
   6. Sync `v13.10.0` (nhánh `chore/kn5r-standards-13.10.0`); `check-standards.sh` đạt. 5j: sync bỏ sót `check-kien-truc-phu.py`
      (lọc `\.sh$`) ⇒ cổng trong repo chỉ LƯU Ý; chạy bản trung tâm `--root .` ⇒ rc 0 (đạt). Phiếu `20261203-LO5` ở bộ quy ước;
      sync lại khi có bản sửa để 5j chạy thật.
+  7. Sync `v13.10.1` (nhánh `chore/kn5r-sync-13.10.1`): có `.standards/scripts/check-kien-truc-phu.sh`, `--check` khớp, cổng 5j trong repo
+     ĐẠT thật (không còn LƯU Ý thiếu tệp); `scripts/sync-standards.sh` cập nhật theo bản trung tâm.
 - **Ngày**: 03/12/2026
 - **Ghi chú cho phiên gửi**: lỗi sync `.py` (LO5) làm cổng 5j không chạy ở MỌI repo con đã sync 13.10.0 - kết quả "đạt" của các repo khác cần xem lại.

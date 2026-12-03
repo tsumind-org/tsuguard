@@ -7,4 +7,4 @@ kiem-tai-khoan-may.sh
 check-network-egress.sh
 ci-cho.sh
 gh-ra-quet.sh
-check-kien-truc-phu.py
+check-kien-truc-phu.sh

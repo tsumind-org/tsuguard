@@ -70,7 +70,7 @@ giả lập Prism.
 5. **Vòng lập trình hằng ngày: cấu hình Debug, tiến trình x64**, kể cả trên máy Windows ARM - cách làm từng stack ở `TESTING_QUALITY.md`
    mục 9; mỗi repo có bản Windows có `docs/vi/PHAT-TRIEN.md` (mẫu `docs/templates/PHAT-TRIEN.md`).
 
-Thi hành: `check-standards.sh` mục 5j (`scripts/check-kien-truc-phu.py`, 24 ca test) - job Windows ARM64 tự chạy mà không có dòng
+Thi hành: `check-standards.sh` mục 5j (`scripts/check-kien-truc-phu.sh`, 24 ca test) - job Windows ARM64 tự chạy mà không có dòng
 `Ngoại lệ ARM64:` trỏ ADR có thật ⇒ TRƯỢT; runner ARM không phải Windows (sản phẩm Linux được phép như Lotus Share) ⇒ LƯU Ý. Mục 5g: workflow
 macOS/iOS chỉ còn `workflow_dispatch` ⇒ LƯU Ý "xoá".
 
