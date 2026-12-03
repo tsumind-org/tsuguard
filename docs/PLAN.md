@@ -514,7 +514,13 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
             (chặn ⇒ dùng bản đệm, không khoá; nối ⇒ bản kê thật kiểm chữ ký đạt)
       - [x] Khay: WebView2 gọi `edge.microsoft.com` ⇒ thêm `additionalBrowserArgs` làm cứng ở `tauri.conf.json` ⇒ 0 yêu cầu qua
             proxy trong 120 s
-      - [ ] 👤 **Còn lại**: tiến trình CHÍNH `msedgewebview2.exe` của khay giữ một kết nối TCP thẳng tới Microsoft
+      - [ ] **Còn lại - hướng đã chốt 03/12/2026 (chủ dự án ủy quyền agent chọn): (d) khay không giữ WebView chạy nền.**
+            Bước: (1) khay khởi động KHÔNG tạo cửa sổ (`tauri.conf.json` bỏ cửa sổ tĩnh / `visible:false` + tạo `WebviewWindow` khi
+            người dùng bấm "Mở"; đóng ⇒ `destroy()` để tiến trình WebView2 thoát); thông báo + menu khay chạy không cần WebView;
+            (2) `do-mang.sh khay`: pha nền (không mở cửa sổ) phải 0 kết nối, pha mở cửa sổ đo riêng; (3) ADR-0014 (bác (a) sửa chính
+            sách Edge toàn máy, (b) chỉ khai báo, (c) viết lại giao diện) + khai `network-egress.json` ngoại lệ "WebView2 của HĐH
+            khi người dùng mở cửa sổ, CSP chặn mọi kết nối từ trang, không mang dữ liệu Tsu Guard"; (4) THREAT_MODEL + PRIVACY nếu cần.
+            Ghi chú đo cũ: tiến trình CHÍNH `msedgewebview2.exe` của khay giữ một kết nối TCP thẳng tới Microsoft
             (`2603:1046:c01:…:443`, bỏ qua `--proxy-server` - ngoài ngăn mạng Chromium, chưa xác định dịch vụ). Cần chủ dự án
             chọn hướng + ADR: (a) chính sách WebView2/Edge của Windows (registry) tắt dữ liệu chẩn đoán rồi đo lại;
             (b) khai ngoại lệ E5 "thành phần HĐH, không mang dữ liệu Tsu Guard"; (c) khay không dùng WebView (menu khay +
@@ -540,8 +546,8 @@ chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egr
 | C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
 | C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
-| C10 | Nhãn hiệu (Cục SHTT) | chờ 👤: Tsu Guard có phải sản phẩm chủ lực không | - | 👤 ấn định | 👤 nộp, agent soạn |
-| C11 | Quyền tác giả phần mềm/logo | chờ 👤: như C10 (logo đã có từ PR #12) | - | 👤 ấn định | 👤 nộp, agent soạn |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (chủ dự án 03/12/2026: mục tiêu mọi dự án 0 đồng, chỉ làm khi mọi bước đăng ký/duyệt miễn phí) | - | - | - |
+| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (như C10) | - | - | - |
 
 Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 

@@ -58,8 +58,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       👤 Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` (daemon cũ
       còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
 - [ ] **Phiếu RQ1** (điều phối, hạn 05/12/2026): bước 1 xong (mọi số 0), bước 6-7 chờ tài khoản máy đạt lại
-- [ ] **Bước tiếp**: chờ 👤 chọn hướng cho kết nối còn lại của WebView2 (PLAN Phase PE); trong lúc đó PW website (cần P-1b +
-      token Cloudflare) hoặc mục `/privacy` của Phase PE cùng PW
+- [ ] **Bước tiếp**: Phase PE - thực thi hướng (d) "khay không giữ WebView chạy nền" (đã chốt 03/12/2026, các bước trong PLAN
+      Phase PE), làm trên nhánh `feat/pe-updater` hoặc nhánh mới xếp trên nó. Sau đó PW website.
+- [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 
