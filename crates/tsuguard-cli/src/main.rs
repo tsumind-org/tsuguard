@@ -12,6 +12,7 @@ mod publish;
 mod report;
 mod scan;
 mod shell;
+mod update_cmd;
 mod wsl;
 
 use std::path::PathBuf;
@@ -64,6 +65,10 @@ Cách dùng:
   tsuguard wsl install [--distro TÊN]... [--all] | uninstall [--distro TÊN]... | sync | status
                                             (Windows, ADR-0011) Đặt bản Linux đi kèm gói vào ~/.local/bin của bản WSL
                                             (kiểm sha256 trong WSL) + cài cổng Git, hook Claude, daemon bên trong
+  tsuguard update status [--json]           Cổng phiên bản theo bản kê đã đệm (không mạng); 1 = cần cập nhật
+  tsuguard update check [--json]            E1 (ADR-0013): một GET bản kê có chữ ký tới tsumind.com, chỉ gửi X-Tsu-App
+  tsuguard update install [--download-only] E2 (Windows): tải gói đã ký từ GitHub Releases, kiểm chữ ký + SHA-256 +
+                                            chống hạ cấp rồi mở bộ cài. Đường mạng DUY NHẤT của Tsu Guard
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
@@ -262,8 +267,14 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("scan") => scan::run(&args[1..]),
-        Some("posture") => posture(&args[1..]),
-        Some("audit") => audit_cmd::run_audit(&args[1..]),
+        Some("posture") => {
+            update_cmd::print_lock_notice();
+            posture(&args[1..])
+        }
+        Some("audit") => {
+            update_cmd::print_lock_notice();
+            audit_cmd::run_audit(&args[1..])
+        }
         Some("hygiene") => audit_cmd::run_hygiene(&args[1..]),
         Some("history") => show_history(&args[1..]),
         Some("policy") => policy_cmd::run(&args[1..]),
@@ -273,6 +284,7 @@ fn main() -> ExitCode {
         Some("agent") => agent_cmd::run_agent(&args[1..]),
         Some("shell") => shell::run(&args[1..]),
         Some("wsl") => wsl::run(&args[1..]),
+        Some("update") => update_cmd::run(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
             Some("git") => Ok(hook::run_git(&args[2..])),
             Some("claude") => Ok(claude::run()),

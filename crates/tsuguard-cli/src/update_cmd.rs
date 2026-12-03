@@ -1,0 +1,473 @@
+//! `tsuguard update status|check|install` - đường mạng DUY NHẤT của sản phẩm (ADR-0013; ADR-0008 bộ quy ước E1/E2).
+//!
+//! E1: một GET bản kê + một GET chữ ký tới `tsumind.com`, header duy nhất `X-Tsu-App`. E2: GET `release.json(.sig)` và
+//! bộ cài từ GitHub Releases (theo chuyển hướng CHỈ tới `UPDATE_HOSTS`), không header nào. Không cookie, không
+//! User-Agent, không định danh máy. Mọi quyết định nằm trong `tsuguard_core::update` (thuần, có test).
+
+use std::io::{IsTerminal as _, Read as _, Write as _};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tsuguard_agent::paths;
+use tsuguard_core::update::{self, AppVersion, Channel, Gate, Manifest, keys, manifest, release};
+
+const USAGE: &str =
+    "cách dùng: tsuguard update status [--json] | check [--json] | install [--download-only]";
+/// Hạn mỗi lần GET của E1 (APP_INTEGRITY 2.2: 5 giây).
+const E1_TIMEOUT: Duration = Duration::from_secs(5);
+/// Hạn tải gói (E2).
+const E2_TIMEOUT: Duration = Duration::from_secs(600);
+const MAX_HOPS: usize = 5;
+
+pub fn run(args: &[String]) -> Result<ExitCode, String> {
+    let json = args.iter().any(|a| a == "--json");
+    match args.first().map(String::as_str) {
+        Some("status") => {
+            let ctx = Ctx::current();
+            let (cached, _) = ctx.cached(now());
+            report(&ctx, cached.as_ref(), None, json)
+        }
+        Some("check") => {
+            let ctx = Ctx::current();
+            let (cached, floor) = ctx.cached(now());
+            match ctx.check(floor) {
+                Ok(fresh) => report(&ctx, Some(&fresh), None, json),
+                // Lỗi mạng/bản kê hỏng: dùng bản đệm còn hạn, KHÔNG khoá vì lỗi (APP_INTEGRITY 2.2).
+                Err(e) => report(&ctx, cached.as_ref(), Some(&e), json),
+            }
+        }
+        Some("install") => install(args.iter().any(|a| a == "--download-only")),
+        _ => Err(USAGE.into()),
+    }
+}
+
+/// In thông báo khoá (nếu bản đệm còn hạn nói có bản mới) lên stderr cho các lệnh người dùng gõ tay. Không mạng, không
+/// đổi mã thoát, không chặn gì: lớp bảo vệ của Tsu Guard không bao giờ ngừng vì bản cũ (ADR-0013 mục 4).
+pub fn print_lock_notice() {
+    if !std::io::stderr().is_terminal() {
+        return;
+    }
+    let ctx = Ctx::current();
+    let (cached, _) = ctx.cached(now());
+    if let Gate::UpdateRequired {
+        current,
+        latest,
+        url,
+    } = ctx.gate(cached.as_ref())
+    {
+        let (title, body) = update::lock_text(current, latest);
+        eprintln!(
+            "⛔ {title}\n   {body}\n   Cập nhật ngay: {}\n",
+            ctx.update_hint(&url)
+        );
+    }
+}
+
+struct Ctx {
+    version: Option<AppVersion>,
+    channel: Channel,
+    platform: &'static str,
+    dir: PathBuf,
+}
+
+impl Ctx {
+    fn current() -> Self {
+        let exe = paths::current_exe()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Self {
+            version: build_version(),
+            channel: Channel::from_exe_path(&exe),
+            platform: if cfg!(windows) { "windows" } else { "linux" },
+            dir: paths::data_dir().join("update"),
+        }
+    }
+
+    fn gate(&self, manifest: Option<&Manifest>) -> Gate {
+        update::decide(manifest, self.version, self.channel, self.platform)
+    }
+
+    /// Bản kê đã đệm: (còn hạn ⇒ dùng được, mốc `issued_at` làm sàn chống phát lại kể cả khi đã hết hạn).
+    fn cached(&self, now: i64) -> (Option<Manifest>, Option<i64>) {
+        let (Ok(bytes), Ok(sig)) = (
+            std::fs::read(self.dir.join("versions.json")),
+            std::fs::read(self.dir.join("versions.json.sig")),
+        ) else {
+            return (None, None);
+        };
+        let floor = manifest::verify_signature_only(&bytes, &sig, update::PRODUCT, keys::VERSIONS)
+            .ok()
+            .map(|m| m.issued_at);
+        let live = manifest::verify(&bytes, &sig, update::PRODUCT, now, None, keys::VERSIONS).ok();
+        (live, floor)
+    }
+
+    /// E1: tải bản kê + chữ ký, kiểm, rồi mới ghi đệm (cặp ghi cùng nhau).
+    fn check(&self, floor: Option<i64>) -> Result<Manifest, String> {
+        let agent = agent(E1_TIMEOUT);
+        let header = self
+            .version
+            .map(|v| update::app_header_value(v, self.channel, self.platform));
+        let bytes = get(
+            &agent,
+            update::MANIFEST_URL,
+            manifest::MAX_MANIFEST_BYTES as u64,
+            header.as_deref(),
+            false,
+        )?;
+        let sig = get(
+            &agent,
+            update::SIGNATURE_URL,
+            update::jws::MAX_SIGNATURE_BYTES as u64,
+            header.as_deref(),
+            false,
+        )?;
+        let parsed = manifest::verify(&bytes, &sig, update::PRODUCT, now(), floor, keys::VERSIONS)
+            .map_err(|e| format!("bỏ bản kê vừa tải: {e}"))?;
+        paths::create_private_dir(&self.dir)
+            .map_err(|e| format!("tạo {}: {e}", self.dir.display()))?;
+        // Chữ ký trước, bản kê sau: lỡ dừng giữa chừng thì cặp lệch ⇒ chữ ký sai ⇒ bỏ (không bao giờ khoá nhầm).
+        paths::write_private_atomic(&self.dir.join("versions.json.sig"), &sig)
+            .map_err(|e| e.to_string())?;
+        paths::write_private_atomic(&self.dir.join("versions.json"), &bytes)
+            .map_err(|e| e.to_string())?;
+        Ok(parsed)
+    }
+
+    /// Cách cập nhật theo kênh.
+    fn update_hint(&self, url: &str) -> String {
+        match self.channel {
+            Channel::Scoop => "scoop update tsuguard".into(),
+            Channel::Github if keys::RELEASE.is_empty() => url.into(),
+            Channel::Github => format!(
+                "tsuguard update install  (hoặc winget upgrade TsuMIND.TsuGuard, hoặc {url})"
+            ),
+        }
+    }
+}
+
+/// Phiên bản của bản dựng. `TSUGUARD_GATE_TEST_VERSION` đặt LÚC DỰNG (không phải lúc chạy) cho test cổng phát hành
+/// "bản cũ thấy yêu cầu cập nhật" (APP_INTEGRITY 6, 8.1).
+fn build_version() -> Option<AppVersion> {
+    AppVersion::from_semver(
+        option_env!("TSUGUARD_GATE_TEST_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
+    )
+}
+
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
+fn report(
+    ctx: &Ctx,
+    manifest: Option<&Manifest>,
+    error: Option<&str>,
+    json: bool,
+) -> Result<ExitCode, String> {
+    let gate = ctx.gate(manifest);
+    let code = if matches!(gate, Gate::UpdateRequired { .. }) {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    };
+    let version = ctx.version.map_or_else(
+        || format!("{} (tự dựng)", env!("CARGO_PKG_VERSION")),
+        |v| v.to_string(),
+    );
+    if json {
+        let (state, latest, url) = match &gate {
+            Gate::NotApplicable(_) => ("not_applicable", None, None),
+            Gate::Unknown => ("unknown", None, None),
+            Gate::Current { latest } => ("current", latest.map(|v| v.to_string()), None),
+            Gate::UpdateRequired { latest, url, .. } => (
+                "update_required",
+                Some(latest.to_string()),
+                Some(url.clone()),
+            ),
+        };
+        let out = serde_json::json!({
+            "version": version, "channel": ctx.channel.as_str(), "platform": ctx.platform,
+            "gate": state, "latest": latest, "url": url,
+            "manifest_issued_at": manifest.map(|m| m.issued_at), "manifest_expires_at": manifest.map(|m| m.expires_at),
+            "error": error,
+        });
+        println!("{out}");
+        return Ok(code);
+    }
+    println!(
+        "Tsu Guard {version} · kênh {} · {}",
+        ctx.channel.as_str(),
+        ctx.platform
+    );
+    if let Some(e) = error {
+        println!(
+            "⚠ Không kiểm được bản kê lúc này ({e}) - dùng bản đã đệm nếu còn hạn; không khoá vì lỗi mạng."
+        );
+    }
+    if let Some(m) = manifest {
+        println!(
+            "Bản kê phiên bản: ký lúc {} · hết hạn {}",
+            stamp(m.issued_at),
+            stamp(m.expires_at)
+        );
+    }
+    match gate {
+        Gate::NotApplicable(why) => println!("Cổng phiên bản không áp: {why}."),
+        Gate::Unknown => println!(
+            "Chưa có bản kê còn hạn - chạy `tsuguard update check` (một GET tới tsumind.com)."
+        ),
+        Gate::Current { latest: Some(l) } => println!("✅ Đang dùng bản mới nhất (bản kê: {l})."),
+        Gate::Current { latest: None } => {
+            println!("✅ Bản kê không liệt kê bản mới hơn cho kênh/nền tảng này.")
+        }
+        Gate::UpdateRequired {
+            current,
+            latest,
+            url,
+        } => {
+            let (title, body) = update::lock_text(current, latest);
+            println!(
+                "⛔ {title}\n   {body}\n   Cập nhật ngay: {}",
+                ctx.update_hint(&url)
+            );
+            println!(
+                "   (Cổng Git, hook và daemon vẫn bảo vệ bình thường trong lúc chờ cập nhật.)"
+            );
+        }
+    }
+    Ok(code)
+}
+
+fn stamp(secs: i64) -> String {
+    jiff::Timestamp::from_second(secs).map_or_else(
+        |_| secs.to_string(),
+        |t| t.strftime("%Y-%m-%d %H:%M UTC").to_string(),
+    )
+}
+
+/// E2: tải gói đã ký, kiểm, rồi (trừ `--download-only`) mở bộ cài cho người dùng tự cài.
+fn install(download_only: bool) -> Result<ExitCode, String> {
+    let ctx = Ctx::current();
+    if ctx.platform != "windows" {
+        return Err("chỉ chạy trên Windows; bản trong WSL cập nhật bằng `tsuguard.exe wsl sync` (ADR-0011).".into());
+    }
+    let (_, floor) = ctx.cached(now());
+    let fresh = ctx.check(floor)?;
+    let Gate::UpdateRequired {
+        current,
+        latest,
+        url,
+    } = ctx.gate(Some(&fresh))
+    else {
+        println!("✅ Không có bản mới hơn để cài.");
+        return Ok(ExitCode::SUCCESS);
+    };
+    if ctx.channel == Channel::Scoop {
+        println!("Bản này cài bằng Scoop - cập nhật bằng: scoop update tsuguard");
+        return Ok(ExitCode::from(1));
+    }
+    if keys::RELEASE.is_empty() {
+        return Err(format!(
+            "bản dựng này chưa ghim khoá ký gói phát hành nên không tự tải gói (ADR-0013 mục 5). Tải thủ công: {url}"
+        ));
+    }
+    let agent = agent(E2_TIMEOUT);
+    let base = format!("{}/v{latest}", update::DOWNLOAD_BASE);
+    let rel = get(
+        &agent,
+        &format!("{base}/release.json"),
+        release::MAX_RELEASE_JSON_BYTES as u64,
+        None,
+        true,
+    )?;
+    let sig = get(
+        &agent,
+        &format!("{base}/release.json.sig"),
+        update::jws::MAX_SIGNATURE_BYTES as u64,
+        None,
+        true,
+    )?;
+    let verified =
+        release::verify(&rel, &sig, keys::RELEASE, latest, current).map_err(|e| e.to_string())?;
+
+    let dir = ctx.dir.join(latest.to_string());
+    paths::create_private_dir(&dir).map_err(|e| format!("tạo {}: {e}", dir.display()))?;
+    let target = dir.join(&verified.installer.name);
+    download_checked(
+        &agent,
+        &format!("{base}/{}", verified.installer.name),
+        &verified.installer,
+        &target,
+    )?;
+    println!("✅ Đã tải và kiểm chữ ký + SHA-256: {}", target.display());
+    if download_only {
+        return Ok(ExitCode::SUCCESS);
+    }
+    std::process::Command::new(&target)
+        .spawn()
+        .map_err(|e| format!("mở bộ cài: {e}"))?;
+    println!("Đã mở bộ cài Tsu Guard {latest} - làm theo hướng dẫn trên màn hình.");
+    Ok(ExitCode::SUCCESS)
+}
+
+fn download_checked(
+    agent: &ureq::Agent,
+    url: &str,
+    file: &release::ReleaseFile,
+    target: &Path,
+) -> Result<(), String> {
+    let part = target.with_extension("part");
+    let result = (|| {
+        let mut reader = open(agent, url, None, true)?.into_body().into_reader();
+        let mut out =
+            std::fs::File::create(&part).map_err(|e| format!("ghi {}: {e}", part.display()))?;
+        let mut check = release::FileCheck::new(file);
+        let mut buf = vec![0u8; 64 * 1024];
+        loop {
+            let n = reader
+                .read(&mut buf)
+                .map_err(|e| format!("tải {url}: {e}"))?;
+            if n == 0 {
+                break;
+            }
+            let chunk = buf.get(..n).unwrap_or_default();
+            check.update(chunk)?;
+            out.write_all(chunk).map_err(|e| e.to_string())?;
+        }
+        out.sync_all().map_err(|e| e.to_string())?;
+        drop(out);
+        check.finish()?;
+        std::fs::rename(&part, target).map_err(|e| e.to_string())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    result
+}
+
+/// Agent HTTP: chỉ https, không tự theo chuyển hướng (tự theo trong `open` để kiểm miền), không User-Agent/Accept tự
+/// động, proxy theo biến môi trường hoặc cấu hình proxy của Windows, chứng chỉ theo kho của hệ điều hành.
+fn agent(timeout: Duration) -> ureq::Agent {
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::Rustls)
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build();
+    ureq::Agent::config_builder()
+        .tls_config(tls)
+        .https_only(true)
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .user_agent(ureq::config::AutoHeaderValue::None)
+        .accept(ureq::config::AutoHeaderValue::None)
+        .accept_encoding(ureq::config::AutoHeaderValue::None)
+        .proxy(ureq::Proxy::try_from_env())
+        .timeout_global(Some(timeout))
+        .build()
+        .new_agent()
+}
+
+/// GET có kiểm miền ở MỌI bước. `follow`: cho theo chuyển hướng (E2 - GitHub ⇒ release-assets); E1 thì không.
+fn open(
+    agent: &ureq::Agent,
+    url: &str,
+    app_header: Option<&str>,
+    follow: bool,
+) -> Result<ureq::http::Response<ureq::Body>, String> {
+    let mut url = url.to_owned();
+    for _ in 0..MAX_HOPS {
+        if !update::is_update_url(&url) {
+            return Err(format!("từ chối GET ngoài update_hosts: {}", host_of(&url)));
+        }
+        let mut req = agent.get(&url);
+        if let Some(h) = app_header {
+            req = req.header(update::APP_HEADER, h);
+        }
+        let resp = req
+            .call()
+            .map_err(|e| format!("GET {}: {e}", host_of(&url)))?;
+        let status = resp.status().as_u16();
+        if (300..400).contains(&status) && follow {
+            let location = resp
+                .headers()
+                .get("location")
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(|| format!("{} trả {status} thiếu Location", host_of(&url)))?;
+            url = location.to_owned();
+            continue;
+        }
+        if status != 200 {
+            return Err(format!("{} trả HTTP {status}", host_of(&url)));
+        }
+        return Ok(resp);
+    }
+    Err("quá nhiều lần chuyển hướng".into())
+}
+
+fn get(
+    agent: &ureq::Agent,
+    url: &str,
+    cap: u64,
+    app_header: Option<&str>,
+    follow: bool,
+) -> Result<Vec<u8>, String> {
+    let resp = open(agent, url, app_header, follow)?;
+    let mut out = Vec::new();
+    resp.into_body()
+        .into_reader()
+        .take(cap + 1)
+        .read_to_end(&mut out)
+        .map_err(|e| format!("đọc {}: {e}", host_of(url)))?;
+    if out.len() as u64 > cap {
+        return Err(format!("{} trả nội dung lớn hơn {cap} byte", host_of(url)));
+    }
+    Ok(out)
+}
+
+/// Chỉ miền để in (URL tải của GitHub mang chữ ký tạm trong query - không in).
+fn host_of(url: &str) -> &str {
+    url.strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .unwrap_or(url)
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn khong_get_ngoai_update_hosts_ke_ca_http() {
+        let a = agent(Duration::from_secs(1));
+        for bad in [
+            "https://evil.example/versions.json",
+            "http://tsumind.com/x",
+            "file:///etc/passwd",
+        ] {
+            let err = open(&a, bad, None, true).err().unwrap_or_default();
+            assert!(err.contains("từ chối GET"), "{bad}: {err}");
+        }
+    }
+
+    #[test]
+    fn host_of_bo_query_va_duong_dan() {
+        assert_eq!(
+            host_of("https://release-assets.githubusercontent.com/a/b?sig=x"),
+            "release-assets.githubusercontent.com"
+        );
+        assert_eq!(host_of("https://tsumind.com"), "tsumind.com");
+    }
+
+    #[test]
+    fn ban_tu_dung_khong_bi_cong_ap() {
+        // Workspace 0.1.0 = bản tự dựng ⇒ không bao giờ khoá trên máy dev.
+        if option_env!("TSUGUARD_GATE_TEST_VERSION").is_none() {
+            assert_eq!(build_version(), None);
+        }
+    }
+}

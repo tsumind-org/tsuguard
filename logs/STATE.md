@@ -42,8 +42,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       `%USERPROFILE%\CrossDevice` (MAKET.zip 930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong
       `Download` của điện thoại có `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại.
       Ghi nhận: test `daemon.rs` S4 trượt ngưỡng 2 s khi máy tải cao (load 3,8 - cũng trượt trên mã trước thay đổi; chạy lại 1 312 ms)
-- [ ] **Bước tiếp**: Phase PE (mục kế: updater P7 chỉ E1/E2) hoặc PW website - theo thứ tự ADR-0009 (Website trước) nhưng PW cần
-      P-1b + token Cloudflare ⇒ PE trước
+- [x] **Phase PE - mục updater** - xong 03/12/2026 (nhánh `feat/pe-updater`, xếp chồng trên `feat/p4b-windows-msvc`): ADR-0013,
+      `tsuguard-core::update` (JWS EdDSA, bản kê, chống phát lại/hạ cấp, chốt chặn kênh + nền tảng) + `tsuguard update status|check|install`
+      (ureq/rustls, kho chứng chỉ OS, chỉ `UPDATE_HOSTS`, chỉ header `X-Tsu-App`); chạy thật Linux + Windows gốc với bản kê thật
+      tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
+      👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ
+- [ ] **Bước tiếp**: Phase PE mục "test chế độ máy bay + đo proxy trên Windows" (làm được ngay với bản dev: chạy mọi lệnh qua proxy
+      ghi nhật ký, kỳ vọng chỉ `update check/install` ra mạng) hoặc PW website (cần P-1b + token Cloudflare)
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 

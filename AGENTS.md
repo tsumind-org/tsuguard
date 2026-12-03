@@ -40,7 +40,8 @@ tsumind-standards). ADR-0010 (02/12/2026):
 - **Stack**: Rust workspace, Tauri 2 + React/TS cho ứng dụng khay; chi tiết `docs/ARCHITECTURE.md`
 - **Nền tảng** (ADR-0009 bộ quy ước v12.1.0, WSL theo mục 2.4.1 + ADR-0011): Website → Windows (`.exe` + winget/Scoop; kèm phần chạy trong WSL); Linux, macOS
   **tạm dừng - chờ chủ dự án ấn định ngày**, KHÔNG job `macos-*`/đóng gói Linux. Chưa phát hành (`docs/ARCHITECTURE.md` mục 6)
-- **Mạng** (ADR-0008 bộ quy ước): không client mạng nào trong sản phẩm; khai `network-egress.json`
+- **Mạng** (ADR-0008 bộ quy ước): client mạng DUY NHẤT là `tsuguard update` (ADR-0013, chỉ E1/E2, `crates/tsuguard-cli/src/update_cmd.rs`);
+  mọi đường mạng mới ⇒ ADR + khai `network-egress.json`
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7
 - **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
 - **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)
