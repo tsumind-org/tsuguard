@@ -42,8 +42,24 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       `%USERPROFILE%\CrossDevice` (MAKET.zip 930 MB...) - muốn lấy lại chỗ: Explorer ⇒ chuột phải ⇒ "Free up space"; trong
       `Download` của điện thoại có `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá kích hoạt, hay kèm mã độc) - nên xoá trên điện thoại.
       Ghi nhận: test `daemon.rs` S4 trượt ngưỡng 2 s khi máy tải cao (load 3,8 - cũng trượt trên mã trước thay đổi; chạy lại 1 312 ms)
-- [ ] **Bước tiếp**: Phase PE (mục kế: updater P7 chỉ E1/E2) hoặc PW website - theo thứ tự ADR-0009 (Website trước) nhưng PW cần
-      P-1b + token Cloudflare ⇒ PE trước
+- [x] **Phase PE - mục updater** - xong 03/12/2026 (nhánh `feat/pe-updater`, xếp chồng trên `feat/p4b-windows-msvc`): ADR-0013,
+      `tsuguard-core::update` (JWS EdDSA, bản kê, chống phát lại/hạ cấp, chốt chặn kênh + nền tảng) + `tsuguard update status|check|install`
+      (ureq/rustls, kho chứng chỉ OS, chỉ `UPDATE_HOSTS`, chỉ header `X-Tsu-App`); chạy thật Linux + Windows gốc với bản kê thật
+      tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
+      👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ.
+      Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
+      Đã đẩy 03/12/2026 (tài khoản máy đạt lại): **PR #15** (base `feat/p4b-windows-msvc`) - 👤 duyệt (chạm mạng + `PRIVACY.md`)
+- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, PR #15): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: thêm cờ làm cứng WebView2 (`tauri.conf.json`), còn 1 kết nối thẳng
+      của tiến trình chính WebView2 ⇒ 👤 chọn hướng (a)/(b)/(c) trong PLAN rồi ADR.
+      **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
+      SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
+      đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
+      👤 Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` (daemon cũ
+      còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
+- [ ] **Phiếu RQ1** (điều phối, hạn 05/12/2026): bước 1 xong (mọi số 0), bước 6-7 chờ tài khoản máy đạt lại
+- [ ] **Bước tiếp**: chờ 👤 chọn hướng cho kết nối còn lại của WebView2 (PLAN Phase PE); trong lúc đó PW website (cần P-1b +
+      token Cloudflare) hoặc mục `/privacy` của Phase PE cùng PW
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 

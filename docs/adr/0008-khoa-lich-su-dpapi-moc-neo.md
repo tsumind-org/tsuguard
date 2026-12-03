@@ -109,3 +109,31 @@ Chống hạ cấp: bỏ `v` khỏi mục v2 ⇒ hoặc vi phạm quy tắc ti�
 Ngoài phạm vi: blob DPAPI tự mang định danh thuật toán của Windows (không đổi); entropy DPAPI giữ
 `TsuDEV.TsuGuard.history-key.v1` (đổi = mất khoá). CSDL SQLite cảnh báo (`store.rs`) không chứa dữ liệu mật mã,
 hiện nâng lược đồ bằng dò cột (test `upgrades_p3_schema_in_place`); thêm `PRAGMA user_version` khi đổi lược đồ lần tới.
+
+## 8. Bổ sung 03/12/2026 - mốc neo phía Windows riêng cho từng bản cài (sửa báo động giả)
+
+**Sự cố** (phát hiện khi đo mạng Phase PE, `scripts/do-mang.sh`): mốc neo phía Windows là MỘT tệp chung
+`%LOCALAPPDATA%\TsuGuard\history.anchor.json` cho mọi bản cài có PowerShell: mọi distro WSL (`tsuguard.exe wsl install` hỗ
+trợ nhiều distro), mọi thư mục dữ liệu (`XDG_DATA_HOME`), và trùng luôn mốc neo cạnh lịch sử của `tsuguard.exe` gốc
+(`data_dir` = `%LOCALAPPDATA%\TsuGuard`). Bản cài thứ hai ghi mục ⇒ ghi đè mốc neo bằng MAC khoá của nó ⇒ bản cài thứ nhất
+báo **"LỊCH SỬ BỊ SỬA - mốc neo bị sửa (MAC sai)"** tới khi chính nó ghi mục mới. Đã xảy ra thật 03/12/2026 (daemon thử
+trong thư mục dữ liệu tạm); không mất dữ liệu, chỉ báo động giả - nhưng báo động giả làm người dùng mất tin vào cảnh báo thật.
+
+**Quyết định**:
+
+1. Mốc neo phía Windows nằm ở `%LOCALAPPDATA%\TsuGuard\anchors\<wsl|win>-<id>.json`, `id` = 16 hex đầu của
+   sha256(`/etc/machine-id` của distro + NUL + `data_dir` đã chuẩn hoá). Windows gốc với `data_dir` mặc định: không thêm (mốc
+   neo cạnh lịch sử đã ở phía Windows). `TSUGUARD_HOME` vẫn tắt mốc neo phía Windows như cũ.
+2. Chuyển đổi: tệp chung cũ chỉ được chép sang chỗ riêng (khi chỗ riêng chưa có) rồi xoá nếu **MAC đúng theo khoá của chính
+   chuỗi này**; của bản cài khác ⇒ không đụng. Lỗi đọc/ghi ⇒ bỏ qua, không chặn việc mở lịch sử.
+3. Không đổi luật kiểm (mục 3): thiếu mốc neo phía Windows vẫn chấp nhận được khi còn mốc neo khác; MAC sai vẫn là hỏng.
+   Tư thế bảo mật giữ nguyên: số nơi lưu mốc neo vẫn là ba, mỗi nơi chỉ một chuỗi ghi.
+
+**Kiểm chứng**: test `hai_ban_cai_ghi_xen_ke_khong_bao_dong_gia` (kèm đối chứng: cách cũ hỏng thật),
+`chuyen_moc_neo_chung_cu_chi_khi_la_cua_minh`, `windows_anchor_path_rieng_tung_ban_cai`; chạy trên lịch sử thật 84 mục:
+tệp chung chuyển sang `anchors\wsl-….json`, `history --verify` toàn vẹn.
+
+**Lỗi thứ hai cùng triệu chứng (cùng ngày)**: `load_verified` đọc lịch sử KHÔNG khoá trong khi bên ghi giữ khoá độc quyền lúc
+ghi mục + cập nhật mốc neo ⇒ đọc lịch sử cũ, mốc neo mới ⇒ "mất 1 mục cuối (cắt đuôi)" giả (`tsuguard history` đúng lúc
+daemon ghi). Sửa: bên đọc giữ khoá CHIA SẺ trên tệp lịch sử suốt lúc đọc lịch sử + mốc neo (đọc qua chính handle giữ khoá -
+Windows khoá cứng). Test `doc_kiem_song_song_voi_ghi_khong_bao_dong_gia`: mã cũ 254 lần báo hỏng giả / 300 lần ghi, mã mới 0.

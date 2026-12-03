@@ -12,6 +12,7 @@ mod publish;
 mod report;
 mod scan;
 mod shell;
+mod update_cmd;
 mod wsl;
 
 use std::path::PathBuf;
@@ -64,10 +65,14 @@ Cách dùng:
   tsuguard wsl install [--distro TÊN]... [--all] | uninstall [--distro TÊN]... | sync | status
                                             (Windows, ADR-0011) Đặt bản Linux đi kèm gói vào ~/.local/bin của bản WSL
                                             (kiểm sha256 trong WSL) + cài cổng Git, hook Claude, daemon bên trong
+  tsuguard update status [--json]           Cổng phiên bản theo bản kê đã đệm (không mạng); 1 = cần cập nhật
+  tsuguard update check [--json]            E1 (ADR-0013): một GET bản kê có chữ ký tới tsumind.com, chỉ gửi X-Tsu-App
+  tsuguard update install [--download-only] E2 (Windows): tải gói đã ký từ GitHub Releases, kiểm chữ ký + SHA-256 +
+                                            chống hạ cấp rồi mở bộ cài. Đường mạng DUY NHẤT của Tsu Guard
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
-Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa.
+Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa | 4 bản này đã cũ, phải cập nhật (ADR-0013).
 Dữ liệu: $TSUGUARD_HOME (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard): history.jsonl, fingerprint.key.
 Cấu hình: ~/.config/tsuguard/config.toml + .tsuguard.toml, .gitleaksignore ở gốc repo.";
 
@@ -260,6 +265,12 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // ADR-0013 mục 2.4: bản cũ bị khoá ⇒ từ chối lệnh tương tác (mã 4); lớp bảo vệ, cập nhật, gỡ, xuất dữ liệu vẫn chạy.
+    if let Some(command) = args.first()
+        && let Some(code) = update_cmd::enforce(command, args.get(1).map(String::as_str))
+    {
+        return code;
+    }
     let result = match args.first().map(String::as_str) {
         Some("scan") => scan::run(&args[1..]),
         Some("posture") => posture(&args[1..]),
@@ -273,8 +284,12 @@ fn main() -> ExitCode {
         Some("agent") => agent_cmd::run_agent(&args[1..]),
         Some("shell") => shell::run(&args[1..]),
         Some("wsl") => wsl::run(&args[1..]),
+        Some("update") => update_cmd::run(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
-            Some("git") => Ok(hook::run_git(&args[2..])),
+            Some("git") => {
+                update_cmd::hook_notice();
+                Ok(hook::run_git(&args[2..]))
+            }
             Some("claude") => Ok(claude::run()),
             Some("shell") => Ok(shell::run_hook(&args[2..])),
             Some("publish") => Ok(publish::run_hook(&args[2..])),

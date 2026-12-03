@@ -5,7 +5,11 @@
 //!   mở được khoá nếu không có phiên đăng nhập Windows của người dùng.
 //! - Không có PowerShell (Linux thuần): tệp 600 `history.key`; `posture` báo "khoá chưa ở kho khoá HĐH".
 //! - Blob DPAPI đã có mà không mở được ⇒ LỖI, không bao giờ tự sinh khoá mới (sẽ xoá dấu vết của chuỗi cũ).
-//! - Mốc neo: cạnh lịch sử + thư mục cấu hình + `%LOCALAPPDATA%\TsuGuard` phía Windows (khi có).
+//! - Mốc neo: cạnh lịch sử + thư mục cấu hình + phía Windows (khi có) ở
+//!   `%LOCALAPPDATA%\TsuGuard\anchors\<wsl|win>-<id>.json`, `id` riêng cho từng bản cài (machine-id của distro +
+//!   thư mục dữ liệu). Trước 03/12/2026 mọi bản cài (mọi distro WSL, `tsuguard.exe` gốc) dùng chung một tệp
+//!   `TsuGuard\history.anchor.json` ⇒ ghi đè mốc neo của nhau ⇒ báo động giả "lịch sử bị sửa"; tệp chung đó được
+//!   chuyển sang chỗ mới khi xác thực được bằng khoá của mình (`migrate_shared_anchor`).
 
 use crate::{exec, paths, powershell};
 use base64::Engine as _;
@@ -196,7 +200,11 @@ pub fn open(
         .filter(|_| windows_anchor)
         .and_then(|d| windows_dir_to_local(&d))
     {
-        anchors.push(Box::new(FileAnchor(dir.join("TsuGuard").join(ANCHOR))));
+        let shared = dir.join("TsuGuard");
+        if let Some(path) = windows_anchor_path(&shared, data_dir, &install_tag()) {
+            migrate_shared_anchor(&shared, &path, &key);
+            anchors.push(Box::new(FileAnchor(path)));
+        }
     }
     Ok(HistoryAuth {
         key,
@@ -311,6 +319,59 @@ fn dpapi(ps: &Path, op: &str, data: &[u8]) -> Result<(Option<String>, Zeroizing<
 }
 
 /// `C:\Users\a\AppData\Local` ⇒ `/mnt/c/Users/a/AppData/Local` (WSL) hoặc giữ nguyên (Windows).
+/// Định danh bản cài cho mốc neo phía Windows: machine-id của distro (mỗi distro WSL một id, kể cả khi cùng tên máy).
+/// Windows gốc: rỗng (thư mục dữ liệu đã đủ phân biệt).
+fn install_tag() -> String {
+    if cfg!(windows) {
+        return String::new();
+    }
+    std::fs::read_to_string("/etc/machine-id")
+        .map(|s| s.trim().to_owned())
+        .unwrap_or_default()
+}
+
+/// Mốc neo phía Windows RIÊNG cho bản cài này: `<TsuGuard>\anchors\<wsl|win>-<16 hex>.json`, id = sha256(tag +
+/// thư mục dữ liệu). `None` khi thư mục dữ liệu chính là `<TsuGuard>` (Windows gốc mặc định): mốc neo cạnh lịch sử đã
+/// nằm phía Windows rồi.
+fn windows_anchor_path(shared: &Path, data_dir: &Path, tag: &str) -> Option<PathBuf> {
+    let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let data = canon(data_dir);
+    if data == canon(shared) {
+        return None;
+    }
+    let id = tsuguard_core::hash::sha256_hex(format!("{tag}\0{}", data.display()).as_bytes());
+    let prefix = if cfg!(windows) { "win" } else { "wsl" };
+    Some(
+        shared
+            .join("anchors")
+            .join(format!("{prefix}-{}.json", id.get(..16).unwrap_or(&id))),
+    )
+}
+
+/// Tệp mốc neo chung cũ `<TsuGuard>\history.anchor.json`: chỉ khi MAC đúng theo khoá của mình (= của chuỗi này) thì
+/// chép sang chỗ riêng (nếu chỗ riêng chưa có) rồi xoá. Của bản cài khác (hoặc là mốc neo cạnh lịch sử của
+/// `tsuguard.exe` gốc) ⇒ không đụng. Lỗi đọc/ghi ⇒ bỏ qua: không bao giờ chặn việc mở lịch sử.
+fn migrate_shared_anchor(shared: &Path, own: &Path, key: &ChainKey) {
+    let legacy = FileAnchor(shared.join(ANCHOR));
+    let Ok(Some(old)) = legacy.load() else {
+        return;
+    };
+    if !old.authentic(key) {
+        return;
+    }
+    let own = FileAnchor(own.to_path_buf());
+    match own.load() {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            if own.save(&old).is_err() {
+                return;
+            }
+        }
+        Err(_) => return,
+    }
+    let _ = std::fs::remove_file(&legacy.0);
+}
+
 fn windows_dir_to_local(dir: &str) -> Option<PathBuf> {
     if cfg!(windows) {
         return Some(PathBuf::from(dir));
@@ -595,6 +656,138 @@ mod tests {
             .unwrap_or_default();
         assert!(err.contains("chuỗi băm hỏng"), "{err}");
         assert_eq!(std::fs::read(data.join(BLOB)).ok(), Some(original));
+        Ok(())
+    }
+
+    #[test]
+    fn windows_anchor_path_rieng_tung_ban_cai() {
+        let root = temp("anchor-path");
+        let shared = root.join("Local/TsuGuard");
+        let (a, b) = (root.join("a"), root.join("b"));
+        let pa = windows_anchor_path(&shared, &a, "distro-1");
+        assert!(
+            pa.as_ref()
+                .is_some_and(|p| p.starts_with(shared.join("anchors")))
+        );
+        assert_eq!(
+            pa,
+            windows_anchor_path(&shared, &a, "distro-1"),
+            "ổn định giữa các lần mở"
+        );
+        assert_ne!(
+            pa,
+            windows_anchor_path(&shared, &b, "distro-1"),
+            "khác thư mục dữ liệu"
+        );
+        assert_ne!(
+            pa,
+            windows_anchor_path(&shared, &a, "distro-2"),
+            "khác distro WSL"
+        );
+        assert_ne!(
+            pa,
+            Some(shared.join(ANCHOR)),
+            "không bao giờ là tệp chung cũ"
+        );
+        // Windows gốc mặc định: thư mục dữ liệu = <TsuGuard> ⇒ mốc neo cạnh lịch sử đã ở phía Windows.
+        assert_eq!(windows_anchor_path(&shared, &shared, ""), None);
+    }
+
+    /// Sự cố 03/12/2026 (đo mạng Phase PE): một bản cài thứ hai (thư mục dữ liệu khác) ghi đè mốc neo phía Windows dùng
+    /// chung ⇒ lịch sử thật bị báo "mốc neo bị sửa (MAC sai)". Hai bản cài ghi xen kẽ phải đều toàn vẹn.
+    /// Một bản cài thử: khoá, các nơi lưu mốc neo, tệp lịch sử.
+    type Install = (ChainKey, Vec<Box<dyn AnchorStore>>, PathBuf);
+
+    #[test]
+    fn hai_ban_cai_ghi_xen_ke_khong_bao_dong_gia() -> Result<(), String> {
+        let root = temp("two-installs");
+        let shared = root.join("Local/TsuGuard");
+        let install = |name: &str, windows: PathBuf| -> Result<Install, String> {
+            let data = root.join(name);
+            std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
+            let key = ChainKey::generate().map_err(|e| e.to_string())?;
+            let anchors: Vec<Box<dyn AnchorStore>> = vec![
+                Box::new(FileAnchor(data.join(ANCHOR))),
+                Box::new(FileAnchor(windows)),
+            ];
+            Ok((key, anchors, data.join("history.jsonl")))
+        };
+        let verify_all = |installs: &[&Install]| -> Result<Vec<Integrity>, String> {
+            installs
+                .iter()
+                .map(|(key, anchors, path)| {
+                    history::load_verified(path, &Auth { key, anchors })
+                        .map(|(_, i)| i)
+                        .map_err(|e| e.to_string())
+                })
+                .collect()
+        };
+        let write = |(key, anchors, path): &Install, t: i64| {
+            history::record_scan(path, &[], &[], t, &Auth { key, anchors })
+                .map_err(|e| e.to_string())
+        };
+
+        // Đối chứng: cách cũ (cùng một tệp phía Windows) đúng là gây báo động giả.
+        let old_a = install("old-a", shared.join(ANCHOR))?;
+        let old_b = install("old-b", shared.join(ANCHOR))?;
+        write(&old_a, 1)?;
+        write(&old_b, 2)?;
+        let before = verify_all(&[&old_a])?;
+        assert!(
+            matches!(before[0], Integrity::Broken { .. }),
+            "đối chứng phải hỏng: {before:?}"
+        );
+
+        let a_path = windows_anchor_path(&shared, &root.join("a"), "distro-1").ok_or("a")?;
+        let b_path = windows_anchor_path(&shared, &root.join("b"), "distro-2").ok_or("b")?;
+        let a = install("a", a_path)?;
+        let b = install("b", b_path)?;
+        for t in 1..=3 {
+            write(&a, t)?;
+            write(&b, t)?;
+        }
+        for integrity in verify_all(&[&a, &b])? {
+            assert!(
+                matches!(integrity, Integrity::Ok { entries: 3 }),
+                "{integrity:?}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn chuyen_moc_neo_chung_cu_chi_khi_la_cua_minh() -> Result<(), String> {
+        use tsuguard_core::history::Anchor;
+        let root = temp("migrate-shared");
+        let shared = root.join("Local/TsuGuard");
+        let legacy = FileAnchor(shared.join(ANCHOR));
+        let own = windows_anchor_path(&shared, &root.join("data"), "d").ok_or("own")?;
+        let mine = ChainKey::generate().map_err(|e| e.to_string())?;
+        let other = ChainKey::generate().map_err(|e| e.to_string())?;
+
+        // Của bản cài khác ⇒ không đụng, không chép.
+        let foreign = Anchor::new(&other, 4, "hash-cua-ban-cai-khac");
+        legacy.save(&foreign).map_err(|e| e.to_string())?;
+        migrate_shared_anchor(&shared, &own, &mine);
+        assert_eq!(legacy.load().ok().flatten(), Some(foreign));
+        assert!(!own.exists());
+
+        // Của mình ⇒ chép sang chỗ riêng (giữ seq/hash/MAC) rồi xoá tệp chung.
+        let ours = Anchor::new(&mine, 7, "hash-cua-minh");
+        legacy.save(&ours).map_err(|e| e.to_string())?;
+        migrate_shared_anchor(&shared, &own, &mine);
+        assert!(!legacy.0.exists());
+        assert_eq!(FileAnchor(own.clone()).load().ok().flatten(), Some(ours));
+
+        // Chỗ riêng đã có ⇒ không ghi đè (có thể mới hơn), chỉ dọn tệp chung.
+        let stale = Anchor::new(&mine, 2, "hash-cu");
+        legacy.save(&stale).map_err(|e| e.to_string())?;
+        migrate_shared_anchor(&shared, &own, &mine);
+        assert!(!legacy.0.exists());
+        assert_eq!(
+            FileAnchor(own).load().ok().flatten().map(|a| a.seq),
+            Some(7)
+        );
         Ok(())
     }
 }

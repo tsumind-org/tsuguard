@@ -15,4 +15,5 @@ pub mod rules;
 pub mod scan;
 pub mod secret;
 pub mod snapshot;
+pub mod update;
 pub mod validate;

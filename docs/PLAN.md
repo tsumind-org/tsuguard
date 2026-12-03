@@ -502,8 +502,24 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
 - [x] `network-egress.json` ở gốc repo (kiểm kê + khai)
 - [x] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.1.0 (03/12/2026) (3 dương tính giả `user:pass@` ở `policy.rs` đã được
       bộ quy ước sửa, commit 71d129b)
-- [ ] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy
+- [x] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy - xong 03/12/2026
+      (ADR-0013): `tsuguard-core::update` (thuần) + `tsuguard update status|check|install`; chạy thật Linux + Windows gốc với bản kê
+      thật tsumind.com; thêm `release-assets.githubusercontent.com` vào `update_hosts`. `keys::RELEASE` rỗng tới P7 (máy sạch)
 - [ ] Test chế độ máy bay + đo proxy trên Windows trước phát hành: 0 yêu cầu ngoài E1-E5 (trừ mở trình duyệt do người dùng bấm)
+      - [x] Công cụ `scripts/do-mang.sh linux|windows|khay|tat-ca` (03/12/2026, không cần admin): Linux trong `unshare -rn` mọi
+            IP định tuyến về `lo` ⇒ đếm gói là phép đo đầy đủ; Windows qua proxy ghi nhật ký (`chan`/`noi`) + lấy mẫu TCP
+      - [x] CLI + daemon Linux/WSL: 18 lệnh + daemon 15 s = **0 gói IP**, mã thoát giống hệt khi có mạng; `update check` chỉ
+            hỏi DNS `tsumind.com`, không mạng ⇒ báo lỗi, không khoá
+      - [x] `tsuguard.exe` gốc: 14 lệnh 0 yêu cầu, 0 kết nối TCP không qua proxy; `update check` chỉ CONNECT `tsumind.com:443`
+            (chặn ⇒ dùng bản đệm, không khoá; nối ⇒ bản kê thật kiểm chữ ký đạt)
+      - [x] Khay: WebView2 gọi `edge.microsoft.com` ⇒ thêm `additionalBrowserArgs` làm cứng ở `tauri.conf.json` ⇒ 0 yêu cầu qua
+            proxy trong 120 s
+      - [ ] 👤 **Còn lại**: tiến trình CHÍNH `msedgewebview2.exe` của khay giữ một kết nối TCP thẳng tới Microsoft
+            (`2603:1046:c01:…:443`, bỏ qua `--proxy-server` - ngoài ngăn mạng Chromium, chưa xác định dịch vụ). Cần chủ dự án
+            chọn hướng + ADR: (a) chính sách WebView2/Edge của Windows (registry) tắt dữ liệu chẩn đoán rồi đo lại;
+            (b) khai ngoại lệ E5 "thành phần HĐH, không mang dữ liệu Tsu Guard"; (c) khay không dùng WebView (menu khay +
+            thông báo gốc, cửa sổ mở khi người dùng bấm). Agent đề xuất (a) rồi (c) nếu không tắt được
+      - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
 - [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
 
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
@@ -606,6 +622,11 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
 - [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
       (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
+      pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
+      "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
+- [ ] Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
+      (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 
