@@ -100,6 +100,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       ghim 9 tệp nguyên). 36 vector chéo + 23 test nhập/xuất/zip bom/đường dẫn thoát xanh (1 test bộ nhớ 1 GiB `#[ignore]` như
       nguồn); clippy/deny/audit/machete đạt; 3 target fuzz `tsubak_*` thêm vào `fuzz/run.sh`. Phiếu `20261203-KN10` gửi tsulink
       (đề xuất tách crate `tsubak` không mạng). Bước kế: **PK2** `tsuguard export`
+      Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
+      `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
+      **PK3** sau khi sync 13.14.0 (ADR-0015 mục 2.2 tạm đếm theo `major.minor`)
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 
