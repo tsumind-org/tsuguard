@@ -48,12 +48,18 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
       👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ.
       Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
-      👤 CHƯA ĐẨY ĐƯỢC (03/12/2026): `kiem-tai-khoan-may.sh` KHÔNG ĐẠT - nhãn gh `tsudev-tsudev` (active) nay là login `tsudev-tsudev`
-      vai trò `cam` (chỉ `pull`, push 403); agent `tsumind-tsudev` không còn đăng nhập. Chủ dự án: `gh auth login` bằng `tsumind-tsudev`
-      rồi `gh auth switch --user <nhãn của nó>`. Sau đó: `git push -u origin feat/pe-updater` + PR (base `feat/p4b-windows-msvc`)
+      Đã đẩy 03/12/2026 (tài khoản máy đạt lại): **PR #15** (base `feat/p4b-windows-msvc`) - 👤 duyệt (chạm mạng + `PRIVACY.md`)
+- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, PR #15): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+      CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: thêm cờ làm cứng WebView2 (`tauri.conf.json`), còn 1 kết nối thẳng
+      của tiến trình chính WebView2 ⇒ 👤 chọn hướng (a)/(b)/(c) trong PLAN rồi ADR.
+      **Lỗi thật tìm được khi đo, đã sửa**: mốc neo lịch sử phía Windows dùng chung mọi bản cài ⇒ báo động giả "LỊCH SỬ BỊ
+      SỬA" (ADR-0008 mục 8; mốc neo riêng `%LOCALAPPDATA%\TsuGuard\anchors\`) + đọc-kiểm không khoá ⇒ "cắt đuôi" giả khi đọc
+      đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
+      👤 Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` (daemon cũ
+      còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
 - [ ] **Phiếu RQ1** (điều phối, hạn 05/12/2026): bước 1 xong (mọi số 0), bước 6-7 chờ tài khoản máy đạt lại
-- [ ] **Bước tiếp**: Phase PE mục "test chế độ máy bay + đo proxy trên Windows" (làm được ngay với bản dev: chạy mọi lệnh qua proxy
-      ghi nhật ký, kỳ vọng chỉ `update check/install` ra mạng) hoặc PW website (cần P-1b + token Cloudflare)
+- [ ] **Bước tiếp**: chờ 👤 chọn hướng cho kết nối còn lại của WebView2 (PLAN Phase PE); trong lúc đó PW website (cần P-1b +
+      token Cloudflare) hoặc mục `/privacy` của Phase PE cùng PW
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)
 
