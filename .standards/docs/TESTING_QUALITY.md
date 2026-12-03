@@ -1,4 +1,7 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.0.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.1.0)
+
+> **v2.1.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5` từ tsufiles): mục 9 vòng lập trình Debug x64 theo từng stack, mục 10 độ chính
+> xác chuyển đổi đặt trên thời gian build, mục 11 nguyên tắc tinh gọn. Nền: ADR-0009 mục 2.2.1 (một target Windows `x64`).
 
 ## 1. Nguyên tắc
 
@@ -94,3 +97,38 @@ trung, mạng 4G mô phỏng):
 - `MUST` đặt kích thước cố định cho ảnh và khung nhúng để không xô lệch bố cục.
 - `MUST NOT` gây lỗi truy vấn N+1. Có test tích hợp đếm số truy vấn cho endpoint
   danh sách.
+
+## 9. Vòng lập trình hằng ngày: Debug, tiến trình x64 (v2.1.0, ADR-0009 mục 2.2.1)
+
+Sản phẩm phát hành một target Windows `x64`, nên vòng sửa-chạy-thử hằng ngày `MUST` dùng cấu hình **Debug** và chạy **tiến trình x64**,
+kể cả trên máy Windows ARM (Prism giả lập x64): lỗi thấy được lúc phát triển trùng với lỗi người dùng gặp. Dựng Release/kiến trúc phụ
+chỉ khi cần (CI chạy tay, ADR-0009 2.2.1 điểm 3).
+
+| Stack | Vòng lặp nhanh | Lưu ý |
+| --- | --- | --- |
+| .NET | `dotnet build -c Debug` **không RID** (IL trung lập), chạy bằng host x64: `& "C:\Program Files\dotnet\x64\dotnet.exe" <app>.dll` | `MUST NOT` thêm `-r`/`-a x64` tại chỗ: làm lệch `packages.lock.json` với CI `--locked-mode`. Máy ARM cần cài SDK/runtime x64 song song (thư mục `dotnet\x64`) |
+| Rust / Tauri | `rustup target add x86_64-pc-windows-msvc` một lần; `cargo run --target x86_64-pc-windows-msvc` / `cargo tauri dev --target x86_64-pc-windows-msvc` | Trên máy x64 bỏ `--target` (mặc định đã đúng). `Cargo.lock` không đổi theo đích. Trên máy ARM cần bộ công cụ MSVC x64 (VS Build Tools "x64/x86") |
+| Flutter | `flutter run -d windows` (Debug) | Flutter chưa có cờ ổn định dựng Windows khác kiến trúc máy (đối chiếu lại khi nâng Flutter). Máy ARM: vòng lặp chạy bản gốc của máy là chấp nhận được; trước khi phát hành `MUST` chạy thử gói x64 do CI (`windows-latest`) dựng |
+
+Mỗi repo có bản Windows `MUST` có `docs/vi/PHAT-TRIEN.md` theo mẫu [`templates/PHAT-TRIEN.md`](templates/PHAT-TRIEN.md): vòng lặp nhanh, cách
+chạy tay kiến trúc phụ (`gh workflow run ci.yml -f arm64=true`), ngoại lệ ARM64 nếu có.
+
+## 10. Độ chính xác chuyển đổi đặt trên thời gian build (v2.1.0)
+
+Áp cho sản phẩm có chuyển đổi/xuất/nhập định dạng (tài liệu, ảnh, âm thanh, dữ liệu):
+
+1. Kết quả `MUST` giữ đúng chữ, đường kẻ, hình và bố cục như tệp gốc. Đây là chất lượng sản phẩm, không đánh đổi.
+2. Repo `MUST` có **bộ so sánh trước/sau** trên tệp mẫu thật (thư mục mẫu trong repo hoặc kho tài sản ghim SHA-256): so văn bản trích
+   ra, số trang/khung, ảnh dựng lại theo ngưỡng sai khác điểm ảnh ghi rõ. Chạy trong CI cho PR chạm mã chuyển đổi hoặc cấu hình build/gói.
+3. Mọi tối ưu build/gói (trimming, AOT, bỏ engine, đổi/nâng thư viện, đổi cờ biên dịch) `MUST` chạy bộ so sánh; kết quả đổi ⇒ **không
+   gộp** cho tới khi sửa hoặc chủ dự án chấp nhận bằng ADR.
+4. `MUST NOT` tinh gọn bằng cách hạ độ chính xác để rút thời gian build/CI.
+
+## 11. Nguyên tắc tinh gọn (v2.1.0, kinh nghiệm phiếu TG1 tsufiles)
+
+1. Mỗi cặp định dạng chỉ **một** đường chuyển chính: hai engine cho cùng việc cho kết quả khác nhau theo máy, người dùng không biết
+   đường nào đã chạy.
+2. Bỏ tính năng ngoài đối tượng mục tiêu của sản phẩm (`PRODUCT_POLICY.md` mục 2.2).
+3. Đo build, CI và kích thước gói **trước và sau** mỗi đợt tinh gọn; ghi số vào `docs/PLAN.md`.
+4. Bỏ tính năng người dùng đang thấy ⇒ di trú cài đặt (không để cài đặt mồ côi làm lỗi), ghi CHANGELOG, cập nhật website (phiếu `WEB`).
+5. Đo trước khi giữ một target/job: job chạy mỗi lần gộp mà không ra sản phẩm là thuần chi phí (ADR-0009 2.2.1 điểm 3).

@@ -4,7 +4,18 @@
       "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve)",
       "Bash(GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review * --approve --body *)",
       "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge)",
-      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge --match-head-commit *)"
+      "Bash(GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge * --merge --match-head-commit *)",
+      "Bash(npx wrangler r2:*)",
+      "Bash(npx wrangler d1 migrations list:*)",
+      "Bash(npx wrangler d1 migrations apply:*)"
+    ],
+    "ask": [
+      "Bash(npx wrangler d1 migrations apply * --remote*)",
+      "Bash(npx wrangler d1 migrations apply --remote*)",
+      "Bash(npx wrangler d1 execute * --remote*)",
+      "Bash(npx wrangler d1 execute --remote*)",
+      "Bash(npx wrangler d1 time-travel*)",
+      "Bash(npx wrangler d1 import*)"
     ],
     "deny": [
       "Bash(gh pr merge * --admin*)",
@@ -26,6 +37,15 @@
       "Bash(git tag -d*)",
       "Bash(git push origin --delete v*)",
       "Bash(git push origin :refs/tags/*)",
+      "Bash(npx wrangler r2 bucket delete*)",
+      "Bash(npx wrangler r2 object delete*)",
+      "Bash(npx wrangler r2 bucket lifecycle remove*)",
+      "Bash(npx wrangler d1 delete*)",
+      "Bash(npx wrangler delete*)",
+      "Bash(npx wrangler pages project delete*)",
+      "Bash(npx wrangler pages deployment delete*)",
+      "Bash(npx wrangler kv namespace delete*)",
+      "Bash(npx wrangler queues delete*)",
       "Edit(~/.claude/settings.json)",
       "Edit(~/.claude/settings.local.json)",
       "Edit(~/.claude/hooks/**)",

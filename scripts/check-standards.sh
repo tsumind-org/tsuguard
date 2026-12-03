@@ -480,7 +480,12 @@ WFPY
   }
   apple_wf="$(grep -lE 'runs-on:.*macos|xcodebuild|xcrun +(notarytool|altool)|flutter build (ios|ipa|macos)|--target +[a-z0-9_]+-apple-' \
               .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null || true)"
+  apple_tat=""
+  for f in $apple_wf; do [[ -n "$(wf_bat "$f")" ]] || apple_tat+="$f "; done
   apple_wf="$( [[ -n "$apple_wf" ]] && wf_bat $apple_wf | tr '\n' ' ' || true)"
+  if [[ -n "$apple_tat" ]] && ! lich_ok macOS && ! lich_ok iOS; then
+    warn "workflow nền tảng đã dừng chỉ để chạy tay (${apple_tat% }) - XOÁ tệp, ghi lệnh khôi phục 'git show <commit>:<đường dẫn>' vào ADR repo (ADR-0009 mục 2.2.1 điểm 4)"
+  fi
   if [[ -n "$apple_wf" ]]; then
     if lich_ok macOS || lich_ok iOS; then
       pass "job macOS/iOS có lịch chủ dự án ấn định ($arch_doc)"
@@ -537,6 +542,27 @@ if [[ -f docs/PLAN.md ]]; then
     else
       pass "có Kế hoạch huy hiệu; C10/C11 (nếu có) ghi không áp dụng"
     fi
+  fi
+fi
+
+# 5j. Kiến trúc phụ trong CI chỉ chạy tay (ADR-0009 mục 2.2.1, phiếu KN5 03/12/2026): job Windows ARM64 (runner `windows-11-arm`,
+#     đích `win-arm64`/`aarch64-pc-windows-msvc`...) tự chạy theo push/PR/tag mà không khai `Ngoại lệ ARM64:` ⇒ TRƯỢT;
+#     runner ARM không phải Windows ⇒ LƯU Ý. Logic + 24 ca test: scripts/check-kien-truc-phu.py, test-check-kien-truc-phu.sh.
+if compgen -G ".github/workflows/*.y*ml" >/dev/null; then
+  echo
+  echo "5j. Kiến trúc phụ (ARM64) chỉ chạy tay (ADR-0009 mục 2.2.1)"
+  KTP_GATE="$STD_DIR/scripts/check-kien-truc-phu.py"
+  if [[ ! -f "$KTP_GATE" ]]; then
+    warn "thiếu $KTP_GATE - chạy ./scripts/sync-standards.sh (bộ quy ước >= 13.10.0)"
+  else
+    ktp_out="$(python3 -I "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$?
+    case "$ktp_rc" in
+      0) pass "không có job Windows ARM64 tự chạy (hoặc đã khai ngoại lệ có ADR)"
+         [[ -n "$ktp_out" ]] && printf '%s\n' "$ktp_out" | sed 's/^/        /' ;;
+      1) fail "job kiến trúc phụ tự chạy: $(printf '%s' "$ktp_out" | grep -E '^TRƯỢT' | sed 's/^TRƯỢT: //' | tr '\n' ';')"
+         printf '%s\n' "$ktp_out" | grep -E '^Sửa' | sed 's/^/        /' ;;
+      *) while IFS= read -r ln; do [[ -n "$ln" ]] && warn "${ln#LƯU Ý: }"; done <<< "$ktp_out" ;;
+    esac
   fi
 fi
 

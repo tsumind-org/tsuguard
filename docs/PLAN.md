@@ -657,6 +657,8 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
 - [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
       (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
+- [ ] `wsl install|sync` kiểm `uname -m` từng bản WSL: khác `x86_64` (máy Windows 11 ARM, distro `aarch64`) ⇒ bỏ qua bản đó, báo rõ "chưa hỗ trợ
+      aarch64" thay vì `Exec format error` (đánh đổi một target x64, ADR-0009 2.2.1 bộ quy ước - `docs/vi/PHAT-TRIEN.md` mục 1)
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng

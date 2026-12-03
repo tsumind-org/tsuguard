@@ -42,6 +42,8 @@ ly_do_nhay_cam() {
     .github/workflows/*|.github/actions/*|*/.github/workflows/*|*/.github/actions/*) echo "workflow/cổng kiểm"; return ;;
     .github/rulesets/*|*/.github/rulesets/*) echo "ruleset"; return ;;
     .github/codeql/*|*/.github/codeql/*) echo "cấu hình cổng"; return ;;
+    scripts/agent-hooks/*|*/scripts/agent-hooks/*) echo "hook bảo mật agent (SECURITY_BASELINE 12.9)"; return ;;
+    .claude/settings*.json|*/.claude/settings*.json|.claude/hooks/*|*/.claude/hooks/*) echo "quyền/hook Claude Code (SECURITY_BASELINE 12.9)"; return ;;
     scripts/check-*|scripts/kiem-*|*/scripts/check-*|*/scripts/kiem-*) echo "script cổng kiểm"; return ;;
     *ban-quyen*) echo "cổng bản quyền"; return ;;
   esac
