@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sinh lại biểu tượng khay có huy hiệu "bản cũ" (APP_INTEGRITY.md 2.6, ADR-0015 mục 2.2) bằng công cụ CHUNG của bộ quy ước
 # (.standards/templates/update-badge/ghep-huy-hieu.mjs). Tái lập: cùng biểu tượng gốc + cùng sharp ⇒ cùng byte.
-# Đầu ra commit vào apps/tray/src-tauri/icons/update/ (khay đổi biểu tượng lúc chạy, KHÔNG ghép lúc chạy).
+# Đầu ra commit vào apps/tray/src-tauri/badges/ (khay đổi biểu tượng lúc chạy, KHÔNG ghép lúc chạy).
 #
 # Cách dùng: scripts/ghep-huy-hieu-khay.sh [--kiem]
 #   --kiem   sinh vào thư mục tạm rồi so từng byte với bản đã commit (thoát 1 nếu lệch)
@@ -10,7 +10,7 @@ set -euo pipefail
 GOC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ICON="$GOC/assets/brand/app/icon-1024.png"
 CONG_CU="$GOC/.standards/templates/update-badge/ghep-huy-hieu.mjs"
-DICH="$GOC/apps/tray/src-tauri/icons/update"
+DICH="$GOC/apps/tray/src-tauri/badges"
 SHARP="sharp@0.35.5"   # ghim đúng phiên bản README của bộ biểu tượng chung
 
 [ -f "$ICON" ] || { echo "thiếu biểu tượng gốc: $ICON" >&2; exit 2; }

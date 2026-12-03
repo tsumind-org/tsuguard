@@ -366,27 +366,27 @@ pub fn tray_badge_png(badge: Badge, hc: bool, size: u32) -> &'static [u8] {
             [
                 (
                     16,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-16.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-16.png")).as_slice(),
                 ),
                 (
                     20,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-20.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-20.png")).as_slice(),
                 ),
                 (
                     24,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-24.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-24.png")).as_slice(),
                 ),
                 (
                     32,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-32.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-32.png")).as_slice(),
                 ),
                 (
                     48,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-48.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-48.png")).as_slice(),
                 ),
                 (
                     64,
-                    include_bytes!(concat!("../icons/update/tray-", $m, "-64.png")).as_slice(),
+                    include_bytes!(concat!("../badges/tray-", $m, "-64.png")).as_slice(),
                 ),
             ]
         };

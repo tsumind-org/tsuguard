@@ -75,7 +75,7 @@ Theo ủy quyền chọn phương án; không đổi quyết định của chủ
 3. **URL "Cập nhật ngay"** lọc bằng `is_trusted_page` (đúng repo `tsumind-org/tsuguard` hoặc `tsumind.com`) thay `is_update_url`
    (mọi đường dẫn `github.com`) - chặt hơn.
 4. **Biểu tượng**: dùng bộ chung - `scripts/ghep-huy-hieu-khay.sh` gọi `ghep-huy-hieu.mjs` (sharp `0.35.5` cài vào thư mục tạm,
-   không thêm phụ thuộc vào repo), đầu ra PNG 16-64 px thường + `-hc` ở `apps/tray/src-tauri/icons/update/` (`--kiem` so từng byte).
+   không thêm phụ thuộc vào repo), đầu ra PNG 16-64 px thường + `-hc` ở `apps/tray/src-tauri/badges/` (`--kiem` so từng byte).
    Không còn huy hiệu tự dựng. Cỡ theo hệ số phóng màn hình (16 px × scale). Tương phản cao đọc registry
    `HKCU\Control Panel\Accessibility\HighContrast` (`winreg`, không `unsafe`); ngôn ngữ đọc `Control Panel\International\LocaleName`.
 5. **Overlay thanh tác vụ** qua `WebviewWindow::set_overlay_icon` của Tauri (chỉ khi cửa sổ mở - nút thanh tác vụ chỉ có lúc đó).
