@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-FM1-tsuguard (`HD` - đổi hợp đồng dùng chung: trường `fontMono` mới trong lớp bản sắc)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên `tsudev-standards`) - **Đến**: `tsumind-org/tsuguard` (`~/projects/tsuguard`)
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: ĐANG XỬ LÝ (mục 1-2 chờ 13.6.0 phát hành)
+- **Trạng thái**: HOÀN THÀNH (03/12/2026)
 - **Ưu tiên / hạn**: thấp - làm cùng lần sync bộ quy ước `13.6.0` (sau khi chủ dự án duyệt PR phát hành)
 - **Chuẩn**: bộ quy ước `13.6.0` - `docs/DESIGN_SYSTEM.md` v4.4.0 mục 4.1, `tokens/products/guard.json` (`"fontMono": "Chivo Mono"`)
 
@@ -16,8 +16,8 @@ hoạ tiết, font tiêu đề quyết - không đổi.
 
 ## 2. Việc cần làm (chỉ repo này)
 
-- [ ] 1. Sync bộ quy ước `13.6.0` (`tokens/products.css` mới có `--font-mono` cho `guard`).
-- [ ] 2. đã tự host Chivo Mono - sau sync: `import products.css`, `data-product="guard"`, bỏ lệch `AGENTS.md` B.4, CSS riêng đổi tên phông thành `var(--font-mono)` (kết quả phiếu KN8).
+- [x] 1. Sync bộ quy ước `13.6.0` (`tokens/products.css` mới có `--font-mono` cho `guard`).
+- [x] 2. đã tự host Chivo Mono - sau sync: `import products.css`, `data-product="guard"`, bỏ lệch `AGENTS.md` B.4, CSS riêng đổi tên phông thành `var(--font-mono)` (kết quả phiếu KN8).
 - [x] 3. Tự host `chivo-mono-400-700-{latin,latin-ext,vietnamese}.woff2` + `OFL-ChivoMono.txt` (chép từ `~/projects/tsuguard/website/public/fonts/`);
       subset `vietnamese` `MUST` có (thiếu ⇒ vỡ dấu). Preload chỉ khi phông mã ở màn đầu. Không gọi Google Fonts lúc chạy.
 - [x] 4. Kiểm: trang có lệnh cài hiển thị số 0 trơn, chữ có dấu trong khối mã đúng ("xử lý"); cổng axe/check-dist của repo xanh.
@@ -41,6 +41,8 @@ hoạ tiết, font tiêu đề quyết - không đổi.
   - Mục 4: chụp Playwright sáng/tối/360 px - chữ có dấu trong terminal đúng ("xử lý", "khoá"), check-dist 0, axe 6 trang × 2 chế độ 0,
     check-theme 0, CI job `website` xanh.
   - Mục 5: khay hiện chỉ có bảng cảnh báo, không vùng mã/terminal ⇒ không áp dụng lúc này.
-  - Mục 1-2: CHỜ `13.6.0` phát hành (PR #212 tsumind-standards). Khi có: sync, `import products.css`, `data-product="guard"`, bỏ lệch
-    `AGENTS.md` B.4, `--font-mono` lấy từ token (bỏ khai ở `site.css`), thêm lại kiểm khối `[data-product=guard]` ở `check-dist`.
+  - Mục 1-2 (03/12/2026, nhánh `chore/sync-v13.8.0`): sync thẳng `13.8.0`; `Trang.astro` import `products.css` + `data-product="guard"`
+    trên `<html>`; bỏ `--font-mono` tự khai ở `site.css` (lấy từ lớp `guard`); bỏ lệch `AGENTS.md` B.4. `check-dist` thêm: mọi trang có
+    `data-product="guard"`, CSS dựng ra có khối `[data-product=guard]`, CSS riêng không tự khai `--font-mono` (thử âm: bỏ thuộc tính ở
+    `404.html` ⇒ bắt lỗi). check-dist 0, axe 6 trang × 2 chế độ 0 (màu chính lớp `guard` đạt tương phản), check-theme 0.
 - **Ngày**: 03/12/2026

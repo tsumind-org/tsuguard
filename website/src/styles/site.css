@@ -1,10 +1,9 @@
-/* Giao diện guard.tsumind.com - token tsumind-standards (.standards/tokens/tokens.css, lớp nền chung). Phần khung (đầu trang,
+/* Giao diện guard.tsumind.com - token tsumind-standards (.standards/tokens/tokens.css lớp nền chung + products.css lớp `guard`). Phần khung (đầu trang,
    nút, chân trang, bộ chọn giao diện, khối hệ sinh thái, văn bản) theo khung chung của các website sản phẩm TsuMIND; phần riêng
    của Tsu Guard ở cuối tệp: hero là terminal chạy thử, tính năng là dòng thời gian vòng đời một secret (ARCHITECTURE mục 7).
    Không khai mã màu/bo góc ở đây (check-dist chặn). Chế độ màu do public/theme.js đặt vào data-theme. */
 :root {
   --font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Chivo Mono', 'Cascadia Code', ui-monospace, monospace;   /* số 0 trơn (16/11/2026) */
   --khung: 72rem;
 }
 
