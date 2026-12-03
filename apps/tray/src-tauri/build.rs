@@ -8,6 +8,9 @@ fn main() {
         "open_guide",
         "consent",
         "set_consent",
+        "update_gate",
+        "update_now",
+        "export_data",
     ];
     let attributes = tauri_build::Attributes::new()
         .app_manifest(tauri_build::AppManifest::new().commands(commands));

@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-HD9R (`HD` - quy tắc mới áp mọi repo sản phẩm, phiếu gốc `20261203-HD9` ở bộ quy ước)
 - **Từ**: tsumind-standards (phiên điều phối) - **Đến**: tsuguard
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐANG XỬ LÝ (PK3 xong 03/12/2026; còn `app-integrity.json` ở P7, huy hiệu trong app ở PK4)
 - **Ưu tiên / hạn**: vừa - TRƯỚC bản phát hành kế tiếp có cổng phiên bản (cổng 5e báo LƯU Ý khi thiếu `update_gate.badge`)
 - **AKB**: không
 
@@ -47,6 +47,13 @@ Chủ dự án chốt 03/12/2026 (qua tsuguard): app chưa lên bản mới nh�
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm**: sync `13.14.0` (qua `13.15.0`, DP-0001); `k` đếm theo `recent` trong `tsuguard_core::update` (thiếu ⇒ vàng, sai kiểu
+  bỏ qua không làm hỏng mục sản phẩm), test 4 ca + ca `platforms.windows.recent` + khoá dính; biểu tượng khay ghép bằng
+  `ghep-huy-hieu.mjs` (`scripts/ghep-huy-hieu-khay.sh`, sharp 0.35.5 trong thư mục tạm, `--kiem` so từng byte), bản `-hc` khi Windows
+  bật High Contrast, overlay thanh tác vụ `badge-update-<mức>-32.png`, nhãn vi/en nguyên văn (tooltip, mục menu, tiêu đề cửa sổ),
+  gỡ ngay khi `k` = 0. Thử thật Windows: đỏ/vàng/gỡ đạt. Còn: huy hiệu trong giao diện (PK4); `app-integrity.json` `update_gate.badge`
+  cùng test cổng phát hành (P7 - chưa có workflow phát hành, cổng 5e chưa áp).
+- **Ngày**: 03/12/2026
+- **Ghi chú cho phiên gửi**: (1) mâu thuẫn nhỏ 2.6 "bản kê hết hạn ⇒ không huy hiệu" với khoá dính (ADR-0013 tsuguard 2.4): tsuguard
+  chọn huy hiệu ⇔ cổng khoá. (2) Tauri `set_overlay_icon` không nhận chuỗi mô tả ⇒ nhãn trợ năng của overlay nằm ở tiêu đề cửa sổ;
+  nếu bộ quy ước muốn bắt buộc chuỗi mô tả thì cần ngoại lệ cho app Tauri.

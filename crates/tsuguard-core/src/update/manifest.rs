@@ -50,6 +50,9 @@ pub struct PlatformEntry {
     pub url: Option<String>,
     #[serde(default)]
     pub paused: bool,
+    /// Các bản đã tải được thật, giảm dần (`APP_INTEGRITY.md` 2.6) - để đếm số bản đang chậm.
+    #[serde(default, deserialize_with = "lenient_versions")]
+    pub recent: Option<Vec<String>>,
 }
 
 /// Một kênh của sản phẩm.
@@ -61,6 +64,27 @@ pub struct ChannelEntry {
     pub url: Option<String>,
     #[serde(default)]
     pub platforms: BTreeMap<String, PlatformEntry>,
+    #[serde(default, deserialize_with = "lenient_versions")]
+    pub recent: Option<Vec<String>>,
+}
+
+/// Giới hạn `recent` (2.6: tối đa 10 mục) - đọc dư một chút, cắt phần thừa.
+const MAX_RECENT: usize = 16;
+
+/// `recent` sai kiểu KHÔNG được làm hỏng cả mục sản phẩm (hỏng ⇒ không còn cổng): không phải mảng ⇒ coi như thiếu;
+/// phần tử không phải chuỗi ⇒ bỏ phần tử đó.
+fn lenient_versions<'de, D>(d: D) -> Result<Option<Vec<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(value.as_array().map(|items| {
+        items
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .take(MAX_RECENT)
+            .collect()
+    }))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
@@ -173,9 +197,29 @@ mod tests {
             Some("26.12.0102")
         );
         assert!(gh.platforms["macos"].paused);
+        assert_eq!(gh.recent, None);
         // Sản phẩm khác: mục sai kiểu ⇒ rỗng, không lỗi.
         let khac = verify(&b, &sign_ok(&b)?, "khac", NOW, None, &k).map_err(|e| e.to_string())?;
         assert!(khac.channels.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn recent_sai_kieu_khong_lam_hong_muc_san_pham() -> Result<(), String> {
+        let k = keys(7)?;
+        let b = body(
+            NOW - 10,
+            NOW + 3600,
+            r#"{"tsuguard":{"channels":{"github":{"latest":"26.12.0301","recent":"26.12.0301","platforms":{"windows":{"latest":"26.12.0301","recent":["26.12.0301",7,"26.12.0101"]}}}}}}"#,
+        );
+        let m = verify(&b, &sign_ok(&b)?, "tsuguard", NOW, None, &k).map_err(|e| e.to_string())?;
+        let gh = m.channel("github").ok_or("thiếu github")?;
+        assert_eq!(gh.latest.as_deref(), Some("26.12.0301"));
+        assert_eq!(gh.recent, None);
+        assert_eq!(
+            gh.platforms["windows"].recent.as_deref(),
+            Some(&["26.12.0301".to_owned(), "26.12.0101".to_owned()][..])
+        );
         Ok(())
     }
 

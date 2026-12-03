@@ -105,10 +105,16 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       mật khẩu chỉ qua stdin (terminal ⇒ từ chối), danh sách CHO PHÉP (lịch sử + bản lưu, `alerts.json` từ SQLite, đồng ý, bypass,
       báo cáo, `config.toml`, `ioc/`), không khoá/mốc neo/`update/`/`backups/`; ghi 600 nguyên tử; `export` vào `allowed_when_locked`;
       `PRIVACY.md` **v6** (đồng ý S6 cũ hết hiệu lực, chưa ai bật); THREAT_MODEL T-I10; test `tests/export.rs` (xuất ⇒ nhập khớp từng
-      byte, sai mật khẩu, mật khẩu yếu không ghi tệp). Chạy thật: 8 tệp, 25 KB, 600. Bước kế: **PK3** khay Rust (sau khi sync 13.14.0 cho HD9R)
+      byte, sai mật khẩu, mật khẩu yếu không ghi tệp). Chạy thật: 8 tệp, 25 KB, 600.
+      **PK3 xong 03/12/2026** (nhánh `feat/pk3-khay-kiem-phien-ban`, ADR-0015 mục 5): lõi đếm `k` theo `recent` (HD9R), `update
+      check --json` thêm `behind`/`badge`; khay `update_gate.rs`: CLI đường dẫn cố định, kiểm lúc khởi động/mở ≥ 30 phút/6 giờ,
+      biểu tượng khay + tooltip + mục menu đầu + overlay thanh tác vụ theo bộ huy hiệu CHUNG (`scripts/ghep-huy-hieu-khay.sh`,
+      tái lập từng byte), `-hc`, vi/en; lệnh `update_gate`/`update_now`/`export_data` (ACL 10 lệnh); THREAT_MODEL T-U5. Test: lõi 4
+      ca huy hiệu, khay 7 test, clippy Linux + Windows (cargo-xwin). Thử thật Windows bằng CLI giả: đỏ/vàng/`k` = 0 đạt (overlay
+      + tiêu đề cửa sổ; biểu tượng khay nằm vùng ẩn ⇒ chủ dự án xem bằng mắt khi tiện). Bước kế: **PK4** giao diện modal khoá + xuất dữ liệu
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
-      **PK3** sau khi sync 13.14.0 (ADR-0015 mục 2.2 tạm đếm theo `major.minor`)
+      **PK3** sau khi sync 13.14.0 - ĐÃ ÁP ở PK3 (03/12/2026); còn `app-integrity.json` `update_gate.badge` ở P7
 
 **Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-gate"
+description = "Enables the update_gate command without any pre-configured scope."
+commands.allow = ["update_gate"]
+
+[[permission]]
+identifier = "deny-update-gate"
+description = "Denies the update_gate command without any pre-configured scope."
+commands.deny = ["update_gate"]

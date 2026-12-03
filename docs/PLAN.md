@@ -665,9 +665,13 @@ Một ngữ cảnh một bước lớn; mỗi bước một PR.
       khớp từng byte, sai mật khẩu lỗi rõ, không chứa khoá/mốc neo
       - xong 03/12/2026 (nhánh `feat/pk2-xuat`): thêm `--overwrite`, `--json` (cho khay); stdin là terminal ⇒ từ chối; cảnh báo
         daemon xuất từ `agent.sqlite` thành `data/alerts.json`; THREAT_MODEL T-I10; `[profile.dev.package.dryoc] opt-level = 3`
-- [ ] PK3 - khay Rust: tìm CLI theo đường dẫn cố định, `update check --json` khi khởi động / mở sau ≥ 30 phút / 6 giờ; trạng
+- [x] PK3 - khay Rust: tìm CLI theo đường dẫn cố định, `update check --json` khi khởi động / mở sau ≥ 30 phút / 6 giờ; trạng
       thái cổng giữ trong Rust; biểu tượng khay + tooltip + mục menu theo vàng/đỏ (huy hiệu bóng kính 3D gradient, sinh tái lập
       bằng script, bản 16-32 px đơn giản hoá); lệnh Tauri `update_gate`, `update_now`, `export_data`
+      - xong 03/12/2026 (nhánh `feat/pk3-khay-kiem-phien-ban`, ADR-0015 mục 5): `k` đếm theo `recent` (HD9R) trong lõi, JSON
+        thêm `behind`/`badge`; bộ huy hiệu CHUNG qua `scripts/ghep-huy-hieu-khay.sh` (tái lập từng byte); overlay thanh tác vụ,
+        `-hc`, vi/en; THREAT_MODEL T-U5. Thử thật Windows bằng CLI giả: đỏ, vàng, `k` = 0 gỡ huy hiệu - đạt. `app-integrity.json`
+        (`update_gate.badge` + `test`) làm ở P7 cùng test cổng phát hành
 - [ ] PK4 - giao diện: modal khoá toàn màn vi/en nguyên văn (test so với `lock_text`), bẫy focus, Esc/bấm nền vô hiệu, axe 0 lỗi
       sáng/tối; Xuất dữ liệu: hộp chọn nơi lưu + mật khẩu hai lần ⇒ CLI qua stdin; Playwright với bản kê giả
 - [ ] PK5 - `do-mang.sh khay` tiêu chí mới (pha nền chỉ E1 từ CLI), `network-egress.json`, chạy đo thật Windows; STATE + AKB
