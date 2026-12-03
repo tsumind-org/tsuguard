@@ -8,7 +8,8 @@ import {
   formatDateTime,
   severityOf,
 } from "./format";
-import type { Alert, ConsentState, Status } from "./types";
+import { ExportDialog, LockModal } from "./Gate";
+import type { Alert, ConsentState, GateState, Status } from "./types";
 
 const REFRESH_MS = 5000;
 const PAGE_SIZES = [10, 20, 50, 100, 200] as const;
@@ -52,7 +53,30 @@ export function App({ api }: { api: Api }) {
   const [consent, setConsent] = useState<ConsentState | null>(null);
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
+  const [gate, setGate] = useState<GateState | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const noticeId = useRef(0);
+
+  // Cổng phiên bản (PK4): đọc kết quả lần kiểm gần nhất của khay + nghe sự kiện khi khay kiểm lại. Lỗi ⇒ không khoá.
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | null = null;
+    api
+      .updateGate()
+      .then((state) => active && setGate(state))
+      .catch(() => {});
+    api
+      .onUpdateGate((state) => active && setGate(state))
+      .then((unlisten) => {
+        if (active) stop = unlisten;
+        else unlisten();
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [api]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -215,6 +239,8 @@ export function App({ api }: { api: Api }) {
           />
         )}
 
+        <DataPanel onExport={() => setExportOpen(true)} />
+
         {loadError && (
           <div className="banner banner-danger" role="alert">
             <strong>Không đọc được dữ liệu từ daemon.</strong> {loadError}
@@ -339,6 +365,12 @@ export function App({ api }: { api: Api }) {
         />
       )}
 
+      {exportOpen && !gate?.lock && (
+        <ExportDialog api={api} lang="vi" windows={gate?.windows ?? false} onClose={() => setExportOpen(false)} />
+      )}
+
+      {gate?.gate === "update_required" && gate.lock && <LockModal gate={gate} lock={gate.lock} api={api} />}
+
       <div className="toasts" role="status" aria-live="polite">
         {notices.map((n) => (
           <div key={n.id} className={`toast toast-${n.tone}`}>
@@ -424,6 +456,25 @@ function PrivacyPanel({
             Bật theo dõi clipboard…
           </button>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** Mục "Dữ liệu": Xuất dữ liệu luôn có ở cửa sổ chính, không chỉ ở modal khoá (LOCAL_SYNC mục 9, APP_INTEGRITY I6). */
+function DataPanel({ onExport }: { onExport: () => void }) {
+  const headingId = useId();
+  return (
+    <section className="panel privacy" aria-labelledby={headingId}>
+      <h2 id={headingId}>Dữ liệu</h2>
+      <div className="data-row">
+        <p className="privacy-state">
+          Mang lịch sử phát hiện (đã che), cảnh báo và cấu hình của bạn đi bằng một tệp <code>.tsubak</code>, mặc định mã
+          hoá bằng mật khẩu. Không gửi gì ra khỏi máy.
+        </p>
+        <button type="button" className="btn btn-secondary" onClick={onExport}>
+          Xuất dữ liệu…
+        </button>
       </div>
     </section>
   );

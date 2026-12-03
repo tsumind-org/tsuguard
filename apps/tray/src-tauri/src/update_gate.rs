@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tsuguard_core::update::{Badge, Lang, RELEASES_URL, is_trusted_page};
+use tsuguard_core::update::{Badge, Lang, RELEASES_URL, is_trusted_page, lock_text_in};
 
 /// Mở cửa sổ mà lần kiểm cuối đã cũ hơn mức này ⇒ kiểm lại (APP_INTEGRITY 2.2).
 pub const RECHECK_ON_OPEN: Duration = Duration::from_secs(30 * 60);
@@ -79,7 +79,24 @@ impl GateState {
             "lang": match lang { Lang::Vi => "vi", Lang::En => "en" },
             "sticky": self.sticky,
             "error": self.error,
+            "lock": self.lock_json(lang),
+            // Khay Windows chỉ xuất được dữ liệu phía Windows; dữ liệu daemon trong WSL xuất bằng CLI trong WSL (ADR-0015 2.4).
+            "windows": cfg!(windows),
         })
+    }
+
+    /// Văn bản modal khoá NGUYÊN VĂN từ `tsuguard_core::update::lock_text_in` - giao diện chỉ hiển thị, không tự soạn.
+    /// Chỉ có khi cổng là `update_required`.
+    fn lock_json(&self, lang: Lang) -> Value {
+        if self.gate != "update_required" {
+            return Value::Null;
+        }
+        let t = lock_text_in(
+            lang,
+            self.version.as_deref().unwrap_or(env!("CARGO_PKG_VERSION")),
+            self.latest.as_deref().unwrap_or("?"),
+        );
+        json!({ "title": t.title, "body": t.body, "update_now": t.update_now, "export": t.export })
     }
 }
 
@@ -293,14 +310,17 @@ pub fn valid_export_path(path: &str) -> bool {
             .is_some_and(|e| e.eq_ignore_ascii_case("tsubak"))
 }
 
-/// `export --out <tệp> --overwrite --json [--no-encrypt]`, mật khẩu qua stdin (CLI kiểm độ dài/NFKC). Hộp chọn nơi lưu
-/// đã hỏi ghi đè ⇒ `--overwrite`.
-pub fn export(path: &str, password: Option<&[u8]>) -> Result<Value, String> {
+/// `export --out <tệp> [--overwrite] --json [--no-encrypt]`, mật khẩu qua stdin (CLI kiểm độ dài/NFKC). `overwrite`: hộp
+/// chọn nơi lưu đã hỏi ghi đè cho đúng tên này.
+pub fn export(path: &str, password: Option<&[u8]>, overwrite: bool) -> Result<Value, String> {
     if !valid_export_path(path) {
         return Err("nơi lưu phải là tệp .tsubak (đường dẫn đầy đủ)".into());
     }
     let cli = find_cli().ok_or("không tìm thấy tsuguard (CLI) cạnh khay")?;
-    let mut args = vec!["export", "--out", path, "--overwrite", "--json"];
+    let mut args = vec!["export", "--out", path, "--json"];
+    if overwrite {
+        args.push("--overwrite");
+    }
     if password.is_none() {
         args.push("--no-encrypt");
     }
@@ -313,9 +333,43 @@ pub fn export(path: &str, password: Option<&[u8]>) -> Result<Value, String> {
     if !out.success {
         return Err(first_line(&out.stderr, "xuất dữ liệu không thành công"));
     }
-    let line = out.stdout.lines().rev().find(|l| !l.trim().is_empty());
-    line.and_then(|l| serde_json::from_str(l).ok())
+    parse_export_output(&out.stdout)
         .ok_or_else(|| "CLI xuất xong nhưng kết quả không đọc được".into())
+}
+
+/// `export --json` in JSON NHIỀU dòng (`{:#}`) ⇒ đọc cả stdout; không được thì dòng cuối (CLI một dòng).
+pub fn parse_export_output(stdout: &str) -> Option<Value> {
+    serde_json::from_str::<Value>(stdout.trim())
+        .ok()
+        .or_else(|| {
+            let line = stdout.lines().rev().find(|l| !l.trim().is_empty())?;
+            serde_json::from_str(line).ok()
+        })
+        .filter(Value::is_object)
+}
+
+/// Tên tệp gợi ý cho hộp chọn nơi lưu.
+pub fn default_export_name(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Vi => "tsuguard-du-lieu.tsubak",
+        Lang::En => "tsuguard-data.tsubak",
+    }
+}
+
+/// Người dùng gõ tên không đuôi trong hộp chọn nơi lưu ⇒ thêm `.tsubak` (hộp đã hỏi ghi đè cho tên họ gõ, không cho
+/// tên đã thêm đuôi ⇒ trùng tệp có sẵn thì từ chối thay vì ghi đè lặng lẽ).
+pub fn with_tsubak_ext(path: PathBuf) -> (PathBuf, bool) {
+    let has = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("tsubak"));
+    if has {
+        (path, false)
+    } else {
+        let mut s = path.into_os_string();
+        s.push(".tsubak");
+        (PathBuf::from(s), true)
+    }
 }
 
 /// Ngôn ngữ hệ thống cho văn bản bắt buộc (nhãn huy hiệu, modal).
@@ -621,5 +675,57 @@ mod tests {
         let slow = run_cli(sh, &["-c", "sleep 5"], None, Duration::from_millis(300));
         assert!(slow.is_err());
         Ok(())
+    }
+
+    /// Modal khoá hiển thị NGUYÊN VĂN `lock_text_in` (APP_INTEGRITY 2.2) - cả vi lẫn en; chỉ khi cổng khoá.
+    #[test]
+    fn json_cong_mang_van_ban_khoa_nguyen_van() {
+        let s = parse_check_output(
+            r#"{"version":"26.12.0101","gate":"update_required","latest":"26.12.1501","behind":1,"badge":"warning"}"#,
+        )
+        .unwrap_or_else(|| GateState::unknown("x", None));
+        for lang in [Lang::Vi, Lang::En] {
+            let want = lock_text_in(lang, "26.12.0101", "26.12.1501");
+            let j = s.to_json(lang);
+            assert_eq!(j["lock"]["title"], want.title);
+            assert_eq!(j["lock"]["body"], want.body.as_str());
+            assert_eq!(j["lock"]["update_now"], want.update_now);
+            assert_eq!(j["lock"]["export"], want.export);
+            // Đúng hai nút: không trường nút nào khác.
+            assert_eq!(j["lock"].as_object().map(|o| o.len()), Some(4));
+        }
+        for line in [
+            r#"{"gate":"current","latest":"26.12.1501"}"#,
+            r#"{"gate":"unknown"}"#,
+        ] {
+            let s = parse_check_output(line).unwrap_or_else(|| GateState::unknown("x", None));
+            assert!(s.to_json(Lang::Vi)["lock"].is_null(), "{line}");
+        }
+        assert!(GateState::unknown("no_cli", None).to_json(Lang::En)["lock"].is_null());
+    }
+
+    #[test]
+    fn doc_ket_qua_xuat_nhieu_dong_va_mot_dong() {
+        let pretty = "{\n  \"out\": \"/tmp/a.tsubak\",\n  \"encrypted\": true,\n  \"bytes\": 25,\n  \"files\": []\n}\n";
+        let v = parse_export_output(pretty).unwrap_or_default();
+        assert_eq!(v["encrypted"], true);
+        let v = parse_export_output("log\n{\"out\":\"/tmp/a.tsubak\",\"bytes\":3}\n")
+            .unwrap_or_default();
+        assert_eq!(v["bytes"], 3);
+        for bad in ["", "}", "[1]", "không phải json"] {
+            assert!(parse_export_output(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn them_duoi_tsubak_khi_thieu() {
+        let (p, added) = with_tsubak_ext(PathBuf::from("/tmp/du-lieu"));
+        assert_eq!((p, added), (PathBuf::from("/tmp/du-lieu.tsubak"), true));
+        let (p, added) = with_tsubak_ext(PathBuf::from("/tmp/A.TSUBAK"));
+        assert_eq!((p, added), (PathBuf::from("/tmp/A.TSUBAK"), false));
+        let (p, added) = with_tsubak_ext(PathBuf::from("/tmp/a.zip"));
+        assert_eq!((p, added), (PathBuf::from("/tmp/a.zip.tsubak"), true));
+        // Tên gợi ý chỉ là tên (chưa có thư mục) ⇒ chưa phải nơi lưu hợp lệ.
+        assert!(!valid_export_path(default_export_name(Lang::Vi)));
     }
 }

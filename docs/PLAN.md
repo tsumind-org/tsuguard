@@ -672,8 +672,15 @@ Một ngữ cảnh một bước lớn; mỗi bước một PR.
         thêm `behind`/`badge`; bộ huy hiệu CHUNG qua `scripts/ghep-huy-hieu-khay.sh` (tái lập từng byte); overlay thanh tác vụ,
         `-hc`, vi/en; THREAT_MODEL T-U5. Thử thật Windows bằng CLI giả: đỏ, vàng, `k` = 0 gỡ huy hiệu - đạt. `app-integrity.json`
         (`update_gate.badge` + `test`) làm ở P7 cùng test cổng phát hành
-- [ ] PK4 - giao diện: modal khoá toàn màn vi/en nguyên văn (test so với `lock_text`), bẫy focus, Esc/bấm nền vô hiệu, axe 0 lỗi
+- [x] PK4 - giao diện: modal khoá toàn màn vi/en nguyên văn (test so với `lock_text`), bẫy focus, Esc/bấm nền vô hiệu, axe 0 lỗi
       sáng/tối; Xuất dữ liệu: hộp chọn nơi lưu + mật khẩu hai lần ⇒ CLI qua stdin; Playwright với bản kê giả
+      - xong 04/12/2026 (ADR-0015 mục 6): `lock_text_in` vi/en ở lõi, test so từng ô bảng `APP_INTEGRITY` 2.2 của `.standards/`;
+        khay gửi `lock` trong `update_gate`; `apps/tray/src/Gate.tsx` (modal `alertdialog` + `closedby="none"` + mở lại khi bị đóng,
+        bẫy Tab, hai nút; hộp xuất mặc định mã hoá, mật khẩu hai lần ≥ 10 điểm mã NFKC); hộp chọn nơi lưu mở TỪ RUST
+        (`tauri-plugin-dialog`, không quyền `dialog:*` cho WebView, `export_data` không nhận đường dẫn); mục "Dữ liệu" ở cửa sổ chính;
+        sửa lỗi PK3 đọc JSON nhiều dòng của `export --json`. Test: Rust khay 10, vitest 23, Playwright 20 (axe 0 lỗi sáng/tối × vi/en
+        + tương phản cao + 360 px), clippy Linux + Windows (cargo-xwin). THREAT_MODEL T-U6. Chưa thử hộp chọn nơi lưu thật trên
+        Windows bằng tay (⇒ chủ dự án khi tiện, hoặc cùng đo PK5)
 - [ ] PK5 - `do-mang.sh khay` tiêu chí mới (pha nền chỉ E1 từ CLI), `network-egress.json`, chạy đo thật Windows; STATE + AKB
 
 Nghiệm thu: test cổng "bản cũ thấy yêu cầu cập nhật" phía khay (bản kê test có `latest` cao hơn ⇒ huy hiệu + modal, hai nút

@@ -13,6 +13,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::revoke;
+use tsuguard_core::update::Lang;
 use update_gate::{GateState, Shared};
 use zeroize::Zeroize;
 
@@ -326,13 +327,14 @@ async fn update_now(app: AppHandle) -> Result<Value, String> {
     }
 }
 
-/// "Xuất dữ liệu" (APP_INTEGRITY I6, ADR-0015 2.4): `tsuguard export` với mật khẩu qua stdin. `password` = `None` ⇒
-/// xuất không mã hoá (giao diện phải hỏi rõ). Mật khẩu bị xoá khỏi bộ nhớ khay ngay sau khi chuyển cho CLI.
+/// "Xuất dữ liệu" (APP_INTEGRITY I6, ADR-0015 2.4): hộp chọn nơi lưu CỦA HỆ THỐNG mở từ phía Rust (giao diện không
+/// truyền đường dẫn - WebView không chọn được nơi ghi), rồi `tsuguard export` với mật khẩu qua stdin. `password` = `None`
+/// ⇒ xuất không mã hoá (giao diện phải hỏi rõ). Mật khẩu bị xoá khỏi bộ nhớ khay ngay sau khi chuyển cho CLI hoặc khi huỷ.
 #[tauri::command]
-async fn export_data(path: String, password: Option<String>) -> Result<Value, String> {
+async fn export_data(app: AppHandle, password: Option<String>) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut password = password;
-        let result = update_gate::export(&path, password.as_deref().map(str::as_bytes));
+        let result = pick_and_export(&app, password.as_deref());
         if let Some(p) = password.as_mut() {
             p.zeroize();
         }
@@ -342,10 +344,41 @@ async fn export_data(path: String, password: Option<String>) -> Result<Value, St
     .map_err(|e| format!("lỗi nội bộ: {e}"))?
 }
 
+fn pick_and_export(app: &AppHandle, password: Option<&str>) -> Result<Value, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let lang = update_gate::system_lang();
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(match lang {
+            Lang::Vi => "Chọn nơi lưu dữ liệu Tsu Guard",
+            Lang::En => "Choose where to save Tsu Guard data",
+        })
+        .add_filter("Tsu Guard (.tsubak)", &["tsubak"])
+        .set_file_name(update_gate::default_export_name(lang));
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let Some(picked) = dialog.blocking_save_file() else {
+        return Ok(json!({ "cancelled": true }));
+    };
+    let path = picked
+        .into_path()
+        .map_err(|e| format!("nơi lưu không hợp lệ: {e}"))?;
+    let (path, added_ext) = update_gate::with_tsubak_ext(path);
+    let path = path
+        .to_str()
+        .ok_or("đường dẫn nơi lưu có ký tự không đọc được")?
+        .to_owned();
+    update_gate::export(&path, password.map(str::as_bytes), !added_ext)
+}
+
 fn main() {
     let result = tauri::Builder::default()
         .manage(Shared::default())
         .plugin(tauri_plugin_opener::init())
+        // Chỉ dùng từ phía Rust (hộp chọn nơi lưu khi xuất dữ liệu); KHÔNG cấp quyền `dialog:*` cho WebView.
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             status,
             alerts,

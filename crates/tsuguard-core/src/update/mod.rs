@@ -290,15 +290,45 @@ pub fn is_update_url(url: &str) -> bool {
     UPDATE_HOSTS.contains(&host)
 }
 
-/// Nội dung khoá nguyên văn (APP_INTEGRITY 2.2) - tiếng Việt.
+/// Nội dung modal khoá NGUYÊN VĂN (APP_INTEGRITY 2.2): tiêu đề, thân, hai nút - không thêm nút nào.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LockText {
+    pub title: &'static str,
+    pub body: String,
+    /// Nút chính.
+    pub update_now: &'static str,
+    /// Nút phụ (I6: không bao giờ giam dữ liệu để ép cập nhật).
+    pub export: &'static str,
+}
+
+/// Văn bản khoá theo ngôn ngữ; `current`/`latest` là chuỗi phiên bản như CLI in ra.
+pub fn lock_text_in(lang: Lang, current: &str, latest: &str) -> LockText {
+    match lang {
+        Lang::Vi => LockText {
+            title: "Cần cập nhật ứng dụng",
+            body: format!(
+                "Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử \
+                 dụng. Vui lòng cập nhật lên phiên bản mới nhất."
+            ),
+            update_now: "Cập nhật ngay",
+            export: "Xuất dữ liệu",
+        },
+        Lang::En => LockText {
+            title: "Update required",
+            body: format!(
+                "Version {latest} is available. To keep you and the system safe, version {current} can no longer be \
+                 used. Please update to the latest version."
+            ),
+            update_now: "Update now",
+            export: "Export data",
+        },
+    }
+}
+
+/// Nội dung khoá nguyên văn - tiếng Việt (CLI).
 pub fn lock_text(current: AppVersion, latest: AppVersion) -> (&'static str, String) {
-    (
-        "Cần cập nhật ứng dụng",
-        format!(
-            "Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử \
-             dụng. Vui lòng cập nhật lên phiên bản mới nhất."
-        ),
-    )
+    let t = lock_text_in(Lang::Vi, &current.to_string(), &latest.to_string());
+    (t.title, t.body)
 }
 
 #[cfg(test)]
@@ -625,6 +655,56 @@ mod tests {
         let mut b = UPDATE_HOSTS.to_vec();
         b.sort_unstable();
         assert_eq!(a, b);
+        Ok(())
+    }
+
+    /// Văn bản khoá phải KHỚP NGUYÊN VĂN bảng APP_INTEGRITY 2.2 của bộ quy ước (đọc tệp `.standards/` lúc test).
+    #[test]
+    fn van_ban_khoa_khop_nguyen_van_bo_quy_uoc() -> Result<(), Box<dyn std::error::Error>> {
+        let doc = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../.standards/docs/APP_INTEGRITY.md"),
+        )?;
+        let start = doc.find("### 2.2.").ok_or("thiếu mục 2.2")?;
+        let end = doc[start..].find("### 2.3.").ok_or("thiếu mục 2.3")? + start;
+        let row = |label: &str| -> Result<(String, String), String> {
+            let line = doc[start..end]
+                .lines()
+                .map(str::trim)
+                .find(|l| l.starts_with(&format!("| {label} |")))
+                .ok_or(format!("thiếu dòng {label}"))?;
+            let cells: Vec<&str> = line.trim_matches('|').split('|').map(str::trim).collect();
+            match cells.as_slice() {
+                [_, vi, en] => Ok(((*vi).to_owned(), (*en).to_owned())),
+                _ => Err(format!("dòng {label} sai khuôn")),
+            }
+        };
+        let sub = |s: &str| {
+            s.replace("{mới}", "26.12.1501")
+                .replace("{cũ}", "26.12.0101")
+        };
+        let vi = lock_text_in(Lang::Vi, "26.12.0101", "26.12.1501");
+        let en = lock_text_in(Lang::En, "26.12.0101", "26.12.1501");
+        for (label, got_vi, got_en) in [
+            ("Tiêu đề", vi.title.to_owned(), en.title.to_owned()),
+            ("Thân", vi.body.clone(), en.body.clone()),
+            (
+                "Nút chính",
+                vi.update_now.to_owned(),
+                en.update_now.to_owned(),
+            ),
+            ("Nút phụ", vi.export.to_owned(), en.export.to_owned()),
+        ] {
+            let (want_vi, want_en) = row(label)?;
+            assert_eq!(got_vi, sub(&want_vi), "{label} vi");
+            assert_eq!(got_en, sub(&want_en), "{label} en");
+        }
+        // Bản CLI (tiếng Việt) là cùng một văn bản.
+        let (t, b) = lock_text(
+            AppVersion::from_manifest("26.12.0101").ok_or("phiên bản")?,
+            AppVersion::from_manifest("26.12.1501").ok_or("phiên bản")?,
+        );
+        assert_eq!((t, b), (vi.title, vi.body));
         Ok(())
     }
 }

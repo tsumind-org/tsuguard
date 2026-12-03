@@ -113,7 +113,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       ca huy hiệu, khay 7 test, clippy Linux + Windows (cargo-xwin). Thử thật Windows bằng CLI giả: đỏ/vàng/`k` = 0 đạt (overlay
       + tiêu đề cửa sổ; biểu tượng khay nằm vùng ẩn ⇒ chủ dự án xem bằng mắt khi tiện). **PR #32 ĐÃ GỘP 03/12/2026** (c7b4e1e; duyệt qua
       `duyet-pr.py`); CLI đã cài lại + daemon khởi động lại (`active`). CI lần đầu đỏ (huy hiệu trong `icons/` do `tools/brand` sở hữu ⇒
-      chuyển `badges/`) ⇒ phiếu **KN-0001** gửi bộ quy ước. Bước kế: **PK4** giao diện modal khoá + xuất dữ liệu
+      chuyển `badges/`) ⇒ phiếu **KN-0001** gửi bộ quy ước. **PK4 xong 04/12/2026** (nhánh `feat/pk4-modal-khoa-xuat-du-lieu`, ADR-0015 mục 6): modal khoá vi/en nguyên văn (lõi
+      `lock_text_in`, test so bảng `APP_INTEGRITY` 2.2), hộp xuất dữ liệu (hộp chọn nơi lưu mở từ Rust, không quyền `dialog:*` cho
+      WebView), mục "Dữ liệu" ở cửa sổ chính, sửa lỗi PK3 đọc JSON nhiều dòng; THREAT_MODEL T-U6; Playwright 20 + axe 0 lỗi.
+      👤 khi tiện: thử hộp chọn nơi lưu thật trên khay Windows. Bước kế: **PK5** đo mạng khay tiêu chí mới
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
       **PK3** sau khi sync 13.14.0 - ĐÃ ÁP ở PK3 (03/12/2026); còn `app-integrity.json` `update_gate.badge` ở P7
