@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.1.1 (bộ quy ước `v11.1.1`: 14.2 tệp UTF-16). 1.1.0 - `v10.0.0` |
+| Phiên bản | 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -228,7 +228,10 @@ Ví dụ đúng: `tsucwico`, `tsucwico-cli`, `tsucwico-docs`, `tsumind-web`.
 Ví dụ sai: `TsuCWICO`, `Tsu Cwico`, `tsu_cwico`, `tsuwico`, `Cwico-new`, `cwico-final-v2`.
 
 ### 6.2 Thư mục dự án (`~/projects/*`)
-- Tên thư mục gốc của dự án trên máy phát triển **PHẢI trùng slug repo**.
+- **Từ `v12.2.0` (ADR-0010)**: repo nằm ở `~/projects/<org>/<kind>-<slug>` - quy tắc đầy đủ, regex, tên chuẩn và ánh xạ tên remote ở
+  [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md). Thay quy tắc cũ "thư mục PHẢI trùng slug repo": repo đã có người dùng cài GIỮ tên remote,
+  ánh xạ ở `.tsu/project.json`. Repo mới đặt remote = `<kind>-<slug>` nên thư mục vẫn trùng remote.
+- Cây BÊN TRONG repo: [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md); ví dụ dưới đây chỉ minh hoạ phần trong repo.
 - Thư mục con dùng `kebab-case` (ngoại lệ: thư mục quy ước của ngôn ngữ, ví dụ Python package dùng `snake_case`, C# project dùng PascalCase theo namespace).
 
 Cấu trúc khuyến nghị:

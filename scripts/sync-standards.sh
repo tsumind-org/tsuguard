@@ -164,10 +164,19 @@ done
 # TS-16: cổng kiểm đi theo gói đồng bộ. Chỉ lấy hai script repo con thật sự cần;
 # make-manifest.sh và build-tokens.mjs là việc của repo trung tâm, gửi xuống chỉ
 # tạo cơ hội chạy nhầm.
+# v12.1.1 (phiếu LO1): danh sách lấy từ GÓI NGUỒN `scripts/sync-scripts.list` nếu có, hợp với danh sách cố định ở trên. Nhờ vậy
+# cổng mới thêm ở bản sau vẫn được chép dù repo con còn chạy bản sync này. Tên chỉ nhận dạng `[A-Za-z0-9._-]+.sh` (không đường dẫn).
 mkdir -p "$DEST/scripts"
-for sc in "${SYNC_SCRIPTS[@]}"; do
+ALL_SCRIPTS=("${SYNC_SCRIPTS[@]}")
+if [[ -f "$SRC/scripts/sync-scripts.list" ]]; then
+  while IFS= read -r sc || [[ -n "$sc" ]]; do
+    [[ "$sc" =~ ^[A-Za-z0-9._-]+\.sh$ ]] && ALL_SCRIPTS+=("$sc")
+  done < "$SRC/scripts/sync-scripts.list"
+fi
+for sc in "${ALL_SCRIPTS[@]}"; do
   [[ -e "$SRC/scripts/$sc" ]] && cp "$SRC/scripts/$sc" "$DEST/scripts/"
 done
+[[ -f "$SRC/scripts/sync-scripts.list" ]] && cp "$SRC/scripts/sync-scripts.list" "$DEST/scripts/"
 
 # Đánh dấu chỉ-đọc để không ai sửa nhầm bản sao thay vì sửa ở trung tâm.
 #

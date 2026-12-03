@@ -49,7 +49,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ.
       Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
       PR #15 ĐÃ GỘP vào `feat/p4b-windows-msvc` (0f8e35e)
-- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, **PR #16** base `feat/p4b-windows-msvc` - 👤 duyệt: chạm `PRIVACY.md` v5): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+- [x] **Phase PE - đo mạng** - xong 03/12/2026, PR #16 ĐÃ GỘP (03/12/2026, nhánh `feat/pe-updater`, **PR #16** base `feat/p4b-windows-msvc` - 👤 duyệt: chạm `PRIVACY.md` v5): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
       CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
       WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
       chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
@@ -59,9 +59,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       đúng lúc daemon ghi (nay khoá chia sẻ). Lịch sử thật đã chuyển đổi, toàn vẹn 84 mục.
       👤 Sau khi merge: `cargo install --path crates/tsuguard-cli --locked` + `systemctl --user restart tsuguard` (daemon cũ
       còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
-- [ ] **Phiếu RQ1** (điều phối, hạn 05/12/2026): bước 1 xong (mọi số 0), bước 6-7 chờ tài khoản máy đạt lại
-- [ ] **Bước tiếp**: Phase PE - thực thi hướng (d) "khay không giữ WebView chạy nền" (đã chốt 03/12/2026, các bước trong PLAN
-      Phase PE), làm trên nhánh `feat/pe-updater` hoặc nhánh mới xếp trên nó. Sau đó PW website.
+- [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
+      scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
+- [ ] **Bước tiếp**: Phase PW website `guard.tsumind.com` (nhánh `feat/pw-website` từ `feat/p4b-windows-msvc`). Dựng +
+      kiểm cục bộ được; deploy cần 👤 token Cloudflare Pages theo ADR-0003 bộ quy ước (tầng 0 CI). Phase PE còn 2 mục bị chặn:
+      máy bay thật trên máy sạch (P7, chờ XK3) và `/privacy` (làm trong PW)
+- [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
+      `.standards/` + workflow ⇒ 👤 duyệt); PR #11, #12, #14 chạm tệp nhạy cảm ⇒ 👤; #13 gộp theo thứ tự chuỗi
 - [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)
 - [ ] Gợi ý (cần chủ dự án duyệt vì chạm workflow): job CI `windows-latest` chạy clippy khay + `cargo test --workspace` - nhánh
       `cfg(windows)` hiện chỉ kiểm trên máy bằng `cargo xwin`; P4b 03/12 cho thấy lỗi chỉ lộ trên Windows (khoá tệp lịch sử)

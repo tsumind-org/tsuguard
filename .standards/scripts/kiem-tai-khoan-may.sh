@@ -16,7 +16,18 @@
 #   gh pr diff <số> --name-only | ./scripts/kiem-tai-khoan-may.sh --tep-nhay-cam
 #                                                ADR-0005 mục 2.3: thoát 1 nếu PR chạm tệp nhạy cảm (chờ chủ dự án duyệt),
 #                                                0 nếu không (VẪN phải đọc toàn diff), 2 nếu đầu vào rỗng (fail-closed)
+#   ./scripts/kiem-tai-khoan-may.sh --pr <số> [--repo <o/r>]
+#                                                HD3 (AGENT_PROTOCOL 6.3.1): PR có thuộc TÀI KHOẢN MÁY không - tác giả PR vai trò
+#                                                `agent` VÀ mọi commit có tác giả + committer thuộc `agent`/`nguoi-duyet` (committer
+#                                                `web-flow` và tác giả `dependabot[bot]` khi committer là tài khoản máy - commit gom
+#                                                bằng cherry-pick - được chấp nhận). Thoát 0 = PR của máy (vẫn phải đủ rào chắn
+#                                                ADR-0005 2.2); 1 = PR NGOÀI MÁY (báo chủ dự án NGAY, không Approve/gộp/deploy);
+#                                                2 = không đọc được PR (fail-closed); 3 = PR Dependabot (luồng ADR-0011 2.2 điểm 3).
+#                                                Chỉ đọc (gh api GET). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi
+#                                                push mới, người duyệt khác người push cuối) che phần đó.
 #   KIEM_GH_STATUS=<tệp> ...                     (test) đọc output `gh auth status` từ tệp, nhãn = login
+#   KIEM_PR_DATA=<tệp> ... --pr <số>             (test) đọc dữ liệu PR từ tệp: dòng `pr <login>` + các dòng
+#                                                `commit <sha> <login tác giả|-> <login committer|->`
 #
 # Không in token: chỉ gọi `GH_TOKEN=$(gh auth token --user <nhãn>) gh api user` để biết login thật của nhãn.
 set -euo pipefail
@@ -76,6 +87,51 @@ if [[ "${1:-}" == --tep-nhay-cam ]]; then
   (( std )) && echo "CHÚ Ý: PR chạm .standards/ - chỉ duyệt thay khi MANIFEST.sha256 trùng byte với tag phát hành (ADR-0005 2.3)."
   if (( nc )); then echo "kiem-tai-khoan-may: $nc/$n tệp nhạy cảm - KHÔNG Approve thay, chờ chủ dự án (ADR-0005 2.3)."; exit 1; fi
   echo "kiem-tai-khoan-may: $n tệp, không tệp nhạy cảm theo danh sách - VẪN phải đọc toàn diff (ADR-0005 2.2)."; exit 0
+fi
+
+if [[ "${1:-}" == --pr ]]; then
+  so="${2:-}"; repo=""
+  [[ "$so" =~ ^[0-9]+$ ]] || { echo "Cách dùng: $0 --pr <số> [--repo <o/r>]" >&2; exit 2; }
+  [[ "${3:-}" == --repo ]] && repo="${4:-}"
+  if [[ -n "${KIEM_PR_DATA:-}" ]]; then
+    du_lieu=$(cat -- "$KIEM_PR_DATA") || exit 2
+  else
+    [[ -n "$repo" ]] || repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null) || repo=""
+    [[ -n "$repo" ]] || { echo "kiem-tai-khoan-may: không xác định được repo (thêm --repo <o/r>) - fail-closed." >&2; exit 2; }
+    du_lieu=$(gh api "repos/$repo/pulls/$so" --jq '"pr \(.user.login)"' 2>/dev/null &&
+      gh api --paginate "repos/$repo/pulls/$so/commits" \
+        --jq '.[] | "commit \(.sha[0:12]) \(.author.login // "-") \(.committer.login // "-")"' 2>/dev/null) || {
+      echo "kiem-tai-khoan-may: không đọc được PR $repo#$so (gh api lỗi) - fail-closed, KHÔNG Approve/gộp." >&2; exit 2; }
+  fi
+  tac_gia=$(awk '$1=="pr"{print $2; exit}' <<<"$du_lieu")
+  [[ -n "$tac_gia" ]] || { echo "kiem-tai-khoan-may: thiếu tác giả PR - fail-closed." >&2; exit 2; }
+  vtg=$(vai_tro "$tac_gia")
+  if [[ "$vtg" == bot-dependabot ]]; then
+    echo "kiem-tai-khoan-may: PR #$so của Dependabot - luồng ADR-0011 2.2 điểm 3 (gom vào PR của máy), không Approve PR bot."; exit 3
+  fi
+  may() { case "$(vai_tro "$1")" in agent|nguoi-duyet) return 0 ;; esac; return 1; }
+  ngoai=0; nc=0
+  [[ "$vtg" == agent ]] || { echo "NGOÀI MÁY: tác giả PR '$tac_gia' vai trò '$vtg' (tự duyệt chỉ cho PR tác giả 'agent')"; ngoai=1; }
+  while read -r loai sha ta cm _; do
+    [[ "$loai" == commit ]] || continue
+    nc=$((nc + 1))
+    ok_cm=0; { [[ "$cm" == web-flow ]] || may "$cm"; } && ok_cm=1
+    ok_ta=0; may "$ta" && ok_ta=1
+    [[ $ok_ta == 0 && $(vai_tro "$ta") == bot-dependabot && $ok_cm == 1 && "$cm" != web-flow ]] && ok_ta=1
+    [[ "$ta" == - ]] && ta="(email không gắn tài khoản GitHub)"
+    [[ "$cm" == - ]] && cm="(email không gắn tài khoản GitHub)"
+    if (( ! ok_ta || ! ok_cm )); then
+      echo "NGOÀI MÁY: commit $sha tác giả '$ta' ($(vai_tro "$ta")) committer '$cm' ($([[ "$cm" == web-flow ]] && echo web-flow || vai_tro "$cm"))"
+      ngoai=1
+    fi
+  done <<<"$du_lieu"
+  (( nc )) || { echo "kiem-tai-khoan-may: PR #$so không có commit nào đọc được - fail-closed." >&2; exit 2; }
+  if (( ngoai )); then
+    echo "kiem-tai-khoan-may: PR #$so là PR NGOÀI MÁY - KHÔNG Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý (AGENT_PROTOCOL 6.3.1)."
+    exit 1
+  fi
+  echo "kiem-tai-khoan-may: PR #$so của máy (tác giả '$tac_gia', $nc commit) - vẫn phải đủ rào chắn ADR-0005 2.2 trước khi Approve."
+  exit 0
 fi
 
 if [[ "${1:-}" == --vai-tro ]]; then

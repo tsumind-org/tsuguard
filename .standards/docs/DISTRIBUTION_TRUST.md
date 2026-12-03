@@ -1,4 +1,4 @@
-# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.4.0)
+# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.4.1)
 
 > Mọi sản phẩm tsudev phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
@@ -199,7 +199,7 @@ Mọi hồ sơ dưới đây có biểu mẫu trên web: agent đề xuất và 
 | Flathub (xác minh tên miền tsudev.com) | app Linux có giao diện | agent soạn manifest, 👤 xác minh tên miền | 0 đồng | Tuỳ chọn, sau APT/RPM |
 | Google Search Console + Bing Webmaster Tools | tsudev.com, pkg.tsudev.com | 👤 xác minh DNS | 0 đồng | Theo dõi Safe Browsing |
 | VirusTotal (tài khoản + API key) | mọi tệp phát hành | 👤 tạo khoá, agent lắp CI | 0 đồng | Bí mật tổ chức `VT_API_KEY` |
-| OpenSSF Best Practices (bestpractices.dev) | MỌI repo Public | agent điền bảng tiêu chí (👤 đăng nhập GitHub) | 0 đồng | Đạt "passing" ⇒ gắn huy hiệu README; tiến tới silver |
+| OpenSSF Best Practices (bestpractices.dev) | MỌI repo Public | agent điền + nộp (`CERTIFICATION.md`, ADR-0012) | 0 đồng | Đạt "passing" ⇒ gắn huy hiệu README; tiến tới silver |
 | OpenSSF Scorecard | MỌI repo Public | agent (workflow `scorecard.yml` ghim SHA, mẫu ở `tsudev-org/.github`) | 0 đồng | Mục tiêu ≥ 7 |
 | Microsoft Security Intelligence (WDSI) | tệp Windows mỗi bản lớn + khi bị gắn cờ | agent soạn + điền, 👤 đăng nhập tài khoản Microsoft | 0 đồng | Chọn "Software developer", kèm gói hồ sơ mục 3.1 |
 

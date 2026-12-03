@@ -7,6 +7,8 @@
 - **Mở rộng**: ADR-0002 (giữ nguyên mọi điều kiện và điều cấm; ADR này chỉ thêm mục 2.1-2.3)
 - **Thay thế một phần bởi**: ADR-0005 (02/12/2026, chiều): vai trò `nguoi-duyet` ĐƯỢC đăng nhập (không active) và agent Approve code
   owner có rào chắn - thay định nghĩa `nguoi-duyet` ở mục 2.1, câu "không Approve bằng tài khoản thứ hai" ở mục 2.4 (chỉ với `nguoi-duyet`)
+- **Thay thế một phần bởi**: ADR-0011 (03/12/2026): ruleset nhánh mặc định đòi 1 người duyệt ⇒ mục 2.3 không còn "gộp thẳng PR bot";
+  PR Dependabot đủ điều kiện 1-5 được gom vào MỘT PR của máy (`git cherry-pick -x`), PR đó đi luồng duyệt ADR-0005 rồi gộp (2.3.7)
 - **Liên quan**: `AGENT_PROTOCOL.md` 6.3, `SECURITY_BASELINE.md` 12.4-12.5, `scripts/kiem-tai-khoan-may.sh`, `templates/tai-khoan-may.tsv`
 
 ## 1. Bối cảnh
@@ -54,6 +56,11 @@ Agent tự gộp PR tác giả `dependabot[bot]` ở repo TsuMIND khi **đủ m�
    gói mới thêm script cài đặt (lockfile thêm `hasInstallScript: true`, `build.rs` mới của crate mới).
 6. Agent KHÔNG checkout/chạy mã PR trên máy (CI chạy). Gộp bằng tài khoản `agent`, bình luận
    `Tự gộp theo ADR-0004 (Dependabot vá/minor) - mọi check xanh, đã đối chiếu`, ghi một dòng `logs/STATE.md`.
+
+7. (ADR-0011) Repo đòi người duyệt: thay "gộp PR bot" bằng gom các PR bot đủ điều kiện 1-5 vào MỘT nhánh của máy (`git cherry-pick -x`
+   từng commit bot - chỉ áp commit, KHÔNG cài/chạy gói trên máy), mở PR tài khoản `agent` liệt kê PR bot, chạy một vòng CI, duyệt theo
+   ADR-0005 (PR chạm `.github/workflows/` ⇒ chủ dự án duyệt), gộp, rồi đóng PR bot kèm liên kết. Lỗ hổng bắc cầu gói cha chưa nâng ⇒
+   `overrides`/`resolutions`/`[patch]` lên bản vá trong cùng PR, ghi lý do, gỡ khi gói cha đã nâng (`SECURITY_BASELINE.md` 4.5).
 
 MAJOR ⇒ agent mở PR riêng (tài khoản `agent`) nâng cấp + sửa mã, rồi đóng PR bot dẫn link. Repo `SHOULD` đặt
 `cooldown: default-days: 3` trong `dependabot.yml` (khi sửa tệp đó) để bản phát hành độc bị gỡ trước khi tới máy.

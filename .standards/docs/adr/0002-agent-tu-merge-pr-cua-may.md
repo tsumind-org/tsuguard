@@ -8,6 +8,9 @@
 - **Mở rộng bởi**: ADR-0004 (02/12/2026: danh sách tài khoản máy, Dependabot vá/minor). Mục 4 ý `nguyentrangtinhsu` "không có
   trên máy" nay là quy tắc `MUST`, kiểm bằng `scripts/kiem-tai-khoan-may.sh`. ADR-0005 (02/12/2026, chiều) đảo ý đó: người duyệt
   đăng nhập (không active), agent Approve code owner thay có rào chắn; mục 3 vẫn cấm Approve bằng mọi tài khoản khác.
+- **Thay thế một phần bởi**: ADR-0011 (03/12/2026): ruleset nhánh mặc định MỌI repo đòi 1 người duyệt (`require_last_push_approval`,
+  bỏ duyệt cũ khi push mới, 0 bypass) ⇒ mục 1 nay là "agent gộp PR của máy SAU khi có lượt Approve hợp lệ" (ADR-0005 hoặc chủ dự án);
+  mục 3 "Theo dõi" (không hạ ruleset về 0) nay áp cho MỌI repo và là điều cấm ở ADR-0011 mục 2.3.
 - **Liên quan**: `AGENT_PROTOCOL.md` mục 6.2, `SECURITY_BASELINE.md` mục 12.4-12.5, `GIT_WORKFLOW.md`, D-19
 
 ## 1. Bối cảnh
@@ -30,7 +33,12 @@ ngoài phạm vi).
      check đỏ ⇒ agent sửa nguyên nhân thật, không tắt check, không sửa test cho xanh giả.
    - `mergeStateStatus = CLEAN` (không xung đột, không BEHIND khi repo đòi cập nhật); không còn bình luận review chưa giải quyết.
    - Agent đã đọc toàn bộ diff (không có bí mật, không đổi ngoài phạm vi PR).
-   - PR xếp chồng: merge từ dưới lên, dùng merge commit; **đổi base PR phía trên sang nhánh mặc định TRƯỚC khi xoá nhánh PR
+   - Có lượt Approve hợp lệ còn hiệu lực sau push cuối (ADR-0011; tài khoản `nguoi-duyet` theo rào chắn ADR-0005, hoặc chủ dự án).
+   - Kiểu gộp theo cài đặt repo (đọc `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` trước): mặc định
+     merge commit; repo chỉ cho squash ⇒ `gh pr merge --squash` (gặp thật ở tsudisk 03/12/2026: `--merge` bị từ chối "Merge commits
+     are not allowed").
+   - PR xếp chồng: merge từ dưới lên (merge commit nếu repo cho phép; repo chỉ squash ⇒ squash từng PR rồi `git rebase --onto` nhánh
+     phía trên lên nhánh mặc định trước khi gộp tiếp, vì commit PR dưới đã bị nén thành commit khác); **đổi base PR phía trên sang nhánh mặc định TRƯỚC khi xoá nhánh PR
      phía dưới** (GitHub tự ĐÓNG PR có base bị xoá - gặp thật ở #114, phải tạo lại nhánh để mở lại).
 3. **Cấm tuyệt đối**: `gh pr merge --admin` / bypass ruleset; sửa ruleset, branch protection, `CODEOWNERS`, cấu hình cổng để PR
    của chính mình qua; Approve bằng tài khoản thứ hai để giả review (đặc biệt tài khoản giữ tên `tsudev-tsudev` - D-19 gỡ quyền
