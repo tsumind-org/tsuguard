@@ -535,14 +535,14 @@ chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egr
 | C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
 | C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | chưa - sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa (chỉ đường miễn phí) - một tài khoản Partner Center chung cả hệ (👤), sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
 | C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
+| C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
 | C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
 | C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
-| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (chủ dự án 03/12/2026: mục tiêu mọi dự án 0 đồng, chỉ làm khi mọi bước đăng ký/duyệt miễn phí) | - | - | - |
-| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (như C10) | - | - | - |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
+| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 
 Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 

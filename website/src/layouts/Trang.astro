@@ -41,6 +41,7 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
   description: moTa,
   url: SITE,
   isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
   publisher: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_HE_SINH_THAI },
 }) : null;
 ---
