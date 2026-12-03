@@ -692,6 +692,20 @@ Một ngữ cảnh một bước lớn; mỗi bước một PR.
 Nghiệm thu: test cổng "bản cũ thấy yêu cầu cập nhật" phía khay (bản kê test có `latest` cao hơn ⇒ huy hiệu + modal, hai nút
 nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (đối chiếu chéo); đo mạng khay đạt tiêu chí mới.
 
+- [x] Nghiệm thu - 04/12/2026 (nhánh `feat/pk-nghiem-thu`):
+      - [x] Đối chiếu chéo `.tsubak`: `scripts/doi-chieu-tsubak.sh` (crate kiểm tạm phụ thuộc `tsulink` THẬT ở `~/projects/tsulink`
+            `75b244a` - module `tsubak` không đổi tới `origin/main` - và `tsuguard-tsubak`). Cả có mã hoá lẫn `--no-encrypt`:
+            `tsuguard export` (CLI thật) ⇒ tsulink mở được, đọc giống hệt `tsuguard-tsubak`, mọi tệp nguồn khớp mã băm, không
+            chứa khoá, vỏ ngoài đúng chế độ, sai mật khẩu ⇒ `WrongPassword`, app khác ⇒ `WrongApp`; chiều ngược tsulink xuất
+            (app `tsuguard`) ⇒ `tsuguard-tsubak` mở khớp từng byte ⇒ **ĐẠT**. Thử âm (tệp nguồn không được xuất) ⇒ báo lệch, mã 1.
+            Chỉ chạy cục bộ (tsulink Private, repo khác) - không vào CI; bản chép đã ghim từng byte bằng `tests/nguon_ghim.rs`
+      - [x] Cổng "bản cũ thấy yêu cầu cập nhật": mẫu hợp đồng CHUNG `testdata/hop-dong/update-check-*.json` (vàng k=1, đỏ k=3,
+            khoá dính, mới nhất, không rõ). CLI `hop_dong_json_khop_mau_chung` (`check_json` tách khỏi `report`) ra đúng từng mẫu;
+            khay `hop_dong_mau_chung_ra_huy_hieu_va_modal` đọc cùng mẫu ⇒ huy hiệu đúng, modal vi/en nguyên văn `lock_text_in`,
+            đúng hai nút; giao diện (modal, bẫy focus, hai nút) đã có Playwright `e2e/gate.spec.ts` (PK4). Chuỗi có chữ ký thật
+            (bản kê ký bằng khoá phát hành ⇒ CLI ⇒ khay) ⏸ P7: `keys::RELEASE` rỗng tới khi có khoá trên máy sạch (XK3)
+      - [x] Đo mạng khay đạt tiêu chí mới - PK5 (04/12/2026)
+
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`

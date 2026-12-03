@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+mod common;
+
 const ALNUM: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const B62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -113,10 +115,8 @@ fn contains(haystack: &[u8], needle: &str) -> bool {
 
 #[test]
 fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::Error>> {
-    use std::os::unix::fs::PermissionsExt;
     let env = Env::new("r4")?;
-    std::fs::write(env.p("bin/fake-ps"), FAKE_PS)?;
-    std::fs::set_permissions(env.p("bin/fake-ps"), std::fs::Permissions::from_mode(0o700))?;
+    common::ghi_thuc_thi(&env.p("bin/fake-ps"), FAKE_PS.as_bytes())?;
     std::fs::write(
         env.p("tg/config.toml"),
         format!(
@@ -344,20 +344,16 @@ fn s6_clipboard_needs_consent() -> Result<(), Box<dyn std::error::Error>> {
     use tsuguard_agent::consent::PRIVACY_VERSION;
     use tsuguard_agent::ipc::{self, Request};
     let env = Env::new("s6")?;
-    std::fs::write(env.p("bin/fake-ps"), FAKE_PS)?;
-    std::fs::set_permissions(env.p("bin/fake-ps"), std::fs::Permissions::from_mode(0o700))?;
+    common::ghi_thuc_thi(&env.p("bin/fake-ps"), FAKE_PS.as_bytes())?;
     let reads = env.p("home/clip-reads");
-    std::fs::write(
-        env.p("bin/fake-clip"),
+    common::ghi_thuc_thi(
+        &env.p("bin/fake-clip"),
         format!(
             "#!/bin/sh\necho x >> '{}'\ncat '{}'\n",
             reads.display(),
             env.p("home/clip.txt").display()
-        ),
-    )?;
-    std::fs::set_permissions(
-        env.p("bin/fake-clip"),
-        std::fs::Permissions::from_mode(0o700),
+        )
+        .as_bytes(),
     )?;
     let secret = fake_github(0x5EED_0006);
     std::fs::write(env.p("home/clip.txt"), format!("token {secret}\n"))?;

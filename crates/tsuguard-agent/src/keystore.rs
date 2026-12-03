@@ -442,7 +442,6 @@ mod tests {
 
     /// PowerShell giả: "bọc" = thêm tiền tố (đủ để chứng minh trên đĩa không phải khoá gốc), LOCALAPPDATA = thư mục tạm.
     fn fake_ps(dir: &Path, fail: bool) -> std::io::Result<PathBuf> {
-        use std::os::unix::fs::PermissionsExt;
         std::fs::create_dir_all(dir)?;
         let path = dir.join("fake-ps.sh");
         let body = if fail {
@@ -454,8 +453,7 @@ mod tests {
              else r=$(printf %s \"$data\" | base64 -d | tail -c +5 | base64 -w0); fi; echo \"OK $r\""
                 .to_owned()
         };
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))?;
+        crate::test_support::ghi_thuc_thi(&path, &format!("#!/bin/sh\n{body}\n"))?;
         Ok(path)
     }
 
@@ -569,7 +567,6 @@ mod tests {
     }
     /// PowerShell giả của "một người dùng Windows" `tag` (4 ký tự): blob của người dùng khác ⇒ lỗi DPAPI thật.
     fn fake_ps_user(dir: &Path, tag: &str) -> std::io::Result<PathBuf> {
-        use std::os::unix::fs::PermissionsExt;
         std::fs::create_dir_all(dir)?;
         let path = dir.join("fake-ps.sh");
         let body = format!(
@@ -579,8 +576,7 @@ mod tests {
              if [ \"$h\" = {tag} ]; then r=$(printf %s \"$data\" | base64 -d | tail -c +5 | base64 -w0); echo \"OK $r\"; \
              else echo 'ERR MethodInvocationException'; fi; fi"
         );
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))?;
+        crate::test_support::ghi_thuc_thi(&path, &format!("#!/bin/sh\n{body}\n"))?;
         Ok(path)
     }
 
@@ -600,12 +596,8 @@ mod tests {
         assert!(err.contains("vẫn mở được"), "{err}");
         // Interop hỏng (không trả gì) ⇒ chưa chứng minh mất khoá ⇒ từ chối, blob giữ nguyên.
         let silent = root.join("silent.sh");
-        std::fs::write(&silent, "#!/bin/sh\nexit 0\n").map_err(|e| e.to_string())?;
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&silent, std::fs::Permissions::from_mode(0o700))
-                .map_err(|e| e.to_string())?;
-        }
+        crate::test_support::ghi_thuc_thi(&silent, "#!/bin/sh\nexit 0\n")
+            .map_err(|e| e.to_string())?;
         let err = rekey_lost(&data, &data, Some(silent), false, &history_path, 2, "x")
             .err()
             .unwrap_or_default();

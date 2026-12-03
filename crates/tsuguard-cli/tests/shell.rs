@@ -7,6 +7,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+mod common;
+
 const ALNUM: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const B62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -273,15 +275,11 @@ fn bash_publish_wrapper_blocks_tarball_with_secret() {
         .status();
     assert!(tar.is_ok_and(|s| s.success()));
     // `npm` giả: chỉ ghi lại là đã được gọi (lệnh gốc KHÔNG được chạy khi bị chặn).
-    env.write(
-        "bin/npm",
-        "#!/bin/sh\necho \"npm-that-da-chay $*\" >> \"$HOME/npm-called\"\n",
-    );
+    let npm = "#!/bin/sh\necho \"npm-that-da-chay $*\" >> \"$HOME/npm-called\"\n";
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(env.p("bin/npm"), std::fs::Permissions::from_mode(0o755));
-    }
+    common::ghi_thuc_thi(&env.p("bin/npm"), npm.as_bytes()).ok();
+    #[cfg(not(unix))]
+    env.write("bin/npm", npm);
     let init = env.tsuguard(&["shell", "init", "bash", "--bin", &bin()], "");
     env.write("home/rc.bash", &init.stdout);
     let path = format!(
@@ -517,15 +515,11 @@ fn pwsh_history_handler_logic() {
         env.write("bin/fake-tsuguard.cmd", "@echo off\r\nfindstr /C:\"DANH-DAU-NOT-REAL\" >nul\r\nif %errorlevel%==0 (echo canh bao gia 1>&2 & exit /b 1)\r\nexit /b 0\r\n");
         to_ps_path(env.p("bin/fake-tsuguard.cmd"))
     } else {
-        env.write("bin/fake-tsuguard", "#!/bin/sh\nif grep -q DANH-DAU-NOT-REAL; then echo 'canh bao gia' >&2; exit 1; fi\nexit 0\n");
+        let gia = "#!/bin/sh\nif grep -q DANH-DAU-NOT-REAL; then echo 'canh bao gia' >&2; exit 1; fi\nexit 0\n";
         #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(
-                env.p("bin/fake-tsuguard"),
-                std::fs::Permissions::from_mode(0o755),
-            );
-        }
+        common::ghi_thuc_thi(&env.p("bin/fake-tsuguard"), gia.as_bytes()).ok();
+        #[cfg(not(unix))]
+        env.write("bin/fake-tsuguard", gia);
         env.p("bin/fake-tsuguard").display().to_string()
     };
     let init = env.tsuguard(&["shell", "init", "pwsh", "--bin", &fake_bin], "");

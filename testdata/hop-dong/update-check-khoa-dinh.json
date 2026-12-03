@@ -1,0 +1,1 @@
+{"version": "26.12.0101", "channel": "github", "platform": "windows", "manifest_issued_at": 1796400000, "manifest_expires_at": 1797004800, "error": "mạng: không kết nối được", "sticky": true, "gate": "update_required", "latest": "26.12.1501", "url": "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501", "behind": 2, "badge": "critical"}
