@@ -7,6 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+mod common;
+
 const ALNUM: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const B62: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -64,11 +66,12 @@ pub fn tmp_root() -> PathBuf {
 }
 
 /// Đánh dấu tệp chạy được (Unix). Windows: Git chạy hook qua `sh` của Git for Windows, không cần bit thực thi.
+/// Unix: ghi lại nội dung qua `common::ghi_thuc_thi` (tránh ETXTBSY - xem helper).
 fn make_executable(p: &Path) {
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755));
+    if let Ok(body) = std::fs::read(p) {
+        let _ = std::fs::remove_file(p);
+        let _ = common::ghi_thuc_thi(p, &body);
     }
     #[cfg(not(unix))]
     let _ = p;

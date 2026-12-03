@@ -21,4 +21,6 @@ pub mod queue;
 pub mod revoke;
 pub mod sensor8;
 pub mod store;
+#[cfg(all(test, unix))]
+mod test_support;
 pub mod watch;
