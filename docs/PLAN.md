@@ -522,6 +522,29 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
       - [ ] Chế độ máy bay THẬT trên Windows (bật Airplane mode) trên máy sạch trước phát hành (P7)
 - [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
 
+## Kế hoạch huy hiệu
+
+Theo bộ quy ước `CERTIFICATION.md` mục 2-3 + ADR-0012 (phiếu HH1, 03/12/2026). Loại sản phẩm: app Windows (+ CLI, phần chạy trong
+WSL) + website sản phẩm ⇒ C1-C7, C9. Repo **Private** và chưa phát hành (ADR-0010: cấm Public, khoá ký, build phát hành tới khi XK3
+đóng) ⇒ chưa lập hồ sơ nào. Không có bản Android (ADR-0009, `AGENTS.md` B.1) ⇒ C8 không áp dụng. Trả lời hồ sơ: đúng sự thật, bằng
+chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egress.json` + `PRIVACY.md` + kết quả `scripts/do-mang.sh`.
+
+| Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
+| --- | --- | --- | --- | --- | --- |
+| C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
+| C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa - sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
+| C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
+| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
+| C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
+| C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
+| C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
+| C10 | Nhãn hiệu (Cục SHTT) | chờ 👤: Tsu Guard có phải sản phẩm chủ lực không | - | 👤 ấn định | 👤 nộp, agent soạn |
+| C11 | Quyền tác giả phần mềm/logo | chờ 👤: như C10 (logo đã có từ PR #12) | - | 👤 ấn định | 👤 nộp, agent soạn |
+
+Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
+
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
 `[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
