@@ -535,14 +535,14 @@ chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egr
 | C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
 | C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | chưa - sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa (chỉ đường miễn phí) - một tài khoản Partner Center chung cả hệ (👤), sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
 | C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C6 | Ký mã Windows (SignPath Foundation / Certum OSS) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
+| C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
 | C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
 | C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
-| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (chủ dự án 03/12/2026: mục tiêu mọi dự án 0 đồng, chỉ làm khi mọi bước đăng ký/duyệt miễn phí) | - | - | - |
-| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (như C10) | - | - | - |
+| C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
+| C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 
 Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
 
@@ -630,13 +630,23 @@ Nghiệm thu: đạt 03/12/2026 - mọi mục `[x]`; clippy `-D warnings` Linux 
 
 Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy thử terminal; tính năng = dòng thời gian vòng đời secret).
 
-- [ ] Astro tĩnh `apps/web` (hoặc repo con), token nền + lớp bản sắc `tokens/products/tsuguard`, header tài khoản + khối hệ
-      sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.3-4.4
-- [ ] Khối bắt buộc `PRODUCT_POLICY.md` 5.1 điểm 4: hero có hình, tính năng, nền tảng + tải về ghi rõ giai đoạn, bảo mật và
-      quyền riêng tư, câu hỏi thường gặp, nhật ký phiên bản, `/privacy`, `/terms`, khối hệ sinh thái
-- [ ] Kỹ thuật điểm 5: LCP ≤ 2,5 s, JS ≤ 170 KB, CSP/HSTS/`nosniff`/`frame-ancestors`, `Permissions-Policy`, SEO + JSON-LD,
-      WCAG 2.1 AA (axe), không theo dõi
-- [ ] Deploy Cloudflare Pages qua CI tầng 0 (ADR-0003 bộ quy ước); `guard.tsudev.com` 301 (phiếu TMD1)
+- [x] Astro tĩnh `website/` (theo khuôn chung các website sản phẩm TsuMIND), token nền `.standards/tokens/tokens.css`, khối hệ
+      sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.4 (TM7 đã nhận ⇒ "© TsuMIND"); không header tài khoản (4.3 bỏ theo ADR-0008) -
+      03/12/2026. **Lệch**: lớp bản sắc `tokens/products/guard` chưa có trong bộ quy ước ⇒ tạm dùng nền chung (phiếu
+      tsumind-standards `20261203-KN8`)
+- [x] Khối bắt buộc 5.1 điểm 4: hero có hình (terminal chạy thử, dữ liệu giả, `public/demo.js` 9 KB tổng JS) · dòng thời gian
+      vòng đời secret S1-S6 + định kỳ S7-S9 · "Không gửi gì ra khỏi máy" · nền tảng + tải về ghi đúng "Windows: đang hoàn thiện,
+      chưa phát hành" / "Linux, macOS: tạm dừng" · hỏi đáp (khác antivirus) · `/nhat-ky/` · `/privacy/` (nguyên văn `PRIVACY.md`)
+      · `/terms/` · `/bao-mat/` (nguyên văn `SECURITY.md`, `security.txt` trỏ về) · khối hệ sinh thái; `og-image.png` sinh tái
+      lập bằng `npm run og`
+- [~] Kỹ thuật điểm 5: CSP `default-src 'none'` + `script-src 'self'` (không inline), HSTS, `nosniff`, `frame-ancestors 'none'`,
+      `Permissions-Policy` (`public/_headers`); `canonical`, `og:*`, `sitemap.xml`, `robots.txt`, JSON-LD `SoftwareApplication`;
+      axe WCAG 2.2 AA 6 trang × sáng/tối 0 lỗi; bộ chọn giao diện 0 lỗi; JS 9,4 KB ≤ 170 KB; cổng `check-dist` chặn JS gọi mạng;
+      không theo dõi. CHƯA: đo LCP bằng Lighthouse trên bản deploy thật; `hreflang` en (chưa có bản tiếng Anh)
+- [ ] Deploy (Workers Static Assets, `website/wrangler.jsonc` đã khai routes `guard.tsumind.com` + `guard.tsudev.com`): **chặn** -
+      ADR-0010 cấm gắn token nền tảng khác GitHub tới khi XK3 đóng; sau đó 👤 cấp token tầng 0 (CI, ADR-0003 bộ quy ước), ghim
+      `account_id`, rồi phiếu `WEB` cho website chính khi ra mắt
+- [x] CI: job `website` (npm ci, audit, build + `check-dist`, axe, giao diện)
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
 

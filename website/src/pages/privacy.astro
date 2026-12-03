@@ -1,0 +1,14 @@
+---
+// Văn bản quyền riêng tư lấy NGUYÊN VĂN từ PRIVACY.md của repo lúc build (cùng bản sản phẩm hiển thị trong khay).
+import Trang from '../layouts/Trang.astro';
+import { phienBanQuyenRiengTu, vanBan } from '../lib/noi-dung';
+const html = vanBan('PRIVACY.md');
+const pb = phienBanQuyenRiengTu();
+---
+<Trang tieuDe="Quyền riêng tư" moTa="Tsu Guard không thu thập, không gửi dữ liệu người dùng. Văn bản đầy đủ: thấy gì, lưu gì, mạng dùng vào việc gì và cách tắt từng cảm biến." duongDan="/privacy/">
+  <article class="khung van-ban">
+    <h1>Quyền riêng tư của Tsu Guard</h1>
+    <p class="chu-y">Tóm tắt: không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản và tải cập nhật đã ký. Đây là văn bản phiên bản {pb}, trùng với bản sản phẩm hiển thị.</p>
+    <Fragment set:html={html} />
+  </article>
+</Trang>

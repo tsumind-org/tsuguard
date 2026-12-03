@@ -61,9 +61,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       còn ghi tệp chung cũ - vô hại, bản mới tự dọn)
 - [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
       scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
-- [ ] **Bước tiếp**: Phase PW website `guard.tsumind.com` (nhánh `feat/pw-website` từ `feat/p4b-windows-msvc`). Dựng +
-      kiểm cục bộ được; deploy cần 👤 token Cloudflare Pages theo ADR-0003 bộ quy ước (tầng 0 CI). Phase PE còn 2 mục bị chặn:
-      máy bay thật trên máy sạch (P7, chờ XK3) và `/privacy` (làm trong PW)
+- [~] **Phase PW** (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
+      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
+      tầng 0), đo LCP trên bản thật, phiếu `WEB` khi ra mắt, lớp bản sắc `guard` (phiếu `20261203-KN8`).
+- [~] Phiếu **HD4R** (huy hiệu chi phí 0): mục 1-3 xong 03/12/2026 (PR #18); mục 5 sync `13.5.0` khi phát hành
+- [~] Phiếu **FM1** (phông mã + lớp `guard`): mục 3-4 đã đạt; mục 1-2 khi bộ quy ước **13.6.0** phát hành (PR #212) ⇒ sync,
+      `data-product="guard"`, bỏ lệch B.4
+- [x] Phiếu **KN6R** - xong 03/12/2026: sync `v13.4.0`, `os_components` webview2 trong `network-egress.json`
 - [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
       `.standards/` + workflow ⇒ 👤 duyệt); PR #11, #12, #14 chạm tệp nhạy cảm ⇒ 👤; #13 gộp theo thứ tự chuỗi
 - [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)

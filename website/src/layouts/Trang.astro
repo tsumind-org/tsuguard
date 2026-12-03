@@ -1,0 +1,146 @@
+---
+// Khung chung: <head> theo ECOSYSTEM_IDENTITY mục 2.2, đầu trang, chân trang có khối "Thuộc hệ sinh thái TsuMIND" (mục 4.4).
+import '../styles/fonts.css';
+import '../styles/fonts-mono.css';
+// Token tsumind-standards: lớp nền chung, đọc thẳng bản sao chỉ-đọc .standards/ - KHÔNG chép mã màu vào CSS riêng.
+// Lớp bản sắc `guard` chưa có trong bộ quy ước (phiếu 20261203-KN8 gửi tsumind-standards) ⇒ tạm dùng nền chung;
+// khi có: thêm import products.css + data-product="guard".
+import '../../../.standards/tokens/tokens.css';
+import '../styles/site.css';
+import { SAN_PHAM, SITE, TRANG_HE_SINH_THAI } from '../lib/noi-dung';
+
+interface Props {
+  tieuDe?: string;     // Tên trang; bỏ trống ở trang chủ
+  moTa: string;        // 120-160 ký tự
+  duongDan: string;    // ví dụ "/privacy/"
+  demo?: boolean;      // trang chủ: nạp thêm /demo.js (terminal chạy thử)
+}
+const { tieuDe, moTa, duongDan, demo = false } = Astro.props;
+const title = tieuDe ? `${tieuDe} - ${SAN_PHAM} | TsuMIND` : `${SAN_PHAM} | TsuMIND`;
+const ogTitle = tieuDe ? `${tieuDe} - ${SAN_PHAM}` : SAN_PHAM;
+const url = `${SITE}${duongDan}`;
+const nam = new Date().getFullYear();
+const menu = [
+  { href: '/#vong-doi', ten: 'Cách hoạt động' },
+  { href: '/privacy/', ten: 'Quyền riêng tư' },
+  { href: '/bao-mat/', ten: 'Bảo mật' },
+];
+// Ba lựa chọn như tsumind.com (phiếu 20261110-05 mục 3); public/theme.js đọc data-chon-giao-dien.
+const cheDo = [
+  { ma: 'light', ten: 'Sáng', icon: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>' },
+  { ma: 'dark', ten: 'Tối', icon: '<path d="M20.5 14.3A8.5 8.5 0 1 1 9.7 3.5a6.8 6.8 0 0 0 10.8 10.8Z"/>' },
+  { ma: 'system', ten: 'Hệ thống', icon: '<rect x="2.8" y="4.4" width="18.4" height="12.2" rx="1.6"/><path d="M8.6 20.2h6.8M12 16.6v3.6"/>' },
+];
+const dangO = (href: string) => !href.includes('#') && duongDan.startsWith(href);
+const jsonLd = duongDan === '/' ? JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: SAN_PHAM,
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Windows',
+  description: moTa,
+  url: SITE,
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
+  publisher: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_HE_SINH_THAI },
+}) : null;
+---
+<!doctype html>
+<html lang="vi" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={moTa}>
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="color-scheme" content="dark light">
+    <!-- Giao diện: chạy chặn, SAU meta theme-color và TRƯỚC stylesheet, để không nháy màu (public/theme.js; CSP script-src 'self') -->
+    <script is:inline src="/theme.js"></script>
+    {demo && <script is:inline defer src="/demo.js"></script>}
+    <link rel="preload" href="/fonts/be-vietnam-pro-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="canonical" href={url}>
+    <link rel="alternate" hreflang="vi" href={url}>
+    <meta property="og:site_name" content="TsuMIND">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:title" content={ogTitle}>
+    <meta property="og:description" content={moTa}>
+    <meta property="og:image" content={`${SITE}/og-image.png`}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content={url}>
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+  </head>
+  <body data-platform="web">
+    <a class="bo-qua" href="#noi-dung">Bỏ qua tới nội dung</a>
+    <header class="dau-trang">
+      <div class="khung dau-trang__trong">
+        <a class="thuong-hieu" href="/" aria-label="Tsu Guard - Trang chủ">
+          <picture><source srcset="/brand/tsuguard-app-icon-128.avif" type="image/avif"><source srcset="/brand/tsuguard-app-icon-128.webp" type="image/webp"><img src="/brand/tsuguard-app-icon-128.png" alt="" width="40" height="40"></picture>
+          <span>Tsu Guard</span>
+        </a>
+        <nav aria-label="Chính">
+          <ul class="menu">
+            {menu.map((m) => (
+              <li><a href={m.href} aria-current={dangO(m.href) ? 'page' : undefined}>{m.ten}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div class="dau-trang__nut">
+          <a class="nut nut--chinh nut--nho" href="/#tai-ve">Tải về</a>
+        </div>
+      </div>
+    </header>
+    <main id="noi-dung">
+      <slot />
+    </main>
+    <footer class="chan-trang">
+      <div class="khung">
+        <div class="chan-trang__trong">
+          <div class="chan-trang__cot">
+            <a class="he-sinh-thai" href={TRANG_HE_SINH_THAI} target="_blank" rel="noopener noreferrer" aria-label="TsuMIND - trang chủ hệ sinh thái">
+              <!-- Logo ngang TsuMIND (BRAND_ASSETS mục 16, ECOSYSTEM_IDENTITY mục 4.4): bản nền tối / nền sáng theo data-theme -->
+              <picture class="he-sinh-thai__toi"><source type="image/avif" srcset="/brand/tsumind-logo-horizontal-240w.avif 1x, /brand/tsumind-logo-horizontal-480w.avif 2x"><source type="image/webp" srcset="/brand/tsumind-logo-horizontal-240w.webp 1x, /brand/tsumind-logo-horizontal-480w.webp 2x"><img src="/brand/tsumind-logo-horizontal-240w.png" srcset="/brand/tsumind-logo-horizontal-480w.png 2x" alt="TsuMIND" width="240" height="108" loading="lazy" decoding="async"></picture>
+              <picture class="he-sinh-thai__sang"><source type="image/avif" srcset="/brand/tsumind-logo-horizontal-light-240w.avif 1x, /brand/tsumind-logo-horizontal-light-480w.avif 2x"><source type="image/webp" srcset="/brand/tsumind-logo-horizontal-light-240w.webp 1x, /brand/tsumind-logo-horizontal-light-480w.webp 2x"><img src="/brand/tsumind-logo-horizontal-light-240w.png" srcset="/brand/tsumind-logo-horizontal-light-480w.png 2x" alt="TsuMIND" width="240" height="108" loading="lazy" decoding="async"></picture>
+            </a>
+            <p class="he-sinh-thai__dong">Thuộc hệ sinh thái TsuMIND (trước đây là TsuDEV)</p><!-- TMNC-EXCEPTION: câu chuyển tiếp bắt buộc, ECOSYSTEM_IDENTITY mục 4.4 -->
+            <p>Tsu Guard chạy hoàn toàn trên máy bạn: không tài khoản, không gửi dữ liệu đi đâu.</p>
+          </div>
+          <nav aria-label="Hệ sinh thái TsuMIND">
+            <ul class="chan-trang__lien-ket">
+              <li><a href={`${TRANG_HE_SINH_THAI}/terms`} target="_blank" rel="noopener noreferrer">Điều khoản của TsuMIND</a></li>
+              <li><a href={`${TRANG_HE_SINH_THAI}/privacy`} target="_blank" rel="noopener noreferrer">Chính sách riêng tư của TsuMIND</a></li>
+              <li><a href={`${TRANG_HE_SINH_THAI}/apps`} target="_blank" rel="noopener noreferrer">Sản phẩm khác</a></li>
+            </ul>
+          </nav>
+          <nav aria-label="Tsu Guard">
+            <ul class="chan-trang__lien-ket">
+              <li><a href="/nhat-ky/">Nhật ký phiên bản</a></li>
+              <li><a href="/privacy/">Quyền riêng tư</a></li>
+              <li><a href="/terms/">Điều khoản sử dụng</a></li>
+              <li><a href="/bao-mat/">Bảo mật và báo lỗ hổng</a></li>
+            </ul>
+          </nav>
+        </div>
+        <div class="chan-trang__cuoi">
+          <p>© {nam} TsuMIND</p>
+          <div class="giao-dien" id="giao-dien" role="radiogroup" aria-label="Giao diện" hidden>
+            {cheDo.map((c) => (
+              <button type="button" role="radio" aria-checked={c.ma === 'dark' ? 'true' : 'false'} tabindex={c.ma === 'dark' ? '0' : '-1'}
+                      aria-label={c.ten} title={c.ten} data-chon-giao-dien={c.ma}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={c.icon} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

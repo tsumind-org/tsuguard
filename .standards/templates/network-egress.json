@@ -6,5 +6,6 @@
   "local_network": false,
   "allow_open_in_browser": ["ten-san-pham.tsumind.com"],
   "exceptions": [],
+  "os_components": [],
   "scan_exclude": []
 }

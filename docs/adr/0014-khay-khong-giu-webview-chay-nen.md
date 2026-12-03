@@ -35,8 +35,8 @@ Khay cũ tạo cửa sổ (và WebView2) ngay khi khởi động rồi chỉ ẩ
    sản phẩm không khởi tạo, không chọn đích, không truyền dữ liệu nào), mà là hành vi của thành phần hệ điều hành chỉ tồn tại
    trong lúc người dùng tự mở cửa sổ. Khuôn E5 (ADR-0008 bộ quy ước mục 2.3: đích do người dùng nhập, chỉ HEAD/GET, tắt mặc
    định...) không mô tả được nó - khai vào `exceptions` sẽ là khai sai. Công bố ở `PRIVACY.md` mục 4 (v5),
-   `docs/ARCHITECTURE.md`, THREAT_MODEL T-N1; đề xuất bộ quy ước một trường riêng cho thành phần HĐH (phiếu
-   `20261203-KN6` ở tsumind-standards).
+   `docs/ARCHITECTURE.md`, THREAT_MODEL T-N1, và khai trong `network-egress.json` mục `os_components`
+   (`webview2`, `window-open`) theo ADR-0008 bộ quy ước mục 2.7 (có từ v13.4.0 nhờ phiếu `20261203-KN6`; cổng egress kiểm).
 5. **Cổng đo** `scripts/do-mang.sh khay` đo 2 pha mới, mỗi pha một lần chạy:
    - **nền** (khởi động thường): BẮT BUỘC 0 yêu cầu qua proxy, 0 kết nối TCP, 0 tiến trình WebView2;
    - **mở** (`--open`) rồi đóng bằng WM_CLOSE: 0 yêu cầu qua proxy; kết nối TCP thẳng của `msedgewebview2` chỉ ghi nhận

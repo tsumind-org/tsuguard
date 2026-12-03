@@ -12,6 +12,8 @@ Chép `network-egress.json` vào gốc repo sản phẩm, sửa theo sản phẩ
 | `local_network` | E4: `true` nếu có đồng bộ nội bộ `LOCAL_SYNC.md` (cho phép IP riêng, `.local`, quyền Wi-Fi Android) |
 | `allow_open_in_browser` | Trang tĩnh người dùng tự bấm mở trong trình duyệt (website, chính sách, trang cửa hàng). Không kèm dữ liệu người dùng |
 | `exceptions` | E5: `{ "adr": "docs/adr/<tệp>.md", "methods": ["HEAD"], "hosts": "user-provided" }` - ADR phải tồn tại và được chủ dự án duyệt |
+| `os_components` | Thành phần HĐH tự mở kết nối mà mã sản phẩm không khởi tạo (ADR-0008 mục 2.7) - KHÔNG phải E1-E5, không khai vào `exceptions`. Mỗi mục: `{ "name": "webview2", "when": "window-open", "adr": "docs/adr/<tệp>.md", "disclosed_in": "PRIVACY.md" }`; `name` ∈ `webview2`/`android-webview`/`wkwebview`/`webkitgtk`, `when` ∈ `window-open` (WebView chỉ sống khi người dùng mở cửa sổ - nên dùng) / `background` (cần ADR nêu lý do + chủ dự án duyệt); `adr` + `disclosed_in` phải là tệp có thật. Cổng TRƯỢT nếu repo dùng WebView2 (Tauri, `wry`, `Microsoft.Web.WebView2`, `webview_windows`) mà không khai `webview2`, hoặc Tauri thiếu cờ `--disable-background-networking` |
 | `scan_exclude` | Mẫu glob đường dẫn bỏ qua thêm (ghi lý do trong PR) |
 
-Cổng không bắt được URL ghép chuỗi/mã nhị phân - giữ test chế độ máy bay và đo proxy trước phát hành.
+Cổng không bắt được URL ghép chuỗi/mã nhị phân - giữ test chế độ máy bay và đo proxy trước phát hành. Windows: proxy KHÔNG đủ - lấy
+mẫu kết nối TCP theo tiến trình, kể cả tiến trình con WebView2 (ADR-0008 2.7 điểm 4, mẫu `scripts/do-mang.sh khay` repo tsuguard).
