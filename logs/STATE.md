@@ -29,9 +29,24 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase PD** - xong 02/12/2026 (nhánh `feat/pd-an-toan-o-dia`, PR #10: CI xanh 5/5; chạm tệp nhạy cảm `scripts/check-standards.sh` + `.standards/` ⇒ 👤 chủ dự án duyệt, KHÔNG duyệt thay theo ADR-0005): bộ quy ước lên `v11.9.0`; cổng Git chặn tệp toàn
       byte 0 (D5); cảnh báo bí mật không mã hoá trên ổ ngoài/tệp nén (S4 + S7, mục lục ZIP/tar tự viết, fuzz `archive_list` 1 giờ: 4 194 238 lượt, 0 crash); S7 quét
       worktree phụ; `PRIVACY.md` v3 ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật S6). Chạy thật: 3 phát hiện ⇒ phiếu XK ở repo khác (dưới)
-- [ ] Phase kế ⇐ **TIẾP THEO**: chặng 1 đã hết Phase agent; xem PLAN "Lộ trình" (chặng 2 chờ XK3 của tsumind-standards)
-- [ ] Mỗi phiên: kiểm Infatica + `cargo run -q -p tsuguard -- posture` (mốc 02/12 sau cài lại Windows: **0**; mốc cũ 27/11: 11 = 10 IOC cũ + 1 DLL GAC hỏng mà
-      P3 mới phát hiện, task Disabled); tăng ⇒ dừng, báo
+- [x] **Phiếu UT1 + NB1R** - xong 03/12/2026 (PR #11): ARCHITECTURE/AGENTS/PLAN theo ADR-0009 (Website → Windows; Linux, macOS tạm
+      dừng), ADR-0011 bản WSL (= mẫu chung ADR-0009 mục 2.4.1), `network-egress.json` + Phase PE; bộ quy ước `v12.1.0`, cổng 5f/5g đạt
+- [ ] **Phase P4b-dev** ⇐ **TIẾP THEO**: khay Windows bản dev (biểu tượng trong khay) - PLAN; sau đó chặng 2 chờ XK3
+
+**Bảo vệ trên máy này (cài thật 02/12/2026, agent theo ủy quyền toàn phần của chủ dự án):**
+
+- [x] Binary dùng riêng `~/.cargo/bin/tsuguard` (`cargo install --path crates/tsuguard-cli --locked`; không phải bản phát hành -
+      ADR-0011 mục 4). Cập nhật sau mỗi lần merge: chạy lại lệnh đó rồi `systemctl --user restart tsuguard`
+- [x] `~/.config/tsuguard/config.toml` (600): `project_roots = ["~/projects"]` + 11 repo PRIVATE (kiểm `gh`) khai `private`; remote
+      khác ⇒ public (siết). Repo đổi sang Public ⇒ XOÁ dòng tương ứng
+- [x] Hook Claude Code (S2) trong `~/.claude/settings.json` (PreToolUse + UserPromptSubmit, 51 ms/lần, lỗi nội bộ ⇒ cho qua; noleak-guard giữ
+      nguyên); gỡ: `tsuguard uninstall --claude`
+- [x] Daemon `systemd --user` `tsuguard.service` enable + chạy: S4 theo dõi 316 thư mục `~/projects`, S8 posture định kỳ (0 phát hiện),
+      ~12 MB RAM; toast Windows thử 1154 ms (đã hiện)
+- [x] Cổng Git (S1) cài 02/12/2026 sau khi chủ dự án nâng Git WSL lên 2.56.1 (PPA git-core): `[hook "tsuguard"]` pre-commit + pre-push
+      trong `~/.gitconfig`; commit vô hại qua (44 ms), `gate.rs` 10/10 với Git hệ thống; posture "đủ ≥ 2.54, đã cài". Tắt một repo:
+      `git config hook.tsuguard.enabled false`; gỡ: `tsuguard uninstall --git`
+- [ ] Bảo vệ phía Windows gốc (`tsuguard.exe`, khay Windows): P4b/P7, sau khi XK3 đóng (ADR-0010)
 
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
 
@@ -44,6 +59,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       RA_SOAT_DANG_NHAP.
 
 **Chờ chủ dự án (không chặn chặng 1):**
+
+- [x] Bản WSL phân phối bằng kênh nào? ⇒ **ADR-0011** (02/12/2026, agent theo ủy quyền toàn phần): ELF musl đi kèm gói Windows đã ký,
+      `tsuguard.exe wsl install` đặt vào WSL; KHÔNG asset/gói Linux riêng
 
 - [ ] 👤 **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
       khẩu kho khoá của quansu (phiếu `quansu-xanuicam/logs/handover/20261202-XK1_*`), khoá riêng PEM của app-la-ban (phiếu
@@ -65,12 +83,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] Soát giao diện khay 02/12/2026 bằng ảnh chụp Playwright sáng/tối (dữ liệu giả): bố cục, tiếng Việt, DD/MM/YYYY, tương
       phản ổn; sửa mock không nhất quán (PR #7). Còn tuỳ chọn 👤: `cd apps/tray && npm run tauri dev` với daemon thật
 - [x] `cargo-machete` 0.10.1 cài 02/12/2026: không có phụ thuộc thừa
-- [ ] 👤 Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
-- [ ] 👤 Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
+- [~] (thử 02/12/2026 kênh toast trả về 1154 ms; chủ dự án xác nhận bằng mắt khi tiện) Xác nhận bằng mắt toast đã hiện (ADR-0003 mục 5): chạy `cargo run -q -p tsuguard -- agent test-notify`
+- [x] (02/12/2026 đã cài, xem "Bảo vệ trên máy này") Có cài daemon thật (`tsuguard daemon --print-unit` ⇒ `~/.config/systemd/user/tsuguard.service`) và khai
       `[posture] project_roots` không (mặc định KHÔNG, như P2)
-- [ ] 👤 Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
+- [x] (02/12/2026 chủ dự án nâng lên 2.56.1) Nâng Git WSL ≥ 2.54 (`ppa:git-core/ppa`, cần sudo) - chỉ cần khi CÀI THẬT cổng Git (Git hệ thống vẫn 2.53;
       test P2 dùng bản tự build `~/.local/opt/git-2.56.1`)
-- [ ] 👤 Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
+- [x] (02/12/2026 đã cài S2 + daemon; S1 chờ nâng Git) Có cài thật Tsu Guard lên máy này trước 02/2027 không (`tsuguard install`; mặc định KHÔNG - PLAN P2 ⏸).
       Nếu có: khai báo remote private trong `~/.config/tsuguard/config.toml` (`[[policy.destination]]`), vì remote chưa
       khai báo bị xử như public (ADR-0007)
 - [ ] 👤 Khuyến nghị (không bắt buộc) trong lúc chờ 02/2027: từ điện thoại bật passkey/2FA GitHub + email, thu hồi PAT/SSH

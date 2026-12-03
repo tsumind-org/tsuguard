@@ -1,0 +1,103 @@
+# ADR-0009: Thứ tự nền tảng tuyệt đối - Website → Windows → Android; Linux/macOS/iOS dừng, chờ chủ dự án ấn định
+
+- **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án yêu cầu trực tiếp (phiên "tiếp NB1", phiếu `20261202-UT1`). Bộ quy ước `v12.0.0`; bổ sung `v12.1.0` (mục 2.4.1 WSL, mục 4 TsuFiles macOS)
+- **Ngày**: 02/12/2026
+- **Thay thế**: `LANGUAGE_SELECTION.md` v3.0.0 mục 5.3 (GĐ1 Web/Windows/Android → GĐ2 Linux → GĐ3 macOS/iOS) và điểm 3-4 của mục đó
+  ("giữ job CI đã có", "sản phẩm đã có bản GĐ sau giữ nguyên"); `PRODUCT_POLICY.md` v4.0.0 mục 2, 2.1
+- **Liên quan**: `PRODUCT_POLICY.md` 5.1 (website riêng), `PACKAGING.md`, `DISTRIBUTION_TRUST.md`, `APP_INTEGRITY.md` 2.1.1 (`paused`),
+  `FREE_TIER_STACK.md` (phút CI macOS ×10), ADR-0008
+
+## 1. Bối cảnh
+
+v11.0.0 đặt ba giai đoạn nhưng cho giữ job CI và bản phát hành iOS/macOS/Linux đã có. Thực tế nhiều repo vẫn tốn thời gian dựng/ký/kiểm
+cho macOS, iOS, Linux trong khi bản Windows và Android chưa hoàn thiện. Chủ dự án yêu cầu (02/12/2026, nguyên ý): mọi lập trình viên và
+agent tuân thủ **tuyệt đối** thứ tự website → Windows → Android; iOS/macOS/Linux tạm dừng và hỏi lại chủ dự án để ấn định thời gian;
+mọi dự án đang có định hướng macOS/iOS **dừng ngay** để tiết kiệm thời gian và tốc độ build; riêng **Lotus Share** làm song song Linux.
+
+## 2. Quyết định
+
+### 2.1. Thứ tự (`MUST`, không tự đảo)
+
+| Định hướng sản phẩm | Làm theo thứ tự | Ghi chú |
+| --- | --- | --- |
+| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** - luôn có, làm đầu tiên hoặc cùng bản đầu | Bố cục chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản, không trùng giao diện/khối tính năng với sản phẩm khác (`PRODUCT_POLICY.md` 5.1) |
+| Chỉ Windows | Website → **phần mềm Windows hoàn thiện** | Đủ mục 2.2 |
+| Windows + Android | Website → Windows (hoàn thiện, đạt cổng mục 2.3) → Android | Android bắt đầu dựng/phát hành sau cổng Windows |
+| Windows + Android + iOS/macOS/Linux | Website → Windows → Android → **DỪNG, hỏi chủ dự án** | iOS/macOS/Linux chỉ làm khi chủ dự án ấn định thời gian (mục 2.4) |
+| Chỉ Android (app điện thoại thuần) | Website → Android | Bản máy tính (nếu có) đi Windows trước |
+| Web app / trò chơi trình duyệt | Website + bản web (PWA) | Bản cài (nếu có) theo các dòng trên: Windows trước Android |
+| Công cụ dòng lệnh | Website (hoặc trang trong website hệ) → Windows | Bản Linux theo mục 2.4 |
+| Thư viện nội bộ, hạ tầng, kho gói | Không áp dụng | - |
+
+Ngoại lệ duy nhất đã duyệt: **Lotus Share** (`tsumind-org/lotus-share`) làm **Linux song song** với Windows/Android. Ngoại lệ khác ⇒ chủ
+dự án quyết, ghi vào mục 4 của ADR này (sửa ADR, không ghi riêng ở repo).
+
+### 2.2. "Phần mềm Windows hoàn thiện" nghĩa là
+
+1. **Tệp cài đặt `.exe`** (theo người dùng, không UAC, không Program Files - `INSTALL_LOCATIONS.md`/Phase CN2) ký Authenticode khi có chứng
+   thư (`DISTRIBUTION_TRUST.md`), kèm SHA-256 + chữ ký Sigstore ở Release; gỡ cài đặt sạch (Apps & features).
+2. **Lệnh cài qua terminal**: `winget install --id <id> -e` và `scoop install tsumind/<app>` (`PACKAGING.md`); nút sao chép lệnh trên website.
+   `MUST NOT` hướng dẫn `irm ... | iex` hay tải-rồi-chạy script không kiểm chữ ký.
+3. Cập nhật một chạm + khoá bản cũ (`APP_INTEGRITY.md`), dữ liệu chỉ ở thiết bị (ADR-0008), chạy được trên Windows 10 22H2 và 11.
+4. Đủ quy ước hệ: định danh/tên (`NAMING_CONVENTION.md`), giao diện riêng (`DESIGN_SYSTEM.md`), tiếp cận, vi/en, `/privacy`, `/terms`.
+
+### 2.3. Cổng Windows → Android
+
+Bản Windows đã phát hành ổn định trên kênh chính (winget hoặc Microsoft Store + Release GitHub), 0 lỗi mức cao đang mở, đạt cổng
+`APP_INTEGRITY.md` 8.1 + cổng egress (ADR-0008), website có khối tải Windows. Ghi ngày đạt cổng vào `docs/ARCHITECTURE.md` mục "Nền tảng".
+Sản phẩm **đã** có bản Android phát hành trước ngày ADR này: giữ bảo trì + vá lỗi Android; việc tính năng mới làm Windows trước tới khi đạt
+cổng (trừ khi chủ dự án ấn định khác ở mục 4).
+
+### 2.4. Linux, macOS, iOS: dừng ngay, chủ dự án ấn định thời gian
+
+1. Từ 02/12/2026 mọi repo (trừ Lotus Share với Linux) `MUST`: dừng dựng, ký, công chứng, kiểm thử, phát hành bản macOS/iOS/Linux; **gỡ
+   hoặc tắt** job CI macOS/iOS/Linux-đóng-gói (runner `macos-*` tính phút ×10). Job Linux chỉ dùng để chạy test/lint (runner mặc định của
+   CI) KHÔNG phải nền tảng - giữ.
+2. **Không gỡ** bản đã phát hành, không xoá Release/gói trong kho APT/RPM/Homebrew; bản kê phiên bản đặt `paused: true` cho nền tảng đó
+   (`APP_INTEGRITY.md` 2.1.1) để người dùng hiện có không bị khoá vì nền tảng khác ra bản. Website ghi "Tạm dừng phát triển" thay vì "Sắp có".
+   Lỗi bảo mật mức cao ở bản đã phát hành của nền tảng đang dừng ⇒ báo chủ dự án quyết bản vá riêng (không tự dựng lại pipeline).
+3. Giữ **khả năng chuyển**: lõi không phụ thuộc nền tảng, định danh (`com.tsumind.<x>`, bundle id) chốt sẵn; mã `ios/`, `macos/`, `linux/`
+   đã có `MAY` giữ trong repo nhưng không dựng.
+4. Khi tới lúc cần (Windows + Android đã đạt cổng, hoặc người dùng thật đề nghị) ⇒ agent **dừng và hỏi chủ dự án** (`AskUserQuestion`)
+   thời gian bắt đầu cho từng nền tảng; nhận câu trả lời ⇒ ghi ngày vào `docs/PLAN.md` của repo thành Phase có dòng `⏰ <ngày>` + vào
+   bảng mục 4 dưới đây (qua phiếu gửi bộ quy ước). Không tự chọn ngày.
+
+### 2.4.1. Sản phẩm Windows có phần chạy trong WSL (bổ sung 02/12/2026, bộ quy ước `v12.1.0`, phiếu `KN1`)
+
+Chủ dự án đồng ý đưa cách làm của tsuguard (ADR-0011 repo đó) thành mẫu chung. Phần chạy **bên trong WSL** của một sản phẩm Windows (cổng
+Git, hook, daemon phục vụ mã nguồn người dùng Windows để trong WSL) là **một phần của bản Windows**, không phải nền tảng Linux, khi đủ:
+
+1. CI (không phải máy dev) dựng tệp chạy Linux **liên kết tĩnh** (`x86_64-unknown-linux-musl` hoặc tương đương), không phụ thuộc glibc của
+   từng bản WSL.
+2. Tệp đó nằm **trong gói Windows đã ký** (`.exe`/winget/Scoop) cùng tệp `SHA256`; bản kê phiên bản (E1) chỉ có mục Windows.
+3. Cài bằng lệnh của app Windows (vd. `<app>.exe wsl install [--distro]`): chép vào thư mục người dùng của WSL (`~/.local/bin`, không sudo,
+   không `/usr`), kiểm SHA-256 sau khi chép rồi mới chạy bước cài trong WSL.
+4. Updater Windows cài xong ⇒ đồng bộ lại mọi bản WSL đã đăng ký; phần trong WSL không tự cập nhật, không dùng mạng (ADR-0008).
+5. Gỡ: gỡ trong từng bản WSL trước, rồi gỡ Windows.
+
+Vẫn tính là **phát hành Linux** (đang dừng theo 2.4): asset `linux-*` riêng trong Release, `.deb`/`.rpm`, kho APT/RPM, AppImage, lệnh
+`curl | sh`. Máy dev tự cài để dùng: `cargo install --locked` (hoặc tương đương) vào thư mục người dùng, KHÔNG trỏ hook vào `target/` của
+repo (`cargo clean` là mất, agent sửa repo là sửa luôn mã đang canh nó).
+
+### 2.5. Thi hành
+
+- `scripts/check-standards.sh` (repo sản phẩm) mục 5f: workflow có `runs-on: macos-*` hoặc job tên/đích `ios`/`macos`/`apple` ⇒ TRƯỢT,
+  trừ khi `docs/ARCHITECTURE.md` có dòng `Lịch nền tảng (ADR-0009): <nền tảng> từ <ngày>` và ngày đó đã tới. Linux đóng gói (`.deb`,
+  `.rpm`, `AppImage`, Flatpak) cảnh báo, Lotus Share được miễn.
+- Phiếu con UT1 ở mọi repo trên máy; phiên điều phối theo dõi ở `logs/UT1_TRACKER.md`.
+
+## 3. Hệ quả
+
+- (+) Phút CI và thời gian dựng dồn vào Windows/Android; ít pipeline ký/công chứng phải bảo trì.
+- (+) Người dùng hiện có trên macOS/Linux không mất bản đang chạy (`paused`).
+- (-) Bản macOS/Linux đã phát hành đứng yên, có thể lạc hậu tính năng; vá bảo mật cần chủ dự án quyết từng lần.
+- (-) Sản phẩm thiên về điện thoại (vd. quét tài liệu) phải làm Windows trước - chủ dự án `MAY` đảo cho từng sản phẩm, ghi ở mục 4.
+
+## 4. Lịch nền tảng do chủ dự án ấn định
+
+| Sản phẩm | Nền tảng | Từ ngày | Ghi chú |
+| --- | --- | --- | --- |
+| Lotus Share | Linux | 02/12/2026 (song song) | Ngoại lệ trong yêu cầu gốc |
+| TsuFiles | Linux | **DỪNG** (chủ dự án chốt 02/12/2026, thay MAC0 26/11) | Tắt dựng Linux trong `portable.yml`; giữ bản 2.4.x đã phát hành, bản kê `paused: true` |
+| TsuFiles | macOS | **DỪNG - chưa ấn định** (chủ dự án chốt 02/12/2026, bỏ mốc "quý 1/2027" của ADR-0005 repo tsufiles) | Giữ bản 2.4.1 đã phát hành, bản kê `paused`; website ghi "tạm dừng phát triển" |
+| (mọi sản phẩm khác) | Linux, macOS, iOS | chưa ấn định | Hỏi chủ dự án khi Windows + Android đạt cổng |

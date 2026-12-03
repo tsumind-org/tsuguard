@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "product": "ten-san-pham",
+  "update_hosts": ["tsumind.com", "github.com", "objects.githubusercontent.com"],
+  "store": ["play", "msstore"],
+  "local_network": false,
+  "allow_open_in_browser": ["ten-san-pham.tsumind.com"],
+  "exceptions": [],
+  "scan_exclude": []
+}

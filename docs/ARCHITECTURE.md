@@ -5,7 +5,7 @@
 
 ## 1. Tổng quan
 
-Tsu Guard là phần mềm chạy ở quyền người dùng trên Windows, Linux, macOS (kể cả WSL). Nó phát hiện secret sắp rời máy
+Tsu Guard là phần mềm chạy ở quyền người dùng trên Windows (kể cả WSL của máy Windows; Linux/macOS tạm dừng - mục 6). Nó phát hiện secret sắp rời máy
 (commit, push, publish, prompt agent AI, tệp không bị gitignore) và báo bằng thông báo hệ điều hành. **Hạng C - Ngoại
 tuyến** (`AUTH_AND_ACCOUNT.md` mục 1): không tài khoản, không gửi dữ liệu đi; kết nối duy nhất là kiểm bản mới có chữ ký.
 
@@ -127,26 +127,34 @@ Phase P6 (02/12/2026): S7 kiểm định kỳ, S8 đầy đủ, S9 vệ sinh dev
   `--all`. Báo cáo Markdown `<dữ liệu>/reports/audit-NGÀY.md` (600). Phần `gh` public/private bỏ ở chặng 1.
 - S9 `tsuguard hygiene` (+ trong báo cáo S7): thư mục build > `[audit] build_dir_gb` (mặc định 5; đếm dừng ở 4× ngưỡng),
   VHDX WSL chưa sparse (`reg query ...\Lxss` + `fsutil sparse queryflag`). Chỉ báo + gợi ý lệnh; dọn do tsudisk/tsucwico.
-## 6. Nền tảng theo giai đoạn (`LANGUAGE_SELECTION.md` v3.0.0 mục 5.3, phiếu NN1)
+## 6. Nền tảng (ADR-0009 bộ quy ước v12.0.0, phiếu UT1 - thay thứ tự GĐ1/GĐ2/GĐ3 cũ)
 
-Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (khay Tauri + daemon + CLI).
+Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (khay Tauri + daemon + CLI). Thứ tự TUYỆT ĐỐI:
+**Website → Windows → (Android: không áp dụng - sản phẩm máy tính)**.
 
-| Giai đoạn | Nền tảng | Gồm |
-| --- | --- | --- |
-| GĐ1 | **Windows** (+ CLI/daemon Linux - CI Linux sẵn, cũng là WSL của người dùng Windows) | `tsuguard.exe`, khay Windows (AUMID), winget/Scoop; CLI + hook Git/Claude Code trên Linux/WSL |
-| GĐ2 | Linux (khay Tauri, APT/RPM, `systemd --user`) | Khay Linux đã có bản debug từ P4a |
-| GĐ3 | macOS (Homebrew, `SMAppService`) | Sớm nhất khi có máy Mac + Apple Developer (`PRODUCT_POLICY.md` 2.1) |
+| Thứ tự | Nền tảng | Gồm | Trạng thái |
+| --- | --- | --- | --- |
+| 1 | Website `guard.tsumind.com` | mục 7 | Phase PW, chưa dựng |
+| 2 | **Windows** | `tsuguard.exe` cài theo người dùng (`.exe`), `winget install --id TsuMIND.TsuGuard -e`, `scoop install tsumind/tsuguard`, khay Windows (AUMID); kèm CLI + hook Git/Claude Code chạy TRONG WSL của chính máy Windows đó (dự án của người dùng Windows nằm trong WSL) | Phase P4b + P7; chưa phát hành |
+| - | Linux (khay, APT/RPM, `systemd --user` cho máy Linux thuần) | Khay Linux có bản debug từ P4a - giữ mã, KHÔNG đóng gói/phát hành | **tạm dừng - chờ chủ dự án ấn định** |
+| - | macOS (Homebrew, `SMAppService`) | - | **tạm dừng - chờ chủ dự án ấn định** |
 
-- **Đang ở**: trước GĐ1 - chưa phát hành bản nào (không có nền tảng đã phát hành phải giữ - điểm 4).
-- **Không đảo thứ tự.** Khay Linux/WSLg làm trước (P4a) chỉ là **phát triển** cục bộ do ADR-0002 (máy dev nhiễm mã độc,
-  cấm build phát hành Windows); bản phát hành đầu tiên vẫn là Windows (P4b + P7, chặng 2). Linux chỉ phát hành ở GĐ2.
+- **Đang ở**: trước Windows - chưa phát hành bản nào (không có bản kê nền tảng nào phải đặt `paused: true`).
+- **Ngày đạt cổng Windows** (ADR-0009 2.3): chưa đạt. Cổng: bản `.exe` + winget/Scoop phát hành ổn định, 0 lỗi mức cao đang
+  mở, đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`.
+- **Linux/macOS**: KHÔNG tự chọn ngày. Khi Windows đạt cổng (hoặc có lý do người dùng thật) ⇒ hỏi chủ dự án; có ngày thì thêm
+  dòng `Lịch nền tảng (ADR-0009): <nền tảng> từ DD/MM/YYYY` vào đây + Phase `⏰` vào PLAN.
+- **Phần chạy trong WSL không phải "nền tảng Linux"**: CLI/daemon/hook trong WSL là một phần của bản Windows (bảo vệ dự án
+  của người dùng Windows), mọi gói/tệp Linux đưa ra ngoài (`.deb`/`.rpm`, asset `linux-*`, AppImage, APT) vẫn DỪNG tới khi chủ dự án chốt kênh phân phối bản
+  WSL; CI Linux (test/clippy/fuzz) giữ nguyên (ADR-0009: runner Linux mặc định
+  không phải nền tảng). Kênh phân phối bản WSL: ADR-0011 (ELF musl đi kèm gói Windows, `tsuguard.exe wsl install`).
+- Khay Linux/WSLg (P4a) chỉ là **phát triển** cục bộ do ADR-0002; không phát hành.
 - **Khả năng chuyển** (điểm 1): `tsuguard-core` không gọi API riêng hệ điều hành; phần riêng nền tảng nằm ở
   `tsuguard-agent` (`powershell`, `notifier`, `ipc`) sau trait/`cfg`. Định danh chốt sẵn: `com.tsumind.tsuguard`
   (Tauri), AUMID Windows (P4b) chốt trước bản đầu, không đổi sau.
-- **Cổng sang GĐ kế** (điểm 2): GĐ1 đã phát hành ổn định trên winget (và Microsoft Store nếu nộp); 0 lỗi mức cao đang
-  mở; đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`; `docs/THREAT_MODEL.md` đã rà cho nền tảng mới (Linux:
-  D-Bus, `systemd --user`, socket; macOS: `SMAppService`, TCC).
-- **CI** (điểm 3): khi có CI (P-1b) chỉ job Linux (test, clippy) + Windows (build/test); không job macOS trước GĐ3.
+- **Trước khi mở lại nền tảng dừng**: `docs/THREAT_MODEL.md` rà cho nền tảng đó (Linux: D-Bus, `systemd --user`, socket;
+  macOS: `SMAppService`, TCC).
+- **CI**: job Linux (test, clippy, fuzz ngắn) + Windows (build/test, P4b); KHÔNG job `macos-*` (cổng 5g), không job đóng gói Linux.
 
 ## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
 
@@ -158,8 +166,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 - **Bố cục khối tính năng**: **dòng thời gian theo vòng đời một secret** (gõ lệnh → lưu tệp → commit → push → publish →
   prompt agent AI), mỗi nút một cảm biến S1-S9 và lúc nó can thiệp - không dùng lưới thẻ tính năng.
 - **Thứ tự khối**: hero chạy thử → dòng thời gian vòng đời secret → "Không gửi gì ra khỏi máy" (bảo mật và quyền riêng
-  tư: chỉ lưu bản che, không tài khoản, Hạng C) → nền tảng + tải về ("Có trên Windows" / "Sắp có trên Linux, macOS" theo
-  mục 6, không thu email chờ) → câu hỏi thường gặp (khác antivirus thế nào - PLAN mục 7) → nhật ký phiên bản → khối "Thuộc
+  tư: chỉ lưu bản che, không tài khoản, Hạng C) → nền tảng + tải về ("Có trên Windows" + nút sao chép lệnh winget/Scoop; "Linux, macOS: tạm dừng phát
+  triển" theo mục 6, không thu email chờ) → câu hỏi thường gặp (khác antivirus thế nào - PLAN mục 7) → nhật ký phiên bản → khối "Thuộc
   hệ sinh thái TsuMIND" → chân trang pháp lý (`/privacy`, `/terms`).
 - **Điểm nhấn riêng**: bảng màu tối kiểu terminal làm mặc định của hero, chuyển động "chặn" ngắn ở dòng thời gian.
 - **Kỹ thuật** (điểm 5): Astro tĩnh trên Cloudflare Pages; LCP ≤ 2,5 s, JS ≤ 170 KB (terminal mô phỏng là đảo Astro

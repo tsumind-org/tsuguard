@@ -493,6 +493,19 @@ nông ổ ngoài; (b) S7 quét cây làm việc worktree phụ (kể cả ngoài
 
 Nghiệm thu: ca test chép `.env` ra ổ rời có cảnh báo; commit có tệp toàn 0 bị chặn kèm giải thích; clippy/test xanh.
 
+## Phase PE - Dữ liệu tuyệt đối ở thiết bị (phiếu NB1R, ADR-0008 bộ quy ước; trước bản phát hành đầu)
+
+Kiểm kê 02/12/2026: sản phẩm KHÔNG có client HTTP/WebSocket, SDK mạng, tài khoản, telemetry, báo lỗi qua mạng, phông/CDN
+lúc chạy, cấu hình từ xa. Đường duy nhất ra ngoài: khay mở trình duyệt tới trang thu hồi khoá (`revoke.rs`, danh sách cố định,
+chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_browser`.
+
+- [x] `network-egress.json` ở gốc repo (kiểm kê + khai)
+- [x] Cổng `check-network-egress.sh` đạt sau khi sync bộ quy ước v12.1.0 (03/12/2026) (3 dương tính giả `user:pass@` ở `policy.rs` đã được
+      bộ quy ước sửa, commit 71d129b)
+- [ ] Updater (P7) chỉ E1/E2: GET bản kê đã ký + tải gói đã ký từ `update_hosts`; không gửi định danh máy
+- [ ] Test chế độ máy bay + đo proxy trên Windows trước phát hành: 0 yêu cầu ngoài E1-E5 (trừ mở trình duyệt do người dùng bấm)
+- [ ] `/privacy` của website (PW): "không thu thập, không gửi dữ liệu người dùng; mạng chỉ để kiểm phiên bản/tải cập nhật"
+
 ## Phase P-1 (phần còn lại) - 👤 chủ dự án, dự kiến 02/2027
 
 `[⏸]` = hoãn có chủ đích (hook Phase bỏ qua); chủ dự án làm xong thì đổi thành `[x]`.
@@ -512,11 +525,25 @@ Nghiệm thu: ca test chép `.env` ra ổ rời có cảnh báo; commit có tệ
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
 - [ ] ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
 
+## Phase P4b-dev - Khay Windows bản DEV chạy cục bộ trên máy chủ dự án (kéo lên trước, chủ dự án hỏi 02/12/2026)
+
+Bản debug, không ký, không phân phối - KHÔNG phải bản phát hành (ADR-0010 chỉ cấm khoá ký/build phát hành). Mục tiêu: biểu
+tượng Tsu Guard hiện trong khay Windows, nhận cảnh báo từ daemon WSL.
+
+- [ ] Dựng chéo từ WSL `x86_64-pc-windows-msvc` bằng `cargo-xwin` (ghim phiên bản; không cần cài VS Build Tools/quyền admin);
+      kiểm WebView2 có sẵn trên Windows 11
+- [ ] Khay Windows: AUMID `TsuDEV.TsuGuard`, biểu tượng `icons/icon.ico`, nối daemon WSL (ADR-0003 phương án D: IPC qua
+      `wsl.exe -- tsuguard agent ...` hoặc cổng localhost chỉ 127.0.0.1 - chọn trong Phase, ghi ADR nếu đổi)
+- [ ] Đặt `.exe` dev ở `%LOCALAPPDATA%\TsuGuard-dev\` (ngoài repo), lối tắt Startup tuỳ chọn; gỡ = xoá thư mục + lối tắt
+- [ ] Ảnh chụp khay Windows có biểu tượng + bấm mở cửa sổ cảnh báo; Vitest/Playwright khay vẫn xanh
+
 ## Phase P4b - Build Windows (MSVC) + khay trên Windows (chặng 2)
 
 - [ ] Kiểm lại engine + CLI trên Windows MSVC (ADR-0004 mục 3: chưa build Windows)
 - [ ] Khay Tauri trên Windows: AUMID `TsuDEV.TsuGuard`, nhận sự kiện từ daemon WSL qua IPC (ADR-0003 phương án D)
 - [ ] Chạy lại P0-1/P0-3 trên Windows sạch
+- [ ] ADR-0011: `tsuguard.exe wsl install|uninstall|sync` (đặt ELF musl vào `~/.local/bin` từng bản WSL, kiểm sha256, cài cổng
+      trong WSL), test ≥ 2 bản WSL; THREAT_MODEL đường `\\wsl.localhost`
 
 ## Phase PW - Website `guard.tsumind.com` (phiếu NN1, chặng 2 - sau P-1b, cần token Cloudflare theo ADR-0003)
 
@@ -532,11 +559,12 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
 
-## Phase P7 - macOS, đóng gói, ký số, website (chặng 2)
+## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
-- [ ] Đóng gói winget, Scoop, APT/RPM, Homebrew theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
-- [ ] macOS (GĐ3 - chỉ sau cổng GĐ1→GĐ2→GĐ3, `docs/ARCHITECTURE.md` mục 6) theo PLAN mục 8.1: nộp xin ngoại lệ phí Apple Developer; không được duyệt ⇒ CLI không notarize qua Homebrew
+- [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.

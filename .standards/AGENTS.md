@@ -89,6 +89,13 @@ chuyên đề. Bản đồ đầy đủ: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 - **Nhiều tài khoản Claude** (từ `v9.1.0`): máy chủ dự án có lệnh `cc <số|tên>` đổi tài khoản tức thì, chủ dự án
   tự chạy khi hết hạn mức. Agent không tự đổi/xoay tài khoản, không đụng `~/.claude-*`; phiên có thể bị cắt ngang
   bất cứ lúc nào nên chốt tiến độ vào `PLAN.md`/`STATE.md` ngay mỗi mốc. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 4.4.
+- **Tiếng Việt tuyệt đối** (từ `v12.1.0`, chủ dự án 02/12/2026): mọi lập trình viên/agent trao đổi, thảo luận, trả lời chủ dự án
+  bằng tiếng Việt có dấu - kể cả khi công cụ, phiên khác hay tài liệu nguồn dùng tiếng Anh; tin nhắn giữa phiên, phiếu, STATE,
+  PLAN, ADR, commit, PR cũng tiếng Việt (định danh mã, lệnh, đường dẫn giữ nguyên). Chi tiết: `docs/AGENT_PROTOCOL.md` mục 6.4.
+- **Phiếu trao đổi liên dự án** (từ `v12.1.0`): website sản phẩm dựng mới/ra mắt/đổi thông tin/phát hành ⇒ phiếu `WEB` ở
+  `logs/handover/` của website chính `tsumind-org/tsumind` để phiên đó cập nhật `tsumind.com`; kinh nghiệm dùng lại (`KN`), xung đột
+  và cách xử lý (`XD`), đổi hợp đồng dùng chung (`HD`), lỗi ở repo khác (`LO`) ⇒ phiếu ở repo nhận + tin nhắn. Chỉ nhắn mà không
+  có phiếu = chưa gửi. Chi tiết: `docs/AGENT_PROTOCOL.md` mục 7.2, mẫu `docs/templates/PHIEU_TRAO_DOI.md`, `PHIEU_WEBSITE_CHINH.md`.
 
 - **Hệ sinh thái đổi tên thành TsuMIND** (từ `v10.0.0`, chủ dự án 27/11/2026): tên miền chính `tsumind.com`, mọi tên
   mới `MUST` theo [`docs/NAMING_CONVENTION.md`](docs/NAMING_CONVENTION.md) (hiển thị `TsuMIND`, sản phẩm viết liền
@@ -254,15 +261,16 @@ git grep -lP '\x{2014}' -- . | grep -v '^migrations/'
 - Mọi vùng hiển thị danh sách bản ghi phải có bộ chọn số bản ghi đúng vị trí và
   đúng các mốc `10/20/50/100/200`, mặc định `10`. Chi tiết:
   [`docs/DATA_TABLE.md`](docs/DATA_TABLE.md).
-- **Một cổng đăng nhập duy nhất** của `tsudev.com` (từ `v9.0.0`): website sản phẩm không có trang đăng nhập; app cài
-  đặt không có ô nhập tài khoản hay nút/SDK Google, Apple, GitHub - chỉ có nút mở trình duyệt. Ba lối vào và Xác minh
-  tài khoản nằm ở cổng. Agent ở repo sản phẩm `MUST` tự rà (`.standards/scripts/check-central-login.sh`), lập phiếu
-  `RA_SOAT_DANG_NHAP` và sửa vi phạm. Chi tiết: [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md) mục 2.1.
+- **Dữ liệu tuyệt đối ở thiết bị** (từ `v12.0.0`, [ADR-0008](docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md)): sản phẩm KHÔNG có tài
+  khoản/đăng nhập, telemetry, báo lỗi qua mạng, chứng thực gửi máy chủ, SDK bên thứ ba có mạng; mạng chỉ để kiểm bản kê phiên bản +
+  tải gói đã ký (E1-E5). Repo sản phẩm khai `network-egress.json`, cổng `.standards/scripts/check-network-egress.sh` phải đạt. Quy tắc
+  "một cổng đăng nhập" `v9.0.0` (`check-central-login.sh`) chỉ còn dùng khi gỡ đăng nhập cũ.
+- **Thứ tự nền tảng tuyệt đối** (từ `v12.0.0`, [ADR-0009](docs/adr/0009-thu-tu-nen-tang-website-windows-android.md)): website giới thiệu
+  riêng (tối giản, không trùng bố cục) → Windows hoàn thiện (`.exe` + `winget`/`scoop`) → Android. Linux/macOS/iOS **dừng**, không job
+  CI `macos-*`; tới lúc cần ⇒ hỏi chủ dự án ngày rồi ghi Phase `⏰` vào PLAN. Riêng Lotus Share làm Linux song song.
 - Mọi sản phẩm **không quảng cáo, không thông báo làm phiền**: `MUST NOT` tự hiện modal,
-  thông báo, biểu ngữ hay chấm đỏ mời đăng nhập (TsuDEV/Google/GitHub/Apple), mời Pro,
-  xin Ủng hộ hay xin đánh giá. Đăng nhập chỉ mở khi người dùng bấm (Cài đặt › Tài khoản
-  hoặc chức năng cần tài khoản). Chi tiết: [`docs/AUTH_AND_ACCOUNT.md`](docs/AUTH_AND_ACCOUNT.md)
-  mục 14.4, [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 3.8.
+  thông báo, biểu ngữ hay chấm đỏ mời Pro, xin Ủng hộ hay xin đánh giá. Chi tiết:
+  [`docs/PRODUCT_POLICY.md`](docs/PRODUCT_POLICY.md) mục 3.8.
 - Mọi sản phẩm phải đủ bộ logo/favicon/icon và siêu dữ liệu nối về `tsudev.com`.
   Chi tiết: [`docs/BRAND_ASSETS.md`](docs/BRAND_ASSETS.md) mục 12 và
   [`docs/ECOSYSTEM_IDENTITY.md`](docs/ECOSYSTEM_IDENTITY.md).

@@ -1,5 +1,9 @@
 # ĐĂNG NHẬP CHÉO THIẾT BỊ BẰNG MÃ QR - mọi sản phẩm TsuMIND hạng A, B (v1.3.0)
 
+> **⚠️ LỊCH SỬ với người dùng sản phẩm từ 02/12/2026 (bộ quy ước v12.0.0, [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md))**: sản
+> phẩm TsuMIND **không có** tài khoản/đăng nhập cho người dùng. KHÔNG áp tài liệu này cho mã mới của sản phẩm; chỉ dùng để gỡ đúng chỗ ở
+> sản phẩm đã phát hành (phiếu con NB1R) và cho cổng quản trị của chủ dự án (`CONTROL_PLANE.md`).
+
 > Chuẩn bắt buộc cho tính năng "Quét để đăng nhập": dùng một thiết bị **đã đăng nhập** để đăng nhập thiết bị **mới**,
 > bằng mã QR cộng một **mã khớp** gõ tay. Áp dụng cho web, desktop và app di động có tài khoản TsuMIND
 > ([`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) mục 1, hạng A và B; hạng C `MAY`).

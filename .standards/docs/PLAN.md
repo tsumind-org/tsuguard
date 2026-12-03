@@ -219,6 +219,10 @@ Nghiệm thu: `node --test templates/ban-quyen/bao-ve-ban-quyen.test.mjs` 25/25;
 
 ## Phase TM-L - Làm phẳng thư mục bộ quy ước (D-11)
 
+> 02/12/2026 (D-NB4, phiếu NB1 mục 3.4): chủ dự án chốt làm theo lịch - đã nhắn các phiên; đổi 5 thư mục `~/projects/tsudev*` + symlink tên cũ.
+> 02/12/2026 21:30: tsuguard-a6, tsutmylink-7b, tsufiles-c8 đã báo "sẵn sàng TM-L" (thư mục của họ không đổi tên). Chỉ còn phiên điều phối
+> chạy trong `~/projects/tsudev-standards` ⇒ làm TM-L từ một phiên MỚI mở ở `~/projects` (không mở trong thư mục sắp đổi tên).
+
 - [ ] CHỈ làm khi cả ba phiên A/B/C đã dừng và không còn nhánh/worktree mở. Kiểm kê đường dẫn cứng (`grep` `~/projects/tsudev-standards`
       trong `~/.claude`, `~/agent-kb`, script cục bộ, repo con, hook, slug `akb`)
 - [ ] Chuyển tệp lạc ở thư mục vỏ (`.claude`, logo, zip, spec AKB) vào `~/projects/_archive/tsudev-standards-vo/`, đưa repo
@@ -351,7 +355,54 @@ Phiếu `logs/handover/20261202-KV1_kho-bi-mat-cli-va-ban-giao-phien.md` (phần
 - [x] Phần A trước: A1 token chỉ đọc vào máy (+ sổ hạn), A3 MTA1-B tháng 12 (A4 ngày 09/12 theo dõi riêng ở STATE)
 - [x] Chốt công cụ/vùng/gói (B5.1: chủ dự án ủy quyền agent chọn, 0 đồng, 50+ dự án, vùng US) ⇒ ADR-0007 + `SECURITY_BASELINE` 12.7 + `AGENT_PROTOCOL` v2.11.0 + dòng `~/.claude/CLAUDE.md`
 - [x] `scripts/kv/` (`cai-kv.sh` + `bws.sha256` ghim, `tsu-kv.py` thay `nap-bi-mat.py`, test 21 ca) + luật `bws`/`tsu-kv` trong `noleak-guard` + test 68 ca; `tsu-nhan-bi-mat` + `tsu-clip.ps1` vào git (PR v11.9.0)
-- [ ] Cùng chủ dự án làm B4.1-B4.2; agent B4.3; nạp thử token A1 từ kho, thu hồi thử access token
+- [x] Cùng chủ dự án làm B4.1-B4.2; agent B4.3; nạp thử token A1 từ kho (6/6 khớp, HTTP 200); thu hồi thử đạt (`400 invalid_client` ngay sau Revoke)
 - [ ] Phiếu con KV1 cho repo có token tầng 2; release MINOR
+- [ ] (từ NB1) công cụ tạo tệp nhập Secrets Manager vào `scripts/kv/` + test + README 1.2 bước 3; ghi đè tệp nhập khi chủ dự án báo đã nhập; `tsu-kv so-sanh`
 
 Nghiệm thu: B5.7 của phiếu.
+
+## Phase NB1 - Dữ liệu tuyệt đối ở thiết bị (ADR-0008, `v12.0.0` MAJOR) - làm bằng Opus
+
+Chủ dự án quyết 02/12/2026 (D-NB1 "tuyệt đối - chỉ kiểm phiên bản"); phiếu `logs/handover/20261202-NB1_*` mục 3.1.
+
+- [x] ADR-0008: danh sách đường mạng đóng E1-E4 + khuôn ngoại lệ E5 (HEAD kiểm truy cập, D-NB5 - tsutmylink); bỏ tài khoản/báo lỗi mạng/chứng thực gửi máy chủ; Pro qua cửa hàng hoặc mã kích hoạt ngoại tuyến
+- [x] `PRODUCT_POLICY` (N2, 3.7, 7.x), `APP_INTEGRITY` (Q-I4, I3, mục 3-4), `AUTH_AND_ACCOUNT` + `CROSS_DEVICE_LOGIN` (lịch sử), `CONTROL_PLANE`, `SECURITY_BASELINE`, `AGENTS.md` mục 7.2, `templates/AGENTS.downstream.md`
+- [x] Cổng `scripts/check-network-egress.sh` + `network-egress.json` mẫu + test giả; đưa vào gói đồng bộ
+- [x] Sửa lệch (báo từ tsufiles-c8 02/12): `PRODUCT_POLICY` 5.1 điểm 4-5 `/og.png` ⇒ `/og-image.png` (chốt theo `BRAND_ASSETS` 12 MUST + `ECOSYSTEM_IDENTITY` 2.2/5); 5.1 điểm 2 bỏ "header tài khoản" khỏi phần dùng chung (NB1: không tài khoản) - `ECOSYSTEM_IDENTITY` 4.3 thành lịch sử; `logs/NN1_TRACKER.md` tsufiles: đủ /privacy/, /terms/, FAQ, khối GĐ nền tảng, JSON-LD, hreflang vi (chưa en), check:perf chờ duyệt PR tsufiles#189
+- [ ] (CHUYỂN về Phase KV1 - việc kho bí mật, đụng hook + giá trị bí mật, làm ngữ cảnh riêng) KV1 nối tiếp: đưa công cụ tạo tệp nhập Secrets Manager (`Import data` JSON, đã chạy tay 02/12 ⇒ `~/.config/tsumind/bws/nhap-kho-20261202.json`, 6 bí mật) vào `scripts/kv/` + test + README 1.2 bước 3; XOÁ (ghi đè) tệp nhập khi chủ dự án báo đã nhập; `tsu-kv so-sanh`
+- [x] CHANGELOG 12.0.0 + hướng dẫn nâng cấp; phiếu con mọi repo sản phẩm (kiểm kê đường mạng/tài khoản, kế hoạch gỡ, xoá dữ liệu tài khoản theo luật)
+
+Nghiệm thu: `check-standards.sh` đạt; test cổng egress đạt; CI xanh; release `v12.0.0`.
+
+## Phase UT1 - Thứ tự nền tảng tuyệt đối Website → Windows → Android (ADR-0009, cùng `v12.0.0`)
+
+Chủ dự án yêu cầu trực tiếp 02/12/2026 (phiên "tiếp NB1"). Phiếu con `20261202-UT1` ở mọi repo trên máy; theo dõi `logs/UT1_TRACKER.md`.
+
+- [x] ADR-0009 + `LANGUAGE_SELECTION` v4.0.0 mục 5.3 + `PRODUCT_POLICY` v5.0.0 mục 2 + `AGENTS.md` 7.2 + mẫu AGENTS repo con
+- [x] Cổng `check-standards.sh` 5g (job macOS/iOS TRƯỢT, đóng gói Linux LƯU Ý, miễn Lotus Share, nhận `Lịch nền tảng (ADR-0009)`)
+- [x] Phiếu con UT1 (37 repo) + NB1R (repo hệ TsuMIND) + tracker; `~/.claude/CLAUDE.md` khối 🏗️
+- [ ] Nhắn các phiên đang chạy; theo dõi 4 repo còn job macOS/iOS (lotus-share, qulythuchi, sound-db, tsuscan)
+- [ ] Ghi lịch chủ dự án ấn định vào ADR-0009 mục 4 khi repo gửi phiếu
+
+Nghiệm thu: cổng 5g chạy đúng trên repo thật (đo 02/12: tsuscan/lotus-share TRƯỢT, tsufiles ĐẠT); CI xanh; release `v12.0.0`.
+
+## Phase CN2 - Cập nhật một chạm + vị trí cài đặt chuẩn (`INSTALL_LOCATIONS.md`)
+
+Phiếu NB1 mục 3.2 (D-NB2, D-NB3).
+
+- [ ] `APP_INTEGRITY` mục 2.6 cập nhật ngầm một chạm theo nền tảng (tiến trình trong modal, không UAC/trình cài đặt/trình duyệt)
+- [ ] `docs/INSTALL_LOCATIONS.md`: bảng vị trí chương trình/dữ liệu/bộ đệm/lối tắt Windows/Linux/macOS/Android/iOS; cấm Documents/OneDrive; tắt sao lưu đám mây HĐH
+- [ ] Mục 8.1 cổng phát hành + `app-integrity.json` khai `install_scope: per-user`, `silent_update: true`; test; `00-INDEX`, `AGENTS.md` bảng
+- [ ] Phát hành (gộp vào v12.0.0 nếu cùng đợt) + phiếu con
+
+Nghiệm thu: `check-standards.sh` đạt; test cổng đạt; CI xanh.
+
+## Phase TM12 - Dọn chữ `tsudev` sót trong bộ quy ước
+
+Phiếu NB1 mục 3.3. Đo 02/12: 116 tệp / 804 dòng, ~245 dòng sót thật.
+
+- [ ] Script phân loại (bất biến / sót) + bảng kết quả trong phiếu
+- [ ] Đổi theo lô (tiêu đề, nhãn huy hiệu SVG, tên gói chưa công bố, `tokens/products/tsudev.json`); giữ định danh đã công bố; `check-naming.sh` đạt
+- [ ] Release
+
+Nghiệm thu: số dòng sót = 0 theo script; CI xanh.
