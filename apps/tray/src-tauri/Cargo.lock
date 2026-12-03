@@ -4161,6 +4161,9 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-opener",
  "tsuguard-agent",
+ "tsuguard-core",
+ "winreg",
+ "zeroize",
 ]
 
 [[package]]

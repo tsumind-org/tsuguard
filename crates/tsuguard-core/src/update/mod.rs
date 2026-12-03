@@ -82,7 +82,94 @@ pub enum Gate {
         current: AppVersion,
         latest: AppVersion,
         url: String,
+        /// `k` của `APP_INTEGRITY.md` 2.6: số bản phát hành mới hơn bản đang chạy (≥ 1).
+        behind: u32,
     },
+}
+
+impl Gate {
+    /// Huy hiệu "bản cũ" (`APP_INTEGRITY.md` 2.6). Chỉ có khi cổng khoá - kể cả khoá dính (ADR-0013 2.4: bản kê đã
+    /// qua chữ ký vẫn nói có bản mới thì biểu tượng phải nói cùng điều với modal).
+    pub fn badge(&self) -> Option<Badge> {
+        match self {
+            Self::UpdateRequired { behind, .. } => Some(Badge::from_behind(*behind)),
+            _ => None,
+        }
+    }
+}
+
+/// Mức huy hiệu chấm than (bộ chung `templates/update-badge/` của bộ quy ước).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Badge {
+    /// Chậm đúng 1 bản - vàng.
+    Warning,
+    /// Chậm ≥ 2 bản - đỏ.
+    Critical,
+}
+
+impl Badge {
+    pub fn from_behind(behind: u32) -> Self {
+        if behind >= 2 {
+            Self::Critical
+        } else {
+            Self::Warning
+        }
+    }
+
+    /// Tên mức = hậu tố tệp của bộ biểu tượng chung (`badge-update-<mức>`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Warning => "warning",
+            Self::Critical => "critical",
+        }
+    }
+
+    /// Nhãn trợ năng bắt buộc, nguyên văn `APP_INTEGRITY.md` 2.6 (tooltip, mục menu, `aria-label`).
+    pub fn label(self, lang: Lang) -> &'static str {
+        match (self, lang) {
+            (Self::Warning, Lang::Vi) => "Có phiên bản mới - cần cập nhật",
+            (Self::Warning, Lang::En) => "Update available - please update",
+            (Self::Critical, Lang::Vi) => "Đã cũ nhiều phiên bản - cần cập nhật ngay",
+            (Self::Critical, Lang::En) => "Several versions behind - update now",
+        }
+    }
+}
+
+/// Ngôn ngữ của văn bản bắt buộc (APP_INTEGRITY 2.2, 2.6): tiếng Việt khi hệ thống dùng tiếng Việt, còn lại tiếng Anh.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lang {
+    Vi,
+    En,
+}
+
+impl Lang {
+    /// Từ thẻ ngôn ngữ hệ thống (`vi-VN`, `vi_VN.UTF-8`, `en-US`...). Không đọc được ⇒ tiếng Việt (sản phẩm tiếng Việt).
+    pub fn from_tag(tag: Option<&str>) -> Self {
+        match tag
+            .map(str::trim)
+            .filter(|t| !t.is_empty() && *t != "C" && *t != "POSIX")
+        {
+            None => Self::Vi,
+            Some(t) if t.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("vi")) => Self::Vi,
+            Some(_) => Self::En,
+        }
+    }
+}
+
+/// `k` (APP_INTEGRITY 2.6): số phần tử của `recent` lớn hơn bản đang chạy. Thiếu `recent` ⇒ 1 (không đoán số bản từ
+/// hiệu số phiên bản - khuôn `YY.M.DDNN` là ngày). Luôn ≥ 1 vì `latest` đã lớn hơn bản đang chạy.
+fn count_behind(recent: Option<&[String]>, current: AppVersion) -> u32 {
+    let n = recent.map_or(0, |list| {
+        let mut seen: Vec<AppVersion> = list
+            .iter()
+            .filter_map(|s| AppVersion::from_manifest(s))
+            .filter(|v| *v > current)
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        seen.len()
+    });
+    u32::try_from(n).unwrap_or(u32::MAX).max(1)
 }
 
 /// Quyết định cổng từ bản kê đã kiểm (`None` = không có bản kê hợp lệ).
@@ -106,13 +193,19 @@ pub fn decide(
     let Some(entry) = manifest.channel(channel.as_str()) else {
         return Gate::Current { latest: None };
     };
-    let (latest, url) = match entry.platforms.get(platform) {
+    let (latest, url, recent) = match entry.platforms.get(platform) {
         Some(p) if p.paused => return Gate::Current { latest: None },
         Some(p) => (
             p.latest.as_deref(),
             p.url.as_deref().or(entry.url.as_deref()),
+            // 2.6: `platforms.<nền tảng>.recent` nếu có, không có ⇒ `recent` cấp kênh.
+            p.recent.as_deref().or(entry.recent.as_deref()),
         ),
-        None => (entry.latest.as_deref(), entry.url.as_deref()),
+        None => (
+            entry.latest.as_deref(),
+            entry.url.as_deref(),
+            entry.recent.as_deref(),
+        ),
     };
     let Some(latest) = latest.and_then(AppVersion::from_manifest) else {
         return Gate::Current { latest: None };
@@ -130,6 +223,7 @@ pub fn decide(
         current,
         latest,
         url,
+        behind: count_behind(recent, current),
     }
 }
 
@@ -295,6 +389,7 @@ mod tests {
                     "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.0301".into(),
                 ),
                 paused: false,
+                recent: None,
             },
         );
         let m = manifest(entry.clone());
@@ -324,6 +419,78 @@ mod tests {
             matches!(gate, Gate::UpdateRequired { ref url, .. } if url == RELEASES_URL),
             "{gate:?}"
         );
+    }
+
+    fn behind(gate: &Gate) -> Option<u32> {
+        match gate {
+            Gate::UpdateRequired { behind, .. } => Some(*behind),
+            _ => None,
+        }
+    }
+
+    /// Bốn ca bắt buộc của `APP_INTEGRITY.md` 2.6 (khai ở `app-integrity.json` `update_gate.badge.test`).
+    #[test]
+    fn huy_hieu_k0_khong_k1_vang_k2_do_thieu_recent_vang() {
+        let recent = |list: &[&str]| Some(list.iter().map(|s| (*s).to_owned()).collect());
+        let mut entry = chan("26.12.1501");
+        entry.recent = recent(&["26.12.1501", "26.12.0101", "26.11.2501"]);
+        let m = manifest(entry.clone());
+        let at = |cur: &str| decide(Some(&m), v(cur), Channel::Github, "windows");
+        // k = 0: đang chạy bản mới nhất ⇒ không huy hiệu.
+        assert_eq!(at("26.12.1501").badge(), None);
+        // k = 1 ⇒ vàng.
+        let g = at("26.12.101");
+        assert_eq!((behind(&g), g.badge()), (Some(1), Some(Badge::Warning)));
+        // k = 2 ⇒ đỏ; k = 3 (cũ hơn mọi mục) ⇒ đỏ.
+        let g = at("26.11.2501");
+        assert_eq!((behind(&g), g.badge()), (Some(2), Some(Badge::Critical)));
+        let g = at("26.10.101");
+        assert_eq!((behind(&g), g.badge()), (Some(3), Some(Badge::Critical)));
+        // Thiếu `recent` ⇒ vàng dù cách xa (không đoán theo hiệu số).
+        let bare = manifest(chan("26.12.1501"));
+        let g = decide(Some(&bare), v("25.1.101"), Channel::Github, "windows");
+        assert_eq!((behind(&g), g.badge()), (Some(1), Some(Badge::Warning)));
+        // `platforms.windows.recent` thắng `recent` cấp kênh; mục lặp/lạ không được đếm thêm.
+        entry.platforms.insert(
+            "windows".into(),
+            PlatformEntry {
+                latest: Some("26.12.1501".into()),
+                recent: recent(&["26.12.1501", "26.12.1501", "rác"]),
+                ..Default::default()
+            },
+        );
+        let g = decide(
+            Some(&manifest(entry)),
+            v("26.10.101"),
+            Channel::Github,
+            "windows",
+        );
+        assert_eq!((behind(&g), g.badge()), (Some(1), Some(Badge::Warning)));
+        // Khoá dính (bản kê hết hạn) vẫn mang huy hiệu như modal.
+        let g = decide_sticky(None, Some(&m), v("26.11.2501"), Channel::Github, "windows");
+        assert_eq!(g.badge(), Some(Badge::Critical));
+        // Không bản kê ⇒ không biết ⇒ không huy hiệu.
+        assert_eq!(
+            decide(None, v("26.11.2501"), Channel::Github, "windows").badge(),
+            None
+        );
+    }
+
+    #[test]
+    fn nhan_tro_nang_nguyen_van_va_ngon_ngu() {
+        assert_eq!(
+            Badge::Warning.label(Lang::Vi),
+            "Có phiên bản mới - cần cập nhật"
+        );
+        assert_eq!(
+            Badge::Critical.label(Lang::En),
+            "Several versions behind - update now"
+        );
+        assert_eq!(Lang::from_tag(Some("vi-VN")), Lang::Vi);
+        assert_eq!(Lang::from_tag(Some("vi_VN.UTF-8")), Lang::Vi);
+        assert_eq!(Lang::from_tag(Some("en-US")), Lang::En);
+        assert_eq!(Lang::from_tag(Some("C")), Lang::Vi);
+        assert_eq!(Lang::from_tag(None), Lang::Vi);
     }
 
     #[test]

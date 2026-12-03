@@ -4,12 +4,17 @@
 // Windows: luôn là ứng dụng GUI (kể cả bản dev P4b-dev) - không bật cửa sổ console cạnh khay.
 #![cfg_attr(any(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use serde_json::Value;
-use tauri::menu::{Menu, MenuItem};
+mod update_gate;
+
+use serde_json::{Value, json};
+use tauri::image::Image;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::revoke;
+use update_gate::{GateState, Shared};
+use zeroize::Zeroize;
 
 const MAX_ALERTS: usize = 200;
 const MAIN: &str = "main";
@@ -142,6 +147,8 @@ fn open_guide(app: AppHandle, provider: String) -> Result<(), String> {
 /// chỉ được tạo khi người dùng bấm "Mở"; đóng cửa sổ ⇒ huỷ hẳn, tiến trình WebView thoát. Cấu hình cửa sổ vẫn nằm trong
 /// `tauri.conf.json` (`"create": false`) - CSP, cờ làm cứng WebView2 giữ nguyên một chỗ.
 fn show_main(app: &AppHandle) {
+    // ADR-0015 2.1: mở cửa sổ mà lần kiểm cuối ≥ 30 phút ⇒ kiểm lại (kết quả tới giao diện qua sự kiện `update-gate`).
+    spawn_check(app, Some(update_gate::RECHECK_ON_OPEN));
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.show();
         let _ = window.unminimize();
@@ -155,6 +162,8 @@ fn show_main(app: &AppHandle) {
     match tauri::WebviewWindowBuilder::from_config(app, config).and_then(|b| b.build()) {
         Ok(window) => {
             let _ = window.set_focus();
+            // Nút thanh tác vụ chỉ có khi cửa sổ tồn tại ⇒ gắn overlay huy hiệu ngay lúc tạo.
+            apply_overlay(app, &app.state::<Shared>().state());
         }
         Err(e) => eprintln!("không mở được cửa sổ Tsu Guard: {e}"),
     }
@@ -188,8 +197,154 @@ async fn set_consent(
     .await
 }
 
+// ---- Cổng phiên bản ở khay (Phase PK3, ADR-0015) ----
+
+const TRAY: &str = "main";
+
+/// Chạy một lần kiểm ở luồng riêng (CLI có thể mất vài giây). Một lần một lúc; `only_if_older` ⇒ bỏ qua khi còn mới.
+fn spawn_check(app: &AppHandle, only_if_older: Option<std::time::Duration>) {
+    let shared = app.state::<Shared>();
+    if !shared.begin(only_if_older) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let state = update_gate::check_once();
+        app.state::<Shared>().finish(state.clone());
+        apply_tray(&app, &state);
+        apply_overlay(&app, &state);
+        let _ = app.emit("update-gate", state.to_json(update_gate::system_lang()));
+    });
+}
+
+/// Kiểm lúc khởi động rồi mỗi 6 giờ khi khay chạy nền (không bật cửa sổ - ADR-0015 2.2).
+fn start_schedule(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        loop {
+            spawn_check(&app, None);
+            std::thread::sleep(update_gate::PERIOD);
+        }
+    });
+}
+
+fn build_menu(app: &AppHandle, label: Option<&str>) -> tauri::Result<Menu<Wry>> {
+    let open = MenuItem::with_id(app, "open", "Mở Tsu Guard", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Thoát khay", true, None::<&str>)?;
+    match label {
+        // Mục đầu = nhãn trợ năng nguyên văn (APP_INTEGRITY 2.6); bấm ⇒ mở cửa sổ (modal khoá ở đó).
+        Some(label) => {
+            let update =
+                MenuItem::with_id(app, "update", format!("⚠ {label}"), true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
+            Menu::with_items(app, &[&update, &sep, &open, &quit])
+        }
+        None => Menu::with_items(app, &[&open, &quit]),
+    }
+}
+
+/// Biểu tượng khay + tooltip + menu theo huy hiệu. `k` = 0 / không rõ ⇒ biểu tượng gốc (gỡ huy hiệu ngay).
+fn apply_tray(app: &AppHandle, state: &GateState) {
+    let Some(tray) = app.tray_by_id(TRAY) else {
+        return;
+    };
+    let lang = update_gate::system_lang();
+    let label = state.badge.map(|b| b.label(lang));
+    let icon = match state.badge {
+        Some(badge) => {
+            let scale = app
+                .primary_monitor()
+                .ok()
+                .flatten()
+                .map_or(1.0, |m| m.scale_factor());
+            let png = update_gate::tray_badge_png(
+                badge,
+                update_gate::high_contrast(),
+                update_gate::tray_size(scale),
+            );
+            Image::from_bytes(png).ok()
+        }
+        None => app.default_window_icon().cloned(),
+    };
+    if let Some(icon) = icon {
+        let _ = tray.set_icon(Some(icon));
+    }
+    let tooltip = label.map_or_else(|| "Tsu Guard".to_owned(), |l| format!("Tsu Guard - {l}"));
+    let _ = tray.set_tooltip(Some(&tooltip));
+    match build_menu(app, label) {
+        Ok(menu) => {
+            let _ = tray.set_menu(Some(menu));
+        }
+        Err(e) => eprintln!("không dựng được menu khay: {e}"),
+    }
+}
+
+/// Overlay thanh tác vụ (`ITaskbarList3::SetOverlayIcon` qua Tauri) khi cửa sổ đang mở. Tauri không nhận chuỗi mô tả
+/// ⇒ nhãn trợ năng nằm ở tiêu đề cửa sổ + tooltip khay.
+fn apply_overlay(app: &AppHandle, state: &GateState) {
+    let Some(window) = app.get_webview_window(MAIN) else {
+        return;
+    };
+    let label = state.badge.map(|b| b.label(update_gate::system_lang()));
+    let _ = window
+        .set_title(&label.map_or_else(|| "Tsu Guard".to_owned(), |l| format!("Tsu Guard - {l}")));
+    #[cfg(windows)]
+    {
+        let icon = state.badge.and_then(|b| {
+            Image::from_bytes(update_gate::overlay_png(b, update_gate::high_contrast())).ok()
+        });
+        let _ = window.set_overlay_icon(icon);
+    }
+}
+
+/// Trạng thái cổng cho giao diện (modal khoá ở PK4). Không mạng - đọc kết quả lần kiểm gần nhất.
+#[tauri::command]
+fn update_gate(app: AppHandle) -> Value {
+    app.state::<Shared>()
+        .state()
+        .to_json(update_gate::system_lang())
+}
+
+/// "Cập nhật ngay" (ADR-0015 2.3): `tsuguard update install` (E2, kiểm chữ ký gói rồi mở bộ cài). Không cài được
+/// (chưa có khoá phát hành tới P7, Scoop, lỗi mạng) ⇒ mở trang cập nhật tin cậy trong trình duyệt.
+#[tauri::command]
+async fn update_now(app: AppHandle) -> Result<Value, String> {
+    let installed = tauri::async_runtime::spawn_blocking(update_gate::install)
+        .await
+        .map_err(|e| format!("lỗi nội bộ: {e}"))?;
+    match installed {
+        Ok(()) => Ok(json!({ "mode": "install" })),
+        Err(reason) => {
+            let state = app.state::<Shared>().state();
+            let url = state.update_page().to_owned();
+            use tauri_plugin_opener::OpenerExt;
+            app.opener()
+                .open_url(&url, None::<&str>)
+                .map_err(|e| format!("{reason}; không mở được trình duyệt: {e}"))?;
+            Ok(json!({ "mode": "browser", "url": url, "reason": reason }))
+        }
+    }
+}
+
+/// "Xuất dữ liệu" (APP_INTEGRITY I6, ADR-0015 2.4): `tsuguard export` với mật khẩu qua stdin. `password` = `None` ⇒
+/// xuất không mã hoá (giao diện phải hỏi rõ). Mật khẩu bị xoá khỏi bộ nhớ khay ngay sau khi chuyển cho CLI.
+#[tauri::command]
+async fn export_data(path: String, password: Option<String>) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut password = password;
+        let result = update_gate::export(&path, password.as_deref().map(str::as_bytes));
+        if let Some(p) = password.as_mut() {
+            p.zeroize();
+        }
+        result
+    })
+    .await
+    .map_err(|e| format!("lỗi nội bộ: {e}"))?
+}
+
 fn main() {
     let result = tauri::Builder::default()
+        .manage(Shared::default())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             status,
@@ -198,18 +353,19 @@ fn main() {
             mark_false_positive,
             open_guide,
             consent,
-            set_consent
+            set_consent,
+            update_gate,
+            update_now,
+            export_data
         ])
         .setup(|app| {
-            let open = MenuItem::with_id(app, "open", "Mở Tsu Guard", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Thoát khay", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
-            let mut tray = TrayIconBuilder::with_id("main")
+            let menu = build_menu(app.handle(), None)?;
+            let mut tray = TrayIconBuilder::with_id(TRAY)
                 .tooltip("Tsu Guard")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => show_main(app),
+                    "open" | "update" => show_main(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -237,6 +393,7 @@ fn main() {
             if !has_tray || open_at_start() {
                 show_main(app.handle());
             }
+            start_schedule(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!());

@@ -64,6 +64,7 @@ pub fn enforce(command: &str, sub: Option<&str>) -> Option<ExitCode> {
         current,
         latest,
         url,
+        ..
     } = ctx.cached_gate()
     else {
         return None;
@@ -84,6 +85,7 @@ pub fn hook_notice() {
         current,
         latest,
         url,
+        ..
     } = ctx.cached_gate()
     {
         eprintln!(
@@ -243,6 +245,9 @@ fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<Exit
         let out = serde_json::json!({
             "version": version, "channel": ctx.channel.as_str(), "platform": ctx.platform,
             "gate": state, "latest": latest, "url": url,
+            // APP_INTEGRITY 2.6: `behind` = k, `badge` = "warning" | "critical" | null (khay chỉ đọc, không tự đếm).
+            "behind": match &gate { Gate::UpdateRequired { behind, .. } => Some(*behind), _ => None },
+            "badge": gate.badge().map(update::Badge::as_str),
             "manifest_issued_at": manifest.map(|m| m.issued_at), "manifest_expires_at": manifest.map(|m| m.expires_at),
             "error": error, "sticky": sticky,
         });
@@ -284,10 +289,12 @@ fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<Exit
             current,
             latest,
             url,
+            behind,
         } => {
             let (title, body) = update::lock_text(current, latest);
             println!(
-                "⛔ {title}\n   {body}\n   Cập nhật ngay: {}",
+                "⛔ {title} - {} (chậm {behind} bản)\n   {body}\n   Cập nhật ngay: {}",
+                update::Badge::from_behind(behind).label(update::Lang::Vi),
                 ctx.update_hint(&url)
             );
             println!(
@@ -317,6 +324,7 @@ fn install(download_only: bool) -> Result<ExitCode, String> {
         current,
         latest,
         url,
+        ..
     } = ctx.gate(Some(&fresh))
     else {
         println!("✅ Không có bản mới hơn để cài.");

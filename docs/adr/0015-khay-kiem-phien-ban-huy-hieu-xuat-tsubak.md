@@ -61,3 +61,23 @@ secretstream XChaCha20-Poly1305 mặc định bật) mà Tsu Guard chưa có; (c
   `cargo audit`); khay thêm `tauri-plugin-dialog`. THREAT_MODEL thêm mục xuất dữ liệu (mật khẩu, tệp tạm, quyền tệp).
 - `PRIVACY.md` thêm câu về xuất dữ liệu (chỉ ghi tệp người dùng chọn, không gửi đi) ⇒ lên v6, đồng ý S6 cũ hết hiệu lực (chưa ai bật).
 - Bản chép `.tsubak` phải đồng bộ khi tsulink sửa lỗi khuôn bản 1 (theo dõi qua phiếu tới tsulink).
+
+## 5. Phụ lục PK3 (03/12/2026) - điều chỉnh khi thực thi
+
+Theo ủy quyền chọn phương án; không đổi quyết định của chủ dự án ở mục 2.2.
+
+1. **Đếm `k` theo bộ quy ước 13.14.0** (`APP_INTEGRITY.md` 2.6, phiếu HD9R) thay cách tạm ở mục 2.2 (`major.minor`, khoá dính
+   > 30 ngày): `k` = số phiên bản trong `recent` (ưu tiên `platforms.windows.recent`) lớn hơn bản đang chạy; thiếu `recent` ⇒ 1.
+   Đếm trong `tsuguard_core::update::decide` (`Gate::UpdateRequired.behind`); `update check --json` thêm `behind`, `badge`.
+   `recent` sai kiểu bị bỏ qua, KHÔNG làm hỏng mục sản phẩm (hỏng ⇒ mất cổng).
+2. **Khoá dính mang huy hiệu**: 2.6 nói bản kê hết hạn ⇒ không huy hiệu, nhưng ADR-0013 2.4 giữ khoá khi bản kê đã ký (dù hết
+   hạn) từng báo bản mới. Biểu tượng phải nói cùng điều với modal ⇒ huy hiệu có khi và chỉ khi cổng là `update_required`.
+3. **URL "Cập nhật ngay"** lọc bằng `is_trusted_page` (đúng repo `tsumind-org/tsuguard` hoặc `tsumind.com`) thay `is_update_url`
+   (mọi đường dẫn `github.com`) - chặt hơn.
+4. **Biểu tượng**: dùng bộ chung - `scripts/ghep-huy-hieu-khay.sh` gọi `ghep-huy-hieu.mjs` (sharp `0.35.5` cài vào thư mục tạm,
+   không thêm phụ thuộc vào repo), đầu ra PNG 16-64 px thường + `-hc` ở `apps/tray/src-tauri/badges/` (`--kiem` so từng byte).
+   Không còn huy hiệu tự dựng. Cỡ theo hệ số phóng màn hình (16 px × scale). Tương phản cao đọc registry
+   `HKCU\Control Panel\Accessibility\HighContrast` (`winreg`, không `unsafe`); ngôn ngữ đọc `Control Panel\International\LocaleName`.
+5. **Overlay thanh tác vụ** qua `WebviewWindow::set_overlay_icon` của Tauri (chỉ khi cửa sổ mở - nút thanh tác vụ chỉ có lúc đó).
+   Tauri không nhận chuỗi mô tả của `SetOverlayIcon` ⇒ nhãn trợ năng đặt ở tiêu đề cửa sổ + tooltip khay.
+6. **Bản Windows dev** (không phải gói) dựng khay ở thư mục khác CLI ⇒ chỉ bản **debug** tìm thêm `%USERPROFILE%\.cargo\bin`.
