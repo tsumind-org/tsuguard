@@ -48,8 +48,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       tsumind.com. `PRIVACY.md` lên **v4** ⇒ đồng ý S6 cũ hết hiệu lực (chưa ai bật). `keys::RELEASE` rỗng tới P7.
       👤 xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ.
       Siết khoá 03/12 (yêu cầu chủ dự án): khoá dính + lệnh tương tác trả mã 4, bảo vệ vẫn chạy (commit 0e93df6).
-      Đã đẩy 03/12/2026 (tài khoản máy đạt lại): **PR #15** (base `feat/p4b-windows-msvc`) - 👤 duyệt (chạm mạng + `PRIVACY.md`)
-- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, PR #15): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
+      PR #15 ĐÃ GỘP vào `feat/p4b-windows-msvc` (0f8e35e)
+- [ ] **Phase PE - đo mạng** (03/12/2026, nhánh `feat/pe-updater`, **PR #16** base `feat/p4b-windows-msvc` - 👤 duyệt: chạm `PRIVACY.md` v5): `scripts/do-mang.sh` + kết quả trong PLAN Phase PE.
       CLI/daemon Linux + `tsuguard.exe` + updater: ĐẠT. Khay: ĐẠT theo hướng (d) - ADR-0014 (03/12/2026): khay chạy nền không
       WebView (pha nền 0/0/0), WebView2 chỉ sống khi người dùng mở cửa sổ; `PRIVACY.md` lên **v5** (đồng ý S6 cũ hết hiệu lực,
       chưa ai bật). Phiếu `20261203-KN6` gửi tsumind-standards (trường manifest cho thành phần HĐH).
