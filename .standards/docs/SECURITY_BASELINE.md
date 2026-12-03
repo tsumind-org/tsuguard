@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.13.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.14.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -699,6 +699,13 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
    `allow`/`ask` trùng `deny` (vô tác dụng), cùng quy tắc ở `allow` và `ask`; quét tệp cấu hình quyền cấp người dùng và cấp dự án từ thư
    mục hiện tại lên `$HOME`. Chỉ chủ dự án chạy `--sua` (sao lưu `<tệp>.bak-<giờ>`, chỉ đụng khoá `permissions`); nên chạy sau mỗi lần
    sửa `/permissions`. Test: `scripts/test-kiem-quyen-claude.py`.
+2b. **Một công cụ áp, một dòng `!`** (v3.14.0, phiếu HD-0002): uỷ quyền bằng lời trong phiên KHÔNG mở được lớp quyền máy (bộ phân loại
+   chặn `[Undermining Oversight]` là đúng thiết kế). Thiếu quyền cho vòng đời PR ⇒ agent sửa MẪU trong repo (qua PR) rồi đưa chủ dự án
+   đúng một dòng `! python3 <bộ quy ước>/scripts/agent-hooks/ap-mau-quyen.py --ghi`, không tự đề xuất từng quy tắc rời. Công cụ từ chối
+   mẫu có quy tắc lỗi (thoát 2), dọn `SAI-KHUON`/`TRUNG`/`CHET`/`QUA-RONG` (`allow` trọn công cụ có tác dụng: `Bash`, `Bash(*)`,
+   `Edit(**)`...), chỉ báo `MO-HO`; `--kiem` chỉ đọc (thoát 1 khi lệch mẫu, kèm đúng dòng `!`). `allow` rộng hơn một `deny` (vd.
+   `gh pr merge * --merge` với `deny` `--admin`) là khắc chế hợp lệ vì `deny` thắng - không coi là lỗi. Test:
+   `scripts/agent-hooks/test-ap-mau-quyen.py` (cổng 6d). Mẫu `allow` vòng PR khớp cách agent gọi - lệnh đơn, không ghép `&&`.
 3. **Hook bắt buộc** (bản gốc `scripts/agent-hooks/`, chủ dự án cài): `quyen-guard.py` (chặn tất định điểm 1 + nhóm DỪNG máy nhận diện được
    của ADR-0014 2.3: `--admin`, ghi ruleset/bảo vệ nhánh/collaborators, xoá/đổi tên/đổi visibility repo, tạo/fork vào org/tên cũ),
    `ghi-github-guard.py` (đúng nhãn cho đúng lệnh), `noleak-guard.py` (12.1). Hook chỉ là lưới an toàn: không thay việc đọc diff, không

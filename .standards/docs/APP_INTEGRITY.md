@@ -1,4 +1,4 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.1.0)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.2.0)
 
 > **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | **2.2.0** (04/12/2026, bộ quy ước v13.22.0, phiếu NB1 D-NB2/D-NB3, Phase CN2): cập nhật một chạm mục 2.7 (tải + kiểm + cài ngầm + tự mở lại trong modal, theo kênh/nền tảng), `install_scope` + `silent_update` trong `app-integrity.json` (8.1), vị trí cài đặt ở [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md); dòng Web/PWA mục 2.6 chỉ áp khi có service worker (phiếu HD9R). Trước đó: **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba - **v2.0.0: tuyệt đối, chỉ kiểm phiên bản (D-NB1, ADR-0008)** |
 
@@ -111,7 +111,7 @@ mà không có gì để cập nhật. Cách khai:
   - Toàn màn, không đóng được (vô hiệu nút Quay lại/Esc/bấm nền), bẫy focus, đọc được bằng trình đọc màn hình, đúng
     Sáng/Tối/cỡ chữ/tương phản cao (`ACCESSIBILITY.md`).
   - Hai nút, không thêm: **Cập nhật ngay** (Play: In-App Updates `IMMEDIATE`; App Store/Microsoft Store: mở trang
-    sản phẩm; GitHub/APT/winget/Scoop: updater đã ký hoặc mở `url`; web/PWA: tải lại sau khi service worker nhận bản mới)
+    sản phẩm; GitHub/winget/Scoop: cập nhật một chạm mục 2.7; APT/RPM: một lệnh sao chép được; web/PWA: tải lại sau khi service worker nhận bản mới)
     và **Xuất dữ liệu** (`LOCAL_SYNC.md` mục 9).
   - Nội dung nguyên văn (`{mới}`, `{cũ}` là chuỗi phiên bản):
 
@@ -201,7 +201,7 @@ mọi app đã phát hành có cổng không từ chối trường lạ - từ c
 | mọi nền tảng | trong app (đầu trang / hộp Giới thiệu / cạnh số phiên bản) | biểu tượng đã ghép hoặc huy hiệu đặt góc dưới phải logo |
 | mọi nền tảng | thông báo hệ điều hành (nếu app gửi) | ảnh lớn = biểu tượng đã ghép |
 | Android | thông báo | biểu tượng nhỏ thanh trạng thái phải đơn sắc ⇒ huy hiệu ở **ảnh lớn** (`setLargeIcon`) |
-| Web/PWA | favicon + `navigator.setAppBadge()` (nếu trình duyệt hỗ trợ) | favicon đã ghép; `setAppBadge` chỉ là chấm phụ, không thay favicon |
+| Web/PWA (chỉ khi có service worker đệm trang - v2.2.0) | favicon + `navigator.setAppBadge()` (nếu trình duyệt hỗ trợ) | favicon đã ghép; `setAppBadge` chỉ là chấm phụ, không thay favicon. Website không service worker luôn phục vụ bản mới nhất ⇒ không bao giờ "cũ" ⇒ không áp (phiếu HD9R tsumind) |
 
 - **Ngoại lệ (ghi rõ, không phải lỗi):** biểu tượng launcher Android / Start menu / lối tắt màn hình nền / Dock là tĩnh, app không đổi được
   lúc chạy ⇒ không áp. Sản phẩm không có giao diện (CLI thuần) ⇒ in một dòng cảnh báo cùng nhãn trợ năng khi chạy, khai `badge.na`.
@@ -213,6 +213,49 @@ mọi app đã phát hành có cổng không từ chối trường lạ - từ c
   chọn). Gỡ huy hiệu ngay khi bản kê cho `k` = 0 (sau cập nhật).
 - Test (`MUST`, khai ở `app-integrity.json` `update_gate.badge.test` - mục 8.1): ba ca bản kê giả có chữ ký thử ⇒ `k` = 0 không huy hiệu,
   `k` = 1 vàng, `k` ≥ 2 đỏ; thêm ca thiếu `recent` ⇒ vàng.
+
+### 2.7. Cập nhật một chạm (`MUST`, từ v2.2.0, phiếu NB1 D-NB2, Phase CN2)
+
+Chủ dự án chốt 02/12/2026 (D-NB2): bấm **Cập nhật ngay** (modal khoá mục 2.2, hộp Giới thiệu, thông báo) ⇒ app **tự** tải, kiểm, cài và mở
+lại - người dùng không phải làm thêm bước nào. Vị trí cài đặt + dữ liệu theo [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md).
+
+**Luồng chuẩn (trong chính modal, không mở cửa sổ khác):**
+
+1. Thanh tiến trình tải: phần trăm + dung lượng; nút **Huỷ** quay về modal (modal khoá vẫn khoá).
+2. Kiểm theo thứ tự, sai bước nào dừng ngay, xoá tệp tạm: SHA-256 trùng bản kê (mục 2.1) ⇒ chữ ký gói (khoá updater ghim trong app,
+   `DISTRIBUTION_TRUST.md`) ⇒ phiên bản trong gói **lớn hơn** bản đang chạy (chống hạ cấp, `VERSIONING.md` mục 2).
+3. Cài ngầm vào đúng thư mục chương trình theo người dùng (không UAC, không cửa sổ trình cài đặt, không chạm dữ liệu người dùng).
+4. Tự khởi động lại; mở lại đúng màn hình/tài liệu trước khi cập nhật (lưu trạng thái trước khi thoát). Dữ liệu đang sửa dở `MUST` được
+   lưu hoặc hỏi lưu TRƯỚC bước 3.
+5. Lỗi (mạng, kiểm sai, hết chỗ, tệp bị khoá) ⇒ thông báo ngắn một câu + nút **Thử lại** + liên kết **Tải thủ công** (trang Release/cửa
+   hàng); bản đang chạy giữ nguyên, chạy được (cài nguyên tử hoặc có bản lùi).
+
+`MUST NOT` ở luồng chuẩn: mở trình duyệt, chạy trình cài đặt có giao diện, gây hộp thoại UAC/sudo/mật khẩu, yêu cầu gỡ bản cũ, tải từ URL
+không có trong bản kê. Tải chỉ qua E1/E2 (ADR-0008): không gửi dữ liệu người dùng, không định danh thiết bị.
+
+**Theo kênh/nền tảng** (cách làm đúng; giới hạn của nền tảng ghi rõ - không phải lỗi của app):
+
+| Kênh | Cách cài ngầm | Giới hạn nền tảng (được phép) |
+| --- | --- | --- |
+| Windows - GitHub Release (Tauri) | `tauri-plugin-updater` + gói NSIS `installMode: "currentUser"`, updater `windows.installMode: "quiet"` | - |
+| Windows - GitHub Release (.NET, Flutter, Rust khác) | Velopack (cài theo người dùng vào `%LOCALAPPDATA%`, cập nhật delta, tự khởi động lại) | - |
+| Windows - MSIX / Microsoft Store | API cập nhật gói của Store (`StoreContext.TrySilentDownloadAndInstallStorePackageUpdatesAsync`) | Store có thể hiện xác nhận riêng |
+| Windows - winget / Scoop | gọi ngầm `winget upgrade --id <id> --silent --accept-package-agreements --accept-source-agreements` / `scoop update <app>` rồi khởi động lại; `MUST NOT` tự ghi đè tệp do trình quản lý gói quản lý | winget cần bản trên kho winget đã duyệt (có thể trễ bản kê) ⇒ hiện "đang chờ kho winget" thay vì lỗi |
+| Android - GitHub/APK | `PackageInstaller` phiên cài đặt, cùng chữ ký | Android bắt buộc một xác nhận của hệ điều hành |
+| Android - Google Play | In-App Updates `IMMEDIATE` | Màn hình của Google |
+| Linux - AppImage ⏸ | tải sang tệp tạm cùng thư mục, kiểm, `rename` nguyên tử, chạy lại | - |
+| Linux - APT/RPM ⏸ | hiện **một** lệnh sao chép được (`sudo apt upgrade <gói>`) | Không có quyền root ngầm |
+| macOS / iOS - App Store ⏸ | mở trang sản phẩm trên cửa hàng | Apple không cho cài ngầm |
+| Web/PWA | service worker `skipWaiting` + `clients.claim` rồi tải lại trang | - |
+
+⏸ = nền tảng đang dừng theo ADR-0009 (ghi sẵn để không phải soạn lại khi mở).
+
+- CLI thuần (không giao diện): lệnh `<app> update` làm cùng luồng (tiến trình trên dòng lệnh); cài qua winget/Scoop ⇒ in đúng lệnh của
+  trình quản lý gói thay vì tự ghi đè.
+- Ứng dụng nền (khay, dịch vụ) cập nhật khi người dùng bấm, không tự cài lúc đang chạy việc dài (sao lưu, đồng bộ) - hoàn tất việc trước.
+- **Test (`MUST`, khai `app-integrity.json` `silent_update` - mục 8.1)**: (a) gói hợp lệ ⇒ cài + khởi động lại đúng màn hình; (b) SHA-256
+  sai ⇒ dừng, bản cũ chạy được; (c) chữ ký sai ⇒ dừng; (d) phiên bản trong gói ≤ bản đang chạy ⇒ dừng; (e) huỷ giữa chừng ⇒ về modal,
+  không tệp tạm sót. Kiểm tay một lần mỗi bản phát hành lớn trên máy Windows thật: không UAC, không cửa sổ trình cài đặt.
 
 ## 3. (LỊCH SỬ - bỏ từ v2.0.0, ADR-0008) Chứng thực app và thiết bị
 
@@ -314,6 +357,7 @@ dùng chung: `tsumind_ui` (modal + kiểm bản kê + Key Attestation), `@tsumin
 - [ ] OPEN: gia cố mục 5.2. PRIVATE: làm rối mục 5.2 + cổng 5.4 đạt.
 - [ ] Bản kê theo nền tảng mục 2.1.1 nếu kênh phục vụ nhiều hệ điều hành; cổng phát hành 8.1 đạt.
 - [ ] Huy hiệu "bản cũ" vàng/đỏ mục 2.6 bằng bộ biểu tượng chung, có nhãn trợ năng + test ba mức.
+- [ ] Cập nhật một chạm mục 2.7 (không UAC/trình cài/trình duyệt) + test năm ca; cài theo người dùng, dữ liệu đúng `INSTALL_LOCATIONS.md`.
 
 ### 8.1. Cổng phát hành (`MUST`, từ v1.2.0 - phiếu CN1)
 
@@ -331,9 +375,16 @@ chưa đạt. Repo có sản phẩm phát hành khai tệp gốc `app-integrity.
     "test": "<đường dẫn test bản cũ thấy modal>",
     "badge": { "icons": "<thư mục biểu tượng đã ghép huy hiệu>", "test": "<đường dẫn test huy hiệu vàng/đỏ>" }
   },
-  "legacy_mechanism": "<URL cơ chế riêng còn giữ theo mục 2.5, hoặc null>"
+  "legacy_mechanism": "<URL cơ chế riêng còn giữ theo mục 2.5, hoặc null>",
+  "install_scope": "per-user",
+  "silent_update": true
 }
 ```
+
+`install_scope` + `silent_update` (từ v2.2.0, mục 2.7 + [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md)): `install_scope` = `"per-user"`
+(bắt buộc khi `platforms` có `windows`/`linux`/`macos`) hoặc `"sandbox"` (chỉ Android/iOS/Web); `silent_update` = `true` (đã có luồng
+mục 2.7 + test) hoặc `{"na": "<lý do>"}` khi mọi kênh chỉ cho mở trang cửa hàng/in lệnh (vd. chỉ App Store, chỉ APT). Thiếu/sai ⇒ cổng 5e
+LƯU Ý (hạn chót = bản phát hành kế tiếp).
 
 `update_gate.badge` (từ v2.1.0, mục 2.6): `icons` + `test` trỏ tệp/thư mục có thật; sản phẩm không giao diện khai `{"na": "<lý do>"}`.
 Cổng 5e báo LƯU Ý khi thiếu (hạn chót = bản phát hành kế tiếp của từng repo).

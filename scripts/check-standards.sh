@@ -413,6 +413,24 @@ else:
         v = b.get(k)
         if not isinstance(v, str) or not v: loi.append(f'thiếu "update_gate.badge.{k}"')
         elif not os.path.exists(v): loi.append(f'"update_gate.badge.{k}" trỏ tới {v} - không tồn tại')
+# 13.22.0 (CN2, APP_INTEGRITY 2.7 + INSTALL_LOCATIONS.md): cài theo người dùng + cập nhật một chạm.
+sc = d.get("install_scope")
+may_tinh = bool(set(d.get("platforms") or []) & {"windows", "linux", "macos"}) if isinstance(d.get("platforms"), list) else False
+if sc is None:
+    loi.append('thiếu "install_scope" ("per-user" cho máy tính, "sandbox" cho Android/iOS/Web - INSTALL_LOCATIONS.md mục 1)')
+elif sc not in ("per-user", "sandbox"):
+    loi.append(f'"install_scope" = {sc!r} - chỉ nhận "per-user" hoặc "sandbox" (cài theo máy bị cấm, INSTALL_LOCATIONS.md mục 1)')
+elif sc == "sandbox" and may_tinh:
+    loi.append('"install_scope" = "sandbox" nhưng "platforms" có máy tính - phải "per-user"')
+su = d.get("silent_update")
+if su is True:
+    pass
+elif isinstance(su, dict) and isinstance(su.get("na"), str) and su["na"].strip():
+    pass
+elif su is None:
+    loi.append('thiếu "silent_update" (true, hoặc {"na": lý do} - APP_INTEGRITY.md mục 2.7)')
+else:
+    loi.append('"silent_update" phải là true hoặc {"na": lý do} (cập nhật một chạm, APP_INTEGRITY.md mục 2.7)')
 if loi: sys.exit("; ".join(loi))
 PY
 )"; then
@@ -790,6 +808,13 @@ if [[ $IS_CENTRAL == 1 ]]; then
         pass "templates/claude-permissions.json: mọi quy tắc đúng khuôn, không trùng, không xung đột"
       else
         fail "templates/claude-permissions.json có quy tắc lỗi - chạy: python3 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json"
+      fi
+    fi
+    if [[ -f scripts/agent-hooks/test-ap-mau-quyen.py ]]; then
+      if python3 -I scripts/agent-hooks/test-ap-mau-quyen.py >/dev/null 2>&1; then
+        pass "ap-mau-quyen.py: gộp mẫu có kiểm khuôn, dọn QUA-RONG, --kiem chỉ đọc, idempotent - mọi ca đạt (HD-0002)"
+      else
+        fail "ap-mau-quyen.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-ap-mau-quyen.py"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-duyet-pr.py ]]; then

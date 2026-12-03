@@ -706,6 +706,30 @@ nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (�
             (bản kê ký bằng khoá phát hành ⇒ CLI ⇒ khay) ⏸ P7: `keys::RELEASE` rỗng tới khi có khoá trên máy sạch (XK3)
       - [x] Đo mạng khay đạt tiêu chí mới - PK5 (04/12/2026)
 
+## Phase DP-0003 - Vị trí cài đặt chuẩn + cập nhật một chạm (phiếu DP-0003.tsuguard, bộ quy ước 13.22.0; trước bản phát hành đầu)
+
+Đối chiếu 04/12/2026: `docs/ARCHITECTURE.md` mục 8. Làm được trước XK3 (không khoá ký, không build phát hành); phần cần gói NSIS đã ký
+thật ⇒ kiểm ở P7.
+
+- [x] Sync bộ quy ước `13.22.0`; bảng vị trí ở ARCHITECTURE mục 8; `app-integrity.json` (`install_scope: "per-user"`)
+- [ ] `paths.rs`: Windows cấu hình `%APPDATA%\TsuMIND\TsuGuard`, dữ liệu `%LOCALAPPDATA%\TsuMIND\TsuGuard\Data`, bộ đệm `...\Cache`;
+      Linux/WSL `$XDG_*_HOME/tsumind/tsuguard`; thêm `cache_dir()`; chuyển `update/`, `tmp` sang bộ đệm
+- [ ] Chép một lần chỗ cũ ⇒ chỗ mới (chỗ mới trống, chỗ cũ có dữ liệu): kiểm đủ từng tệp + toàn vẹn lịch sử (mốc neo, HMAC), ghi dấu
+      đã chuyển, giữ chỗ cũ; khoá DPAPI không gắn đường dẫn (kiểm); mốc neo Windows `anchors\` đi theo
+- [ ] Test đường dẫn dựng từ biến HĐH ra đúng `TsuMIND\TsuGuard`/`tsumind/tsuguard`, không dưới thư mục chương trình; test bước chép
+      (có/không dữ liệu cũ, chép dở thì chạy lại, lịch sử kiểm toàn vẹn đạt sau chép)
+- [ ] Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): `update install` chạy bộ cài NSIS im lặng (`/S`, currentUser) thay vì mở giao diện;
+      Scoop/winget ⇒ khay gọi ngầm `scoop update tsuguard` / `winget upgrade --id ... --silent`, CLI in lệnh; khay: tiến trình % + dung
+      lượng + Huỷ trong modal, lỗi ⇒ một câu + Thử lại + Tải thủ công (KHÔNG tự mở trình duyệt), tự khởi động lại khay, daemon/hook chờ
+      xong việc dài; dọn tệp tạm khi huỷ/lỗi
+- [ ] Test năm ca (a)-(e) (gói hợp lệ cài + mở lại; SHA-256 sai; chữ ký sai; phiên bản ≤ bản chạy; huỷ giữa chừng không sót tệp) với
+      khoá ký THỬ (không phải khoá phát hành) ⇒ `app-integrity.json` `silent_update: true`
+- [ ] `network-egress.json`, `THREAT_MODEL.md` (cài ngầm, đường dẫn mới), `PRIVACY.md` nếu nói tới đường dẫn dữ liệu
+- [ ] Sau gộp: cài lại CLI + khởi động lại daemon, kiểm chép thật trên máy này (posture 0 IOC, lịch sử toàn vẹn)
+
+Nghiệm thu: `cargo test --workspace` + clippy Linux/Windows xanh; năm ca (a)-(e) xanh; dữ liệu thật trên máy này sang chỗ mới, toàn vẹn
+lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay trên Windows thật (không UAC, không cửa sổ bộ cài, gỡ không xoá dữ liệu) ⇒ P7.
+
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`TsuMIND.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
