@@ -26,11 +26,26 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 3. **E1**: `GET https://tsumind.com/.well-known/tsudev/versions.json` + `.sig`, header duy nhất
    `X-Tsu-App: tsuguard/<phiên bản>/<kênh>/windows`, hạn 5 giây. Kiểm xong mới ghi đệm (quyền riêng tư, chữ ký trước bản
    kê) ở `<dữ liệu>/update/`. Lỗi mạng/bản kê hỏng ⇒ dùng bản đệm còn hạn, không khoá.
-4. **Khoá ở Tsu Guard chỉ là giao diện**: bản kê nói có bản mới ⇒ `update status/check` thoát 1 với nội dung nguyên văn
-   `APP_INTEGRITY` 2.2; `posture`, `audit` in khối "Cần cập nhật ứng dụng" lên stderr (chỉ khi là terminal); khay hiện
-   modal khoá (P7). **Cổng Git, hook Claude/shell/publish, daemon KHÔNG BAO GIỜ ngừng vì bản cũ** - một công cụ bảo vệ tự
-   tắt khi chưa cập nhật làm máy kém an toàn hơn (trái `SECURITY_BASELINE` 12.4). Không có "Xuất dữ liệu" vì không giam dữ
-   liệu nào (lịch sử, báo cáo là tệp thường trong `<dữ liệu>`).
+4. **Khoá chặt nhưng không bao giờ tắt bảo vệ** (siết 03/12/2026 theo yêu cầu chủ dự án). Khi bản kê có chữ ký nói có
+   bản mới hơn cho kênh + nền tảng của bản đang chạy:
+   1. **Khoá dính** (`update::decide_sticky`): bản kê còn hạn quyết trước; khi không có (ngoại tuyến, đệm quá
+      `expires_at`), bản đệm đã qua chữ ký (bỏ qua hạn) từng báo bản mới ⇒ VẪN khoá. Chỉ bản kê có chữ ký mới hơn
+      (`issued_at` không lùi) hoặc cài bản mới mới gỡ khoá. Bản hết hạn chỉ GIỮ được khoá, không bao giờ mở cổng hay
+      khẳng định "đang mới nhất". Chặt hơn `APP_INTEGRITY` 2.2 (bản đệm hết hạn ⇒ bỏ) mà không trái: chữ ký vẫn bắt buộc.
+   2. **Từ chối mọi lệnh tương tác** (`scan`, `posture`, `audit`, `hygiene`, `policy`, `install`, `wsl`, `shell`, `agent`
+      trừ `ipc-relay`...) với mã thoát **4** + nội dung nguyên văn `APP_INTEGRITY` 2.2, kiểm ở `main` TRƯỚC khi phân lệnh,
+      không mạng (chỉ đọc bản đệm + kiểm chữ ký). Danh sách được phép là danh sách trắng `update::allowed_when_locked`:
+      `update` (cập nhật), `uninstall` (người dùng luôn gỡ được), `history` (xem/xuất dữ liệu - I6, không giam dữ liệu),
+      `--version`/`help`, và lớp bảo vệ tự động `hook *`, `daemon`, `agent ipc-relay`.
+   3. **Lớp bảo vệ vẫn chạy và tự nhắc**: cổng Git in một dòng "Tsu Guard đã cũ - cần cập nhật" mỗi lần commit/push, không
+      đổi quyết định chặn/cho qua. Hook Claude/shell/publish (đầu ra là giao thức) và daemon không đọc cổng. Lý do: một công
+      cụ bảo vệ tự tắt khi chưa cập nhật làm máy KÉM an toàn hơn (`SECURITY_BASELINE` 12.4) - kẻ tấn công chỉ cần chặn
+      đường cập nhật là tắt được Tsu Guard.
+   4. **Khay** (P7): modal toàn màn không đóng được (Esc/nút đóng/bấm nền vô hiệu, bẫy focus, đọc được bằng trình đọc màn
+      hình), hai nút nguyên văn "Cập nhật ngay"/"Xuất dữ liệu"; kiểm khi mở, khi quay lại sau ≥ 30 phút, mỗi 6 giờ - gọi
+      `tsuguard.exe update check --json` (một client mạng duy nhất).
+   5. Không có cơ chế chống người dùng: xoá `<dữ liệu>/update/` gỡ được khoá dính trên máy của chính họ - đó là quyền của
+      người dùng; Tsu Guard không ẩn tệp, không chống gỡ lỗi, không tự bảo vệ kiểu mã độc (`APP_INTEGRITY` I7).
 5. **E2**: `GET <DOWNLOAD_BASE>/v<latest>/release.json` + `.sig` (JWS EdDSA bằng **khoá phát hành Tsu Guard**, ghim ở
    `keys::RELEASE`), phiên bản nằm TRONG phần ký và phải bằng `latest` của bản kê + lớn hơn bản đang chạy; bộ cài tải từng
    khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi mở bộ cài (người dùng thấy và tự cài, không cờ
@@ -52,7 +67,8 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 | `webpki-roots` (chứng chỉ gói sẵn) | Không theo chứng chỉ doanh nghiệp/proxy kiểm TLS của máy; giấy phép CDLA ngoài danh sách `deny.toml` |
 | Chỉ `SHA256SUMS.txt` ký rời | Không gắn phiên bản vào phần ký ⇒ đưa gói cũ có chữ ký thật để hạ cấp được |
 | Daemon tự kiểm định kỳ | Daemon chạy trong WSL (bản WSL không áp cổng); việc kiểm 6 giờ/lần + khi mở thuộc khay Windows (P7) |
-| Khoá cả lớp bảo vệ khi có bản mới | Xem mục 2.4 |
+| Khoá cả lớp bảo vệ khi có bản mới (cổng Git từ chối mọi commit) | Chặn đường cập nhật = tắt được Tsu Guard; người dùng gỡ cổng để làm việc ⇒ mất bảo vệ hẳn (mục 2.4.3) |
+| Bỏ khoá khi bản kê hết hạn (đúng tối thiểu của chuẩn) | Ngoại tuyến hoặc chặn tsumind.com là thoát khoá - thay bằng khoá dính (mục 2.4.1) |
 
 ## 4. Hệ quả
 
@@ -75,7 +91,7 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 - Khoá phát hành sinh trên máy sạch, ghim `keys::RELEASE`, pipeline ký `release.json` (P7, sau XK3).
 - Đo bằng proxy + chế độ máy bay trên Windows (mục PE kế tiếp).
 
-## 7. Chờ chủ dự án
+## 7. Chủ dự án
 
-Mục 2.4 diễn giải `APP_INTEGRITY` I2 ("khoá ngay") cho một công cụ bảo vệ: khoá giao diện, không tắt bảo vệ. Nếu chủ dự
-án muốn khác (vd. cổng Git cũng từ chối commit tới khi cập nhật) ⇒ sửa ADR này trước khi phát hành.
+03/12/2026: chủ dự án yêu cầu siết mục 2.4 "khoá chặt hơn" ⇒ thêm khoá dính, từ chối lệnh tương tác (mã 4), nhắc ở cổng
+Git; giữ nguyên nguyên tắc không tắt lớp bảo vệ (mục 2.4.3 nêu lý do bảo mật).

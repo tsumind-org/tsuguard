@@ -4,7 +4,7 @@
 //! bộ cài từ GitHub Releases (theo chuyển hướng CHỈ tới `UPDATE_HOSTS`), không header nào. Không cookie, không
 //! User-Agent, không định danh máy. Mọi quyết định nằm trong `tsuguard_core::update` (thuần, có test).
 
-use std::io::{IsTerminal as _, Read as _, Write as _};
+use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -25,16 +25,24 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     match args.first().map(String::as_str) {
         Some("status") => {
             let ctx = Ctx::current();
-            let (cached, _) = ctx.cached(now());
-            report(&ctx, cached.as_ref(), None, json)
+            let c = ctx.cached(now());
+            report(&ctx, &c, None, json)
         }
         Some("check") => {
             let ctx = Ctx::current();
-            let (cached, floor) = ctx.cached(now());
-            match ctx.check(floor) {
-                Ok(fresh) => report(&ctx, Some(&fresh), None, json),
-                // Lỗi mạng/bản kê hỏng: dùng bản đệm còn hạn, KHÔNG khoá vì lỗi (APP_INTEGRITY 2.2).
-                Err(e) => report(&ctx, cached.as_ref(), Some(&e), json),
+            let c = ctx.cached(now());
+            match ctx.check(c.stale.as_ref().map(|m| m.issued_at)) {
+                Ok(fresh) => report(
+                    &ctx,
+                    &Cached {
+                        live: Some(fresh.clone()),
+                        stale: Some(fresh),
+                    },
+                    None,
+                    json,
+                ),
+                // Lỗi mạng/bản kê hỏng: dùng bản đệm (còn hạn, hoặc khoá dính), KHÔNG khoá vì lỗi (APP_INTEGRITY 2.2).
+                Err(e) => report(&ctx, &c, Some(&e), json),
             }
         }
         Some("install") => install(args.iter().any(|a| a == "--download-only")),
@@ -42,26 +50,53 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     }
 }
 
-/// In thông báo khoá (nếu bản đệm còn hạn nói có bản mới) lên stderr cho các lệnh người dùng gõ tay. Không mạng, không
-/// đổi mã thoát, không chặn gì: lớp bảo vệ của Tsu Guard không bao giờ ngừng vì bản cũ (ADR-0013 mục 4).
-pub fn print_lock_notice() {
-    if !std::io::stderr().is_terminal() {
-        return;
+/// Mã thoát khi lệnh bị từ chối vì phải cập nhật (ADR-0013 mục 2.4).
+pub const EXIT_UPDATE_REQUIRED: u8 = 4;
+
+/// Chặn lệnh tương tác khi bản kê có chữ ký (còn hạn, hoặc khoá dính) nói có bản mới. Không mạng. Lệnh bảo vệ, cập
+/// nhật, gỡ cài đặt, xuất dữ liệu luôn chạy (`update::allowed_when_locked`). Trả `Some(mã)` = đã từ chối.
+pub fn enforce(command: &str, sub: Option<&str>) -> Option<ExitCode> {
+    if update::allowed_when_locked(command, sub) {
+        return None;
     }
     let ctx = Ctx::current();
-    let (cached, _) = ctx.cached(now());
+    let Gate::UpdateRequired {
+        current,
+        latest,
+        url,
+    } = ctx.cached_gate()
+    else {
+        return None;
+    };
+    let (title, body) = update::lock_text(current, latest);
+    eprintln!(
+        "⛔ {title}\n   {body}\n   Cập nhật ngay: {}\n   Vẫn dùng được: tsuguard update | uninstall | history (xuất dữ liệu). \
+         Cổng Git, hook và daemon vẫn bảo vệ máy trong lúc chờ.",
+        ctx.update_hint(&url)
+    );
+    Some(ExitCode::from(EXIT_UPDATE_REQUIRED))
+}
+
+/// Một dòng nhắc cho cổng Git (stderr, Git hiện cho người dùng) - không đổi quyết định chặn/cho qua của cổng.
+pub fn hook_notice() {
+    let ctx = Ctx::current();
     if let Gate::UpdateRequired {
         current,
         latest,
         url,
-    } = ctx.gate(cached.as_ref())
+    } = ctx.cached_gate()
     {
-        let (title, body) = update::lock_text(current, latest);
         eprintln!(
-            "⛔ {title}\n   {body}\n   Cập nhật ngay: {}\n",
+            "tsuguard: ⛔ Tsu Guard {current} đã cũ - cần cập nhật lên {latest} ({}). Cổng vẫn đang bảo vệ.",
             ctx.update_hint(&url)
         );
     }
+}
+
+#[derive(Default)]
+struct Cached {
+    live: Option<Manifest>,
+    stale: Option<Manifest>,
 }
 
 struct Ctx {
@@ -88,19 +123,30 @@ impl Ctx {
         update::decide(manifest, self.version, self.channel, self.platform)
     }
 
-    /// Bản kê đã đệm: (còn hạn ⇒ dùng được, mốc `issued_at` làm sàn chống phát lại kể cả khi đã hết hạn).
-    fn cached(&self, now: i64) -> (Option<Manifest>, Option<i64>) {
+    /// Bản kê đã đệm: `live` = còn hạn; `stale` = chỉ qua chữ ký (bỏ qua hạn) - làm sàn chống phát lại và giữ khoá dính.
+    fn cached(&self, now: i64) -> Cached {
         let (Ok(bytes), Ok(sig)) = (
             std::fs::read(self.dir.join("versions.json")),
             std::fs::read(self.dir.join("versions.json.sig")),
         ) else {
-            return (None, None);
+            return Cached::default();
         };
-        let floor = manifest::verify_signature_only(&bytes, &sig, update::PRODUCT, keys::VERSIONS)
-            .ok()
-            .map(|m| m.issued_at);
+        let stale =
+            manifest::verify_signature_only(&bytes, &sig, update::PRODUCT, keys::VERSIONS).ok();
         let live = manifest::verify(&bytes, &sig, update::PRODUCT, now, None, keys::VERSIONS).ok();
-        (live, floor)
+        Cached { live, stale }
+    }
+
+    /// Cổng hiệu lực từ bản đệm (có khoá dính), không mạng.
+    fn cached_gate(&self) -> Gate {
+        let c = self.cached(now());
+        update::decide_sticky(
+            c.live.as_ref(),
+            c.stale.as_ref(),
+            self.version,
+            self.channel,
+            self.platform,
+        )
     }
 
     /// E1: tải bản kê + chữ ký, kiểm, rồi mới ghi đệm (cặp ghi cùng nhau).
@@ -161,13 +207,19 @@ fn now() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
-fn report(
-    ctx: &Ctx,
-    manifest: Option<&Manifest>,
-    error: Option<&str>,
-    json: bool,
-) -> Result<ExitCode, String> {
-    let gate = ctx.gate(manifest);
+fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<ExitCode, String> {
+    let gate = update::decide_sticky(
+        c.live.as_ref(),
+        c.stale.as_ref(),
+        ctx.version,
+        ctx.channel,
+        ctx.platform,
+    );
+    let sticky = c.live.is_none() && matches!(gate, Gate::UpdateRequired { .. });
+    let manifest = c
+        .live
+        .as_ref()
+        .or(if sticky { c.stale.as_ref() } else { None });
     let code = if matches!(gate, Gate::UpdateRequired { .. }) {
         ExitCode::from(1)
     } else {
@@ -192,7 +244,7 @@ fn report(
             "version": version, "channel": ctx.channel.as_str(), "platform": ctx.platform,
             "gate": state, "latest": latest, "url": url,
             "manifest_issued_at": manifest.map(|m| m.issued_at), "manifest_expires_at": manifest.map(|m| m.expires_at),
-            "error": error,
+            "error": error, "sticky": sticky,
         });
         println!("{out}");
         return Ok(code);
@@ -212,6 +264,11 @@ fn report(
             "Bản kê phiên bản: ký lúc {} · hết hạn {}",
             stamp(m.issued_at),
             stamp(m.expires_at)
+        );
+    }
+    if sticky {
+        println!(
+            "🔒 Khoá dính: bản kê đã hết hạn/không tải được nhưng đã có chữ ký báo bản mới - giữ khoá tới khi cập nhật."
         );
     }
     match gate {
@@ -254,7 +311,7 @@ fn install(download_only: bool) -> Result<ExitCode, String> {
     if ctx.platform != "windows" {
         return Err("chỉ chạy trên Windows; bản trong WSL cập nhật bằng `tsuguard.exe wsl sync` (ADR-0011).".into());
     }
-    let (_, floor) = ctx.cached(now());
+    let floor = ctx.cached(now()).stale.map(|m| m.issued_at);
     let fresh = ctx.check(floor)?;
     let Gate::UpdateRequired {
         current,

@@ -612,7 +612,7 @@ Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối ch
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
 - [ ] Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
-      (chỉ khoá giao diện - ADR-0013 mục 2.4)
+      (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
 - [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
 

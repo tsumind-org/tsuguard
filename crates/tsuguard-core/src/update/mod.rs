@@ -133,6 +133,38 @@ pub fn decide(
     }
 }
 
+/// Cổng hiệu lực có **khoá dính** (ADR-0013 mục 2.4 điểm 1): bản kê còn hạn quyết trước; không có bản còn hạn (ngoại
+/// tuyến, bản đệm quá `expires_at`) mà bản đệm - đã qua chữ ký, bỏ qua hạn - từng nói có bản mới ⇒ VẪN khoá. Chỉ một bản
+/// kê có chữ ký mới hơn (thay bản đệm, `issued_at` không lùi) hoặc chính bản mới cài mới gỡ được khoá. `stale` không bao
+/// giờ MỞ cổng: nó chỉ có thể giữ khoá.
+pub fn decide_sticky(
+    live: Option<&Manifest>,
+    stale: Option<&Manifest>,
+    current: Option<AppVersion>,
+    channel: Channel,
+    platform: &str,
+) -> Gate {
+    if live.is_some() {
+        return decide(live, current, channel, platform);
+    }
+    match decide(stale, current, channel, platform) {
+        locked @ Gate::UpdateRequired { .. } => locked,
+        _ => decide(None, current, channel, platform),
+    }
+}
+
+/// Lệnh CLI còn chạy được khi bị khoá (ADR-0013 mục 2.4 điểm 2): cập nhật, gỡ cài đặt, xem/xuất dữ liệu (`history`,
+/// APP_INTEGRITY I6), trợ giúp/phiên bản - và mọi lớp bảo vệ tự động (`hook`, `daemon`, cầu nối khay `agent ipc-relay`),
+/// vì Tsu Guard KHÔNG BAO GIỜ ngừng bảo vệ do bản cũ. Còn lại (quét tay, posture, audit, policy, install, wsl...) từ chối.
+pub fn allowed_when_locked(command: &str, sub: Option<&str>) -> bool {
+    match command {
+        "update" | "uninstall" | "history" | "hook" | "daemon" | "--version" | "-V" | "--help"
+        | "-h" | "help" => true,
+        "agent" => sub == Some("ipc-relay"),
+        _ => false,
+    }
+}
+
 /// URL được phép mở cho nút "Cập nhật ngay": https, trang Release của chính repo hoặc trang trên tsumind.com. URL lạ
 /// trong bản kê (dù có chữ ký) ⇒ dùng `RELEASES_URL` - không mở URL tuỳ ý.
 pub fn is_trusted_page(url: &str) -> bool {
@@ -341,6 +373,72 @@ mod tests {
             Channel::from_exe_path(r"C:\Users\a\AppData\Local\Programs\TsuGuard\tsuguard.exe"),
             Channel::Github
         );
+    }
+
+    #[test]
+    fn khoa_dinh_khi_ban_ke_het_han_chi_giu_khoa_khong_mo() {
+        let newer = manifest(chan("26.12.0201"));
+        let same = manifest(chan("26.12.0101"));
+        let cur = v("26.12.101");
+        // Ngoại tuyến, bản đệm hết hạn từng nói có bản mới ⇒ vẫn khoá.
+        assert!(matches!(
+            decide_sticky(None, Some(&newer), cur, Channel::Github, "windows"),
+            Gate::UpdateRequired { .. }
+        ));
+        // Bản đệm hết hạn nói "đang mới nhất" ⇒ Unknown (không dùng bản hết hạn để khẳng định).
+        assert_eq!(
+            decide_sticky(None, Some(&same), cur, Channel::Github, "windows"),
+            Gate::Unknown
+        );
+        // Bản còn hạn luôn thắng.
+        assert!(matches!(
+            decide_sticky(Some(&same), Some(&newer), cur, Channel::Github, "windows"),
+            Gate::Current { .. }
+        ));
+        // Đã cài bản mới ⇒ hết khoá; bản tự dựng/WSL không bao giờ khoá.
+        assert!(matches!(
+            decide_sticky(
+                None,
+                Some(&newer),
+                v("26.12.201"),
+                Channel::Github,
+                "windows"
+            ),
+            Gate::Unknown
+        ));
+        assert!(matches!(
+            decide_sticky(None, Some(&newer), v("0.1.0"), Channel::Github, "windows"),
+            Gate::NotApplicable(_)
+        ));
+    }
+
+    #[test]
+    fn lenh_duoc_phep_khi_khoa_gom_bao_ve_va_xuat_du_lieu() {
+        for (c, s) in [
+            ("update", None),
+            ("uninstall", None),
+            ("history", None),
+            ("hook", Some("git")),
+            ("daemon", None),
+            ("agent", Some("ipc-relay")),
+            ("--version", None),
+            ("help", None),
+        ] {
+            assert!(allowed_when_locked(c, s), "{c}");
+        }
+        for (c, s) in [
+            ("scan", None),
+            ("posture", None),
+            ("audit", None),
+            ("hygiene", None),
+            ("policy", None),
+            ("install", None),
+            ("wsl", Some("sync")),
+            ("shell", None),
+            ("agent", Some("status")),
+        ] {
+            assert!(!allowed_when_locked(c, s), "{c}");
+        }
     }
 
     #[test]

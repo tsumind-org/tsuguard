@@ -72,7 +72,7 @@ Cách dùng:
   tsuguard --version
 
 MỨC: info | low (mặc định) | medium | high | critical. Đầu ra không bao giờ chứa giá trị secret (chỉ bản che + vân tay).
-Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa.
+Mã thoát: 0 sạch | 1 có phát hiện | 2 lỗi hoặc lịch sử bị sửa | 4 bản này đã cũ, phải cập nhật (ADR-0013).
 Dữ liệu: $TSUGUARD_HOME (mặc định ~/.local/share/tsuguard, Windows %LOCALAPPDATA%\\TsuGuard): history.jsonl, fingerprint.key.
 Cấu hình: ~/.config/tsuguard/config.toml + .tsuguard.toml, .gitleaksignore ở gốc repo.";
 
@@ -265,16 +265,16 @@ fn show_history(args: &[String]) -> Result<ExitCode, String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // ADR-0013 mục 2.4: bản cũ bị khoá ⇒ từ chối lệnh tương tác (mã 4); lớp bảo vệ, cập nhật, gỡ, xuất dữ liệu vẫn chạy.
+    if let Some(command) = args.first()
+        && let Some(code) = update_cmd::enforce(command, args.get(1).map(String::as_str))
+    {
+        return code;
+    }
     let result = match args.first().map(String::as_str) {
         Some("scan") => scan::run(&args[1..]),
-        Some("posture") => {
-            update_cmd::print_lock_notice();
-            posture(&args[1..])
-        }
-        Some("audit") => {
-            update_cmd::print_lock_notice();
-            audit_cmd::run_audit(&args[1..])
-        }
+        Some("posture") => posture(&args[1..]),
+        Some("audit") => audit_cmd::run_audit(&args[1..]),
         Some("hygiene") => audit_cmd::run_hygiene(&args[1..]),
         Some("history") => show_history(&args[1..]),
         Some("policy") => policy_cmd::run(&args[1..]),
@@ -286,7 +286,10 @@ fn main() -> ExitCode {
         Some("wsl") => wsl::run(&args[1..]),
         Some("update") => update_cmd::run(&args[1..]),
         Some("hook") => match args.get(1).map(String::as_str) {
-            Some("git") => Ok(hook::run_git(&args[2..])),
+            Some("git") => {
+                update_cmd::hook_notice();
+                Ok(hook::run_git(&args[2..]))
+            }
             Some("claude") => Ok(claude::run()),
             Some("shell") => Ok(shell::run_hook(&args[2..])),
             Some("publish") => Ok(publish::run_hook(&args[2..])),
