@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba - **v2.0.0: tuyệt đối, chỉ kiểm phiên bản (D-NB1, ADR-0008)** |
 
@@ -197,7 +197,7 @@ mọi app đã phát hành có cổng không từ chối trường lạ - từ c
 | Nền tảng | Nơi | Cách |
 | --- | --- | --- |
 | Windows | biểu tượng khay | đổi sang biểu tượng đã ghép (`ghep-huy-hieu.mjs`), tooltip = nhãn trợ năng |
-| Windows | nút thanh tác vụ | `ITaskbarList3::SetOverlayIcon` với `ico/badge-update-<mức>.ico` + chuỗi mô tả = nhãn trợ năng |
+| Windows | nút thanh tác vụ | `ITaskbarList3::SetOverlayIcon` với `ico/badge-update-<mức>.ico` + chuỗi mô tả = nhãn trợ năng (Tauri: xem ngoại lệ dưới) |
 | mọi nền tảng | trong app (đầu trang / hộp Giới thiệu / cạnh số phiên bản) | biểu tượng đã ghép hoặc huy hiệu đặt góc dưới phải logo |
 | mọi nền tảng | thông báo hệ điều hành (nếu app gửi) | ảnh lớn = biểu tượng đã ghép |
 | Android | thông báo | biểu tượng nhỏ thanh trạng thái phải đơn sắc ⇒ huy hiệu ở **ảnh lớn** (`setLargeIcon`) |
@@ -205,6 +205,8 @@ mọi app đã phát hành có cổng không từ chối trường lạ - từ c
 
 - **Ngoại lệ (ghi rõ, không phải lỗi):** biểu tượng launcher Android / Start menu / lối tắt màn hình nền / Dock là tĩnh, app không đổi được
   lúc chạy ⇒ không áp. Sản phẩm không có giao diện (CLI thuần) ⇒ in một dòng cảnh báo cùng nhãn trợ năng khi chạy, khai `badge.na`.
+- **Ngoại lệ Tauri (v2.1.1, phiếu KN-0001):** `WebviewWindow::set_overlay_icon` không nhận chuỗi mô tả của `SetOverlayIcon` ⇒ nhãn trợ
+  năng đặt ở **tiêu đề cửa sổ** (và tooltip khay); ghi lý do trong ADR/tài liệu của repo. Không gọi thẳng COM chỉ để thêm chuỗi mô tả.
 - App chạy nền (khay, dịch vụ) **SHOULD NOT** tự bật cửa sổ chỉ để báo cập nhật; MAY gửi **một** thông báo hệ điều hành cho mỗi phiên bản
   mới (không lặp). Modal khoá hiện khi người dùng mở app (mục 2.2).
 - Chế độ tương phản cao (Windows High Contrast / CSS `forced-colors`) ⇒ dùng bản `-hc`. Huy hiệu ≤ 24 px ⇒ bản `-small` (công cụ ghép tự

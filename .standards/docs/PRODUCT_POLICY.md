@@ -174,7 +174,7 @@ Theo thứ tự, TRƯỚC nút thanh toán:
    - en: "TsuMIND apps are free; projects labelled OPEN publish their source code on GitHub. TsuMIND Pro is optional:
      choose Pro to support the author in maintaining and developing the project, and your account gets the extra
      benefits below."
-   - (v1.4.1, chủ dự án duyệt 25/11/2026) thay câu "Mọi ứng dụng TsuDEV miễn phí và mã nguồn mở" vì có dự án PRIVATE
+   - (v1.4.1, chủ dự án duyệt 25/11/2026) thay câu (tên cũ) "Mọi ứng dụng TsuDEV miễn phí và mã nguồn mở" vì có dự án PRIVATE
      (mục 3.7.7). Mọi nơi hiển thị câu này `MUST` dùng nguyên văn mới.
 2. Danh sách quyền lợi **đang hoạt động thật** (Q1-Q2; quyền lợi chưa làm xong `MUST NOT` hiện).
 3. Điều khoản kỳ hạn nguyên văn mục 7.5 + liên kết **Chính sách thanh toán, hoàn tiền và khiếu nại**

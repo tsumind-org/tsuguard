@@ -26,6 +26,8 @@ node .standards/templates/update-badge/ghep-huy-hieu.mjs --icon assets/icon-1024
 ```
 
 - Đầu ra commit vào repo sản phẩm (app đổi biểu tượng lúc chạy; KHÔNG ghép lúc chạy). Cùng đầu vào ⇒ cùng byte (tái lập được).
+- `--ra` **KHÔNG** đặt trong thư mục do dây chuyền nhận diện sở hữu (`OWNED_DIRS` của `build-brand`, vd. `src-tauri/icons/`,
+  `assets/brand/app/`): cổng `--check` của dây chuyền báo tệp THỪA ⇒ CI đỏ. Dùng thư mục riêng, vd. `src-tauri/badges/` (phiếu KN-0001).
 - Vị trí: sát góc dưới phải. Cạnh huy hiệu = `--ti-le` × cạnh biểu tượng (0.38-0.45, mặc định 0.42) ở cỡ ≥ 32 px; 16-24 px luôn 0.5.
 - Biểu tượng 16 px: huy hiệu chỉ còn 8 px - đọc như chấm màu; nghĩa nằm ở nhãn trợ năng/tooltip (bắt buộc, mục 2.6).
 

@@ -25,7 +25,7 @@
 ### 1.1. Lớp nền chung (`tokens/design-tokens.json`)
 
 Nền đen tuyền + chữ trung tính, đã chạy thật ở tsudev.com từ v3.8.0 (`ECOSYSTEM_IDENTITY.md` mục 4.2), nay là giá trị
-chuẩn của token. Vai trò nhấn trong file này là bộ **mặc định của TsuDEV** - sản phẩm khai `data-product` thì lớp
+chuẩn của token. Vai trò nhấn trong file này là bộ **mặc định của hệ** (xanh của lớp cũ `tsudev`) - sản phẩm khai `data-product` thì lớp
 bản sắc ghi đè đúng các vai trò nhấn, KHÔNG đụng vai trò nền/chữ/trạng thái.
 
 | Vai trò | Sáng | Tối |
@@ -36,7 +36,7 @@ bản sắc ghi đè đúng các vai trò nhấn, KHÔNG đụng vai trò nền/
 | Chữ `text-primary` / `text-secondary` / `text-muted` | `#0A0A0A` / `#334155` / `#475569` | `#EDEDED` / `#B4B4B4` / `#8F8F8F` |
 | Trạng thái success / warning / danger / info | `#15803D` `#B45309` `#DC2626` `#0369A1` | `#4ADE80` `#FBBF24` `#F87171` `#38BDF8` |
 | Chữ trên nền trạng thái `on-status` | `#FFFFFF` | `#0A0A0A` |
-| **Vai trò nhấn** (lớp 1.2 ghi đè): `text-link`, `primary`, `primary-hover`, `primary-active`, `on-primary`, `focus-ring`, `accent`, `glow`, `icon-info`, `icon-nav` | xanh TsuDEV `#0868C4`... | xanh TsuDEV `#38BDF8`... |
+| **Vai trò nhấn** (lớp 1.2 ghi đè): `text-link`, `primary`, `primary-hover`, `primary-active`, `on-primary`, `focus-ring`, `accent`, `glow`, `icon-info`, `icon-nav` | xanh lớp cũ `tsudev` `#0868C4`... | xanh lớp cũ `tsudev` `#38BDF8`... |
 
 **Hai vai trò viền, đừng gộp làm một.** `border-strong` là ranh giới **trang trí**
 (đường chia khối, nét mảnh của card): không mang thông tin thao tác, WCAG không đòi
@@ -112,7 +112,7 @@ chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; Tsu
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
 Chọn sắc độ khi logo không tự quyết được (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
-TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuDEV), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh TsuDEV 10°
+TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuMIND), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh lớp cũ `tsudev` 10°
 ở chế độ Sáng - lấy cam của kim la bàn), Lotus Share (trước 21/11/2026 dùng chung `#A970FF` với TsuFiles - lấy tím ngả
 hồng của cánh sen), Tsu Guard (ô nền logo xanh lam 249,5° trùng TsuMIND - lệch về chàm 273°, khoảng trống
 duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), Tsu Tmy LINK (chưa có logo; vòng sắc độ đậm đã kín - mọi khoảng trống

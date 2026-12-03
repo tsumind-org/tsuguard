@@ -1,4 +1,4 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.1.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.2.0)
 
 > **v2.1.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5` từ tsufiles): mục 9 vòng lập trình Debug x64 theo từng stack, mục 10 độ chính
 > xác chuyển đổi đặt trên thời gian build, mục 11 nguyên tắc tinh gọn. Nền: ADR-0009 mục 2.2.1 (một target Windows `x64`).
@@ -69,6 +69,11 @@ Mọi repo `MUST` có các cổng sau chạy trên PR và chặn merge:
 
 TypeScript `MUST` bật `strict: true`. `MUST NOT` dùng `any` để cho qua lỗi kiểu -
 dùng `unknown` rồi thu hẹp.
+
+**Cổng kiểm tự viết phải được thử ÂM** (v2.2.0, phiếu KN-0003): bơm dữ liệu vi phạm rồi đọc **mã thoát**, không chỉ đọc chữ "ĐẠT". Bẫy
+bash hay gặp: `{ kiem_a; kiem_b; } | tee bao-cao.md` hoặc `... | while read` - vế trước/sau `|` chạy trong subshell nên cờ lỗi đặt bên
+trong không về shell cha ⇒ màn hình báo trượt mà cổng thoát 0. Ghi ra tệp rồi `cat`, hoặc dùng `< <(...)`. Tiêu chí đo "phải có" (vd.
+≥ 1 yêu cầu E1) cần ngưỡng DƯỚI, không chỉ ngưỡng trên.
 
 ## 7. Chất lượng mã
 

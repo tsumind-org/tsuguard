@@ -1,0 +1,2 @@
+# Ngoại lệ cổng check-central-login.sh (mỗi dòng: <LUẬT> <glob> # lý do). Tsu Guard Hạng C: không tài khoản, không đăng nhập.
+L1-o-mat-khau apps/tray/src/Gate.tsx # ô mật khẩu + xác nhận mã hoá tệp xuất .tsubak (ADR-0015 mục 6), chỉ dùng cục bộ, không phải đăng nhập

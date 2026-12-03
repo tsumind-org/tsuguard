@@ -1,6 +1,6 @@
 # CHUẨN VÙNG BẢN GHI VÀ BỘ CHỌN SỐ BẢN GHI (v3.0.1)
 
-> Mọi trang, mọi modal, mọi bảng có danh sách bản ghi trong hệ sinh thái tsudev
+> Mọi trang, mọi modal, mọi bảng có danh sách bản ghi trong hệ sinh thái TsuMIND
 > đều dùng **cùng một bộ chọn số bản ghi, cùng các mốc, cùng vị trí**. Người dùng
 > đi từ sản phẩm này sang sản phẩm khác không phải học lại.
 >
@@ -322,7 +322,7 @@ Quy ước này áp cho cả desktop. Điểm khác biệt duy nhất được p
 
 ## 11. Bản cài đặt tham chiếu
 
-Repo `tsudev` giữ bản cài đặt tham chiếu dùng chung:
+Repo `tsumind` giữ bản cài đặt tham chiếu dùng chung:
 
 | Thứ | Đường dẫn (repo `tsudev-org/tsudev`) |
 | --- | --- |

@@ -40,7 +40,7 @@ pass() { printf '  ĐẠT   %s\n' "$1"; }
 fail() { printf '  TRƯỢT %s\n' "$1" >&2; FAIL=$((FAIL + 1)); }
 warn() { printf '  LƯU Ý %s\n' "$1" >&2; WARN=$((WARN + 1)); }
 
-echo "Cổng kiểm quy ước tsudev - $( [[ $IS_CENTRAL == 1 ]] && echo 'repo trung tâm' || echo 'repo con' )"
+echo "Cổng kiểm quy ước TsuMIND - $( [[ $IS_CENTRAL == 1 ]] && echo 'repo trung tâm' || echo 'repo con' )"
 echo
 
 # ------------------------------------------------------------------
@@ -634,9 +634,17 @@ if [[ -n "$co_file" ]]; then
   co_people="$(printf '%s\n' "$co_owners" | grep -E '^@[A-Za-z0-9-]+$' | tr '\n' ' ' || true)"
   co_mail="$(printf '%s\n' "$co_owners" | grep -E '^[^@[:space:]]+@[^@[:space:]]+$' | tr '\n' ' ' || true)"
   co_legacy="$(printf '%s\n' "$co_owners" | grep -E '^@tsudev-org/' | tr '\n' ' ' || true)"
-  [[ -n "$co_people$co_mail" ]] && warn "$co_file dùng tên người/email: ${co_people}${co_mail}- đổi sang team org (@tsumind-org/chu-so-huu)"
-  [[ -n "$co_legacy" ]] && warn "$co_file trỏ team của org cũ: ${co_legacy}- đổi sang @tsumind-org/..."
-  [[ -z "$co_people$co_mail$co_legacy" ]] && pass "$co_file chỉ dùng team org"
+  # Tên team chuyển tiếp (TEN1, NAMING_CONVENTION mục 20): `chu-so-huu` vẫn ĐẠT tới khi mọi repo đổi sang `maintainers`.
+  co_transit="$(printf '%s\n' "$co_owners" | grep -Ex '@tsumind-org/chu-so-huu' | tr '\n' ' ' || true)"
+  [[ -n "$co_people$co_mail" ]] && warn "$co_file dùng tên người/email: ${co_people}${co_mail}- đổi sang team org (@tsumind-org/maintainers)"
+  [[ -n "$co_legacy" ]] && warn "$co_file trỏ team của org cũ: ${co_legacy}- đổi sang @tsumind-org/maintainers"
+  if [[ -z "$co_people$co_mail$co_legacy" ]]; then
+    if [[ -n "$co_transit" ]]; then
+      pass "$co_file chỉ dùng team org (tên chuyển tiếp ${co_transit}- đổi sang @tsumind-org/maintainers theo phiếu TEN1)"
+    else
+      pass "$co_file chỉ dùng team org"
+    fi
+  fi
   co_slug="$(git remote get-url origin 2>/dev/null | sed -nE 's#^(https://|ssh://)?(git@)?github\.com[:/]([^/]+/[^/]+)$#\3#p' | sed 's/\.git$//')"
   if [[ -n "$co_slug" ]] && command -v gh >/dev/null 2>&1; then
     co_ref="${GITHUB_HEAD_REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)}"
@@ -770,6 +778,18 @@ if [[ $IS_CENTRAL == 1 ]]; then
         pass "tsu-phieu.py: cấp mã phiếu (đồng thời, đối chiếu, cổng 5k, dọn) - mọi ca kiểm thử đạt (ADR-0017)"
       else
         fail "tsu-phieu.py trượt kiểm thử - chạy: python3 -I scripts/test-tsu-phieu.py"
+      fi
+    fi
+    if [[ -f scripts/test-kiem-quyen-claude.py ]]; then
+      if python3 -I scripts/test-kiem-quyen-claude.py >/dev/null 2>&1; then
+        pass "kiem-quyen-claude.py: khuôn quy tắc quyền, trùng, xung đột deny - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9 điểm 2a)"
+      else
+        fail "kiem-quyen-claude.py trượt kiểm thử - chạy: python3 -I scripts/test-kiem-quyen-claude.py"
+      fi
+      if python3 -I scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json >/dev/null 2>&1; then
+        pass "templates/claude-permissions.json: mọi quy tắc đúng khuôn, không trùng, không xung đột"
+      else
+        fail "templates/claude-permissions.json có quy tắc lỗi - chạy: python3 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-duyet-pr.py ]]; then

@@ -6,7 +6,7 @@
 #
 # Chỉ in `luật tệp:dòng`, KHÔNG in nội dung dòng (dòng có thể chứa bí mật).
 # Ngoại lệ ở tệp `.central-login-allow` tại gốc repo, mỗi dòng:  <LUẬT> <đường dẫn hoặc glob>  # lý do
-# Dòng thiếu lý do không có hiệu lực. Repo cài đặt CỔNG (tsudev) khai các trang của cổng ở đó.
+# Dòng thiếu lý do không có hiệu lực. Repo cài đặt CỔNG (tsumind) khai các trang của cổng ở đó.
 # Đây là lưới quét, không phải bằng chứng đầy đủ: vẫn phải rà tay giao diện đăng nhập.
 set -euo pipefail
 

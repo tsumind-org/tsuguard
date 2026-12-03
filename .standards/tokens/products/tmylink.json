@@ -5,7 +5,7 @@
   "repo": "TsuTmyLINK/tsutmylink",
   "seed": {
     "hex": "#786740",
-    "source": "chưa có logo (dấu tạm site/public/brand/tmylink-mark.svg của repo dùng xanh TsuDEV; bộ nhận diện chính thức ở Phase P8)",
+    "source": "chưa có logo (dấu tạm site/public/brand/tmylink-mark.svg của repo dùng xanh lớp cũ `tsudev`; bộ nhận diện chính thức ở Phase P8)",
     "note": "vòng sắc độ đậm đã kín 13 sản phẩm (khoảng trống rộng nhất 68°-105° chỉ cho tối đa 18,3°) ⇒ sản phẩm đầu tiên ở vòng trầm (ADR-0016): đồng thau trầm H 87, C 0.06, cách TsuSwico/TsuTramon >= 18° và ΔE >= 0.05 nhờ độ bão hoà thấp hơn >= 0.04; hợp bố cục tai-lieu (sắc giấy, mực)",
     "measured": "03/12/2026"
   },

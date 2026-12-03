@@ -5,7 +5,7 @@
 
 ## Cách dùng
 
-1. Chép mẫu sang repo `tsudev` (website) hoặc repo sản phẩm; **không** sửa trực tiếp bản trong `.standards/`.
+1. Chép mẫu sang repo `tsumind` (website) hoặc repo sản phẩm; **không** sửa trực tiếp bản trong `.standards/`.
 2. Điền mọi trường `[OWNER: ...]`; xoá dòng không áp dụng; bỏ khối "Hướng dẫn" (dòng bắt đầu bằng `>`) trước khi đăng.
 3. Mỗi trường `[OWNER]` còn sót `MUST` làm cổng kiểm của repo đích đỏ (đề xuất `grep -rn "\[OWNER"` trong CI của repo đích).
 4. Không ghi bí mật, số CCCD, địa chỉ nhà riêng, số tài khoản vào mẫu.

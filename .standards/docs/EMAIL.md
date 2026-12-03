@@ -1,10 +1,10 @@
 # THƯ ĐIỆN TỬ `*@tsudev.com` - nhận, gửi, DNS, danh mục địa chỉ (v1.1.0)
 
-> **Bất khả xâm phạm cho mọi project/tool/phần mềm TsuDEV.** Mọi địa chỉ `*@tsudev.com` xuất hiện trong mã, tài liệu,
+> **Bất khả xâm phạm cho mọi project/tool/phần mềm TsuMIND.** Mọi địa chỉ `*@tsudev.com` xuất hiện trong mã, tài liệu,
 > website, ứng dụng, hồ sơ cửa hàng, manifest gói `MUST` có trong danh mục mục 3 và `MUST` nhận được thư. Mọi thư gửi
 > đi với `From: *@tsudev.com` `MUST` qua DMARC (`p=reject`). Ký hiệu `MUST`/`SHOULD`/`MAY` theo RFC 2119.
 >
-> Nguồn gốc: phiếu điều phối `tsudev` `logs/handover/20261123-EM1_ra-soat-email-toan-he.md` (đo đạc 23-25/11/2026).
+> Nguồn gốc: phiếu điều phối `tsumind` `logs/handover/20261123-EM1_ra-soat-email-toan-he.md` (đo đạc 23-25/11/2026).
 
 ## 1. Tóm tắt cho agent (đọc trước khi đụng tới email)
 
@@ -122,10 +122,10 @@ làm Gmail trả `421 4.7.28 ... unusual rate of unsolicited mail ... temporaril
 | ------------------------------------------ | ---------------------------------------- | ----------------------- |
 | Giao dịch (xác minh, OTP, quên mật khẩu)   | `<Tên sản phẩm> <no-reply@tsudev.com>`   | `contact@tsudev.com`    |
 | Thông báo (nhắc gia hạn Pro, cảnh báo)     | `<Tên sản phẩm> <notifications@tsudev.com>` | `contact@tsudev.com` |
-| An ninh, báo nhầm antivirus (gửi tay)      | `TsuDEV Security <security@tsudev.com>`  | (chính nó)              |
+| An ninh, báo nhầm antivirus (gửi tay)      | `TsuMIND Security <security@tsudev.com>`  | (chính nó)              |
 
 - Mã nguồn: API Resend (`POST https://api.resend.com/emails`) với khoá ở biến môi trường `RESEND_API_KEY`, `MUST NOT`
-  commit khoá; khoá cục bộ của chủ dự án ở `~/.config/tsudev/resend*.env` (chmod 600). Tên hiển thị dùng `TsuDEV`
+  commit khoá; khoá cục bộ của chủ dự án ở `~/.config/tsudev/resend*.env` (chmod 600). Tên hiển thị dùng `TsuMIND`
   hoặc tên sản phẩm theo `ECOSYSTEM_IDENTITY.md`.
 - Thư giao dịch `SHOULD` có cả bản `text` lẫn `html`; thư hàng loạt (bản tin) `MUST` có `List-Unsubscribe` +
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (yêu cầu của Gmail/Yahoo từ 2024) và tôn trọng huỷ đăng ký.

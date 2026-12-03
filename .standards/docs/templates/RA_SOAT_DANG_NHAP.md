@@ -4,7 +4,7 @@
 > KHÔNG dán giá trị bí mật, token hay dữ liệu tài khoản vào phiếu.
 
 - **Trạng thái**: MỞ | ĐÓNG - **Bộ quy ước**: v<x.y.z> - **Phiên**: <phiên>, HH:mm DD/MM/YYYY
-- **Bề mặt**: website | desktop | di động | tiện ích | CLI | API - **Có tài khoản TsuDEV**: có | không
+- **Bề mặt**: website | desktop | di động | tiện ích | CLI | API - **Có tài khoản TsuMIND**: có | không
 
 ## 1. Kết quả quét
 

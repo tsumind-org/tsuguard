@@ -1,6 +1,6 @@
 # HẠ TẦNG 0 ĐỒNG - nhà cung cấp và hạn mức được duyệt (v2.2.0)
 
-> Hệ sinh thái tsudev xây dựng và phát triển theo hướng **chi phí 0 đồng**. Mọi
+> Hệ sinh thái TsuMIND xây dựng và phát triển theo hướng **chi phí 0 đồng**. Mọi
 > project/tool/phần mềm `MUST` chọn giải pháp miễn phí phù hợp nhất. Đề xuất trả
 > phí chỉ được xem xét khi đã chứng minh gói miễn phí không đủ, **kèm số liệu đo
 > được**, và phải qua quy trình tại mục 6.

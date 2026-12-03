@@ -185,7 +185,7 @@ jobs:
           (umask 077; printf '%s' "$APPLE_ASC_KEY_P8_BASE64" | base64 --decode > "$p8")
           grep -q 'BEGIN PRIVATE KEY' "$p8" || { echo "::error::APPLE_ASC_KEY_P8_BASE64 không phải khoá .p8"; exit 1; }
           echo "ASC_P8=$p8" >> "$GITHUB_ENV"
-          kc="$RUNNER_TEMP/tsudev-ky.keychain-db"; kc_pw="$(openssl rand -hex 24)"
+          kc="$RUNNER_TEMP/tsumind-ky.keychain-db"; kc_pw="$(openssl rand -hex 24)"
           security create-keychain -p "$kc_pw" "$kc"
           security set-keychain-settings -lut 3600 "$kc"
           security unlock-keychain -p "$kc_pw" "$kc"

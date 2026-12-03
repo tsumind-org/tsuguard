@@ -26,7 +26,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | [OWNER] | [Windows/macOS/Linux/Android/iOS/Web] | [OWNER] | [OWNER] | [Có: loại dữ liệu / Không] |
 
-Nguồn dữ liệu: `tokens/products/*.json` và danh mục sản phẩm của repo `tsudev`.
+Nguồn dữ liệu: `tokens/products/*.json` và danh mục sản phẩm của repo `tsumind`.
 
 ## 4. Lĩnh vực và cam kết
 

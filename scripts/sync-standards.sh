@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# sync-standards.sh - đồng bộ bộ quy ước trung tâm tsudev về repo con.
+# sync-standards.sh - đồng bộ bộ quy ước trung tâm TsuMIND về repo con.
 #
 # Repo nguồn là PUBLIC nên script này KHÔNG cần token, không cần đăng nhập.
 #
@@ -167,6 +167,12 @@ fi
 # --- Ghi đè thư mục đích ---
 # Lần đồng bộ trước đã đặt thư mục thành chỉ-đọc, nên phải mở quyền ghi lại
 # trước khi xóa. Thiếu bước này thì lần đồng bộ THỨ HAI trở đi sẽ thất bại.
+# 13.17.3 (phiếu KN-0002): ghi nhận `tokens/` có đổi so với bản sao cũ - artifact repo con sinh từ `.standards/tokens`
+# (vd. productAccents.generated.ts) lệch IM LẶNG tới khi CI bắt. Đo TRƯỚC khi xoá bản sao cũ.
+TOKENS_CHANGED=0
+if [[ -d "$SRC/tokens" ]] && { [[ ! -d "$DEST/tokens" ]] || ! diff -rq "$DEST/tokens" "$SRC/tokens" >/dev/null 2>&1; }; then
+  TOKENS_CHANGED=1
+fi
 [[ -d "$DEST" ]] && chmod -R u+w "$DEST"   # gồm cả cây cũ bị đặt a-w toàn bộ
 rm -rf "$DEST"
 mkdir -p "$DEST"
@@ -246,3 +252,12 @@ META
 
 echo "Đã đồng bộ bộ quy ước v${UP_VERSION} vào ./${DEST}"
 echo "Nhớ commit ./${DEST}, ./${VERSION_FILE} và ./scripts/check-standards.sh."
+if [[ "$TOKENS_CHANGED" == "1" ]]; then
+  echo "LƯU Ý: ./${DEST}/tokens đã đổi - sinh lại mọi artifact phụ thuộc token/màu của repo rồi chạy cổng token TRƯỚC khi commit"
+  echo "       (docs/SYNC.md mục 5.3; lệnh thường gặp: npm run tokens:sync, npm run products:gen, npm run tokens:check)."
+  if [[ -f package.json ]]; then
+    scripts_tk="$(grep -oE '"[A-Za-z0-9:_-]*(token|product|brand|theme)[A-Za-z0-9:_-]*"[[:space:]]*:' package.json \
+      | sed -E 's/"([^"]+)".*/\1/' | sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
+    [[ -n "$scripts_tk" ]] && echo "       Script npm có vẻ liên quan trong package.json: ${scripts_tk}"
+  fi
+fi

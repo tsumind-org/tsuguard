@@ -1,7 +1,7 @@
 # CHUẨN TÌM KIẾM VÀ LỌC TỐI ƯU TIẾNG VIỆT - v3.0.0
 
 > **Bắt buộc** với mọi chức năng tìm kiếm hoặc lọc nội dung trong hệ sinh thái
-> tsudev, ở cả trang quản trị lẫn trang người dùng.
+> TsuMIND, ở cả trang quản trị lẫn trang người dùng.
 >
 > Tài liệu này **gộp và thay thế** hai tài liệu rời trước đây: yêu cầu chức năng
 > tìm kiếm/lọc và mục "Hệ thống tìm/lọc tối ưu tiếng Việt" của RFC editor.
@@ -324,7 +324,7 @@ Phản hồi `MUST` kèm thông tin phân trang và (khi áp dụng) số đếm
 | Rất lớn | **Elasticsearch/OpenSearch** với bộ phân tích tiếng Việt riêng | 0 đồng khi tự vận hành, nhưng tốn tài nguyên máy |
 
 `MUST` đối chiếu lựa chọn với [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md) trước
-khi quyết định. Với phần lớn project tsudev, **PostgreSQL Full-Text Search hoặc
+khi quyết định. Với phần lớn project TsuMIND, **PostgreSQL Full-Text Search hoặc
 Meilisearch là đủ** - đừng dựng Elasticsearch cho vài nghìn bài viết.
 
 ---

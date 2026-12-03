@@ -1,6 +1,6 @@
 # CHUẨN KHẢ NĂNG TRUY CẬP (v2.0.0)
 
-> Mục tiêu: **WCAG 2.1 mức AA** cho mọi giao diện tsudev, web lẫn desktop.
+> Mục tiêu: **WCAG 2.1 mức AA** cho mọi giao diện TsuMIND, web lẫn desktop.
 > Đây là yêu cầu tối thiểu, không phải tính năng thêm vào sau.
 
 ## 1. Vì sao bắt buộc

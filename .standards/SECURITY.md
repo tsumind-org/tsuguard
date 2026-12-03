@@ -1,6 +1,6 @@
-# Chính sách bảo mật - hệ sinh thái tsudev
+# Chính sách bảo mật - hệ sinh thái TsuMIND
 
-> Áp dụng cho repo này và MỌI repo trong hệ sinh thái tsudev (https://tsudev.com).
+> Áp dụng cho repo này và MỌI repo trong hệ sinh thái TsuMIND (https://tsudev.com).
 > Yêu cầu kỹ thuật chi tiết: [`docs/SECURITY_BASELINE.md`](docs/SECURITY_BASELINE.md).
 
 ## 1. Phạm vi
@@ -56,7 +56,7 @@ Dùng **CVSS v3.1**. Quy đổi:
 chính bạn.
 
 **Không được phép**: tấn công từ chối dịch vụ, gửi thư rác, tấn công kỹ nghệ xã
-hội nhân sự tsudev, thử nghiệm trên hệ thống đang phục vụ người dùng thật, truy
+hội nhân sự TsuMIND, thử nghiệm trên hệ thống đang phục vụ người dùng thật, truy
 cập hay làm rò rỉ dữ liệu của người khác.
 
 ## 7. Sự cố lộ secret
