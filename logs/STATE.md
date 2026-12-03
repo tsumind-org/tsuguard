@@ -100,7 +100,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       ghim 9 tệp nguyên). 36 vector chéo + 23 test nhập/xuất/zip bom/đường dẫn thoát xanh (1 test bộ nhớ 1 GiB `#[ignore]` như
       nguồn); clippy/deny/audit/machete đạt; 3 target fuzz `tsubak_*` thêm vào `fuzz/run.sh`, chạy 10 phút/target: open 758 312, inner 190 457, payload 2 699 705 lượt, 0 crash. Phiếu `20261203-KN10` gửi tsulink
       (đề xuất tách crate `tsubak` không mạng). PR #28 xanh 9/9 (PK2 = PR mới trên `feat/pk2-xuat`; PR #29 đóng do commit cũ bị GitGuardian báo dương tính giả mật khẩu thử, đẩy ép bị chặn), agent đã rà làn B (`.gitleaksignore` 8 dòng vector công khai,
-      LICENSE/NOTICE Apache-2.0) - lệnh Approve/gộp bị bộ phân loại quyền chặn ⇒ 👤 chủ dự án chạy (mục "Chờ chủ dự án" #8).
+      LICENSE/NOTICE Apache-2.0); bộ phân loại quyền chặn lệnh Approve/gộp ⇒ chủ dự án chạy, **PR #28 ĐÃ GỘP 03/12/2026** (ffa9ae5).
       **PK2 xong 03/12/2026** (nhánh `feat/pk2-xuat` xếp trên PK1): `tsuguard export --out TỆP [--no-encrypt] [--overwrite] [--json]`,
       mật khẩu chỉ qua stdin (terminal ⇒ từ chối), danh sách CHO PHÉP (lịch sử + bản lưu, `alerts.json` từ SQLite, đồng ý, bypass,
       báo cáo, `config.toml`, `ioc/`), không khoá/mốc neo/`update/`/`backups/`; ghi 600 nguyên tử; `export` vào `allowed_when_locked`;
