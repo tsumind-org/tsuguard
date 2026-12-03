@@ -65,8 +65,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
       tầng 0), đo LCP trên bản thật, phiếu `WEB` khi ra mắt, lớp bản sắc `guard` (phiếu `20261203-KN8`).
 - [~] Phiếu **HD4R** (huy hiệu chi phí 0): mục 1-3 xong 03/12/2026 (PR #18); mục 5 sync `13.5.0` khi phát hành
-- [ ] Phiếu **KN6R** (tsumind-standards): sau khi bộ quy ước **13.4.0** phát hành (PR #209 chờ chủ dự án) ⇒ sync rồi khai
-      `os_components` webview2/window-open trong `network-egress.json`
+- [x] Phiếu **KN6R** - xong 03/12/2026: sync `v13.4.0`, `os_components` webview2 trong `network-egress.json`
 - [x] **Phiếu HD3** - xong 03/12/2026: sync bộ quy ước `v13.3.0` + `workflow_dispatch` cho CI (nhánh `chore/sync-v13.3.0`, chạm
       `.standards/` + workflow ⇒ 👤 duyệt); PR #11, #12, #14 chạm tệp nhạy cảm ⇒ 👤; #13 gộp theo thứ tự chuỗi
 - [x] Phiếu HH1 (kế hoạch huy hiệu) xong 03/12/2026; C10/C11 `không áp dụng: có phí` (chủ dự án: mục tiêu mọi dự án 0 đồng)

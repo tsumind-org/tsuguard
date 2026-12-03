@@ -5,7 +5,7 @@
 ## Phần A - Quy ước chung của hệ sinh thái (KHÔNG SỬA Ở ĐÂY)
 
 Toàn bộ quy ước chung nằm trong bản sao chỉ-đọc tại [`.standards/AGENTS.md`](.standards/AGENTS.md). `MUST` đọc file đó
-trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v13.3.0).
+trước. Bản quy ước đang dùng: [`.standards-version`](.standards-version) (v13.4.0).
 
 | Cần gì | Đọc file nào |
 | --- | --- |

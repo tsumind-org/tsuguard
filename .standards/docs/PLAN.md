@@ -583,7 +583,7 @@ Tiêu chí nghiệm thu: `test-ci-cho.sh` đạt mọi ca (cũ + mới), `check-
 - [x] `ci-cho.sh`: REPO từ `origin` trước `gh repo view`; PR không tồn tại ⇒ mã 4; 5 ca test (CI1c)
 - [x] Sửa nhãn `tsudev-tsudev` sót: `ci-cho.sh` `GH_USER` mặc định, câu ủy quyền phát hành trong `cap-quyen-agent-may.py`
 - [x] VERSION/CHANGELOG `13.2.1`, MANIFEST, điền mục 7 phiếu LO4 + LO1, nhắn phiên gửi
-- [x] gộp #206 (`2ccaa95`) ⇒ tag có chú thích + release `v13.2.1` (03/12, phiên HD3); 👤 chạy lại `cap-quyen-agent-may.py --ghi` trên máy
+- [x] gộp #206 (`2ccaa95`) ⇒ tag có chú thích + release `v13.2.1` (03/12, phiên HD3); chủ dự án chạy lại `cap-quyen-agent-may.py --ghi` 03/12 14:17 (thêm 1 quy tắc phát hành)
 
 Nghiệm thu: `test-gh-ra-quet.sh` 22/22, `test-ci-cho.sh` 27/27, `check-standards.sh` đạt, CI xanh.
 
@@ -594,7 +594,18 @@ Nghiệm thu: `test-gh-ra-quet.sh` 22/22, `test-ci-cho.sh` 27/27, `check-standar
 - [x] Luồng ngoài máy: báo NGAY + phiếu `NM<n>` + mẫu gợi ý 3 phần
 - [x] Điểm cần chủ dự án xác nhận (tệp nhạy cảm): giữ phương án A mặc định (không hạ bảo mật); muốn mở rộng ⇒ ADR mới + chủ dự án duyệt
 - [x] Bộ quy ước `13.3.0`, phiếu con `20261203-HD3-<repo>` mọi repo
-- [ ] PR theo chính luồng 6.3.1 (PR chạm `scripts/kiem-*` = tệp nhạy cảm ⇒ 👤 duyệt) ⇒ tag + release `v13.3.0`
+- [x] PR #207 (chạm `scripts/kiem-*` = tệp nhạy cảm) chủ dự án duyệt + gộp (`1bd32bb`) ⇒ tag có chú thích + release `v13.3.0` (03/12)
 
 Nghiệm thu: `check-standards.sh` đạt; `test-kiem-tai-khoan-may.sh` mọi ca đạt; phiếu HD3 điền mục 7.
+
+## Phase KN6 - Kết nối thành phần HĐH (WebView2) + trường `os_components` (phiếu `20261203-KN6` từ tsuguard) - mã XONG 03/12/2026
+
+- [x] ADR-0008 mục 2.7: không giữ WebView nền (`SHOULD`), cờ làm cứng + bẫy biến môi trường (`MUST`), khai + công bố, cách đo Windows
+- [x] `PRODUCT_POLICY.md` v5.2.0 mục 6
+- [x] `templates/network-egress.json` + README trường `os_components`
+- [x] `check-network-egress.sh` kiểm 5 (phát hiện WebView2, cờ Tauri, khuôn `os_components`) + 13 ca test (57/57)
+- [x] Bộ quy ước `13.4.0`, phiếu `20261203-KN6R` cho tsuguard, phiếu KN6 điền mục 7
+- [ ] PR (chạm `scripts/check-*` = tệp nhạy cảm) ⇒ 👤 chủ dự án duyệt + gộp ⇒ tag + release `v13.4.0`
+
+Nghiệm thu: `check-standards.sh` đạt; `test-check-network-egress.sh` mọi ca đạt; phiếu KN6 điền mục 7.
 

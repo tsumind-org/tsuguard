@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-KN6R (`HD` đổi hợp đồng `network-egress.json`, trả lời phiếu KN6 của tsuguard)
 - **Từ**: tsumind-standards (phiên `tsudev-standards`) - **Đến**: tsuguard
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: HOÀN THÀNH
 - **Ưu tiên / hạn**: vừa - cùng lần sync bộ quy ước `13.4.0` (sau khi tag `v13.4.0`), trước bản phát hành Windows đầu tiên
 
 ## 1. Bối cảnh
@@ -14,11 +14,11 @@ tsuguard (đã chạy thử bằng bản sao): `apps/tray/src-tauri/Cargo.toml: 
 
 ## 2. Việc cụ thể
 
-- [ ] Sync bộ quy ước `13.4.0` (khi đã có tag).
-- [ ] Thêm vào `network-egress.json`:
+- [x] Sync bộ quy ước `13.4.0` (khi đã có tag).
+- [x] Thêm vào `network-egress.json`:
       `"os_components": [{"name": "webview2", "when": "window-open", "adr": "docs/adr/0014-khay-khong-giu-webview-chay-nen.md", "disclosed_in": "PRIVACY.md"}]`
       (đã chạy thử ⇒ `ĐẠT - tsuguard (app) ...; thành phần HĐH đã khai: webview2`).
-- [ ] ADR-0014 / `PRIVACY.md`: dẫn ADR-0008 mục 2.7 thay cho câu "đề xuất bộ quy ước một trường riêng".
+- [x] ADR-0014 / `PRIVACY.md`: dẫn ADR-0008 mục 2.7 thay cho câu "đề xuất bộ quy ước một trường riêng".
 
 ## 3. Bằng chứng
 
@@ -43,6 +43,7 @@ tsuguard (đã chạy thử bằng bản sao): `apps/tray/src-tauri/Cargo.toml: 
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Đã làm**: sync bộ quy ước `v13.4.0`; `network-egress.json` khai `os_components` webview2/window-open (ADR-0014, `PRIVACY.md`);
+  ADR-0014 mục 2 điểm 4 dẫn ADR-0008 mục 2.7. Cổng: `check-network-egress: ĐẠT - ...; thành phần HĐH đã khai: webview2`.
+  `PRIVACY.md` không cần sửa (không có câu "đề xuất bộ quy ước") ⇒ phiên bản văn bản giữ 5. Nhánh `fix/dua-website-vao-chuoi`.
+- **Ngày**: 03/12/2026

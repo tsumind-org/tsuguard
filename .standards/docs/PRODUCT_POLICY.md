@@ -1,7 +1,10 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v5.1.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v5.2.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v5.2.0** (03/12/2026, bộ quy ước v13.4.0, phiếu `KN6`): mục 6 - app dùng WebView2 không giữ WebView nền, làm cứng, khai
+> `os_components` (ADR-0008 mục 2.7).
+>
 > **v5.1.0** (02/12/2026, bộ quy ước v12.1.0, phiếu `PH3`): mục 5.1 điểm 7 - website sản phẩm thay đổi ⇒ phiếu `WEB` cho website chính.
 >
 > **v5.0.0** (02/12/2026, bộ quy ước v12.0.0, phiếu `NB1` + `UT1`): **dữ liệu tuyệt đối ở thiết bị** - sản phẩm chỉ dùng mạng để kiểm
@@ -362,6 +365,9 @@ sản phẩm `MUST` có từ phiên bản đầu, không để "làm sau":
   Sigstore, chứng thực nguồn gốc dựng.
 - Không thu thập dữ liệu; không SDK theo dõi/phân tích/crash; **không báo lỗi qua mạng** - "Xuất báo lỗi ra tệp" người dùng tự gửi
   (ADR-0008). Đường mạng chỉ E1-E5, khai ở `network-egress.json`, cổng `check-network-egress.sh` đạt.
+- **App dùng WebView2 (Tauri, WinUI/WPF WebView2...)** (v5.2.0, ADR-0008 mục 2.7): `SHOULD` không giữ WebView chạy nền (tạo khi người
+  dùng mở cửa sổ, đóng ⇒ huỷ) vì WebView2 Runtime giữ kết nối thẳng tới Microsoft mà app không tắt được; `MUST` bật cờ làm cứng, khai
+  `os_components` trong `network-egress.json` và công bố ở `/privacy`.
 
 ## 7. Dữ liệu chỉ ở thiết bị - đồng bộ trực tiếp giữa thiết bị (v2.0.0)
 

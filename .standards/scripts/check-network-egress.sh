@@ -7,6 +7,8 @@
 #   2. SDK/thư viện mạng bên thứ ba đã biết trong tệp phụ thuộc (Firebase, Sentry, Supabase, Amplitude...).
 #   3. CSP connect-src của web: chỉ 'self' + miền đã khai; cấm *, https:, http:, wss: trần.
 #   4. AndroidManifest: allowBackup phải "false"; cấm usesCleartextTraffic="true"; quyền Wi-Fi nội bộ chỉ khi khai E4.
+#   5. Thành phần HĐH (ADR-0008 mục 2.7): repo dùng WebView2 (Tauri, wry, Microsoft.Web.WebView2, webview_windows) phải khai
+#      "os_components" có "webview2"; Tauri phải có cờ --disable-background-networking (additionalBrowserArgs).
 #
 # Cách dùng:
 #   ./scripts/check-network-egress.sh [--root DIR] [--manifest network-egress.json]
@@ -21,7 +23,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
     --manifest) MANIFEST="$2"; shift 2 ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "Tham số không hiểu: $1" >&2; exit 2 ;;
   esac
 done
@@ -89,6 +91,25 @@ for i, e in enumerate(exceptions):
 scan_exclude = m.get("scan_exclude", [])
 if not isinstance(scan_exclude, list) or not all(isinstance(x, str) for x in scan_exclude):
     die('"scan_exclude" phải là danh sách mẫu glob')
+
+# Thành phần hệ điều hành (ADR-0008 mục 2.7, v13.4.0): kết nối của WebView2... không phải đường E1-E5 của sản phẩm.
+OS_NAMES = {"webview2", "android-webview", "wkwebview", "webkitgtk"}
+os_components = m.get("os_components", [])
+if not isinstance(os_components, list):
+    die('"os_components" phải là danh sách')
+os_declared = set()
+for i, c in enumerate(os_components):
+    if not isinstance(c, dict):
+        die(f"os_components[{i}] phải là đối tượng")
+    if c.get("name") not in OS_NAMES:
+        die(f'os_components[{i}].name phải là một trong {sorted(OS_NAMES)}')
+    if c.get("when") not in ("window-open", "background"):
+        die(f'os_components[{i}].when phải là "window-open" hoặc "background"')
+    for key in ("adr", "disclosed_in"):
+        v = c.get(key)
+        if not isinstance(v, str) or not v or os.path.isabs(v) or not os.path.isfile(os.path.join(root, v)):
+            die(f'os_components[{i}].{key} phải trỏ tới tệp có thật của repo (ADR đo mạng / trang quyền riêng tư)')
+    os_declared.add(c["name"])
 
 neutral_extra = host_list("neutral_hosts")  # không gian tên XML/định dạng tệp riêng của repo - không phải đường mạng
 allowed = set(update_hosts + browser_hosts + exc_hosts)
@@ -172,6 +193,14 @@ def sdk_rule(rel):
     return None
 
 viol = []
+webview2_src = []   # tệp cho thấy repo dùng WebView2
+tauri_confs = []    # tauri.conf.json*/Tauri.toml
+hardened = False    # đã thấy cờ --disable-background-networking (cấu hình Tauri hoặc mã Rust)
+WV2_DEP = {
+    "Cargo.toml": re.compile(r"^\s*(tauri|wry)\s*=", re.M),
+    "pubspec.yaml": re.compile(r"^\s*webview_windows\s*:", re.M),
+    ".csproj": re.compile(r'Include="Microsoft\.Web\.WebView2"'),
+}
 CSP_BARE = {"*", "https:", "http:", "wss:", "ws:"}
 CSP_SRC = re.compile(r"^(?:(?:https?|wss?)://)?(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+|:\*)?(/\S*)?$")
 
@@ -184,6 +213,15 @@ for rel in files():
         continue
     base = os.path.basename(rel)
     ext = os.path.splitext(base)[1].lower()
+
+    if base in ("tauri.conf.json", "tauri.conf.json5", "Tauri.toml") or re.fullmatch(r"tauri\.\w+\.conf\.json5?", base):
+        tauri_confs.append(rel)
+        webview2_src.append(rel)
+    wv = WV2_DEP.get(".csproj" if base.endswith(".csproj") else base)
+    if wv and wv.search(text):
+        webview2_src.append(rel)
+    if "--disable-background-networking" in text and (rel in tauri_confs or ext == ".rs"):
+        hardened = True
 
     rule = sdk_rule(rel)
     if rule:
@@ -244,10 +282,16 @@ for rel in files():
                 if f"android.permission.{p}" in text:
                     viol.append(f"{rel}: quyền {p} mà network-egress.json không khai local_network (E4)")
 
+if webview2_src and "webview2" not in os_declared:
+    viol.append(f"{webview2_src[0]}: dùng WebView2 mà network-egress.json không khai os_components \"webview2\" (ADR-0008 2.7)")
+if tauri_confs and not hardened:
+    viol.append(f"{tauri_confs[0]}: Tauri thiếu cờ làm cứng WebView2 --disable-background-networking (additionalBrowserArgs, ADR-0008 2.7)")
+
 if viol:
     for v in viol:
         print(f"  TRƯỢT {v}", file=sys.stderr)
     print(f"check-network-egress: {len(viol)} vi phạm (ADR-0008).", file=sys.stderr)
     sys.exit(1)
-print(f"check-network-egress: ĐẠT - {m['product']} ({kind}) chỉ dùng đường mạng đã khai.")
+extra = f"; thành phần HĐH đã khai: {', '.join(sorted(os_declared))}" if os_declared else ""
+print(f"check-network-egress: ĐẠT - {m['product']} ({kind}) chỉ dùng đường mạng đã khai{extra}.")
 PY
