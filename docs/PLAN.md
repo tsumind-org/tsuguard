@@ -633,7 +633,7 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
 - [x] Astro tĩnh `website/` (theo khuôn chung các website sản phẩm TsuMIND), token nền `.standards/tokens/tokens.css`, khối hệ
       sinh thái theo `ECOSYSTEM_IDENTITY.md` 4.4 (TM7 đã nhận ⇒ "© TsuMIND"); không header tài khoản (4.3 bỏ theo ADR-0008) -
       03/12/2026. **Lệch**: lớp bản sắc `tokens/products/guard` chưa có trong bộ quy ước ⇒ tạm dùng nền chung (phiếu
-      tsumind-standards `20261203-KN7`)
+      tsumind-standards `20261203-KN8`)
 - [x] Khối bắt buộc 5.1 điểm 4: hero có hình (terminal chạy thử, dữ liệu giả, `public/demo.js` 9 KB tổng JS) · dòng thời gian
       vòng đời secret S1-S6 + định kỳ S7-S9 · "Không gửi gì ra khỏi máy" · nền tảng + tải về ghi đúng "Windows: đang hoàn thiện,
       chưa phát hành" / "Linux, macOS: tạm dừng" · hỏi đáp (khác antivirus) · `/nhat-ky/` · `/privacy/` (nguyên văn `PRIVACY.md`)

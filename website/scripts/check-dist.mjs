@@ -88,7 +88,7 @@ for (const [ten, duong] of lienKet) {
   if (tong > 170 * 1024) loi.push(`JS tổng ${tong} byte > 170 KB`);
 }
 // Token: CSS riêng không được tự khai vai trò màu (--primary, --accent...) - đọc .standards/tokens/. Lớp bản sắc `guard`
-// chưa có trong bộ quy ước (phiếu 20261203-KN7) ⇒ chưa kiểm khối [data-product=guard]; có rồi thì thêm lại như lotus.
+// chưa có trong bộ quy ước (phiếu 20261203-KN8) ⇒ chưa kiểm khối [data-product=guard]; có rồi thì thêm lại như lotus.
 {
   const nguon = join(dirname(fileURLToPath(import.meta.url)), '../src');
   const quet = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? quet(join(d, e.name)) : [join(d, e.name)]);
