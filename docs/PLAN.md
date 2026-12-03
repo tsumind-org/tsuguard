@@ -681,7 +681,13 @@ Một ngữ cảnh một bước lớn; mỗi bước một PR.
         sửa lỗi PK3 đọc JSON nhiều dòng của `export --json`. Test: Rust khay 10, vitest 23, Playwright 20 (axe 0 lỗi sáng/tối × vi/en
         + tương phản cao + 360 px), clippy Linux + Windows (cargo-xwin). THREAT_MODEL T-U6. Chưa thử hộp chọn nơi lưu thật trên
         Windows bằng tay (⇒ chủ dự án khi tiện, hoặc cùng đo PK5)
-- [ ] PK5 - `do-mang.sh khay` tiêu chí mới (pha nền chỉ E1 từ CLI), `network-egress.json`, chạy đo thật Windows; STATE + AKB
+- [x] PK5 - `do-mang.sh khay` tiêu chí mới (pha nền chỉ E1 từ CLI), `network-egress.json`, chạy đo thật Windows; STATE + AKB
+      - xong 04/12/2026: hai proxy (biến môi trường `noi` cho Rust khay + CLI con, `--proxy-server` `chan` cho WebView2); pha nền
+        PHẢI có ≥ 1 CONNECT tới `UPDATE_HOSTS`:443 và chỉ thế; kiểm `cargo tree` khay không có crate client HTTP; `tsuguard.exe`
+        đặt cạnh khay (cả `tray-windows-dev.sh install`); `network-egress.json` thêm `update_clients`; chế độ `bao-cao` + thử 6 ca
+        vi phạm đều bị bắt. **Sửa lỗi có sẵn**: mã thoát `do-mang.sh` luôn 0 (`{ } | tee` chạy subshell). Đo thật `tat-ca` ĐẠT,
+        mã 0: nền 1 × `tsumind.com:443`, 0 WebView2; mở 2 × `tsumind.com:443`, 0 qua proxy WebView2, 1 kết nối thẳng WebView2 (ngoại
+        lệ ADR-0014), đóng ⇒ 0. Hộp chọn nơi lưu thật vẫn chờ chủ dự án thử bằng tay
 
 Nghiệm thu: test cổng "bản cũ thấy yêu cầu cập nhật" phía khay (bản kê test có `latest` cao hơn ⇒ huy hiệu + modal, hai nút
 nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (đối chiếu chéo); đo mạng khay đạt tiêu chí mới.
