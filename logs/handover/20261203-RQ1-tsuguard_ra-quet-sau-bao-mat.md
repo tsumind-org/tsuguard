@@ -19,7 +19,7 @@ GitHub Secret Protection/Code Security, dùng công cụ miễn phí.
 Script: `.standards/scripts/gh-ra-quet.sh` sau khi sync `v13.0.0`; trước đó dùng
 `~/projects/tsudev-standards/tsudev-standards/scripts/gh-ra-quet.sh` (bản `main` của bộ quy ước).
 
-- [ ] 1. Kiểm kê chỉ đọc: `gh-ra-quet.sh --sau` (thêm `npm/cargo audit`, `dotnet list package --vulnerable`, `flutter pub outdated`,
+- [x] 1. Kiểm kê chỉ đọc: `gh-ra-quet.sh --sau` (thêm `npm/cargo audit`, `dotnet list package --vulnerable`, `flutter pub outdated`,
       `gitleaks` binary ghim sha256 toàn lịch sử, `tsuguard scan --history --all` - chỉ đếm). Ghi số "trước" vào mục 7.
 - [ ] 2. PR Dependabot: vá/minor đủ rào chắn ADR-0004 2.3 ⇒ gom vào MỘT PR của máy (`git cherry-pick -x`, KHÔNG cài/chạy gói), đóng PR bot
       kèm liên kết; MAJOR ⇒ PR nâng cấp riêng + sửa mã.
@@ -58,9 +58,15 @@ Script: `.standards/scripts/gh-ra-quet.sh` sau khi sync `v13.0.0`; trước đó
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Trước / sau** (code scanning · Dependabot · secret · PR Dependabot · workflow đỏ · audit · gitleaks · tsuguard):
-- **PR**:
-- **Dismiss có lý do** (số cảnh báo + mục `THREAT_MODEL.md`):
-- **Điều kiện ADR-0011 2.4** (`nguoi-duyet` có `write`? PR mở bị ảnh hưởng?):
-- **Ngày**:
-- **Ghi chú cho phiên gửi**:
+- **Trước / sau** (code scanning · Dependabot · secret · PR Dependabot · workflow đỏ · audit · gitleaks · tsuguard): trước
+  `- · - · - · 0 · 0 · 0 · 0 · 0` (10:5x 03/12/2026, `gh-ra-quet.sh --sau` bản `main`; "-" = repo Private gói Free, không GHAS - lớp bù
+  ADR-0010 mục 3.1: gitleaks CI + chỉ đổi `main` qua PR xanh). Sau: chưa đo - bị chặn (dưới).
+- **PR**: chưa - **CHẶN**: `kiem-tai-khoan-may.sh` KHÔNG ĐẠT. Nhãn gh `tsudev-tsudev` (active) nay là login `tsudev-tsudev` vai trò `cam`,
+  chỉ có quyền `pull` trên repo (push 403); tài khoản agent `tsumind-tsudev` không còn đăng nhập trên máy. Theo ADR-0004 2.1 dừng mọi thao
+  tác ghi GitHub tới khi chủ dự án `gh auth login` lại `tsumind-tsudev` và đặt active. Bước 2-3 không có việc (0 PR Dependabot, audit 0);
+  bước 4 không có code scanning (Private, Free); bước 5 không phát hiện; bước 6 chờ quyền + quyết định gói (Private ⇒ lớp bù).
+- **Dismiss có lý do**: 0.
+- **Điều kiện ADR-0011 2.4**: không đọc được ruleset/`bypass_actors` (không đủ quyền với tài khoản hiện tại). PR mở #11-#14 (+ nhánh
+  `feat/pe-updater` chưa đẩy) đều chưa gộp ⇒ ruleset 1 người duyệt sẽ áp cho cả 4.
+- **Ngày**: 03/12/2026
+- **Ghi chú cho phiên gửi**: phiếu còn MỞ; làm tiếp bước 6-7 ngay khi tài khoản máy đạt lại.
