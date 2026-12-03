@@ -209,6 +209,38 @@ fn now() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
+/// Một dòng JSON của `update check --json` - hợp đồng với khay (`apps/tray/src-tauri/src/update_gate.rs`). Mẫu chung
+/// ở `testdata/hop-dong/update-check-*.json`: test hai phía đọc cùng tệp ⇒ đổi một bên mà quên bên kia thì đỏ.
+fn check_json(
+    version: &str,
+    channel: &str,
+    platform: &str,
+    gate: &Gate,
+    manifest: Option<(i64, i64)>,
+    error: Option<&str>,
+    sticky: bool,
+) -> serde_json::Value {
+    let (state, latest, url) = match gate {
+        Gate::NotApplicable(_) => ("not_applicable", None, None),
+        Gate::Unknown => ("unknown", None, None),
+        Gate::Current { latest } => ("current", latest.map(|v| v.to_string()), None),
+        Gate::UpdateRequired { latest, url, .. } => (
+            "update_required",
+            Some(latest.to_string()),
+            Some(url.clone()),
+        ),
+    };
+    serde_json::json!({
+        "version": version, "channel": channel, "platform": platform,
+        "gate": state, "latest": latest, "url": url,
+        // APP_INTEGRITY 2.6: `behind` = k, `badge` = "warning" | "critical" | null (khay chỉ đọc, không tự đếm).
+        "behind": match gate { Gate::UpdateRequired { behind, .. } => Some(*behind), _ => None },
+        "badge": gate.badge().map(update::Badge::as_str),
+        "manifest_issued_at": manifest.map(|m| m.0), "manifest_expires_at": manifest.map(|m| m.1),
+        "error": error, "sticky": sticky,
+    })
+}
+
 fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<ExitCode, String> {
     let gate = update::decide_sticky(
         c.live.as_ref(),
@@ -232,25 +264,15 @@ fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<Exit
         |v| v.to_string(),
     );
     if json {
-        let (state, latest, url) = match &gate {
-            Gate::NotApplicable(_) => ("not_applicable", None, None),
-            Gate::Unknown => ("unknown", None, None),
-            Gate::Current { latest } => ("current", latest.map(|v| v.to_string()), None),
-            Gate::UpdateRequired { latest, url, .. } => (
-                "update_required",
-                Some(latest.to_string()),
-                Some(url.clone()),
-            ),
-        };
-        let out = serde_json::json!({
-            "version": version, "channel": ctx.channel.as_str(), "platform": ctx.platform,
-            "gate": state, "latest": latest, "url": url,
-            // APP_INTEGRITY 2.6: `behind` = k, `badge` = "warning" | "critical" | null (khay chỉ đọc, không tự đếm).
-            "behind": match &gate { Gate::UpdateRequired { behind, .. } => Some(*behind), _ => None },
-            "badge": gate.badge().map(update::Badge::as_str),
-            "manifest_issued_at": manifest.map(|m| m.issued_at), "manifest_expires_at": manifest.map(|m| m.expires_at),
-            "error": error, "sticky": sticky,
-        });
+        let out = check_json(
+            &version,
+            ctx.channel.as_str(),
+            ctx.platform,
+            &gate,
+            manifest.map(|m| (m.issued_at, m.expires_at)),
+            error,
+            sticky,
+        );
         println!("{out}");
         return Ok(code);
     }
@@ -505,6 +527,57 @@ fn host_of(url: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Hợp đồng với khay: `check_json` ra đúng từng mẫu chung `testdata/hop-dong/` (khay đọc cùng các tệp này).
+    #[test]
+    fn hop_dong_json_khop_mau_chung() {
+        let v = |s: &str| AppVersion::from_semver(s).unwrap_or_else(|| panic!("phiên bản {s}"));
+        let url = "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501".to_string();
+        let can = |behind| Gate::UpdateRequired {
+            current: v("26.12.101"),
+            latest: v("26.12.1501"),
+            url: url.clone(),
+            behind,
+        };
+        let m = Some((1_796_400_000, 1_797_004_800));
+        let loi = Some("mạng: không kết nối được");
+        for (ten, gate, manifest, error, sticky) in [
+            ("vang", can(1), m, None, false),
+            ("do", can(3), m, None, false),
+            ("khoa-dinh", can(2), m, loi, true),
+            (
+                "moi-nhat",
+                Gate::Current {
+                    latest: Some(v("26.12.1501")),
+                },
+                m,
+                None,
+                false,
+            ),
+            ("khong-ro", Gate::Unknown, None, loi, false),
+        ] {
+            let path = format!(
+                "{}/../../testdata/hop-dong/update-check-{ten}.json",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let want: serde_json::Value = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or_else(|| panic!("đọc mẫu {path}"));
+            let got = check_json(
+                "26.12.0101",
+                "github",
+                "windows",
+                &gate,
+                manifest,
+                error,
+                sticky,
+            );
+            assert_eq!(got, want, "mẫu {ten}");
+            // CLI in đúng MỘT dòng (khay đọc dòng JSON cuối).
+            assert!(!got.to_string().contains('\n'), "{ten}");
+        }
+    }
 
     #[test]
     fn khong_get_ngoai_update_hosts_ke_ca_http() {

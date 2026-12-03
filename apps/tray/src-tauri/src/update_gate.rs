@@ -704,6 +704,47 @@ mod tests {
         assert!(GateState::unknown("no_cli", None).to_json(Lang::En)["lock"].is_null());
     }
 
+    /// Nghiệm thu Phase PK: "bản cũ thấy yêu cầu cập nhật" - khay đọc MẪU CHUNG mà test CLI (`update_cmd.rs`
+    /// `hop_dong_json_khop_mau_chung`) chứng minh CLI in ra ⇒ đúng huy hiệu, modal nguyên văn, đúng hai nút.
+    #[test]
+    fn hop_dong_mau_chung_ra_huy_hieu_va_modal() {
+        let doc = |ten: &str| {
+            let path = format!(
+                "{}/../../../testdata/hop-dong/update-check-{ten}.json",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let t = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+            parse_check_output(&format!("dòng log trước\n{t}"))
+                .unwrap_or_else(|| panic!("khay không đọc được mẫu {ten}"))
+        };
+        for (ten, badge, behind) in [
+            ("vang", Badge::Warning, 1),
+            ("do", Badge::Critical, 3),
+            ("khoa-dinh", Badge::Critical, 2),
+        ] {
+            let s = doc(ten);
+            assert_eq!((s.badge, s.behind), (Some(badge), Some(behind)), "{ten}");
+            for lang in [Lang::Vi, Lang::En] {
+                let want = lock_text_in(lang, "26.12.0101", "26.12.1501");
+                let j = s.to_json(lang);
+                assert_eq!(j["lock"]["title"], want.title, "{ten}");
+                assert_eq!(j["lock"]["body"], want.body.as_str(), "{ten}");
+                assert_eq!(j["lock"]["update_now"], want.update_now, "{ten}");
+                assert_eq!(j["lock"]["export"], want.export, "{ten}");
+                assert_eq!(
+                    j["lock"].as_object().map(|o| o.len()),
+                    Some(4),
+                    "{ten}: đúng hai nút"
+                );
+            }
+        }
+        for ten in ["moi-nhat", "khong-ro"] {
+            let s = doc(ten);
+            assert_eq!((s.badge, s.behind), (None, None), "{ten}");
+            assert!(s.to_json(Lang::Vi)["lock"].is_null(), "{ten}: không khoá");
+        }
+    }
+
     #[test]
     fn doc_ket_qua_xuat_nhieu_dong_va_mot_dong() {
         let pretty = "{\n  \"out\": \"/tmp/a.tsubak\",\n  \"encrypted\": true,\n  \"bytes\": 25,\n  \"files\": []\n}\n";

@@ -95,7 +95,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       `eol=lf`); `audit` không nhận ra khoá ký do git theo dõi khi đường dẫn là tên ngắn 8.3 (sửa: chuẩn hoá trong `in_repo`);
       nhãn `cargo publish` in `src\lib.rs` (sửa: dùng `/`)
 
-- [~] **Phase PK** (ADR-0015): **PK1 xong 03/12/2026** (nhánh `feat/pk1-tsubak`): crate `crates/tsuguard-tsubak` = bản chép
+- [x] **Phase PK** (ADR-0015, xong 04/12/2026): **PK1 xong 03/12/2026** (nhánh `feat/pk1-tsubak`): crate `crates/tsuguard-tsubak` = bản chép
       NGUYÊN module `tsubak` của tsulink `75b244a` (Apache-2.0, `SOURCE.md` ghi sha256 + 4 chỗ sửa; test `tests/nguon_ghim.rs`
       ghim 9 tệp nguyên). 36 vector chéo + 23 test nhập/xuất/zip bom/đường dẫn thoát xanh (1 test bộ nhớ 1 GiB `#[ignore]` như
       nguồn); clippy/deny/audit/machete đạt; 3 target fuzz `tsubak_*` thêm vào `fuzz/run.sh`, chạy 10 phút/target: open 758 312, inner 190 457, payload 2 699 705 lượt, 0 crash. Phiếu `20261203-KN10` gửi tsulink
@@ -116,7 +116,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       chuyển `badges/`) ⇒ phiếu **KN-0001** gửi bộ quy ước. **PK4 xong 04/12/2026** (nhánh `feat/pk4-modal-khoa-xuat-du-lieu`, ADR-0015 mục 6): modal khoá vi/en nguyên văn (lõi
       `lock_text_in`, test so bảng `APP_INTEGRITY` 2.2), hộp xuất dữ liệu (hộp chọn nơi lưu mở từ Rust, không quyền `dialog:*` cho
       WebView), mục "Dữ liệu" ở cửa sổ chính, sửa lỗi PK3 đọc JSON nhiều dòng; THREAT_MODEL T-U6; Playwright 20 + axe 0 lỗi.
-      👤 khi tiện: thử hộp chọn nơi lưu thật trên khay Windows. **PK5 xong 04/12/2026** (nhánh `feat/pk5-do-mang-khay`): `do-mang.sh khay` tiêu chí ADR-0015 mục 5 (hai proxy, pha nền ≥ 1 và chỉ E1 của CLI con, 0 WebView2), `network-egress.json` `update_clients`, sửa lỗi mã thoát luôn 0; đo thật `tat-ca` ĐẠT. Bước kế: nghiệm thu Phase PK (đối chiếu chéo `.tsubak` với `tsulink`, test cổng bản cũ phía khay)
+      👤 khi tiện: thử hộp chọn nơi lưu thật trên khay Windows. **PK5 xong 04/12/2026** (nhánh `feat/pk5-do-mang-khay`): `do-mang.sh khay` tiêu chí ADR-0015 mục 5 (hai proxy, pha nền ≥ 1 và chỉ E1 của CLI con, 0 WebView2), `network-egress.json` `update_clients`, sửa lỗi mã thoát luôn 0; đo thật `tat-ca` ĐẠT. **Nghiệm thu PK xong 04/12/2026** (nhánh `feat/pk-nghiem-thu`): `scripts/doi-chieu-tsubak.sh` - `.tsubak` của Tsu Guard mở bằng `tsulink` thật và ngược lại, có/không mã hoá ⇒ ĐẠT (thử âm bắt lệch); mẫu hợp đồng chung `testdata/hop-dong/` cho `update check --json` (test CLI + test khay cùng đọc; thử âm: sửa mẫu ⇒ cả hai đỏ). Chuỗi bản kê ký thật ⇒ khay ⏸ P7 (`keys::RELEASE` rỗng). Sửa kèm lỗi test chập chờn có sẵn `Text file busy` (ETXTBSY: luồng test khác fork thừa hưởng fd ghi script giả) - helper `ghi_thuc_thi` ghi qua tiến trình con (`tsuguard-agent/src/test_support.rs`, `tsuguard-cli/tests/common/mod.rs`), AKB ISS-20261204-0113-78c3. Phiếu KN-0003 (gửi bộ quy ước) ĐÃ XỬ LÝ ở v13.18.1 (`update_clients` + bẫy `{ } | tee`) ⇒ sync khi tiện. ⇒ **Phase PK xong**; việc kế: Phase PE/PW/P7 đều chờ XK3 - chọn việc không chặn (sync bộ quy ước 13.18.1)
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
       **PK3** sau khi sync 13.14.0 - ĐÃ ÁP ở PK3 (03/12/2026); còn `app-integrity.json` `update_gate.badge` ở P7
