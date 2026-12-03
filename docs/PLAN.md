@@ -660,9 +660,11 @@ Một ngữ cảnh một bước lớn; mỗi bước một PR.
 - [x] PK1 - crate `crates/tsuguard-tsubak`: chép nguyên `tsubak` của tsulink (`SOURCE.md` ghi commit + sha256 từng tệp), bỏ
       `CancelToken`/`crate::Error` bằng kiểu lỗi riêng, 36 vector chéo + test nhập/xuất/zip bom/đường dẫn thoát chạy xanh;
       `cargo deny`/`audit`/`machete` đạt; phiếu tới tsulink đề xuất tách crate `tsubak` không mạng
-- [ ] PK2 - `tsuguard export --out <tệp> [--no-encrypt]` (mật khẩu qua stdin, mặc định mã hoá, danh sách tệp theo ADR-0015
+- [x] PK2 - `tsuguard export --out <tệp> [--no-encrypt]` (mật khẩu qua stdin, mặc định mã hoá, danh sách tệp theo ADR-0015
       mục 2.4, ghi nguyên tử 600); `export` vào `allowed_when_locked`; THREAT_MODEL + `PRIVACY.md` v6; test xuất rồi nhập lại
       khớp từng byte, sai mật khẩu lỗi rõ, không chứa khoá/mốc neo
+      - xong 03/12/2026 (nhánh `feat/pk2-export`): thêm `--overwrite`, `--json` (cho khay); stdin là terminal ⇒ từ chối; cảnh báo
+        daemon xuất từ `agent.sqlite` thành `data/alerts.json`; THREAT_MODEL T-I10; `[profile.dev.package.dryoc] opt-level = 3`
 - [ ] PK3 - khay Rust: tìm CLI theo đường dẫn cố định, `update check --json` khi khởi động / mở sau ≥ 30 phút / 6 giờ; trạng
       thái cổng giữ trong Rust; biểu tượng khay + tooltip + mục menu theo vàng/đỏ (huy hiệu bóng kính 3D gradient, sinh tái lập
       bằng script, bản 16-32 px đơn giản hoá); lệnh Tauri `update_gate`, `update_now`, `export_data`
