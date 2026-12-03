@@ -5,7 +5,7 @@
     "version": "4.0.0",
     "updated": "25/11/2026",
     "source": "https://github.com/tsumind-org/tsumind-standards",
-    "note": "Nguồn chân lý duy nhất cho giao diện toàn hệ sinh thái TsuDEV. Hai lớp: color.* là LỚP NỀN CHUNG (nền đen tuyền/trắng, chữ, viền, trạng thái) kèm bộ vai trò nhấn mặc định của TsuDEV; tokens/products/<id>.json là LỚP BẢN SẮC của từng sản phẩm (docs/DESIGN_SYSTEM.md mục 1.2). tokens/tokens.css và tokens/products.css là bản SINH RA (node scripts/build-tokens.mjs), không sửa tay."
+    "note": "Nguồn chân lý duy nhất cho giao diện toàn hệ sinh thái TsuMIND. Hai lớp: color.* là LỚP NỀN CHUNG (nền đen tuyền/trắng, chữ, viền, trạng thái) kèm bộ vai trò nhấn mặc định của hệ (xanh lớp cũ `tsudev`); tokens/products/<id>.json là LỚP BẢN SẮC của từng sản phẩm (docs/DESIGN_SYSTEM.md mục 1.2). tokens/tokens.css và tokens/products.css là bản SINH RA (node scripts/build-tokens.mjs), không sửa tay."
   },
 
   "color": {

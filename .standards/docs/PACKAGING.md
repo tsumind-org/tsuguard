@@ -1,7 +1,7 @@
 # PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.4.0)
 
-> Mọi app/tool tsudev có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
-> chính thống của từng hệ điều hành, với gói do chính tsudev đóng gói, ký và kiểm. Tài liệu này quy định kênh,
+> Mọi app/tool TsuMIND có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
+> chính thống của từng hệ điều hành, với gói do chính TsuMIND đóng gói, ký và kiểm. Tài liệu này quy định kênh,
 > tên gói, chữ ký, quy trình CI và cách trình bày lệnh cài trên website. Chi phí: **0 đồng**
 > ([`FREE_TIER_STACK.md`](FREE_TIER_STACK.md)). Cửa hàng ứng dụng (Microsoft Store, Google Play, App Store), ký mã,
 > notarize và chống báo nhầm antivirus: [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md).
@@ -224,7 +224,7 @@ hành tệp vào repo `-releases` công khai (mục 3.1).
   lộ ra ở lần build sau (cổng đỏ), không lộ ra trước mặt người dùng. Bản chụp danh mục được commit (vd.
   `pkgCatalog.generated.ts` sinh bằng `npm run pkg:catalog`) để build tái lập được.
 - Gói có `replacedBy` khác `null` **không** hiện lệnh; chỉ hiện gói tên mới (mục 2.2).
-- Cổng kiểm `SHOULD` đỏ khi website khai một hệ điều hành mà danh mục không có kênh lệnh nào cho nó (mẫu: `tsudev`
+- Cổng kiểm `SHOULD` đỏ khi website khai một hệ điều hành mà danh mục không có kênh lệnh nào cho nó (mẫu: `tsumind`
   `packages/ui/test/installChannels.test.ts`).
 
 ## 9. Checklist trước khi công bố một kênh

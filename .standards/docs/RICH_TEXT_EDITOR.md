@@ -1,7 +1,7 @@
 # CHUẨN TRÌNH SOẠN THẢO NỘI DUNG ĐỊNH DẠNG (RICH TEXT EDITOR) - v2.0.0
 
 > **Bắt buộc** với mọi module có chức năng soạn thảo nội dung định dạng trong hệ
-> sinh thái tsudev: CMS, trang quản trị, mô tả sản phẩm, thông báo, bài viết.
+> sinh thái TsuMIND: CMS, trang quản trị, mô tả sản phẩm, thông báo, bài viết.
 >
 > Mục tiêu: trải nghiệm soạn thảo **ngang Microsoft Word** - đầy đủ, chuyên
 > nghiệp, không thiếu tính năng cơ bản - đồng thời an toàn trước XSS và tối ưu

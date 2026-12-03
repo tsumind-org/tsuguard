@@ -104,7 +104,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
 ## 6. Quy trình bắt buộc
 
 1. **Công bố trước khi vận hành:** chân trang (`FOOTER_OWNER.md`), `/privacy`, `/terms`, `/security`, `/cookie` (nếu dùng cookie
-   không thiết yếu), thông tin chủ sở hữu. Phiếu `TM3b` sang repo `tsudev`.
+   không thiết yếu), thông tin chủ sở hữu. Phiếu `TM3b` sang repo `tsumind`.
 2. **Yêu cầu của chủ thể:** `DSR_PROCEDURE.md`; sổ ghi yêu cầu giữ trong repo riêng tư, không ghi nội dung dữ liệu cá nhân vào log công khai.
 3. **Sự cố dữ liệu:** phát hiện ⇒ lập biên bản ⇒ thông báo Bộ Công an trong 72 giờ (Mẫu 08) ⇒ thông báo người bị ảnh hưởng ⇒
    khắc phục. Phối hợp `SECURITY_BASELINE.md` mục 9 và phiếu xoay khoá `XK` khi liên quan bí mật.

@@ -1,9 +1,9 @@
 # KHO TRI THỨC DÙNG CHUNG CHO AGENT - AKB (v1.2.0)
 
-> Mọi dự án trên máy phát triển của tsudev `MUST` có một thư mục tri thức **ngoài repo**, do agent của dự án đó ghi
+> Mọi dự án trên máy phát triển của TsuMIND `MUST` có một thư mục tri thức **ngoài repo**, do agent của dự án đó ghi
 > liên tục, để agent của **mọi** dự án khác đọc - tìm - đối chiếu - học lại lỗi đã gặp, cách sửa đã kiểm chứng, quyết
 > định thiết kế và ưu/nhược điểm tính năng. Tài liệu này chuẩn hoá đặc tả gốc `20261120-AGENT_KNOWLEDGE_BASE_SPEC.md`
-> (v1.0) theo thực tế hệ tsudev ngày 20/11/2026. Quy trình phiên trong repo vẫn là [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md);
+> (v1.0) theo thực tế hệ TsuMIND ngày 20/11/2026. Quy trình phiên trong repo vẫn là [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md);
 > tài liệu này bổ sung cho nó, không thay thế.
 
 ## 1. Mục tiêu và nguyên tắc
@@ -77,8 +77,8 @@ AKB_MIRROR = ${AKB_MIRROR:-/mnt/e/tsudev-sao-luu/agent-kb}      # akb mirror (rs
 3. Không có git ⇒ tên thư mục. Thư mục chứa nhiều repo (`tsugamelabs/`) ⇒ mỗi repo con một slug, thư mục chứa có
    README thì thêm slug riêng.
 
-`akb slug` in slug của thư mục hiện tại. Phạm vi: **mọi** dự án trong `~/projects` (kể cả repo không thuộc hệ tsudev
-và thư mục không git); repo UBND/xanuicam có thư mục kho nhưng agent điều phối tsudev **không** ghi vào đó và không sửa
+`akb slug` in slug của thư mục hiện tại. Phạm vi: **mọi** dự án trong `~/projects` (kể cả repo không thuộc hệ TsuMIND
+và thư mục không git); repo UBND/xanuicam có thư mục kho nhưng agent điều phối TsuMIND **không** ghi vào đó và không sửa
 file nào trong các repo đó.
 
 ### 3.2. Tên file

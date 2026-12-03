@@ -18,8 +18,9 @@ const CFG = chuanHoaCauHinh({
   dau_hieu_bao_ve: ['Copyright', '©', 'SPDX-License-Identifier', 'All rights reserved'],
   doi_ten_duoc_phep: [
     ['github.com/tsudev-org/', 'github.com/tsumind-org/'],
-    ['@tsudev-org/chu-so-huu', '@tsumind-org/chu-so-huu'],
-    ['@tsudev-tsudev', '@tsumind-org/chu-so-huu'],
+    ['@tsudev-org/chu-so-huu', '@tsumind-org/maintainers'],
+    ['@tsudev-tsudev', '@tsumind-org/maintainers'],
+    ['@tsumind-org/chu-so-huu', '@tsumind-org/maintainers'],
   ],
 });
 const KHONG_BANG = { ...CFG, doi_ten_duoc_phep: [] };
@@ -72,7 +73,7 @@ test('xoá tệp NOTICE ở thư mục con cũng bị bắt', () => {
 test('áp bảng: một lượt, khớp dài nhất, không dây chuyền', () => {
   assert.equal(
     apDoiTen('* @tsudev-org/chu-so-huu @tsudev-tsudev', CFG.doi_ten_duoc_phep),
-    '* @tsumind-org/chu-so-huu @tsumind-org/chu-so-huu'
+    '* @tsumind-org/maintainers @tsumind-org/maintainers'
   );
   assert.equal(apDoiTen('không đổi', CFG.doi_ten_duoc_phep), 'không đổi');
 });
@@ -88,8 +89,18 @@ test('DƯƠNG: đổi đúng URL trong dòng bản quyền ⇒ đạt, có ghi m
 
 test('DƯƠNG: CODEOWNERS chỉ đổi người/team theo bảng, đúng thứ tự ⇒ đạt', () => {
   const patch =
-    '@@ -1,4 +1,4 @@\n # chủ sở hữu\n-*  @tsudev-tsudev\n-/scripts/  @tsudev-org/chu-so-huu\n+*  @tsumind-org/chu-so-huu\n+/scripts/  @tsumind-org/chu-so-huu\n \n';
+    '@@ -1,4 +1,4 @@\n # chủ sở hữu\n-*  @tsudev-tsudev\n-/scripts/  @tsudev-org/chu-so-huu\n+*  @tsumind-org/maintainers\n+/scripts/  @tsumind-org/maintainers\n \n';
   assert.deepEqual(issues([f('.github/CODEOWNERS', patch)]), []);
+});
+
+test('DƯƠNG: đổi team chuyển tiếp chu-so-huu ⇒ maintainers (TEN1) ⇒ đạt', () => {
+  const patch = '@@ -1,2 +1,2 @@\n-*  @tsumind-org/chu-so-huu\n-/scripts/  @tsumind-org/chu-so-huu\n+*  @tsumind-org/maintainers\n+/scripts/  @tsumind-org/maintainers';
+  assert.deepEqual(issues([f('.github/CODEOWNERS', patch)]), []);
+});
+
+test('ÂM: đổi chu-so-huu sang team khác bảng (TEN1)', () => {
+  const p = '@@ -1 +1 @@\n-*  @tsumind-org/chu-so-huu\n+*  @tsumind-org/admins';
+  assert.equal(issues([f('.github/CODEOWNERS', p)]).length, 1);
 });
 
 test('DƯƠNG: workflow thường chỉ đổi URL org ⇒ đạt', () => {
@@ -109,12 +120,12 @@ test('ÂM: xoá dòng bản quyền không có dòng thay thế', () => {
 });
 
 test('ÂM: thêm người vào CODEOWNERS (kèm đổi tên hợp lệ)', () => {
-  const p = '@@ -1 +1,2 @@\n-*  @tsudev-tsudev\n+*  @tsumind-org/chu-so-huu\n+/docs/  @ke-la';
+  const p = '@@ -1 +1,2 @@\n-*  @tsudev-tsudev\n+*  @tsumind-org/maintainers\n+/docs/  @ke-la';
   assert.equal(issues([f('.github/CODEOWNERS', p)]).length, 1);
 });
 
 test('ÂM: đảo thứ tự dòng CODEOWNERS (dòng sau thắng) dù từng dòng đúng bảng', () => {
-  const p = '@@ -1,2 +1,2 @@\n-*  @tsudev-tsudev\n-/a/  @tsudev-org/chu-so-huu\n+/a/  @tsumind-org/chu-so-huu\n+*  @tsumind-org/chu-so-huu';
+  const p = '@@ -1,2 +1,2 @@\n-*  @tsudev-tsudev\n-/a/  @tsudev-org/chu-so-huu\n+/a/  @tsumind-org/maintainers\n+*  @tsumind-org/maintainers';
   assert.equal(issues([f('.github/CODEOWNERS', p)]).length, 1);
 });
 
@@ -152,7 +163,7 @@ test('ÂM: dòng thêm ở hunk KHÁC không được tính', () => {
 test('ÂM: không có bảng ⇒ hành vi như bản cũ', () => {
   const p = '@@ -1 +1 @@\n-© 2026 https://github.com/tsudev-org/x\n+© 2026 https://github.com/tsumind-org/x';
   assert.equal(issues([f('README.md', p)], KHONG_BANG).length, 1);
-  const q = '@@ -1 +1 @@\n-*  @tsudev-tsudev\n+*  @tsumind-org/chu-so-huu';
+  const q = '@@ -1 +1 @@\n-*  @tsudev-tsudev\n+*  @tsumind-org/maintainers';
   assert.equal(issues([f('.github/CODEOWNERS', q)], KHONG_BANG).length, 1);
 });
 
@@ -167,11 +178,11 @@ test('ÂM: tệp bảo vệ không có patch (nhị phân/quá lớn), thêm m�
 });
 
 test('ÂM: xoá rồi thêm lại y nguyên (không đổi gì) trong tệp bảo vệ ⇒ không miễn trừ', () => {
-  assert.equal(issues([f('.github/CODEOWNERS', '@@ -1 +1 @@\n-*  @tsumind-org/chu-so-huu\n+*  @tsumind-org/chu-so-huu')]).length, 1);
+  assert.equal(issues([f('.github/CODEOWNERS', '@@ -1 +1 @@\n-*  @tsumind-org/maintainers\n+*  @tsumind-org/maintainers')]).length, 1);
 });
 
 test('ÂM: chỉ khác ký tự xuống dòng cuối tệp', () => {
-  const p = '@@ -1 +1 @@\n-*  @tsudev-tsudev\n\\ No newline at end of file\n+*  @tsumind-org/chu-so-huu';
+  const p = '@@ -1 +1 @@\n-*  @tsudev-tsudev\n\\ No newline at end of file\n+*  @tsumind-org/maintainers';
   assert.equal(issues([f('.github/CODEOWNERS', p)]).length, 1);
 });
 

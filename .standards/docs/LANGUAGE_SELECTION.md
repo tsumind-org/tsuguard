@@ -1,6 +1,6 @@
 # CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.2.0)
 
-> **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái tsudev, áp dụng
+> **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái TsuMIND, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
@@ -349,7 +349,7 @@ Khi project cần ngôn ngữ/framework nằm ngoài bảng (mức ⛔ hoặc ch
 Agent AI được giao khởi tạo hoặc phát triển project `MUST`:
 
 1. **Đọc hết tài liệu này** trước khi đề xuất hay chọn ngôn ngữ/framework cho bất
-   kỳ project nào trong hệ sinh thái tsudev.
+   kỳ project nào trong hệ sinh thái TsuMIND.
 2. **Không tự ý bỏ qua lựa chọn ⭐** khi người dùng không nêu ràng buộc khác.
    Cần dùng mức ✅ hoặc ⚠️ thì `MUST` giải thích lý do trước khi thực hiện.
 3. **Luôn ghi lựa chọn** vào `docs/ARCHITECTURE.md`, kể cả khi được yêu cầu

@@ -6,8 +6,10 @@ từng repo: `<LOAI>-<NNNN>.<repo>`. Tệp: `logs/handover/YYYYMMDD_<MÃ>_<chu-d
 mã tạm `<LOAI>-T<4 ký tự Crockford base32>`, đổi sang số chính bằng `chinh-thuc` khi về máy agent.
 
 Lệnh:
-  moi <LOAI> <chu-de> [--repo DIR] [--con repo1,repo2] [--tao] [--mau TỆP]
-                               cấp số dưới khoá flock, đối chiếu ~/projects + AKB; --tao ghi tệp phiếu (mẫu nếu có)
+  moi <LOAI> <chu-de> [--repo DIR|TÊN] [--con repo1,repo2] [--tao] [--mau TỆP] [--xem-truoc]
+                               cấp số dưới khoá flock, đối chiếu ~/projects + AKB; --tao ghi tệp phiếu (mẫu nếu có);
+                               --repo nhận thư mục work tree git HOẶC tên repo (tra theo `origin` trong ~/projects, kể cả
+                               thư mục máy còn tên cũ); --xem-truoc in mã kế + đường dẫn, KHÔNG ghi sổ (phiếu LO-0001)
   tam <LOAI>                   in mã tạm (không cần sổ)
   chinh-thuc <tệp> [--loai L]  cấp số chính cho phiếu mã tạm/khuôn cũ: đổi tên tệp, sửa dòng "Mã phiếu", ghi bí danh
   bi-danh <mã-cũ> --repo DIR [--sua TỆP] [--loai L]
@@ -230,6 +232,30 @@ def goc_repo(p: str | None) -> Path:
     return Path(top) if top else base
 
 
+def goc_repo_nhan(p: str | None) -> Path:
+    """Gốc work tree của repo NHẬN phiếu (phiếu LO-0001). Nhận thư mục hoặc tên repo; không bao giờ trả thư mục ngoài git."""
+    if p is None or os.sep in p or p.startswith((".", "~")) or Path(p).exists():
+        base = Path(p or ".").expanduser().resolve()
+        top = git(base, "rev-parse", "--show-toplevel").strip() if base.is_dir() else ""
+        if not top:
+            loi(f"'{p or '.'}' không nằm trong work tree git - truyền thư mục repo nhận hoặc tên repo")
+        return Path(top)
+    ten = p.lower()
+    if not re.fullmatch(REPO_RE, ten):
+        loi(f"tên repo '{p}' sai khuôn [a-z0-9-]")
+    thay = []
+    for g in goc_quet():
+        if not g.is_dir():
+            continue
+        for d in sorted(g.glob("*")) + sorted(g.glob("*/*")) + sorted(g.glob("*/*/*")):
+            if (d / ".git").exists() and ten_repo(d) == ten:
+                thay.append(d.resolve())
+    thay = list(dict.fromkeys(thay))
+    if len(thay) != 1:
+        loi(f"không xác định được repo '{ten}' theo origin ({len(thay)} kết quả: {', '.join(map(str, thay)) or 'không có'}) - truyền thư mục")
+    return thay[0]
+
+
 def thu_muc_phieu(root: Path) -> Path:
     return root / "logs" / "handover"
 
@@ -269,12 +295,19 @@ def lenh_moi(a: argparse.Namespace) -> int:
     ly_do = kiem_chu_de(a.chu_de)
     if ly_do:
         loi("; ".join(ly_do))
-    root = goc_repo(a.repo)
+    root = goc_repo_nhan(a.repo)
     con = [c.strip() for c in (a.con or "").split(",") if c.strip()]
     for c in con:
         if not re.fullmatch(REPO_RE, c):
             loi(f"tên repo phiếu con '{c}' sai khuôn [a-z0-9-]")
     ngay = dt.date.today().strftime("%Y%m%d")
+    if a.xem_truoc:
+        with So() as so:
+            ma = cap_so(so, loai)
+        print(ma)
+        print(f"{root}/logs/handover/{ngay}_{ma}_{a.chu_de}.md")
+        print("XEM TRƯỚC - chưa ghi sổ; mã có thể đổi nếu phiên khác cấp trước.", file=sys.stderr)
+        return 0
     with So() as so:
         ma = cap_so(so, loai)
         ten = f"{ngay}_{ma}_{a.chu_de}.md"
@@ -287,6 +320,9 @@ def lenh_moi(a: argparse.Namespace) -> int:
     print(f"logs/handover/{ten}")
     for c in con:
         print(f"{c}: logs/handover/{ngay}_{ma}.{c}_{a.chu_de}.md")
+    if not a.tao:
+        print(f"LƯU Ý: đã GHI SỔ {ma} nhưng chưa tạo tệp - tạo đúng tên trên ở {thu_muc_phieu(root)} (lần sau dùng --tao,"
+              " hoặc --xem-truoc để chỉ xem).", file=sys.stderr)
     if a.tao:
         dich = thu_muc_phieu(root) / ten
         dich.parent.mkdir(parents=True, exist_ok=True)
@@ -635,6 +671,7 @@ def main(argv: list[str] | None = None) -> int:
     sp = ap.add_subparsers(dest="lenh", required=True)
     p = sp.add_parser("moi"); p.add_argument("loai"); p.add_argument("chu_de"); p.add_argument("--repo")
     p.add_argument("--con"); p.add_argument("--tao", action="store_true"); p.add_argument("--mau")
+    p.add_argument("--xem-truoc", action="store_true")
     p.set_defaults(fn=lenh_moi)
     p = sp.add_parser("tam"); p.add_argument("loai"); p.set_defaults(fn=lenh_tam)
     p = sp.add_parser("chinh-thuc"); p.add_argument("tep"); p.add_argument("--loai"); p.set_defaults(fn=lenh_chinh_thuc)

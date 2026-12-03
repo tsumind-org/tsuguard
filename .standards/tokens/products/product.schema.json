@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/tsumind-org/tsumind-standards/main/tokens/products/product.schema.json",
-  "title": "TsuDEV - lớp bản sắc sản phẩm",
+  "title": "TsuMIND - lớp bản sắc sản phẩm",
   "description": "Một tệp tokens/products/<id>.json cho mỗi sản phẩm có giao diện. Danh sách enum là danh mục DUY NHẤT được dùng (docs/DESIGN_SYSTEM.md mục 1.2); thêm giá trị mới = sửa file này + tài liệu trong cùng PR.",
   "type": "object",
   "additionalProperties": false,

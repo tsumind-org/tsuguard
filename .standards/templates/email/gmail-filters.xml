@@ -2,7 +2,7 @@
 <!-- Bộ lọc Gmail cho hộp thư nhận chuyển tiếp *@tsudev.com. Chuẩn: docs/EMAIL.md mục 6.1.
      Nhập: Gmail > Cài đặt > Xem tất cả chế độ cài đặt > Bộ lọc và địa chỉ bị chặn > Nhập bộ lọc. -->
 <feed xmlns='http://www.w3.org/2005/Atom' xmlns:apps='http://schemas.google.com/apps/2006'>
-<title>TsuDEV Mail Filters</title>
+<title>TsuMIND Mail Filters</title>
 <entry><category term='filter'></category><title>Mail Filter</title><content></content>
   <apps:property name='to' value="@tsudev.com"/>
   <apps:property name='shouldNeverSpam' value="true"/>

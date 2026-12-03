@@ -69,7 +69,7 @@
       "hue": 272,
       "chroma": 0.17,
       "tint": 0.016,
-      "note": "Chàm sâu - khoảng trống giữa TsuDEV (233) và TsuFiles (293) trên vòng màu sản phẩm",
+      "note": "Chàm sâu - khoảng trống giữa lớp cũ `tsudev` (233) và TsuFiles (293) trên vòng màu sản phẩm",
       "colors": {
         "light": {
           "bg-base": "#EDF0FC",

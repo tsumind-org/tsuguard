@@ -1,6 +1,6 @@
 # PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.5.0)
 
-> Mọi sản phẩm tsudev phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
+> Mọi sản phẩm TsuMIND phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
 > (Windows, macOS, Linux, Android, iOS), cách chống báo nhầm, hồ sơ phải đăng ký và thứ tự làm. Kênh cài bằng lệnh
 > (winget, Scoop, APT/RPM, Homebrew) chi tiết ở [`PACKAGING.md`](PACKAGING.md); bảo mật mã ở
@@ -35,7 +35,7 @@
 ### 1.1. Windows
 
 1. App có giao diện `SHOULD` có gói **MSIX** nộp lên Microsoft Store: Store ký lại gói, người dùng không thấy
-   SmartScreen. Nộp bộ cài EXE/MSI lên Store thì Microsoft **không** ký lại - bộ cài đó vẫn cần chữ ký của tsudev.
+   SmartScreen. Nộp bộ cài EXE/MSI lên Store thì Microsoft **không** ký lại - bộ cài đó vẫn cần chữ ký của TsuMIND.
 2. Tệp tải trực tiếp (bộ cài, bản portable, tệp cho winget/Scoop) `MUST` ký **Authenticode** khi đã có chứng chỉ, ký
    TRƯỚC khi tính `SHA256SUMS.txt`, có dấu thời gian (RFC 3161). Phương án theo thứ tự:
    - **SignPath Foundation** (0 đồng, chỉ mã nguồn mở thuần, không thành phần đóng; người phát hành hiển thị là
@@ -47,7 +47,7 @@
 3. Chưa có chứng chỉ: phát hành qua Store (MSIX) và winget/Scoop là chính; trang tải về ghi trung thực rằng tệp tải
    trực tiếp có thể hiện SmartScreen, kèm SHA-256 và link VirusTotal (mục 3). KHÔNG hướng dẫn người dùng tắt
    SmartScreen hay Defender.
-4. Thông tin phiên bản trong tệp `MUST` đủ: `CompanyName` = `TsuDEV`, `ProductName`, `FileDescription`,
+4. Thông tin phiên bản trong tệp `MUST` đủ: `CompanyName` = `TsuMIND`, `ProductName`, `FileDescription`,
    `FileVersion`/`ProductVersion` = `YY.M.DDNN.0`, `LegalCopyright`; manifest `asInvoker` trừ khi thật sự cần quyền
    quản trị (ghi lý do trong ADR).
 
@@ -73,7 +73,7 @@ cho tới khi có Apple Developer Program:
 1. **Google Play là kênh chính.** Phát hành **AAB**, bật **Play App Signing**, khoá upload giữ ngoài repo (bí mật CI).
    `targetSdkVersion` theo mức Play yêu cầu tại thời điểm nộp (đo lại mỗi lần - Play nâng mức hằng năm).
 2. **Xác minh nhà phát triển Android:** từ 30/09/2026 thiết bị được chứng nhận ở Brazil, Indonesia, Singapore, Thái Lan
-   chỉ cài app của nhà phát triển đã đăng ký; mở rộng toàn cầu dự kiến 2027. Mọi package name của tsudev - kể cả app chỉ
+   chỉ cài app của nhà phát triển đã đăng ký; mở rộng toàn cầu dự kiến 2027. Mọi package name của TsuMIND - kể cả app chỉ
    phát hành APK ngoài Play - `MUST` được đăng ký trong Play Console / Android Developer Console cùng chứng chỉ ký của
    nó, để APK trên GitHub Release không bị chặn khi chính sách tới Việt Nam.
 3. APK ngoài Play: ký bằng khoá **riêng** đã đăng ký ở bước 2, `versionCode` theo `VERSIONING.md` mục 2.2. Ghi rõ
@@ -108,7 +108,7 @@ theo [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) mục 2.1, để đầu 2027 chỉ
 - `tsumind.com` (thuộc tính Domain, phủ mọi tên miền con kể cả tên miền tải) `MUST` có trong **Google Search Console** (theo dõi
   Safe Browsing) và Bing Webmaster Tools - một lần cho cả hệ, `CERTIFICATION.md` mục 2.2. Bị gắn cờ ⇒ yêu cầu xem xét ngay (mục 3).
 
-## 2. Chuỗi cung ứng - chứng minh tệp là của tsudev (MUST)
+## 2. Chuỗi cung ứng - chứng minh tệp là của TsuMIND (MUST)
 
 1. `SHA256SUMS.txt` + `SHA256SUMS.txt.sigstore.json` (ký keyless Sigstore) trên mọi Release.
 2. **Chứng thực nguồn gốc dựng** (GitHub artifact attestations / SLSA provenance) cho mọi tệp: người dùng kiểm bằng
@@ -236,7 +236,7 @@ trên `vbpl.vn` / Công báo, ghi số hiệu + ngày tra vào hồ sơ. Nhóm v
 
 | Nhóm | Ảnh hưởng kỹ thuật |
 | --- | --- |
-| Luật An ninh mạng (bản sửa đổi/hợp nhất mới nhất) + nghị định hướng dẫn | Lưu nhật ký hệ thống; phối hợp/cung cấp thông tin khi có yêu cầu hợp pháp; dịch vụ có người dùng VN thuộc diện phải lưu trữ dữ liệu trong nước hay không (dịch vụ tsudev phần lớn lưu CỤC BỘ trên máy người dùng - `PRODUCT_POLICY.md` mục 7 - nên giảm phạm vi) |
+| Luật An ninh mạng (bản sửa đổi/hợp nhất mới nhất) + nghị định hướng dẫn | Lưu nhật ký hệ thống; phối hợp/cung cấp thông tin khi có yêu cầu hợp pháp; dịch vụ có người dùng VN thuộc diện phải lưu trữ dữ liệu trong nước hay không (dịch vụ TsuMIND phần lớn lưu CỤC BỘ trên máy người dùng - `PRODUCT_POLICY.md` mục 7 - nên giảm phạm vi) |
 | Luật Bảo vệ dữ liệu cá nhân + nghị định hướng dẫn | Tối thiểu hoá dữ liệu; đồng ý rõ ràng; quyền xoá/truy cập (tsudev.com: xoá tài khoản, xuất dữ liệu); thông báo vi phạm; đánh giá tác động khi xử lý dữ liệu nhạy cảm |
 | Luật An toàn thông tin mạng + quy định cấp độ hệ thống thông tin | Phân loại hệ thống; biện pháp kỹ thuật theo cấp độ (repo UBND: áp dụng riêng, không thuộc tài liệu này) |
 | Luật Giao dịch điện tử, quy định thanh toán | Pro/Ủng hộ: biên nhận, điều khoản trước nút mua (`PRODUCT_POLICY.md` 7.5), không lưu dữ liệu thẻ |

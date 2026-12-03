@@ -24,7 +24,8 @@
     ["github.com/tsudev-org/", "github.com/tsumind-org/"],
     ["githubusercontent.com/tsudev-org/", "githubusercontent.com/tsumind-org/"],
     ["uses: tsudev-org/", "uses: tsumind-org/"],
-    ["@tsudev-org/chu-so-huu", "@tsumind-org/chu-so-huu"],
-    ["@tsudev-tsudev", "@tsumind-org/chu-so-huu"]
+    ["@tsudev-org/chu-so-huu", "@tsumind-org/maintainers"],
+    ["@tsudev-tsudev", "@tsumind-org/maintainers"],
+    ["@tsumind-org/chu-so-huu", "@tsumind-org/maintainers"]
   ]
 }

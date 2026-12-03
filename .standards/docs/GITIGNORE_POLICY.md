@@ -1,4 +1,4 @@
-# QUY TẮC DUY TRÌ `.gitignore` - mọi repo tsudev (v2.1.0)
+# QUY TẮC DUY TRÌ `.gitignore` - mọi repo TsuMIND (v2.1.0)
 
 > `.gitignore` là hàng rào bảo mật rẻ nhất và bị bỏ quên nhiều nhất. Một dòng
 > thiếu ở đây tốn nhiều công hơn mọi thứ khác trong bộ quy ước này.

@@ -1,4 +1,4 @@
-# BẢN ĐỒ BỘ QUY ƯỚC TSUDEV (v3.1.0)
+# BẢN ĐỒ BỘ QUY ƯỚC TSUMIND (v3.1.0)
 
 > Đọc theo nhu cầu, không cần đọc tuần tự. Bắt đầu từ
 > [`../AGENTS.md`](../AGENTS.md) - đó là điểm vào bắt buộc của mọi phiên.
@@ -25,7 +25,9 @@
   Dọn sạch cảnh báo: [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 4.5, `scripts/gh-ra-quet.sh`.
 - [ADR-0012](adr/0012-chuong-trinh-huy-hieu-chung-nhan.md) - **mọi repo có "Kế hoạch huy hiệu"** trong `docs/PLAN.md` + hồ sơ
   `docs/certification/`; trả lời trung thực có bằng chứng; agent điền trên trình duyệt, 👤 đăng nhập. Chi tiết: [`CERTIFICATION.md`](CERTIFICATION.md).
-- Các ADR khác: [`adr/`](adr/) (0001-0007).
+- [ADR-0018](adr/0018-agent-tu-chon-phuong-an-toi-uu.md) - **agent tự chọn phương án tối ưu, không hỏi lại**; chỉ hỏi chủ dự án về
+  giao diện/bố cục (G) và lựa chọn quan trọng (Q). Chi tiết: [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 6.5.
+- Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
 

@@ -6,7 +6,7 @@
   "seed": {
     "hex": "#FE7107",
     "source": "design/logo/bieu-tuong-1024.png",
-    "note": "cam của kim la bàn (nửa kim phía nam); vòng xanh hoàng gia của logo trùng xanh TsuDEV ở chế độ Sáng (cách 10°)",
+    "note": "cam của kim la bàn (nửa kim phía nam); vòng xanh hoàng gia của logo trùng xanh lớp cũ `tsudev` ở chế độ Sáng (cách 10°)",
     "measured": "21/11/2026"
   },
   "hue": 47,

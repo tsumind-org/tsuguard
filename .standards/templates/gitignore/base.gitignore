@@ -1,5 +1,5 @@
 # ============================================================
-# .GITIGNORE CHUẨN TOÀN HỆ SINH THÁI tsudev - base v2.0.0
+# .GITIGNORE CHUẨN TOÀN HỆ SINH THÁI TsuMIND - base v2.0.0
 # Nguồn: tsudev-standards/templates/gitignore/base.gitignore
 # Đây là chuẩn TỐI THIỂU. Được phép THÊM, KHÔNG được phép XÓA BỚT.
 # Quy tắc: hễ tạo ra file/thư mục chứa secret, cache, build output, dữ liệu

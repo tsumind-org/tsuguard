@@ -1,6 +1,6 @@
 # QUY ƯỚC PHIÊN BẢN (v3.1.0)
 
-Hệ sinh thái tsudev dùng **ba** khuôn phiên bản cho ba thứ khác nhau. Nhầm lẫn
+Hệ sinh thái TsuMIND dùng **ba** khuôn phiên bản cho ba thứ khác nhau. Nhầm lẫn
 giữa chúng là nguồn gốc của phần lớn tranh cãi khi phát hành.
 
 | Đối tượng | Khuôn | Ví dụ | Nơi quy định |
