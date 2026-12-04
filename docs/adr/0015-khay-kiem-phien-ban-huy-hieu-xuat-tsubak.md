@@ -99,3 +99,15 @@ Theo ủy quyền chọn phương án; không đổi quyết định của chủ
    khẩu hai lần, ≥ 10 điểm mã sau NFKC (đếm như `tsubak`); bỏ mã hoá ⇒ cảnh báo rõ; khay Windows ghi rõ dữ liệu trong WSL xuất riêng.
 5. **Sửa lỗi PK3**: `export --json` in JSON nhiều dòng, khay chỉ đọc dòng cuối ⇒ luôn báo "kết quả không đọc được"; nay đọc cả stdout.
 
+## 7. Phụ lục KN-0005 (04/12/2026) - thay bản chép bằng crate `tsubak` của tsulink
+
+Điều kiện ở mục 2 điểm 4 ("khi có ⇒ thay bản chép bằng phụ thuộc ghim") đã đạt: tsulink tách crate `tsubak` không mạng/không
+async (phiếu KN10 ⇒ KN-0005, thẻ `v0.11.0`, commit `3bfd5c5`), repo tsulink Public ⇒ CI không cần token đọc chéo.
+
+- `crates/tsuguard-tsubak` bị gỡ; `crates/tsuguard-cli` + `fuzz/` phụ thuộc `tsubak = { git = ".../tsulink", rev = "<40 hex>" }` -
+  ghim **commit** (thẻ dời được, `rev` + `Cargo.lock` thì không); `deny.toml` chỉ mở `allow-git` cho đúng repo tsulink.
+- API trùng bản chép (8 biến thể `Error`, `CancelToken`, `Control`) ⇒ mã gọi chỉ bỏ dòng `use tsuguard_tsubak as tsubak`.
+- Vector: test nội bộ của crate chỉ chạy ở CI tsulink ⇒ Tsu Guard giữ bản sao trùng từng byte ở `testdata/tsubak/` và chạy lại
+  qua API công khai (`crates/tsuguard-cli/tests/tsubak_vector.rs`: luồng `TS 01` + 16 đột biến phải hỏng, KDF/unlock, 3 tệp mẫu).
+  `scripts/doi-chieu-tsubak.sh` đổi vai: đối chiếu tsulink ĐANG phát triển (thư mục cục bộ) với bản đang ghim - chạy trước khi nâng `rev`.
+- Nâng `rev` = PR riêng: đổi `rev`, chạy `tsubak_vector` + `doi-chieu-tsubak.sh` + fuzz `tsubak_*`. Cần API mới ⇒ phiếu `HD` tới tsulink.

@@ -29,10 +29,10 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | Đường dẫn | Vai trò | Phase |
 | --- | --- | --- |
 | `crates/tsuguard-core` | Mô hình phát hiện, kiểu `Secret` không in được, che + vân tay, chính sách. Không I/O mạng, không unsafe | P1 |
-| `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow / export` (`export` = `.tsubak` qua `tsuguard-tsubak`, ADR-0015); `update` = đường mạng duy nhất (E1/E2, ADR-0013; lõi thuần ở `tsuguard-core::update`) | P1-P2, PE |
+| `crates/tsuguard-cli` | `tsuguard scan / hook / doctor / install / uninstall / audit / allow / export` (`export` = `.tsubak` qua crate `tsubak` của tsulink, ADR-0015); `update` = đường mạng duy nhất (E1/E2, ADR-0013; lõi thuần ở `tsuguard-core::update`) | P1-P2, PE |
 | `crates/tsuguard-sensors` | S1-S9, mỗi cảm biến một module + feature | P2-P6 |
 | `crates/tsuguard-agent` | Daemon + phần dùng chung với CLI: `paths`, `probe`/`sensor8` (S8: IOC, mốc task/autorun, Defender, GAC), `audit` (S7), `hygiene` (S9), `watch` (S4), `keystore` (ADR-0008), `powershell`/`notifier` (ADR-0003), `store` (SQLite), `queue`, `ipc`, `daemon` | P3 (gộp cả phần "notify" dự kiến) |
-| `crates/tsuguard-tsubak` | Khuôn sao lưu `.tsubak` bản 1 (xuất dữ liệu, ADR-0015) - bản chép NGUYÊN module `tsubak` của tsulink, giấy phép Apache-2.0, nguồn + sha256 ở `SOURCE.md`. Không mạng | PK1 (`tsuguard export` ở PK2) |
+| `tsubak` (phụ thuộc, không phải crate của repo) | Khuôn sao lưu `.tsubak` bản 1 (xuất dữ liệu, ADR-0015) - crate `tsubak` của tsulink (Apache-2.0, Public), ghim `rev` commit thẻ `v0.11.0` ở `crates/tsuguard-cli/Cargo.toml` (phiếu KN-0005; thay bản chép `crates/tsuguard-tsubak` của PK1). Không mạng (CI tsulink kiểm bằng `cargo tree`). Vector chạy lại phía Tsu Guard: `crates/tsuguard-cli/tests/tsubak_vector.rs` + `testdata/tsubak/`; đối chiếu với tsulink đang phát triển: `scripts/doi-chieu-tsubak.sh` | PK1 → KN-0005 |
 | `crates/tsuguard-winacl` | Chỉ Windows: đọc DACL cho S7 - crate DUY NHẤT có `unsafe` (FFI `windows-sys`, ADR-0012) | P4b |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
 | `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
