@@ -148,7 +148,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     PR #43 GỘP (e45eab4), làn B, đã rà: `.gitleaksignore` chỉ thêm vector công khai, LICENSE/NOTICE chuyển chỗ, `allow-git` chỉ
     repo tsulink + bắt buộc `rev` (chủ dự án đồng ý). Cài lại CLI, daemon `active`, posture 0 IOC.
     Sync bộ quy ước `13.26.0` (nhánh `chore/sync-v13.26.0`): mã winget đổi thành `tsumind.TsuGuard` (`PACKAGING.md` 1.5.0).
-    **Việc kế**: PR nhỏ `tmp` S5 (#10); Phase PE/PW/P7 chờ XK3
+    PR #44 GỘP (7c98997, chủ dự án chạy lệnh gộp), làn B, đã rà: `scripts/check-standards.sh` trùng byte thẻ `v13.26.0`, chỉ thêm kiểm tra.
+    **Việc kế** (dừng 04/12/2026, chủ dự án khởi động lại WSL): trên nhánh `fix/s5-tmp-cache-dir` (mới có commit STATE này, CHƯA sửa mã) đổi `tmp`
+    của S5 ở `crates/tsuguard-cli/src/publish.rs` sang `cache_dir()`, mở PR, chủ dự án duyệt (#10). Phase PE/PW/P7 chờ XK3
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở
