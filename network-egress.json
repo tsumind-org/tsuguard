@@ -10,13 +10,13 @@
   "update_clients": [
     {
       "component": "cli",
-      "how": "tsuguard update check|install - client mạng DUY NHẤT (ureq/rustls), chỉ update_hosts",
+      "how": "tsuguard update check|install - client mạng DUY NHẤT (ureq/rustls), chỉ update_hosts; install = cập nhật một chạm APP_INTEGRITY 2.7 (tải + kiểm trong tsuguard_core::update::apply, cài ngầm NSIS /S qua bản chép `update finish`, không mạng ở bước cài)",
       "source": "crates/tsuguard-cli/src/update_cmd.rs",
       "adr": "docs/adr/0013-updater-chi-e1-e2.md"
     },
     {
       "component": "tray",
-      "how": "không client mạng; chạy tiến trình con tsuguard(.exe) update check --json (đường dẫn cố định) lúc khởi động, mở cửa sổ sau >= 30 phút, mỗi 6 giờ",
+      "how": "không client mạng; chạy tiến trình con tsuguard(.exe) update check --json (đường dẫn cố định) lúc khởi động, mở cửa sổ sau >= 30 phút, mỗi 6 giờ; 'Cập nhật ngay' chạy tsuguard update install --progress-json (CLI tải); kênh Scoop: bước cài gọi `scoop update tsuguard` (mạng của Scoop - trình quản lý gói người dùng đã chọn, E3)",
       "source": "apps/tray/src-tauri/src/update_gate.rs",
       "adr": "docs/adr/0015-khay-kiem-phien-ban-huy-hieu-xuat-tsubak.md",
       "measured_by": "scripts/do-mang.sh khay"

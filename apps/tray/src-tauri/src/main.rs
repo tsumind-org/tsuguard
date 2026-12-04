@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::revoke;
 use tsuguard_core::update::Lang;
-use update_gate::{GateState, Shared};
+use update_gate::{GateState, Shared, UpdateRun};
 use zeroize::Zeroize;
 
 const MAX_ALERTS: usize = 200;
@@ -171,8 +171,16 @@ fn show_main(app: &AppHandle) {
 }
 
 /// Tham số dòng lệnh `--open`: mở cửa sổ ngay khi khởi động (đo mạng pha "mở cửa sổ", lối tắt người dùng tự đặt).
+/// `--open`: mở cửa sổ khi khởi động. `--resume` / `--update-failed`: bước cài ngầm mở lại khay sau cập nhật
+/// (APP_INTEGRITY 2.7 bước 4) - quay về cửa sổ chính như trước khi cập nhật.
 fn open_at_start() -> bool {
-    std::env::args().skip(1).any(|a| a == "--open")
+    std::env::args()
+        .skip(1)
+        .any(|a| matches!(a.as_str(), "--open" | "--resume" | "--update-failed"))
+}
+
+fn update_failed_at_start() -> bool {
+    std::env::args().skip(1).any(|a| a == "--update-failed")
 }
 
 /// Trạng thái đồng ý (S6 clipboard) + phiên bản văn bản quyền riêng tư hiện hành của daemon.
@@ -306,25 +314,68 @@ fn update_gate(app: AppHandle) -> Value {
         .to_json(update_gate::system_lang())
 }
 
-/// "Cập nhật ngay" (ADR-0015 2.3): `tsuguard update install` (E2, kiểm chữ ký gói rồi mở bộ cài). Không cài được
-/// (chưa có khoá phát hành tới P7, Scoop, lỗi mạng) ⇒ mở trang cập nhật tin cậy trong trình duyệt.
+/// "Cập nhật ngay" (APP_INTEGRITY 2.7, DP-0003): CLI tải + kiểm gói (E2), báo tiến trình qua sự kiện `update-progress`.
+/// `handoff` ⇒ khay thoát để bước cài ngầm thay tệp rồi mở lại khay (`--resume`). Lỗi ⇒ trả `{mode: "error", kind,
+/// manual_url}`: giao diện hiện một câu + Thử lại + Tải thủ công - KHÔNG tự mở trình duyệt.
 #[tauri::command]
 async fn update_now(app: AppHandle) -> Result<Value, String> {
-    let installed = tauri::async_runtime::spawn_blocking(update_gate::install)
-        .await
-        .map_err(|e| format!("lỗi nội bộ: {e}"))?;
-    match installed {
-        Ok(()) => Ok(json!({ "mode": "install" })),
-        Err(reason) => {
-            let state = app.state::<Shared>().state();
-            let url = state.update_page().to_owned();
-            use tauri_plugin_opener::OpenerExt;
-            app.opener()
-                .open_url(&url, None::<&str>)
-                .map_err(|e| format!("{reason}; không mở được trình duyệt: {e}"))?;
-            Ok(json!({ "mode": "browser", "url": url, "reason": reason }))
+    let tray = std::env::current_exe().map_err(|e| format!("không xác định được tệp khay: {e}"))?;
+    let handle = app.clone();
+    let last = tauri::async_runtime::spawn_blocking(move || {
+        let run = handle.state::<UpdateRun>();
+        update_gate::install(&tray, &run, |ev| {
+            let _ = handle.emit("update-progress", ev.to_json());
+        })
+    })
+    .await
+    .map_err(|e| format!("lỗi nội bộ: {e}"))?;
+    match last {
+        Ok(update_gate::InstallEvent::Handoff) => {
+            // Cửa sổ chính đang mở (modal khoá ở đó) ⇒ mở lại với `--resume`; bộ lọc cảnh báo giữ trong localStorage.
+            let _ = app.emit("update-progress", json!({"event": "handoff"}));
+            let quit = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                quit.exit(0);
+            });
+            Ok(json!({ "mode": "handoff" }))
         }
+        Ok(update_gate::InstallEvent::Current) => Ok(json!({ "mode": "current" })),
+        Ok(update_gate::InstallEvent::Error { kind, manual_url }) => {
+            Ok(json!({ "mode": "error", "kind": kind, "manual_url": manual_url }))
+        }
+        Ok(update_gate::InstallEvent::Progress { .. }) | Err(_) => Ok(json!({
+            "mode": "error", "kind": "network", "manual_url": app.state::<Shared>().state().update_page()
+        })),
     }
+}
+
+/// Nút Huỷ trong modal (chỉ khi đang kiểm/tải).
+#[tauri::command]
+fn update_cancel(app: AppHandle) {
+    app.state::<UpdateRun>().cancel();
+}
+
+/// Khay vừa được mở lại sau một lần cài không thành (đọc một lần).
+#[tauri::command]
+fn update_failed_before(app: AppHandle) -> bool {
+    app.state::<UpdateRun>()
+        .failed_before
+        .swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// "Tải thủ công" - CHỈ khi người dùng bấm; chỉ trang tin cậy, còn lại trang Release cố định.
+#[tauri::command]
+fn open_update_page(app: AppHandle, url: String) -> Result<(), String> {
+    let url = if tsuguard_core::update::is_trusted_page(&url) {
+        url
+    } else {
+        tsuguard_core::update::RELEASES_URL.to_owned()
+    };
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(&url, None::<&str>)
+        .map_err(|e| format!("không mở được trình duyệt: {e}"))
 }
 
 /// "Xuất dữ liệu" (APP_INTEGRITY I6, ADR-0015 2.4): hộp chọn nơi lưu CỦA HỆ THỐNG mở từ phía Rust (giao diện không
@@ -376,6 +427,7 @@ fn pick_and_export(app: &AppHandle, password: Option<&str>) -> Result<Value, Str
 fn main() {
     let result = tauri::Builder::default()
         .manage(Shared::default())
+        .manage(UpdateRun::new(update_failed_at_start()))
         .plugin(tauri_plugin_opener::init())
         // Chỉ dùng từ phía Rust (hộp chọn nơi lưu khi xuất dữ liệu); KHÔNG cấp quyền `dialog:*` cho WebView.
         .plugin(tauri_plugin_dialog::init())
@@ -389,6 +441,9 @@ fn main() {
             set_consent,
             update_gate,
             update_now,
+            update_cancel,
+            update_failed_before,
+            open_update_page,
             export_data
         ])
         .setup(|app| {

@@ -22,7 +22,7 @@ pub const RECHECK_ON_OPEN: Duration = Duration::from_secs(30 * 60);
 pub const PERIOD: Duration = Duration::from_secs(6 * 60 * 60);
 /// Trần cho `update check`: CLI tự đặt hạn 5 giây mỗi GET (2 GET) - đây chỉ là lưới an toàn khi tiến trình treo.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
-/// `update install` tải gói (E2, hạn 600 s trong CLI) rồi mở bộ cài.
+/// Lưới an toàn cho `update install` sau sự kiện cuối (CLI đặt hạn 600 s cho tải gói E2).
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// `export` mã hoá (Argon2id) dữ liệu nhỏ - vài giây.
 const EXPORT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -287,15 +287,194 @@ fn first_line(text: &str, fallback: &str) -> String {
         .collect()
 }
 
-/// `update install` (E2 trong CLI: kiểm chữ ký gói rồi mở bộ cài).
-pub fn install() -> Result<(), String> {
-    let cli = find_cli().ok_or("không tìm thấy tsuguard (CLI) cạnh khay")?;
-    let out = run_cli(&cli, &["update", "install"], None, INSTALL_TIMEOUT)?;
-    if out.success {
-        Ok(())
-    } else {
-        Err(first_line(&out.stderr, "cập nhật không thành công"))
+/// Một sự kiện của `tsuguard update install --progress-json` (mỗi dòng một JSON - `crates/tsuguard-cli/src/update_cmd.rs`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstallEvent {
+    /// `stage` = `verifying` | `downloading` | `verified`.
+    Progress {
+        stage: String,
+        done: Option<u64>,
+        total: Option<u64>,
+    },
+    /// Không có bản mới hơn.
+    Current,
+    /// Gói đạt kiểm, bước cài ngầm đã nhận việc ⇒ khay thoát để bộ cài thay tệp; khay được mở lại sau đó.
+    Handoff,
+    /// Lỗi: `kind` (network, signature, version, integrity, disk, cancelled, unavailable, unsupported) + trang tải thủ công.
+    Error { kind: String, manual_url: String },
+}
+
+impl InstallEvent {
+    pub fn to_json(&self) -> Value {
+        match self {
+            Self::Progress { stage, done, total } => {
+                json!({"event": "progress", "stage": stage, "done": done, "total": total})
+            }
+            Self::Current => json!({"event": "current"}),
+            Self::Handoff => json!({"event": "handoff"}),
+            Self::Error { kind, manual_url } => {
+                json!({"event": "error", "kind": kind, "manual_url": manual_url})
+            }
+        }
     }
+
+    fn terminal(&self) -> bool {
+        !matches!(self, Self::Progress { .. })
+    }
+}
+
+const STAGES: [&str; 3] = ["verifying", "downloading", "verified"];
+const ERROR_KINDS: [&str; 8] = [
+    "network",
+    "signature",
+    "version",
+    "integrity",
+    "disk",
+    "cancelled",
+    "unavailable",
+    "unsupported",
+];
+
+/// Đọc một dòng của CLI. Dòng lạ ⇒ `None` (bỏ qua). `kind` lạ ⇒ `network` (một câu chung); trang tải thủ công chỉ nhận
+/// trang tin cậy (`is_trusted_page`), còn lại trang Release cố định. Chi tiết lỗi của CLI KHÔNG đưa lên giao diện.
+pub fn parse_install_line(line: &str) -> Option<InstallEvent> {
+    let v: Value = serde_json::from_str(line.trim()).ok()?;
+    match v.get("event")?.as_str()? {
+        "progress" => {
+            let stage = v.get("stage")?.as_str()?;
+            STAGES.contains(&stage).then(|| InstallEvent::Progress {
+                stage: stage.to_owned(),
+                done: v.get("done").and_then(Value::as_u64),
+                total: v.get("total").and_then(Value::as_u64),
+            })
+        }
+        "current" => Some(InstallEvent::Current),
+        "handoff" => Some(InstallEvent::Handoff),
+        "error" => {
+            let kind = v.get("kind").and_then(Value::as_str).unwrap_or("network");
+            let kind = if ERROR_KINDS.contains(&kind) {
+                kind
+            } else {
+                "network"
+            };
+            let url = v
+                .get("manual_url")
+                .and_then(Value::as_str)
+                .filter(|u| is_trusted_page(u))
+                .unwrap_or(RELEASES_URL);
+            Some(InstallEvent::Error {
+                kind: kind.to_owned(),
+                manual_url: url.to_owned(),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Một lần cập nhật đang chạy: giữ stdin của CLI để gửi `cancel`. Sau `handoff`, stdin GIỮ MỞ tới khi khay thoát (bước
+/// cài ngầm chờ ống này đóng mới thay tệp).
+#[derive(Default)]
+pub struct UpdateRun {
+    stdin: Mutex<Option<std::process::ChildStdin>>,
+    /// Khay được mở lại sau một lần cài không thành (`--update-failed`).
+    pub failed_before: std::sync::atomic::AtomicBool,
+}
+
+impl UpdateRun {
+    pub fn new(failed_before: bool) -> Self {
+        Self {
+            stdin: Mutex::new(None),
+            failed_before: failed_before.into(),
+        }
+    }
+
+    /// Huỷ (APP_INTEGRITY 2.7 bước 1): CLI dừng giữa hai khúc tải, xoá tệp tạm. Không có lần chạy ⇒ không làm gì.
+    pub fn cancel(&self) {
+        if let Ok(mut g) = self.stdin.lock()
+            && let Some(pipe) = g.as_mut()
+        {
+            let _ = pipe.write_all(b"cancel\n");
+            let _ = pipe.flush();
+        }
+    }
+
+    fn set(&self, pipe: Option<std::process::ChildStdin>) {
+        if let Ok(mut g) = self.stdin.lock() {
+            *g = pipe;
+        }
+    }
+
+    fn busy(&self) -> bool {
+        self.stdin.lock().map(|g| g.is_some()).unwrap_or(true)
+    }
+}
+
+/// Đọc các dòng sự kiện tới sự kiện kết thúc (hoặc CLI thoát). Trần mỗi dòng để chặn đầu ra vô hạn.
+pub fn read_events(
+    out: impl std::io::Read,
+    mut on: impl FnMut(&InstallEvent),
+) -> Option<InstallEvent> {
+    use std::io::BufRead as _;
+    let mut reader = std::io::BufReader::new(out.take(MAX_OUTPUT * 64));
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+        if let Some(ev) = parse_install_line(&line) {
+            on(&ev);
+            if ev.terminal() {
+                return Some(ev);
+            }
+        }
+    }
+}
+
+/// "Cập nhật ngay" (APP_INTEGRITY 2.7): `tsuguard update install --progress-json --tray <khay>`. `on` nhận từng sự kiện
+/// (giao diện vẽ tiến trình). Trả sự kiện kết thúc; `Handoff` ⇒ bên gọi lưu trạng thái rồi thoát khay.
+pub fn install(
+    tray: &Path,
+    run: &UpdateRun,
+    on: impl FnMut(&InstallEvent),
+) -> Result<InstallEvent, String> {
+    if run.busy() {
+        return Err("đang cập nhật".into());
+    }
+    let cli = find_cli().ok_or("không tìm thấy tsuguard (CLI) cạnh khay")?;
+    let mut cmd = Command::new(&cli);
+    cmd.args(["update", "install", "--progress-json", "--tray"])
+        .arg(tray)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("không chạy được {}: {e}", cli.display()))?;
+    run.set(child.stdin.take());
+    let last = child.stdout.take().and_then(|o| read_events(o, on));
+    let keep_stdin = matches!(last, Some(InstallEvent::Handoff));
+    if !keep_stdin {
+        run.set(None);
+    }
+    // CLI tự thoát ngay sau sự kiện cuối; lưới an toàn khi nó treo.
+    let start = Instant::now();
+    while matches!(child.try_wait(), Ok(None)) {
+        if start.elapsed() > INSTALL_TIMEOUT {
+            let _ = child.kill();
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.wait();
+    last.ok_or_else(|| "CLI dừng mà không báo kết quả".into())
 }
 
 /// Tệp đích của xuất dữ liệu: đường dẫn tuyệt đối (từ hộp chọn nơi lưu của hệ thống), đuôi `.tsubak`, không bắt đầu
@@ -743,6 +922,81 @@ mod tests {
             assert_eq!((s.badge, s.behind), (None, None), "{ten}");
             assert!(s.to_json(Lang::Vi)["lock"].is_null(), "{ten}: không khoá");
         }
+    }
+
+    /// Hợp đồng với CLI (`update install --progress-json`): đọc mẫu chung, dừng ở sự kiện kết thúc đầu tiên.
+    #[test]
+    fn doc_su_kien_cai_mau_chung() {
+        let text = include_str!("../../../../testdata/hop-dong/update-install-events.jsonl");
+        let mut seen = Vec::new();
+        let last = read_events(text.as_bytes(), |e| seen.push(e.clone()));
+        assert_eq!(last, Some(InstallEvent::Handoff));
+        assert_eq!(seen.len(), 5);
+        assert_eq!(
+            seen.get(2),
+            Some(&InstallEvent::Progress {
+                stage: "downloading".into(),
+                done: Some(1000),
+                total: Some(1000)
+            })
+        );
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(
+            lines.get(5).and_then(|l| parse_install_line(l)),
+            Some(InstallEvent::Error {
+                kind: "integrity".into(),
+                manual_url: "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501"
+                    .into()
+            })
+        );
+        assert_eq!(
+            lines.get(6).and_then(|l| parse_install_line(l)),
+            Some(InstallEvent::Current)
+        );
+        // CLI thoát không báo kết quả ⇒ None.
+        assert_eq!(
+            read_events(
+                &b"{\"event\":\"progress\",\"stage\":\"verifying\"}\n"[..],
+                |_| {}
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn su_kien_la_bi_bo_trang_la_ve_release() {
+        assert_eq!(parse_install_line("rác"), None);
+        assert_eq!(
+            parse_install_line(r#"{"event":"progress","stage":"xoa-o-dia"}"#),
+            None
+        );
+        assert_eq!(
+            parse_install_line(
+                r#"{"event":"error","kind":"<b>","manual_url":"https://evil.example/"}"#
+            ),
+            Some(InstallEvent::Error {
+                kind: "network".into(),
+                manual_url: RELEASES_URL.into()
+            })
+        );
+        // Chi tiết lỗi của CLI không lên giao diện.
+        let ev = parse_install_line(r#"{"event":"error","kind":"disk","detail":"C:\\Users\\x"}"#);
+        assert!(
+            !ev.map(|e| e.to_json().to_string())
+                .unwrap_or_default()
+                .contains("Users")
+        );
+    }
+
+    #[test]
+    fn huy_khi_khong_chay_khong_lam_gi() {
+        let run = UpdateRun::new(true);
+        run.cancel();
+        assert!(!run.busy());
+        assert!(
+            run.failed_before
+                .swap(false, std::sync::atomic::Ordering::SeqCst)
+        );
     }
 
     #[test]

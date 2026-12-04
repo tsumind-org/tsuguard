@@ -1,4 +1,4 @@
-import type { ActionResult, Alert, ConsentState, ExportResult, GateState, Status, UpdateResult } from "./types";
+import type { ActionResult, Alert, ConsentState, ExportResult, GateState, Status, UpdateProgress, UpdateResult } from "./types";
 
 export interface Api {
   status(): Promise<Status>;
@@ -13,7 +13,16 @@ export interface Api {
   updateGate(): Promise<GateState>;
   /** Nghe sự kiện cổng đổi; trả hàm huỷ nghe. */
   onUpdateGate(listener: (state: GateState) => void): Promise<() => void>;
+  /** Tải + kiểm + giao cài ngầm (CLI làm, khay chỉ đọc sự kiện). */
   updateNow(): Promise<UpdateResult>;
+  /** Nghe tiến trình cập nhật; trả hàm huỷ nghe. */
+  onUpdateProgress(listener: (event: UpdateProgress) => void): Promise<() => void>;
+  /** Huỷ lần cập nhật đang tải (CLI xoá tệp tạm). */
+  cancelUpdate(): Promise<void>;
+  /** Khay vừa được mở lại sau một lần cài không thành (đọc một lần). */
+  updateFailedBefore(): Promise<boolean>;
+  /** "Tải thủ công" - chỉ khi người dùng bấm; phía Rust chỉ mở trang tin cậy. */
+  openUpdatePage(url: string): Promise<void>;
   /** Mở hộp chọn nơi lưu của hệ thống (phía Rust) rồi xuất; `null` = không mã hoá. */
   exportData(password: string | null): Promise<ExportResult>;
 }
@@ -36,6 +45,13 @@ export async function createTauriApi(): Promise<Api> {
       return listen<GateState>("update-gate", (event) => listener(event.payload));
     },
     updateNow: () => invoke<UpdateResult>("update_now"),
+    onUpdateProgress: async (listener) => {
+      const { listen } = await import("@tauri-apps/api/event");
+      return listen<UpdateProgress>("update-progress", (event) => listener(event.payload));
+    },
+    cancelUpdate: () => invoke<void>("update_cancel"),
+    updateFailedBefore: () => invoke<boolean>("update_failed_before"),
+    openUpdatePage: (url) => invoke<void>("open_update_page", { url }),
     exportData: (password) => invoke<ExportResult>("export_data", { password }),
   };
 }

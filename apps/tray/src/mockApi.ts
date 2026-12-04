@@ -165,10 +165,14 @@ export function createMockApi(options: MockOptions = {}): Api {
     onUpdateGate: () => Promise.resolve(() => {}),
     updateNow: () =>
       Promise.resolve({
-        mode: "browser" as const,
-        url: "https://github.com/tsumind-org/tsuguard/releases/latest",
-        reason: "chưa có khoá phát hành (bản dev)",
+        mode: "error" as const,
+        kind: "unavailable" as const,
+        manual_url: "https://github.com/tsumind-org/tsuguard/releases/latest",
       }),
+    onUpdateProgress: () => Promise.resolve(() => {}),
+    cancelUpdate: () => Promise.resolve(),
+    updateFailedBefore: () => Promise.resolve(false),
+    openUpdatePage: () => Promise.resolve(),
     exportData: (password) =>
       Promise.resolve({
         out: "C:\\Users\\dev\\Documents\\tsuguard-du-lieu.tsubak",

@@ -90,7 +90,29 @@ export interface GateState {
   windows: boolean;
 }
 
-export type UpdateResult = { mode: "install" } | { mode: "browser"; url: string; reason: string };
+/** Kết quả "Cập nhật ngay" (APP_INTEGRITY 2.7): `handoff` = gói đạt kiểm, khay sắp thoát để cài ngầm rồi tự mở lại. */
+export type UpdateResult =
+  | { mode: "handoff" }
+  | { mode: "current" }
+  | { mode: "error"; kind: UpdateErrorKind; manual_url: string };
+
+export type UpdateErrorKind =
+  | "network"
+  | "signature"
+  | "version"
+  | "integrity"
+  | "disk"
+  | "cancelled"
+  | "unavailable"
+  | "unsupported"
+  | "install";
+
+/** Sự kiện `update-progress` (mẫu chung `testdata/hop-dong/update-install-events.jsonl`). */
+export type UpdateProgress =
+  | { event: "progress"; stage: "verifying" | "downloading" | "verified"; done?: number | null; total?: number | null }
+  | { event: "handoff" }
+  | { event: "current" }
+  | { event: "error"; kind: string; manual_url: string };
 
 /** Kết quả `export_data`: người dùng huỷ hộp chọn nơi lưu, hoặc JSON của `tsuguard export --json`. */
 export type ExportResult =
