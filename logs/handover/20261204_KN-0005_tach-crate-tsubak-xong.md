@@ -62,4 +62,4 @@ Phiếu KN10 đề xuất tsulink tách module `tsubak` thành crate không ph�
   API đúng như phiếu - mã gọi chỉ bỏ dòng `use tsuguard_tsubak as tsubak`. Vector: bản sao trùng từng byte ở `testdata/tsubak/`, chạy lại
   qua API công khai (`tests/tsubak_vector.rs`, thử âm đỏ). `scripts/doi-chieu-tsubak.sh` (tsulink cục bộ `d8c413a` ⇄ bản ghim) ĐẠT cả có/không
   mã hoá. Fuzz `tsubak_*` 5 phút/target trên bản ghim: open 148 450, inner 42 960, payload 473 477 lượt, 0 crash (máy tải cao, chạy song song fuzz tsulink). ADR-0015 mục 7.
-- **Bài học thêm**: đổi tên crate kéo theo đường dẫn trong `.gitleaksignore` (dòng miễn trừ vector) - lệch thì gitleaks CI đỏ.
+- **Bài học thêm**: đổi tên crate kéo theo đường dẫn trong `.gitleaksignore` (dòng miễn trừ vector): THÊM đường dẫn mới và GIỮ đường dẫn cũ, vì CI quét toàn bộ lịch sử (PR #43 đỏ lần đầu vì thay thay vì thêm).

@@ -11,3 +11,12 @@ testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:224
 testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:233
 testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:242
 testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:308
+# Cùng 8 dòng ở đường dẫn CŨ (trước KN-0005): CI quét toàn bộ lịch sử git ⇒ KHÔNG xoá khi tệp đã chuyển chỗ.
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:6
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:186
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:206
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:215
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:224
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:233
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:242
+crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:308
