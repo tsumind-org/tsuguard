@@ -1172,6 +1172,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
+name = "tsubak"
+version = "0.11.0"
+source = "git+https://github.com/tsumind-org/tsulink?rev=3bfd5c5031c67fc3ab63987a2a831876fb14225c#3bfd5c5031c67fc3ab63987a2a831876fb14225c"
+dependencies = [
+ "crc32fast",
+ "dryoc",
+ "flate2",
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "sha2",
+ "unicode-normalization",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
 name = "tsuguard"
 version = "0.1.0"
 dependencies = [
@@ -1181,9 +1198,9 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "tsubak",
  "tsuguard-agent",
  "tsuguard-core",
- "tsuguard-tsubak",
  "ureq",
  "zeroize",
 ]
@@ -1224,22 +1241,6 @@ dependencies = [
  "toml",
  "walkdir",
  "zeroize",
-]
-
-[[package]]
-name = "tsuguard-tsubak"
-version = "0.1.0"
-dependencies = [
- "crc32fast",
- "dryoc",
- "flate2",
- "getrandom 0.4.3",
- "serde",
- "serde_json",
- "sha2",
- "unicode-normalization",
- "zeroize",
- "zip",
 ]
 
 [[package]]

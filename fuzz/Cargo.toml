@@ -15,7 +15,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 tsuguard-core = { path = "../crates/tsuguard-core" }
 tsuguard-agent = { path = "../crates/tsuguard-agent" }
-tsuguard-tsubak = { path = "../crates/tsuguard-tsubak" }
+tsubak = { git = "https://github.com/tsumind-org/tsulink", rev = "3bfd5c5031c67fc3ab63987a2a831876fb14225c" }
 serde_json = "1.0.154"
 
 [[bin]]

@@ -1,5 +1,5 @@
 //! `tsuguard export` - xuất dữ liệu của người dùng ra MỘT tệp `.tsubak` bản 1 (ADR-0015 mục 2.4, `LOCAL_SYNC.md` mục 9,
-//! APP_INTEGRITY I6). Mặc định mã hoá (Argon2id + XChaCha20-Poly1305 qua `tsuguard-tsubak`); mật khẩu CHỈ đọc từ stdin.
+//! APP_INTEGRITY I6). Mặc định mã hoá (Argon2id + XChaCha20-Poly1305 qua crate `tsubak` của tsulink); mật khẩu CHỈ đọc từ stdin.
 //! Không mạng; chỉ ghi đúng tệp người dùng chọn (600 trên Unix, ghi nguyên tử).
 //!
 //! Danh sách tệp là danh sách CHO PHÉP (không phải "mọi thứ trừ ..."): tệp mới thêm vào thư mục dữ liệu sau này không tự
@@ -12,7 +12,6 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use tsuguard_agent::paths;
-use tsuguard_tsubak as tsubak;
 use zeroize::Zeroizing;
 
 /// Mã sản phẩm ghi trong `tsubak.json` - tệp của app khác bị từ chối khi nhập.

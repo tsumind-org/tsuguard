@@ -5,8 +5,10 @@
 #
 # Ba chiều, mỗi chiều cả có mã hoá lẫn --no-encrypt:
 #   1. `tsuguard export` (CLI thật, dữ liệu giả trong thư mục tạm) ⇒ mở bằng crate `tsulink` THẬT (không phải bản chép)
-#      và bằng `tsuguard-tsubak`; hai bản kê + nội dung phải trùng nhau, và trùng mã băm tệp nguồn.
-#   2. `tsulink::tsubak::export` với app `tsuguard` ⇒ mở bằng `tsuguard-tsubak`; trùng từng byte.
+#      và bằng crate `tsubak` ĐÚNG `rev` Tsu Guard ghim (crates/tsuguard-cli/Cargo.toml); hai bản kê + nội dung phải trùng nhau, và trùng mã băm tệp nguồn.
+#   2. `tsulink::tsubak::export` với app `tsuguard` ⇒ mở bằng `tsubak` bản ghim; trùng từng byte.
+# Từ KN-0005 Tsu Guard dùng chính crate `tsubak` của tsulink (ghim commit) ⇒ script này bắt lệch khuôn giữa tsulink ĐANG
+# phát triển (thư mục cục bộ) và bản Tsu Guard đang ghim - chạy trước khi nâng `rev`.
 #   3. Sai mật khẩu ⇒ tsulink báo `WrongPassword`; app khác ⇒ từ chối.
 # Chỉ đọc repo tsulink (crate kiểm dựng trong target/ của repo này). Không mạng ngoài việc cargo tải crate lần đầu.
 # Mật khẩu là chuỗi thử rõ là giả. Mã thoát: 0 đạt, 1 lệch, 2 lỗi môi trường.
@@ -16,7 +18,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 TSULINK=${1:-${TSULINK_DIR:-$HOME/projects/tsulink}}
 CHUOI_THU="chuoi-thu-doi-chieu-NOT-REAL"
 
-[ -f "$TSULINK/crates/tsulink/src/tsubak/mod.rs" ] || { echo "không thấy tsulink ở $TSULINK" >&2; exit 2; }
+[ -f "$TSULINK/crates/tsubak/src/lib.rs" ] || { echo "không thấy tsulink ở $TSULINK" >&2; exit 2; }
 TSULINK=$(cd "$TSULINK" && pwd)
 
 WORK=$(mktemp -d)
@@ -24,7 +26,9 @@ trap 'rm -rf "$WORK"' EXIT
 KIEM="$REPO/target/doi-chieu-tsubak"
 mkdir -p "$KIEM/src"
 
-# --- Crate kiểm tạm: phụ thuộc tsulink (nguồn thật) + tsuguard-tsubak (bản chép) ----------------------------------
+# --- Crate kiểm tạm: phụ thuộc tsulink (thư mục cục bộ) + tsubak bản Tsu Guard ghim ----------------------------------
+REV=$(sed -n 's/^tsubak = { git = "https:\/\/github.com\/tsumind-org\/tsulink", rev = "\([0-9a-f]\{40\}\)" }$/\1/p' "$REPO/crates/tsuguard-cli/Cargo.toml")
+[ -n "$REV" ] || { echo "không đọc được rev tsubak trong crates/tsuguard-cli/Cargo.toml" >&2; exit 2; }
 cat >"$KIEM/Cargo.toml" <<EOF
 [package]
 name = "doi-chieu-tsubak"
@@ -36,7 +40,7 @@ publish = false
 
 [dependencies]
 tsulink = { path = "$TSULINK/crates/tsulink" }
-tsuguard-tsubak = { path = "$REPO/crates/tsuguard-tsubak" }
+tsubak-guard = { package = "tsubak", git = "https://github.com/tsumind-org/tsulink", rev = "$REV" }
 sha2 = "0.11"
 EOF
 
@@ -81,11 +85,11 @@ fn main() {
             }
             Err(e) => { println!("LOI {e:?}"); std::process::exit(3) }
         },
-        // Mở bằng tsuguard-tsubak (bản chép trong Tsu Guard).
-        "nhap-guard" => match tsuguard_tsubak::read_file(file, app, password().as_deref()) {
+        // Mở bằng `tsubak` bản Tsu Guard ghim.
+        "nhap-guard" => match tsubak_guard::read_file(file, app, password().as_deref()) {
             Ok(b) => {
                 let m = &b.manifest;
-                let vo = tsuguard_tsubak::inspect_file(file).expect("inspect").encrypted;
+                let vo = tsubak_guard::inspect_file(file).expect("inspect").encrypted;
                 // `m.encrypted` là của bản kê TRONG (luôn false sau giải mã); `vo` = vỏ ngoài có mã hoá không.
                 println!("# app={} schema={} v={} vo_ma_hoa={} n={}", m.app, m.schema_version, m.v, vo, b.entries.len());
                 let mut rows: Vec<String> = b.entries.iter().map(|e| format!("{} {} {}", sha(&e.data), e.data.len(), e.path)).collect();
@@ -148,10 +152,10 @@ for che_do in ma-hoa khong-ma-hoa; do
   fi
   echo "== Chiều 1 ($che_do): tsuguard export ⇒ tsulink"
   A=$(printf '%s' "$MK" | "$DC" nhap-tsulink "$F" tsuguard) || { lech "tsulink không mở được: $A"; continue; }
-  B=$(printf '%s' "$MK" | "$DC" nhap-guard "$F" tsuguard) || { lech "tsuguard-tsubak không mở được: $B"; continue; }
+  B=$(printf '%s' "$MK" | "$DC" nhap-guard "$F" tsuguard) || { lech "tsubak (bản ghim) không mở được: $B"; continue; }
   MONG=$([ "$che_do" = ma-hoa ] && echo true || echo false)
   grep -q "vo_ma_hoa=$MONG " <<<"$A" && dat "vỏ ngoài mã hoá = $MONG đúng chế độ" || lech "vỏ ngoài sai chế độ: $(head -1 <<<"$A")"
-  [ "$A" = "$B" ] && dat "tsulink và tsuguard-tsubak đọc ra giống hệt ($(head -1 <<<"$A"))" || lech "hai bản đọc khác nhau"
+  [ "$A" = "$B" ] && dat "tsulink và tsubak (bản ghim) đọc ra giống hệt ($(head -1 <<<"$A"))" || lech "hai bản đọc khác nhau"
   CO=$(tail -n +2 <<<"$A" | awk '{print $1}' | sort)
   [ "$(comm -23 <(echo "$NGUON") <(echo "$CO"))" = "" ] && dat "mọi tệp nguồn có mặt, nội dung khớp mã băm" \
     || lech "thiếu/lệch tệp nguồn"
@@ -163,10 +167,10 @@ for che_do in ma-hoa khong-ma-hoa; do
   R=$(printf '%s' "$MK" | "$DC" nhap-tsulink "$F" tsulink || true)
   grep -q "^LOI" <<<"$R" && dat "mở với app khác ⇒ tsulink từ chối (${R#LOI })" || lech "app khác vẫn mở được"
 
-  echo "== Chiều 2 ($che_do): tsulink export (app tsuguard) ⇒ tsuguard-tsubak"
+  echo "== Chiều 2 ($che_do): tsulink export (app tsuguard) ⇒ tsubak bản ghim"
   G="$WORK/tsulink-$che_do.tsubak"
   X=$(printf '%s' "$MK" | "$DC" xuat-tsulink "$G" tsuguard)
-  Y=$(printf '%s' "$MK" | "$DC" nhap-guard "$G" tsuguard) || { lech "tsuguard-tsubak không mở được: $Y"; continue; }
+  Y=$(printf '%s' "$MK" | "$DC" nhap-guard "$G" tsuguard) || { lech "tsubak (bản ghim) không mở được: $Y"; continue; }
   grep -q "vo_ma_hoa=$MONG " <<<"$Y" || lech "tệp tsulink: vỏ ngoài sai chế độ"
   [ "$X" = "$(tail -n +2 <<<"$Y")" ] && dat "khớp từng byte 4 mục ($(head -1 <<<"$Y"))" || lech "nội dung lệch"
 done

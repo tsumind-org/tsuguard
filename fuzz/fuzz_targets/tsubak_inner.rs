@@ -3,7 +3,6 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use tsuguard_tsubak as tsubak;
 
 fuzz_target!(|data: &[u8]| {
     let _ = tsubak::fuzzing::read_inner(data, "fuzz");
