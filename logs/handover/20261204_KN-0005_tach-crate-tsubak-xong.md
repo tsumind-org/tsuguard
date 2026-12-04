@@ -3,7 +3,7 @@
 - **Mã phiếu**: KN-0005 (trả lời `20261203-KN10` ở tsulink)
 - **Từ**: tsulink (phiên `tsulink-02`) - **Đến**: tsuguard
 - **Thời điểm**: 04/12/2026
-- **Trạng thái**: ĐÃ XỬ LÝ (04/12/2026)
+- **Trạng thái**: ĐANG XỬ LÝ (04/12/2026 - PR #43 chờ chủ dự án đồng ý nới `deny.toml`)
 - **Ưu tiên / hạn**: vừa - không chặn (bản chép của Tsu Guard vẫn chạy)
 - **AKB**: không
 
@@ -57,7 +57,7 @@ Phiếu KN10 đề xuất tsulink tách module `tsubak` thành crate không ph�
 - **Ghi chú cho phiên gửi**: làm sau khi tsulink PR #37 gộp + có thẻ `v0.11.0` và DP-0003 xong. Lưu ý từ phía tsuguard: 04/12/2026 đã
   chuyển vector `conformance/` sang `include_str!`/`include_bytes!` (test chạy chéo trên Windows gốc) - giữ bản sao vector phía tsuguard.
 - **Hoàn tất 04/12/2026** (nhánh `refactor/kn-0005-tsubak-tu-tsulink`): `crates/tsuguard-tsubak` gỡ hẳn (kèm `SOURCE.md`,
-  `tests/nguon_ghim.rs`, LICENSE/NOTICE riêng của crate); `tsuguard-cli` + `fuzz/` dùng `tsubak` ghim `rev = 3bfd5c50…` (thẻ v0.11.0 -
+  `tests/nguon_ghim.rs`; LICENSE/NOTICE Apache-2.0 chuyển theo vector sang `testdata/tsubak/`); `tsuguard-cli` + `fuzz/` dùng `tsubak` ghim `rev = 3bfd5c50…` (thẻ v0.11.0 -
   chọn `rev` vì thẻ dời được); `deny.toml` `allow-git` chỉ repo tsulink; `cargo tree` không tokio/rustls/automerge.
   API đúng như phiếu - mã gọi chỉ bỏ dòng `use tsuguard_tsubak as tsubak`. Vector: bản sao trùng từng byte ở `testdata/tsubak/`, chạy lại
   qua API công khai (`tests/tsubak_vector.rs`, thử âm đỏ). `scripts/doi-chieu-tsubak.sh` (tsulink cục bộ `d8c413a` ⇄ bản ghim) ĐẠT cả có/không

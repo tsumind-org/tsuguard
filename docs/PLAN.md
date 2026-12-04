@@ -762,6 +762,7 @@ lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay tr
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),

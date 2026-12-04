@@ -1,0 +1,13 @@
+Tsu Guard - testdata/tsubak
+Copyright 2026 TsuMIND (formerly TsuDEV, "tsudev")
+
+Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+The files in this directory are copied unchanged from conformance/ of TsuLink (tsulink), Copyright 2026 TsuMIND, licensed
+under the Apache License, Version 2.0. tsubak-vectors-v1.json and verify_libsodium.py originally come from tsusync
+(formerly TsuDEV Sync), Copyright 2026 TsuMIND, relicensed by the copyright holder under Apache-2.0.
+
+The rest of Tsu Guard is licensed under the MIT License (see the repository root).
+
+The names "tsumind" / "TsuMIND" (and the former "tsudev" / "TsuDEV") and their logos are not licensed under the Apache
+License and may not be used to endorse or promote derived products without prior written permission.
