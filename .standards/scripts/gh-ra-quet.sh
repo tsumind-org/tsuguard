@@ -162,6 +162,14 @@ quet_sau() {
     (cd "$THU_MUC" && tsuguard scan --history --all --json > "$TMP/tg.json" 2>/dev/null)
     TG=$(jq -e '(.report.findings // .findings)|length' "$TMP/tg.json" 2>/dev/null || echo "-")
     echo "tsuguard scan --history --all: $TG phát hiện (chỉ đếm)"
+    if [[ "$TG" =~ ^[1-9][0-9]*$ ]]; then
+      # KN-0010: chỉ in vị trí (luật, tệp, dòng, commit) - KHÔNG in masked/context/giá trị - để phân biệt dương tính giả
+      jq -r '(.report.findings // .findings)[] | "  - \(.rule // .rule_id // "?")  \(.path // .file // "?"):\(.line // "?")  \((.commit // "") | tostring | .[0:12])"' \
+        "$TMP/tg.json" 2>/dev/null | head -50
+      if [ -f "$THU_MUC/.gitleaks.toml" ] && grep -q '^\[\[allowlists\]\]\|^\[allowlist\]' "$THU_MUC/.gitleaks.toml" && [ ! -f "$THU_MUC/.tsuguard.toml" ]; then
+        echo "  GỢI Ý: .gitleaks.toml có allowlist nhưng thiếu .tsuguard.toml tương ứng (SECURITY_BASELINE 4.5 điểm 5, KN-0010) - tsuguard không đọc allowlist gitleaks"
+      fi
+    fi
   else echo "tsuguard: không có trên máy - bỏ qua"; fi
   case "$GL" in -|0) ;; sai-sha) VI_PHAM+=("gitleaks sai sha256 ghim") ;; *) VI_PHAM+=("gitleaks: $GL phát hiện trong lịch sử (HARD STOP 4(c))") ;; esac
   case "$TG" in -|0) ;; *) VI_PHAM+=("tsuguard: $TG phát hiện trong lịch sử (HARD STOP 4(c))") ;; esac

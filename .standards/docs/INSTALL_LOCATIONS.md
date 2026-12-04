@@ -1,4 +1,4 @@
-# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.1.0)
+# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.1.1)
 
 > **Bắt buộc cho mọi phần mềm, app, trò chơi, công cụ chạy trên máy người dùng của hệ TsuMIND** (chủ dự án 02/12/2026, quyết định
 > D-NB3 phiếu `20261202-NB1`, Phase CN2, bộ quy ước v13.22.0). Mục tiêu: mọi sản phẩm cài ở **cùng một kiểu chỗ** trên ổ hệ thống, theo
@@ -96,6 +96,12 @@ theo người dùng ở bản phát hành kế tiếp, kèm bước chuyển m�
   liệt kê, nén, sao lưu (kể cả `.tsubak`), gửi báo cáo chẩn đoán hay đặt trình theo dõi tệp trên thư mục cha `tsumind/`. Đường dẫn dựng
   bằng một hàm duy nhất trả về `<gốc>/tsumind/<sp>` (mẫu tsuguard `crates/tsuguard-agent/src/paths.rs`), không ghép chuỗi rải rác.
   Test: hàm xuất/sao lưu từ chối đường dẫn nằm ngoài `<sp>/` (cả `..` và liên kết tượng trưng).
+  **Kiểm "không theo liên kết" ở MỌI chặng** (từ v1.1.1, phiếu KN-0011): `symlink_metadata` trên tệp lá KHÔNG đủ - nếu một thư mục con
+  bên dưới `<sp>/` là liên kết, `read_dir`/`open` vẫn đi theo nó ra ngoài. Đường dẫn tương đối chỉ gồm thành phần thường (Rust:
+  `Component::Normal`; không `..`, không gốc tuyệt đối), và từng chặng từ `<sp>/` tới tệp lá kiểm không phải liên kết trước khi
+  đọc/liệt kê (mẫu tsuguard `crates/tsuguard-cli/src/export.rs` hàm `inside`). Không dựa vào `canonicalize` + `starts_with` (hỏng khi gốc
+  chính đáng là liên kết, lệch tiền tố `\\?\` trên Windows). Test `MUST` có ca "thư mục con là liên kết trỏ ra thư mục cha" (vd. trỏ tới
+  `~/.config/tsumind/`) và chứng minh thử âm đỏ. Cửa sổ TOCTOU nhỏ giữa kiểm và mở được chấp nhận (dữ liệu do chính người dùng sở hữu).
 
 ## 6. Đổi vị trí của app đã phát hành
 

@@ -125,7 +125,7 @@
 | [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) | Chọn ngôn ngữ theo loại project; ngôn ngữ mạnh, kiến trúc bảo mật, thứ tự nền tảng Website → Windows → Android (ADR-0009) | Bất khả xâm phạm |
 | [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md) | Hạ tầng 0 đồng | Bất khả xâm phạm |
 | [`PACKAGING.md`](PACKAGING.md) | Phân phối, cài bằng lệnh, ký gói | Bất khả xâm phạm |
-| [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) | Cài không bị chặn: cửa hàng, ký mã, notarize, chống báo nhầm, hồ sơ nền tảng | Bất khả xâm phạm |
+| [`DISTRIBUTION_TRUST.md`](DISTRIBUTION_TRUST.md) | Cài không bị chặn: cửa hàng, ký mã, notarize, chống báo nhầm, hồ sơ nền tảng, tuyên bố liên tục khoá ký (2.1) | Bất khả xâm phạm |
 | [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) | Chính sách sản phẩm: mặc định theo hệ thống, không quảng cáo, Pro/Ủng hộ, huy hiệu, iOS, website có hình/video, dữ liệu chỉ ở thiết bị, mục đích đăng nhập | Bất khả xâm phạm |
 | [`APP_INTEGRITY.md`](APP_INTEGRITY.md) | Toàn vẹn ứng dụng: bản kê có chữ ký, bắt buộc cập nhật (modal khoá), huy hiệu bản cũ, cập nhật một chạm, làm rối mã PRIVATE an toàn với antivirus | Bất khả xâm phạm |
 | [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md) | Vị trí cài đặt và dữ liệu chuẩn: cài theo người dùng (không UAC), thư mục `TsuMIND\<Sp>` theo hệ điều hành, cấm Documents/OneDrive, tắt sao lưu đám mây | Bất khả xâm phạm |

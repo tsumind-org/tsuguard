@@ -1,4 +1,4 @@
-# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.5.0)
+# PHÂN PHỐI TIN CẬY - CÀI ĐẶT KHÔNG BỊ CHẶN (v1.6.0)
 
 > Mọi sản phẩm TsuMIND phát hành thành tệp cài `MUST` đến tay người dùng qua kênh mà hệ điều hành, trình duyệt và
 > phần mềm diệt virus đã tin, với chữ ký và nguồn gốc kiểm chứng được. Tài liệu này quy định kênh theo từng nền tảng
@@ -119,6 +119,23 @@ theo [`PRODUCT_POLICY.md`](PRODUCT_POLICY.md) mục 2.1, để đầu 2027 chỉ
 5. Trình cập nhật trong app `MUST` kiểm chữ ký (hoặc SHA-256 từ nguồn đã ký) trước khi chạy tệp tải về, chỉ tải qua
    HTTPS, không hạ cấp phiên bản.
 6. OpenSSF Scorecard >= 7 và OpenSSF Best Practices "passing" cho repo mã nguồn mở.
+
+### 2.1. Tuyên bố liên tục khoá ký (`MUST` khi đổi tên/định danh, từ v1.6.0, P7-T03, D-06)
+
+Đổi tên (TsuDEV ⇒ TsuMIND, đổi repo/định danh gói) `MUST NOT` đổi khoá ký. Để người dùng tin bản phát hành dưới tên mới
+là của cùng chủ dự án (rủi ro RK-07), mỗi sản phẩm có khoá ký phát hành `MUST` công bố một **Tuyên bố liên tục khoá**:
+
+1. Tệp `<ma-san-pham>.json` theo khuôn [`templates/lien-tuc-khoa/`](../templates/lien-tuc-khoa/README.md) (`v: 1`,
+   `type: tsumind-key-continuity`): tên cũ/mới, repo cũ/mới, ngày hiệu lực, câu tuyên bố, và MỌI khoá ký công khai
+   đang dùng (`minisign` - updater Tauri, `ed25519` - khoá thô, `openpgp` - kho gói) kèm vân tay, `changed: false`.
+2. Tệp được ký bằng **chính từng khoá** nó liệt kê (chữ ký tách `<ma>.json.<id-khoá>.sig`), chạy trong CI với
+   Environment `production` (chủ dự án duyệt) hoặc do chủ dự án ký bằng khoá ngoại tuyến. Agent `MUST NOT` chạm khoá riêng.
+3. Công bố tại `https://tsumind.com/.well-known/tsumind/key-continuity/` (tên cũ `tsudev.com` chuyển hướng 301 giữ đường
+   dẫn - đăng song song G7) và tóm tắt vân tay + lệnh kiểm trên `/security` (phiếu `WEB` tới repo website chính).
+4. Cổng: `scripts/kiem-lien-tuc-khoa.py <tệp>` thoát 0 (khuôn, vân tay tính lại, đủ chữ ký đúng từng byte) - website
+   chạy trong CI trước khi deploy; repo sản phẩm chạy `--nhap` khi soạn. Sửa tệp sau khi ký ⇒ ký lại toàn bộ.
+5. Không dùng tuyên bố để xoay khoá; xoay khoá là việc riêng, ký chéo khoá cũ ⇒ khoá mới (P7-T08), chủ dự án quyết.
+6. Sản phẩm chỉ phát hành qua cửa hàng (khoá do cửa hàng giữ) ghi "không áp dụng" trong phiếu, không cần tệp.
 
 ## 3. Chống và gỡ báo nhầm antivirus (MUST)
 
