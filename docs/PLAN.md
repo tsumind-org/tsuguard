@@ -723,13 +723,20 @@ thật ⇒ kiểm ở P7.
       (có/không dữ liệu cũ, chép dở thì chạy lại, lịch sử kiểm toàn vẹn đạt sau chép) - xong 04/12/2026: `paths::tests` (Windows +
       XDG), `migrate::tests` (6), `keystore::tests::chep_sang_cho_moi_lich_su_van_toan_ven`, `blob_dpapi_chep_sang_cho_moi_mo_duoc`.
       PR riêng (`INSTALL_LOCATIONS.md` 6.3) nhánh `feat/dp-0003-vi-tri-du-lieu`; phần 2.7 dưới đây ở PR sau
-- [ ] Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): `update install` chạy bộ cài NSIS im lặng (`/S`, currentUser) thay vì mở giao diện;
+- [x] Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): `update install` chạy bộ cài NSIS im lặng (`/S`, currentUser) thay vì mở giao diện;
       Scoop/winget ⇒ khay gọi ngầm `scoop update tsuguard` / `winget upgrade --id ... --silent`, CLI in lệnh; khay: tiến trình % + dung
       lượng + Huỷ trong modal, lỗi ⇒ một câu + Thử lại + Tải thủ công (KHÔNG tự mở trình duyệt), tự khởi động lại khay, daemon/hook chờ
-      xong việc dài; dọn tệp tạm khi huỷ/lỗi
-- [ ] Test năm ca (a)-(e) (gói hợp lệ cài + mở lại; SHA-256 sai; chữ ký sai; phiên bản ≤ bản chạy; huỷ giữa chừng không sót tệp) với
-      khoá ký THỬ (không phải khoá phát hành) ⇒ `app-integrity.json` `silent_update: true`
-- [ ] `network-egress.json`, `THREAT_MODEL.md` (cài ngầm, đường dẫn mới), `PRIVACY.md` nếu nói tới đường dẫn dữ liệu
+      xong việc dài; dọn tệp tạm khi huỷ/lỗi - xong 04/12/2026: lõi `tsuguard_core::update::apply` (kiểm chữ ký + phiên bản trước khi
+      tải, tiến trình, huỷ, cỡ + SHA-256, xoá tệp tạm); CLI `install --progress-json --tray` + `update finish` (bản chép của CLI trong
+      `Cache\update\<bản>` chờ khay thoát, kiểm lại SHA-256, NSIS `/S`, mở lại khay `--resume`/`--update-failed`); Scoop ⇒ helper gọi ngầm
+      `scoop update tsuguard`, CLI tay in lệnh; winget = cùng bộ cài GitHub (ARCHITECTURE mục 8). Khay: modal % + MB + Huỷ, lỗi một câu +
+      Thử lại + Tải thủ công (không tự mở trình duyệt), bộ lọc giữ qua lần mở lại, khoá Xuất dữ liệu khi đang cập nhật. Daemon chạy trong
+      WSL không bị bộ cài Windows chạm
+- [x] Test năm ca (a)-(e) (gói hợp lệ cài + mở lại; SHA-256 sai; chữ ký sai; phiên bản ≤ bản chạy; huỷ giữa chừng không sót tệp) với
+      khoá ký THỬ (không phải khoá phát hành) ⇒ `app-integrity.json` `silent_update: true` - xong 04/12/2026: `update::apply::tests`
+      `a_`..`e_` (Linux + Windows gốc NTFS), phần cài + mở lại `update_cmd::tests::a_cai_ngam_roi_mo_lai_khay`; hợp đồng CLI ⇄ khay
+      `testdata/hop-dong/update-install-events.jsonl` (test hai phía); Vitest + Playwright/axe modal
+- [x] `network-egress.json`, `THREAT_MODEL.md` (cài ngầm, đường dẫn mới), `PRIVACY.md` nếu nói tới đường dẫn dữ liệu
 - [x] Sau gộp: cài lại CLI + khởi động lại daemon, kiểm chép thật trên máy này (posture 0 IOC, lịch sử toàn vẹn) - xong 04/12/2026
       (PR #39): WSL chép `~/.local/share/tsuguard` + `~/.config/tsuguard`, 147 mục toàn vẹn, DPAPI mở được, mốc neo Windows nhận lại
       (`wsl-f429...`), 0 IOC, daemon `active`. Lỗi lộ ra: bản WSL ghi `Data\anchors` TRƯỚC khi `tsuguard.exe` gốc chạy ⇒ chỗ mới Windows
@@ -747,6 +754,9 @@ lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay tr
       aarch64" thay vì `Exec format error` (đánh đổi một target x64, ADR-0009 2.2.1 bộ quy ước - `docs/vi/PHAT-TRIEN.md` mục 1)
       - xong 03/12/2026: probe thêm `arch=$(uname -m)`; kiến trúc gói đọc từ header ELF (`e_machine`, chỉ ELF64 LE x86_64/aarch64,
       khác ⇒ từ chối khi nạp); lệch ⇒ `install`/`sync` không đặt gì, không ghi `wsl.json`, giữ bản đang chạy; `--all` vẫn làm các bản khác
+- [ ] Cập nhật một chạm với gói thật (Phase DP-0003 ⇒ P7): `bundle` NSIS `installMode: "currentUser"`, tệp khay `tsuguard-tray.exe`
+      (`update_cmd::TRAY_STEM`), bộ cài `/S` chờ/thoát khay đang chạy; kiểm tay trên Windows thật: không UAC, không cửa sổ bộ cài, khay
+      mở lại đúng cửa sổ, `--update-failed` khi bộ cài lỗi, gỡ không xoá dữ liệu; kênh Scoop `scoop update` ngầm
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng

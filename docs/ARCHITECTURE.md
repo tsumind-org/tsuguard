@@ -210,6 +210,16 @@ Khoá DPAPI không gắn đường dẫn (entropy cố định) ⇒ blob chép s
 - Không thư mục nào ở Documents/Desktop/OneDrive; không `HKLM`; tệp xuất `.tsubak` do người dùng chọn qua hộp chọn tệp (luật 5).
 - Đổi chỗ: bản dev đang chạy thật trên máy này (daemon, lịch sử HMAC, `config.toml`) ⇒ chép một lần như trên (mục 6, làm dù chưa phát
   hành để không mất lịch sử pháp y).
-- Cập nhật một chạm (`APP_INTEGRITY.md` 2.7): hiện `tsuguard update install` mở bộ cài có giao diện và khay mở trình duyệt khi lỗi ⇒
-  chưa đạt; sửa ở Phase DP-0003. `app-integrity.json`: `install_scope: "per-user"`; `silent_update` khai `true` khi luồng 2.7 + test
-  (a)-(e) xong.
+- Cập nhật một chạm (`APP_INTEGRITY.md` 2.7, xong ở Phase DP-0003): "Cập nhật ngay" trong modal khoá ⇒ khay chạy
+  `tsuguard update install --progress-json --tray <khay>` (CLI vẫn là client mạng duy nhất) ⇒ lõi `tsuguard_core::update::apply`:
+  `release.json` ký bằng khoá phát hành ghim + phiên bản = `latest` và > bản đang chạy ⇒ tải vào `Cache\update\<bản>` với tiến trình
+  (sự kiện JSON mỗi dòng, mẫu `testdata/hop-dong/update-install-events.jsonl`) + Huỷ (`cancel` qua stdin, xoá tệp tạm) ⇒ cỡ + SHA-256 ⇒
+  CLI chép chính nó thành `tsuguard-update-helper.exe` trong thư mục tải và chạy `update finish` (tệp đang chạy trong thư mục chương
+  trình không ghi đè được), báo `handoff`; khay thoát ⇒ ống stdin đóng ⇒ helper kiểm lại SHA-256, chạy bộ cài NSIS `/S` (theo người
+  dùng: không UAC, không cửa sổ), rồi mở lại khay `--resume` (cửa sổ chính; bộ lọc cảnh báo giữ ở localStorage) hoặc `--update-failed`
+  (modal báo một câu + Thử lại + Tải thủ công). Lỗi ở mọi bước: một câu theo loại + Thử lại + Tải thủ công, KHÔNG tự mở trình duyệt.
+  Kênh Scoop: helper gọi ngầm `scoop update tsuguard` (không ghi đè tệp Scoop quản lý); CLI chạy tay in lệnh Scoop. **winget**: cùng bộ
+  cài NSIS của GitHub Release, không phân biệt được từ đường dẫn ⇒ đi luồng GitHub (bộ cài tự cập nhật mục "Programs" mà winget đọc, không
+  ghi đè tệp do winget quản lý). Daemon chạy trong WSL không bị bộ cài Windows chạm tới; khay khoá nút Xuất dữ liệu khi đang cập nhật.
+  P7: bật `bundle` NSIS `installMode: "currentUser"`, tên tệp khay `tsuguard-tray.exe`, kiểm tay trên Windows thật (không UAC, không cửa
+  sổ bộ cài, khay mở lại, gỡ không xoá dữ liệu).

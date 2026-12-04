@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import type { Api } from "./api";
 import { MIN_PASSWORD, passwordLength } from "./Gate";
 import { createMockApi, mockGate } from "./mockApi";
+import type { UpdateProgress, UpdateResult } from "./types";
 
 /** Bảng nguyên văn APP_INTEGRITY 2.2 của bộ quy ước (cùng nguồn mà test Rust `lock_text_in` đối chiếu). */
 function standardRow(label: string): [string, string] {
@@ -101,14 +102,71 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     expect(secondary).toHaveFocus();
   });
 
-  it("Cập nhật ngay ⇒ báo kết quả (chưa tự cài được ⇒ mở trang tải)", async () => {
+  it("Cập nhật ngay lỗi ⇒ một câu + Thử lại + Tải thủ công; KHÔNG tự mở trình duyệt", async () => {
     const api = createMockApi({ gate: "warning" });
     const spy = vi.spyOn(api, "updateNow");
+    const open = vi.spyOn(api, "openUpdatePage");
     const { user } = setup(api);
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Cập nhật ngay" }));
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(await within(dialog).findByText(/Đã mở trang tải bản mới trong trình duyệt/)).toBeInTheDocument();
+    expect(await within(dialog).findByText("Bản này chưa tự cập nhật được. Hãy tải bản mới thủ công.")).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    const retry = within(dialog).getByRole("button", { name: "Thử lại" });
+    expect(retry).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Tải thủ công" }));
+    expect(open).toHaveBeenCalledWith("https://github.com/tsumind-org/tsuguard/releases/latest");
+    await user.click(retry);
+    expect(spy).toHaveBeenCalledTimes(2);
+    // Modal vẫn khoá suốt luồng.
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it("Tiến trình % + dung lượng + Huỷ ⇒ về modal, không đổi gì", async () => {
+    const api = createMockApi({ gate: "warning" });
+    let emit: (ev: UpdateProgress) => void = () => {};
+    let finish: (r: UpdateResult) => void = () => {};
+    vi.spyOn(api, "onUpdateProgress").mockImplementation((listener) => {
+      emit = listener;
+      return Promise.resolve(() => {});
+    });
+    vi.spyOn(api, "updateNow").mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    const cancel = vi.spyOn(api, "cancelUpdate").mockImplementation(() => {
+      finish({ mode: "error", kind: "cancelled", manual_url: "https://github.com/tsumind-org/tsuguard/releases/latest" });
+      return Promise.resolve();
+    });
+    const { user } = setup(api);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cập nhật ngay" }));
+    await act(async () => emit({ event: "progress", stage: "downloading", done: 5 * 1024 * 1024, total: 10 * 1024 * 1024 }));
+    const bar = within(dialog).getByRole("progressbar", { name: "Tiến trình tải bản mới" });
+    expect(bar).toHaveAttribute("value", "50");
+    expect(within(dialog).getByText("50% · 5.0 / 10.0 MB")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Xuất dữ liệu" })).toBeDisabled();
+    await user.click(within(dialog).getByRole("button", { name: "Huỷ" }));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(await within(dialog).findByText("Đã huỷ cập nhật. Chưa có gì thay đổi.")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("progressbar")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Cập nhật ngay" })).toBeEnabled();
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it("Gói đạt kiểm ⇒ báo đang cài, tự mở lại; mở lại sau lần cài hỏng ⇒ báo ngay", async () => {
+    const api = createMockApi({ gate: "warning" });
+    vi.spyOn(api, "updateNow").mockResolvedValue({ mode: "handoff" });
+    const { user } = setup(api);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cập nhật ngay" }));
+    expect(await within(dialog).findByText(/Tsu Guard sẽ tự mở lại/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cập nhật ngay" })).toBeDisabled();
+    cleanup();
+
+    const again = createMockApi({ gate: "warning" });
+    vi.spyOn(again, "updateFailedBefore").mockResolvedValue(true);
+    setup(again);
+    const d2 = await screen.findByRole("alertdialog");
+    expect(await within(d2).findByText(/Cài bản mới chưa thành công/)).toBeInTheDocument();
+    expect(within(d2).getByRole("button", { name: "Tải thủ công" })).toBeInTheDocument();
   });
 
   it("Xuất dữ liệu từ modal: mật khẩu ngắn/lệch bị chặn, đúng ⇒ gửi một lần rồi xoá ô nhập", async () => {

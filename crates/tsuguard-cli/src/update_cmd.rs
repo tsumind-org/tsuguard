@@ -8,12 +8,15 @@ use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tsuguard_agent::paths;
-use tsuguard_core::update::{self, AppVersion, Channel, Gate, Manifest, keys, manifest, release};
+use tsuguard_core::update::{
+    self, AppVersion, Channel, Gate, Manifest, RELEASES_URL, apply, is_trusted_page, keys,
+    manifest, release,
+};
 
-const USAGE: &str =
-    "cách dùng: tsuguard update status [--json] | check [--json] | install [--download-only]";
+const USAGE: &str = "cách dùng: tsuguard update status [--json] | check [--json] | install [--download-only] [--progress-json] [--tray <khay>]";
 /// Hạn mỗi lần GET của E1 (APP_INTEGRITY 2.2: 5 giây).
 const E1_TIMEOUT: Duration = Duration::from_secs(5);
 /// Hạn tải gói (E2).
@@ -45,7 +48,8 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
                 Err(e) => report(&ctx, &c, Some(&e), json),
             }
         }
-        Some("install") => install(args.iter().any(|a| a == "--download-only")),
+        Some("install") => install(&InstallOpts::parse(args.get(1..).unwrap_or_default())?),
+        Some("finish") => finish(args.get(1..).unwrap_or_default()),
         _ => Err(USAGE.into()),
     }
 }
@@ -338,14 +342,165 @@ fn stamp(secs: i64) -> String {
     )
 }
 
-/// E2: tải gói đã ký, kiểm, rồi (trừ `--download-only`) mở bộ cài cho người dùng tự cài.
-fn install(download_only: bool) -> Result<ExitCode, String> {
+/// Tuỳ chọn `update install`.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct InstallOpts {
+    download_only: bool,
+    /// Khay gọi: in tiến trình dạng JSON mỗi dòng, nhận `cancel` qua stdin.
+    progress_json: bool,
+    /// Khay cần mở lại sau khi cài (đường dẫn tệp khay đang chạy).
+    tray: Option<PathBuf>,
+}
+
+impl InstallOpts {
+    fn parse(args: &[String]) -> Result<Self, String> {
+        let mut o = Self::default();
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--download-only" => o.download_only = true,
+                "--progress-json" => o.progress_json = true,
+                "--tray" => o.tray = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
+                _ => return Err(USAGE.into()),
+            }
+        }
+        Ok(o)
+    }
+}
+
+/// Tên tệp khay được phép mở lại (không chạy tệp tuỳ ý qua `--tray`).
+const TRAY_STEM: &str = "tsuguard-tray";
+
+fn valid_tray(p: &Path) -> bool {
+    p.is_absolute() && p.file_stem().is_some_and(|s| s == TRAY_STEM)
+}
+
+/// Đầu ra của `install`: dòng chữ cho người, hoặc JSON mỗi dòng cho khay (hợp đồng `apps/tray/src-tauri/src/update_gate.rs`).
+struct Out {
+    json: bool,
+    last_pct: Option<u64>,
+}
+
+impl Out {
+    fn event(&self, v: serde_json::Value) {
+        if self.json {
+            println!("{v}");
+            let _ = std::io::stdout().flush();
+        }
+    }
+
+    fn step(&mut self, s: apply::Step) {
+        match s {
+            apply::Step::Verifying => {
+                self.event(step_json(s));
+                if !self.json {
+                    println!("Đang kiểm chữ ký gói phát hành…");
+                }
+            }
+            apply::Step::Downloading { done, total } => {
+                let pct = done.saturating_mul(100).checked_div(total).unwrap_or(0);
+                if self.last_pct == Some(pct) {
+                    return;
+                }
+                self.last_pct = Some(pct);
+                self.event(step_json(s));
+                if !self.json {
+                    print!("\rĐang tải: {pct}% ({} / {} KB)", done / 1024, total / 1024);
+                    let _ = std::io::stdout().flush();
+                }
+            }
+            apply::Step::Verified => {
+                self.event(step_json(s));
+                if !self.json {
+                    println!("\n✅ Gói đạt chữ ký + SHA-256 + phiên bản mới hơn.");
+                }
+            }
+        }
+    }
+
+    /// Lỗi: khay hiện một câu theo `kind` + Thử lại + Tải thủ công (KHÔNG tự mở trình duyệt - APP_INTEGRITY 2.7).
+    fn fail(&self, kind: &str, detail: &str, manual: &str) -> Result<ExitCode, String> {
+        if self.json {
+            self.event(error_json(kind, detail, manual));
+            Ok(ExitCode::from(1))
+        } else {
+            Err(format!("{detail}. Tải thủ công: {manual}"))
+        }
+    }
+}
+
+/// Sự kiện tiến trình - hợp đồng với khay, mẫu chung `testdata/hop-dong/update-install-events.jsonl`.
+fn step_json(s: apply::Step) -> serde_json::Value {
+    match s {
+        apply::Step::Verifying => serde_json::json!({"event": "progress", "stage": "verifying"}),
+        apply::Step::Downloading { done, total } => {
+            serde_json::json!({"event": "progress", "stage": "downloading", "done": done, "total": total})
+        }
+        apply::Step::Verified => serde_json::json!({"event": "progress", "stage": "verified"}),
+    }
+}
+
+fn error_json(kind: &str, detail: &str, manual: &str) -> serde_json::Value {
+    serde_json::json!({"event": "error", "kind": kind, "detail": detail, "manual_url": manual})
+}
+
+/// Khay gửi `cancel` qua stdin; stdin đóng (khay chết) cũng là huỷ.
+fn watch_cancel(flag: Arc<AtomicBool>) {
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let stdin = std::io::stdin();
+        loop {
+            line.clear();
+            match stdin.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) if line.trim() == "cancel" => break,
+                Ok(_) => {}
+            }
+        }
+        flag.store(true, Ordering::SeqCst);
+    });
+}
+
+/// `Fetch` thật: E2 qua `open`/`get` (kiểm miền mọi bước chuyển hướng).
+struct Http(ureq::Agent);
+
+impl apply::Fetch for Http {
+    fn bytes(&mut self, url: &str, cap: u64) -> Result<Vec<u8>, String> {
+        get(&self.0, url, cap, None, true)
+    }
+    fn stream(&mut self, url: &str) -> Result<Box<dyn std::io::Read + '_>, String> {
+        Ok(Box::new(
+            open(&self.0, url, None, true)?.into_body().into_reader(),
+        ))
+    }
+}
+
+/// E2: tải gói đã ký + kiểm (lõi `update::apply`), rồi giao cho `update finish` cài ngầm (APP_INTEGRITY 2.7).
+fn install(opts: &InstallOpts) -> Result<ExitCode, String> {
     let ctx = Ctx::current();
+    let mut out = Out {
+        json: opts.progress_json,
+        last_pct: None,
+    };
     if ctx.platform != "windows" {
-        return Err("chỉ chạy trên Windows; bản trong WSL cập nhật bằng `tsuguard.exe wsl sync` (ADR-0011).".into());
+        return out.fail(
+            "unsupported",
+            "chỉ chạy trên Windows; bản trong WSL cập nhật bằng `tsuguard.exe wsl sync` (ADR-0011)",
+            RELEASES_URL,
+        );
+    }
+    if let Some(t) = &opts.tray
+        && !valid_tray(t)
+    {
+        return Err(format!(
+            "--tray phải là đường dẫn tuyệt đối tới {TRAY_STEM}"
+        ));
     }
     let floor = ctx.cached(now()).stale.map(|m| m.issued_at);
-    let fresh = ctx.check(floor)?;
+    let fresh = match ctx.check(floor) {
+        Ok(m) => m,
+        Err(e) => return out.fail("network", &e, RELEASES_URL),
+    };
     let Gate::UpdateRequired {
         current,
         latest,
@@ -353,90 +508,289 @@ fn install(download_only: bool) -> Result<ExitCode, String> {
         ..
     } = ctx.gate(Some(&fresh))
     else {
-        println!("✅ Không có bản mới hơn để cài.");
+        out.event(serde_json::json!({"event": "current"}));
+        if !opts.progress_json {
+            println!("✅ Không có bản mới hơn để cài.");
+        }
         return Ok(ExitCode::SUCCESS);
     };
+    let manual = if is_trusted_page(&url) {
+        url.as_str()
+    } else {
+        RELEASES_URL
+    };
+    let cancel = Arc::new(AtomicBool::new(false));
+    if opts.progress_json {
+        watch_cancel(cancel.clone());
+    }
     if ctx.channel == Channel::Scoop {
-        println!("Bản này cài bằng Scoop - cập nhật bằng: scoop update tsuguard");
-        return Ok(ExitCode::from(1));
+        // Tệp do Scoop quản lý ⇒ không tự ghi đè; khay gọi ngầm `scoop update` sau khi thoát, CLI chỉ in lệnh.
+        let (Some(tray), Some(scoop)) = (&opts.tray, scoop_cmd()) else {
+            println!("Bản này cài bằng Scoop - cập nhật bằng: scoop update tsuguard");
+            return Ok(ExitCode::from(1));
+        };
+        let dir = ctx.downloads.join(latest.to_string());
+        apply::clean_root(&ctx.downloads);
+        return handoff(
+            &mut out,
+            &dir,
+            &["--scoop".into(), scoop.into_os_string()],
+            Some(tray),
+            opts.progress_json,
+            manual,
+        );
     }
     if keys::RELEASE.is_empty() {
-        return Err(format!(
-            "bản dựng này chưa ghim khoá ký gói phát hành nên không tự tải gói (ADR-0013 mục 5). Tải thủ công: {url}"
-        ));
+        return out.fail(
+            "unavailable",
+            "bản dựng này chưa ghim khoá ký gói phát hành nên không tự tải gói (ADR-0013 mục 5)",
+            manual,
+        );
     }
-    let agent = agent(E2_TIMEOUT);
-    let base = format!("{}/v{latest}", update::DOWNLOAD_BASE);
-    let rel = get(
-        &agent,
-        &format!("{base}/release.json"),
-        release::MAX_RELEASE_JSON_BYTES as u64,
-        None,
-        true,
-    )?;
-    let sig = get(
-        &agent,
-        &format!("{base}/release.json.sig"),
-        update::jws::MAX_SIGNATURE_BYTES as u64,
-        None,
-        true,
-    )?;
-    let verified =
-        release::verify(&rel, &sig, keys::RELEASE, latest, current).map_err(|e| e.to_string())?;
-
-    let dir = ctx.downloads.join(latest.to_string());
-    paths::create_private_dir(&dir).map_err(|e| format!("tạo {}: {e}", dir.display()))?;
-    let target = dir.join(&verified.installer.name);
-    download_checked(
-        &agent,
-        &format!("{base}/{}", verified.installer.name),
-        &verified.installer,
-        &target,
-    )?;
-    println!("✅ Đã tải và kiểm chữ ký + SHA-256: {}", target.display());
-    if download_only {
+    paths::create_private_dir(&ctx.downloads)
+        .map_err(|e| format!("tạo {}: {e}", ctx.downloads.display()))?;
+    let plan = apply::Plan {
+        keys: keys::RELEASE,
+        latest,
+        current,
+        base: format!("{}/v{latest}", update::DOWNLOAD_BASE),
+        root: ctx.downloads.clone(),
+    };
+    let mut http = Http(agent(E2_TIMEOUT));
+    let ready = match apply::apply(&plan, &mut http, &cancel, &mut |s| out.step(s)) {
+        Ok(r) => r,
+        Err(e) => return out.fail(e.kind.as_str(), &e.detail, manual),
+    };
+    if opts.download_only {
+        println!("✅ Đã tải và kiểm: {}", ready.installer.display());
         return Ok(ExitCode::SUCCESS);
     }
-    std::process::Command::new(&target)
-        .spawn()
-        .map_err(|e| format!("mở bộ cài: {e}"))?;
-    println!("Đã mở bộ cài Tsu Guard {latest} - làm theo hướng dẫn trên màn hình.");
+    let f = &ready.release.installer;
+    let dir = ready
+        .installer
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
+    let args = [
+        "--installer".into(),
+        ready.installer.clone().into_os_string(),
+        "--sha256".into(),
+        f.sha256.clone().into(),
+        "--size".into(),
+        f.size.to_string().into(),
+    ];
+    handoff(
+        &mut out,
+        &dir,
+        &args,
+        opts.tray.as_ref(),
+        opts.progress_json,
+        manual,
+    )
+}
+
+/// `scoop.cmd` của chính bản cài Scoop này (`...\scoop\apps\tsuguard\<bản>\tsuguard.exe` ⇒ `...\scoop\shims\scoop.cmd`).
+/// Không tra `PATH`.
+fn scoop_cmd() -> Option<PathBuf> {
+    let exe = paths::current_exe().ok()?;
+    let text = exe.to_string_lossy().replace('/', "\\");
+    let at = text.to_ascii_lowercase().find("\\scoop\\apps\\")?;
+    let root = text.get(..at + "\\scoop".len())?;
+    let cmd = PathBuf::from(format!("{root}\\shims\\scoop.cmd"));
+    cmd.is_file().then_some(cmd)
+}
+
+/// Chép chính CLI vào thư mục tải rồi chạy bản chép `update finish` (tệp đang chạy trong thư mục cài không ghi đè được).
+/// Bản chép chờ stdin đóng (khay + CLI này đã thoát) rồi mới cài.
+fn handoff(
+    out: &mut Out,
+    dir: &Path,
+    args: &[std::ffi::OsString],
+    tray: Option<&PathBuf>,
+    from_tray: bool,
+    manual: &str,
+) -> Result<ExitCode, String> {
+    let helper = dir.join(if cfg!(windows) {
+        "tsuguard-update-helper.exe"
+    } else {
+        "tsuguard-update-helper"
+    });
+    let spawned = (|| {
+        paths::create_private_dir(dir).map_err(|e| e.to_string())?;
+        let me = paths::current_exe().map_err(|e| e.to_string())?;
+        std::fs::copy(&me, &helper).map_err(|e| format!("chép {}: {e}", helper.display()))?;
+        let mut cmd = std::process::Command::new(&helper);
+        cmd.args(["update", "finish"]).args(args);
+        if let Some(t) = tray {
+            cmd.arg("--tray").arg(t);
+        }
+        // Từ khay: thừa hưởng stdin (ống của khay) ⇒ EOF khi khay thoát. Từ dòng lệnh: ống riêng, đóng khi CLI thoát.
+        cmd.stdin(if from_tray {
+            std::process::Stdio::inherit()
+        } else {
+            std::process::Stdio::piped()
+        })
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+            cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+        }
+        cmd.spawn().map_err(|e| format!("chạy bước cài: {e}"))
+    })();
+    if let Err(e) = spawned {
+        let _ = std::fs::remove_dir_all(dir);
+        return out.fail("disk", &e, manual);
+    }
+    out.event(serde_json::json!({"event": "handoff"}));
+    if !from_tray {
+        println!(
+            "Đang cài ngầm bản mới (không cần làm gì thêm). Lệnh `tsuguard` dùng lại được sau khoảng một phút."
+        );
+    }
     Ok(ExitCode::SUCCESS)
 }
 
-fn download_checked(
-    agent: &ureq::Agent,
-    url: &str,
-    file: &release::ReleaseFile,
-    target: &Path,
-) -> Result<(), String> {
-    let part = target.with_extension("part");
-    let result = (|| {
-        let mut reader = open(agent, url, None, true)?.into_body().into_reader();
-        let mut out =
-            std::fs::File::create(&part).map_err(|e| format!("ghi {}: {e}", part.display()))?;
-        let mut check = release::FileCheck::new(file);
-        let mut buf = vec![0u8; 64 * 1024];
-        loop {
-            let n = reader
-                .read(&mut buf)
-                .map_err(|e| format!("tải {url}: {e}"))?;
-            if n == 0 {
-                break;
+/// Tuỳ chọn `update finish` (nội bộ - chỉ `handoff` gọi).
+#[derive(Debug, Default)]
+struct FinishOpts {
+    installer: Option<PathBuf>,
+    sha256: Option<String>,
+    size: Option<u64>,
+    scoop: Option<PathBuf>,
+    tray: Option<PathBuf>,
+}
+
+impl FinishOpts {
+    fn parse(args: &[String]) -> Result<Self, String> {
+        let mut o = Self::default();
+        let mut it = args.iter();
+        let bad = || "update finish: đối số sai".to_string();
+        while let Some(a) = it.next() {
+            let v = it.next().ok_or_else(bad)?;
+            match a.as_str() {
+                "--installer" => o.installer = Some(v.into()),
+                "--sha256" => o.sha256 = Some(v.clone()),
+                "--size" => o.size = Some(v.parse().map_err(|_| bad())?),
+                "--scoop" => o.scoop = Some(v.into()),
+                "--tray" => o.tray = Some(v.into()),
+                _ => return Err(bad()),
             }
-            let chunk = buf.get(..n).unwrap_or_default();
-            check.update(chunk)?;
-            out.write_all(chunk).map_err(|e| e.to_string())?;
         }
-        out.sync_all().map_err(|e| e.to_string())?;
-        drop(out);
-        check.finish()?;
-        std::fs::rename(&part, target).map_err(|e| e.to_string())
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&part);
+        if o.tray.as_deref().is_some_and(|t| !valid_tray(t)) {
+            return Err(bad());
+        }
+        match (&o.installer, &o.scoop) {
+            (Some(_), None) if o.sha256.is_some() && o.size.is_some() => Ok(o),
+            (None, Some(s))
+                if s.to_string_lossy()
+                    .replace('/', "\\")
+                    .to_ascii_lowercase()
+                    .ends_with("\\scoop\\shims\\scoop.cmd") =>
+            {
+                Ok(o)
+            }
+            _ => Err(bad()),
+        }
     }
-    result
+}
+
+/// Hạn cho bộ cài/Scoop chạy xong.
+const FINISH_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// `update finish`: chờ stdin đóng ⇒ kiểm lại bộ cài ⇒ cài ngầm (`/S`, NSIS theo người dùng) hoặc `scoop update` ⇒ mở
+/// lại khay (`--resume`, hoặc `--update-failed` khi không thành).
+fn finish(args: &[String]) -> Result<ExitCode, String> {
+    let opts = FinishOpts::parse(args)?;
+    let _ = std::io::copy(&mut std::io::stdin().take(1 << 20), &mut std::io::sink());
+    // Cho tiến trình vừa thoát nhả tệp thực thi.
+    std::thread::sleep(Duration::from_millis(1500));
+    let ok = finish_with(&opts, &paths::cache_dir().join("update"));
+    if let Some(tray) = &opts.tray {
+        relaunch(tray, ok.is_ok());
+    }
+    ok.map(|()| ExitCode::SUCCESS)
+}
+
+fn finish_with(opts: &FinishOpts, root: &Path) -> Result<(), String> {
+    let mut cmd = if let Some(scoop) = &opts.scoop {
+        let system = std::env::var_os("SystemRoot")
+            .map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+        let mut c = std::process::Command::new(system.join("System32").join("cmd.exe"));
+        c.arg("/d")
+            .arg("/c")
+            .arg(scoop)
+            .args(["update", "tsuguard"]);
+        c
+    } else {
+        let (Some(installer), Some(sha256), Some(size)) =
+            (&opts.installer, &opts.sha256, opts.size)
+        else {
+            return Err("thiếu đối số".into());
+        };
+        // Chỉ chạy bộ cài nằm trong thư mục tải của chính Tsu Guard, và chỉ khi vẫn đúng bản đã kiểm.
+        let canon = std::fs::canonicalize(installer).map_err(|e| e.to_string())?;
+        let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
+        if !canon.starts_with(&root) {
+            return Err("bộ cài nằm ngoài thư mục tải của Tsu Guard".into());
+        }
+        let name = canon
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        apply::recheck(
+            &canon,
+            &release::ReleaseFile {
+                name,
+                sha256: sha256.clone(),
+                size,
+            },
+        )?;
+        silent_installer(&canon)
+    };
+    cmd.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("chạy bộ cài: {e}"))?;
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(st)) if st.success() => return Ok(()),
+            Ok(Some(st)) => return Err(format!("bộ cài thoát {st}")),
+            Ok(None) if start.elapsed() < FINISH_TIMEOUT => {
+                std::thread::sleep(Duration::from_millis(250))
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                return Err("bộ cài quá hạn".into());
+            }
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+/// Bộ cài NSIS theo người dùng (`installMode: "currentUser"`), `/S` = im lặng: không cửa sổ, không UAC.
+fn silent_installer(installer: &Path) -> std::process::Command {
+    let mut c = std::process::Command::new(installer);
+    c.arg("/S");
+    c
+}
+
+fn relaunch(tray: &Path, ok: bool) {
+    let mut c = std::process::Command::new(tray);
+    c.arg(if ok { "--resume" } else { "--update-failed" })
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let _ = c.spawn();
 }
 
 /// Agent HTTP: chỉ https, không tự theo chuyển hướng (tự theo trong `open` để kiểm miền), không User-Agent/Accept tự
@@ -608,6 +962,178 @@ mod tests {
             "release-assets.githubusercontent.com"
         );
         assert_eq!(host_of("https://tsumind.com"), "tsumind.com");
+    }
+
+    /// Hợp đồng với khay: các dòng CLI in ra trùng mẫu chung (khay đọc cùng tệp - `update_gate::tests`).
+    #[test]
+    fn hop_dong_su_kien_cai_khop_mau_chung() {
+        let want: Vec<serde_json::Value> =
+            include_str!("../../../testdata/hop-dong/update-install-events.jsonl")
+                .lines()
+                .map(|l| serde_json::from_str(l).unwrap_or_default())
+                .collect();
+        let url = "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501";
+        let got = vec![
+            step_json(apply::Step::Verifying),
+            step_json(apply::Step::Downloading {
+                done: 0,
+                total: 1000,
+            }),
+            step_json(apply::Step::Downloading {
+                done: 1000,
+                total: 1000,
+            }),
+            step_json(apply::Step::Verified),
+            serde_json::json!({"event": "handoff"}),
+            error_json("integrity", "SHA-256 của tệp tải về khác bản đã ký", url),
+            serde_json::json!({"event": "current"}),
+        ];
+        assert_eq!(got, want);
+        for v in &got {
+            assert!(!v.to_string().contains('\n'));
+        }
+    }
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| (*x).to_string()).collect()
+    }
+
+    #[test]
+    fn doi_so_install_va_finish_chat() {
+        let o = InstallOpts::parse(&s(&["--progress-json", "--tray", "/opt/tsuguard-tray"]))
+            .unwrap_or_default();
+        assert!(o.progress_json && !o.download_only);
+        assert_eq!(o.tray, Some(PathBuf::from("/opt/tsuguard-tray")));
+        assert!(InstallOpts::parse(&s(&["--tray"])).is_err());
+        assert!(InstallOpts::parse(&s(&["--la"])).is_err());
+        // Khay chỉ đúng tên `tsuguard-tray`, đường dẫn tuyệt đối.
+        assert!(valid_tray(Path::new(if cfg!(windows) {
+            r"C:\P\tsuguard-tray.exe"
+        } else {
+            "/p/tsuguard-tray"
+        })));
+        assert!(!valid_tray(Path::new("tsuguard-tray")));
+        assert!(!valid_tray(Path::new("/p/calc")));
+        // finish: đủ bộ ba của bộ cài, hoặc đúng `shims\scoop.cmd`; khay lạ ⇒ từ chối.
+        assert!(
+            FinishOpts::parse(&s(&["--installer", "/x", "--sha256", "ab", "--size", "3"])).is_ok()
+        );
+        assert!(FinishOpts::parse(&s(&["--installer", "/x", "--sha256", "ab"])).is_err());
+        assert!(FinishOpts::parse(&s(&["--scoop", r"C:\u\scoop\shims\scoop.cmd"])).is_ok());
+        assert!(FinishOpts::parse(&s(&["--scoop", r"C:\evil.cmd"])).is_err());
+        assert!(
+            FinishOpts::parse(&s(&[
+                "--scoop",
+                r"C:\u\scoop\shims\scoop.cmd",
+                "--tray",
+                "/p/calc"
+            ]))
+            .is_err()
+        );
+        // Cài im lặng: đúng một cờ `/S` (NSIS theo người dùng - không cửa sổ, không UAC).
+        let c = silent_installer(Path::new("setup.exe"));
+        assert_eq!(
+            c.get_args().collect::<Vec<_>>(),
+            vec![std::ffi::OsStr::new("/S")]
+        );
+    }
+
+    /// Ghi script qua tiến trình con (tránh ETXTBSY - xem `tests/common/mod.rs`).
+    #[cfg(unix)]
+    fn ghi_thuc_thi(path: &Path, body: &str) -> Result<(), String> {
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", "cat > \"$1\" && chmod 700 \"$1\"", "sh"])
+            .arg(path)
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        child
+            .stdin
+            .take()
+            .ok_or("stdin")?
+            .write_all(body.as_bytes())
+            .map_err(|e| e.to_string())?;
+        child
+            .wait()
+            .map_err(|e| e.to_string())?
+            .success()
+            .then_some(())
+            .ok_or_else(|| "ghi".into())
+    }
+
+    #[cfg(unix)]
+    fn cho_tep(p: &Path) -> Result<String, String> {
+        for _ in 0..100 {
+            if let Ok(t) = std::fs::read_to_string(p)
+                && !t.is_empty()
+            {
+                return Ok(t);
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        Err(format!("không thấy {}", p.display()))
+    }
+
+    /// (a) phần cài: bộ cài đã kiểm chạy im lặng `/S` rồi khay mở lại `--resume`; bộ cài lỗi ⇒ `--update-failed`;
+    /// bộ cài bị sửa hoặc ngoài thư mục tải ⇒ không chạy.
+    #[cfg(unix)]
+    #[test]
+    fn a_cai_ngam_roi_mo_lai_khay() -> Result<(), String> {
+        let root = std::env::temp_dir().join(format!("tsuguard-finish-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("26.12.0201");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let mark = root.join("da-cai");
+        let setup = dir.join("tsuguard_26.12.0201_windows-x64-setup.exe");
+        let body = format!("#!/bin/sh\nprintf '%s' \"$*\" > '{}'\n", mark.display());
+        ghi_thuc_thi(&setup, &body)?;
+        let tray_mark = root.join("khay");
+        let tray = root.join("tsuguard-tray");
+        ghi_thuc_thi(
+            &tray,
+            &format!(
+                "#!/bin/sh\nprintf '%s' \"$*\" > '{}'\n",
+                tray_mark.display()
+            ),
+        )?;
+        let opts = |sha: String, inst: &Path| FinishOpts {
+            installer: Some(inst.to_path_buf()),
+            sha256: Some(sha),
+            size: Some(body.len() as u64),
+            scoop: None,
+            tray: Some(tray.clone()),
+        };
+        let good = tsuguard_core::hash::sha256_hex(body.as_bytes());
+
+        finish_with(&opts(good.clone(), &setup), &root)?;
+        assert_eq!(cho_tep(&mark)?, "/S");
+        relaunch(&tray, true);
+        assert_eq!(cho_tep(&tray_mark)?, "--resume");
+        let _ = std::fs::remove_file(&tray_mark);
+        relaunch(&tray, false);
+        assert_eq!(cho_tep(&tray_mark)?, "--update-failed");
+
+        // SHA khác ⇒ không chạy.
+        let _ = std::fs::remove_file(&mark);
+        assert!(finish_with(&opts("0".repeat(64), &setup), &root).is_err());
+        // Ngoài thư mục tải ⇒ không chạy.
+        let other =
+            std::env::temp_dir().join(format!("tsuguard-finish-ngoai-{}", std::process::id()));
+        std::fs::create_dir_all(&other).map_err(|e| e.to_string())?;
+        assert!(finish_with(&opts(good.clone(), &setup), &other).is_err());
+        assert!(!mark.exists(), "bộ cài không được chạy");
+        // Bộ cài thoát khác 0 ⇒ lỗi.
+        let fail = dir.join("hong.exe");
+        let fbody = "#!/bin/sh\nexit 3\n";
+        ghi_thuc_thi(&fail, fbody)?;
+        let o = FinishOpts {
+            size: Some(fbody.len() as u64),
+            ..opts(tsuguard_core::hash::sha256_hex(fbody.as_bytes()), &fail)
+        };
+        assert!(finish_with(&o, &root).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&other);
+        Ok(())
     }
 
     #[test]

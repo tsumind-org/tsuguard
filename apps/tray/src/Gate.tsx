@@ -10,7 +10,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import type { Api } from "./api";
 import { errorText } from "./api";
-import type { ExportResult, GateState, LockText } from "./types";
+import type { ExportResult, GateState, LockText, UpdateErrorKind, UpdateProgress } from "./types";
 
 type Lang = "vi" | "en";
 
@@ -19,10 +19,28 @@ export const MIN_PASSWORD = 10;
 
 const TEXT = {
   vi: {
-    updating: "Đang cập nhật…",
-    installing: "Đã mở bộ cài bản mới. Làm theo hướng dẫn trên màn hình.",
-    browser: (reason: string) => `Chưa tự cài được (${reason}). Đã mở trang tải bản mới trong trình duyệt.`,
-    failed: (e: string) => `Không cập nhật được: ${e}`,
+    verifying: "Đang kiểm chữ ký gói…",
+    downloading: "Đang tải bản mới…",
+    verified: "Gói hợp lệ. Đang chuẩn bị cài…",
+    installing: "Đang cài bản mới. Tsu Guard sẽ tự mở lại sau ít giây.",
+    current: "Bạn đã dùng bản mới nhất.",
+    updateCancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
+    cancelUpdate: "Huỷ",
+    retry: "Thử lại",
+    manual: "Tải thủ công",
+    progressLabel: "Tiến trình tải bản mới",
+    size: (done: string, total: string) => `${done} / ${total} MB`,
+    errors: {
+      network: "Không kết nối được tới máy chủ cập nhật. Kiểm tra mạng rồi thử lại.",
+      signature: "Gói tải về không có chữ ký hợp lệ của Tsu Guard nên đã bị bỏ.",
+      version: "Gói tải về không mới hơn bản đang dùng nên đã bị bỏ.",
+      integrity: "Tệp tải về bị hỏng hoặc không khớp bản đã ký nên đã bị bỏ.",
+      disk: "Không ghi được tệp cập nhật (ổ đầy hoặc tệp đang bị khoá).",
+      cancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
+      unavailable: "Bản này chưa tự cập nhật được. Hãy tải bản mới thủ công.",
+      unsupported: "Bản này không tự cập nhật được. Hãy tải bản mới thủ công.",
+      install: "Cài bản mới chưa thành công. Bản đang dùng vẫn chạy bình thường.",
+    } satisfies Record<UpdateErrorKind, string>,
     exportTitle: "Xuất dữ liệu",
     exportIntro:
       "Tsu Guard ghi lịch sử phát hiện (đã che, không có giá trị secret), cảnh báo, đồng ý, cấu hình và chính sách vào một tệp .tsubak. Bạn chọn nơi lưu ở bước sau.",
@@ -46,10 +64,28 @@ const TEXT = {
     error: (e: string) => `Không xuất được: ${e}`,
   },
   en: {
-    updating: "Updating…",
-    installing: "The installer for the new version is open. Follow the on-screen steps.",
-    browser: (reason: string) => `Could not install automatically (${reason}). The download page is open in your browser.`,
-    failed: (e: string) => `Update failed: ${e}`,
+    verifying: "Checking the package signature…",
+    downloading: "Downloading the new version…",
+    verified: "Package verified. Preparing to install…",
+    installing: "Installing the new version. Tsu Guard will reopen in a few seconds.",
+    current: "You are on the latest version.",
+    updateCancelled: "Update cancelled. Nothing was changed.",
+    cancelUpdate: "Cancel",
+    retry: "Try again",
+    manual: "Download manually",
+    progressLabel: "New version download progress",
+    size: (done: string, total: string) => `${done} / ${total} MB`,
+    errors: {
+      network: "Could not reach the update server. Check your connection and try again.",
+      signature: "The downloaded package has no valid Tsu Guard signature and was discarded.",
+      version: "The downloaded package is not newer than this version and was discarded.",
+      integrity: "The downloaded file is damaged or does not match the signed one and was discarded.",
+      disk: "Could not write the update file (disk full or file locked).",
+      cancelled: "Update cancelled. Nothing was changed.",
+      unavailable: "This build cannot update itself yet. Please download the new version manually.",
+      unsupported: "This build cannot update itself. Please download the new version manually.",
+      install: "Installing the new version did not succeed. The current version still works.",
+    } satisfies Record<UpdateErrorKind, string>,
     exportTitle: "Export data",
     exportIntro:
       "Tsu Guard writes its detection history (masked, no secret values), alerts, consents, configuration and policies into one .tsubak file. You choose where to save it next.",
@@ -109,6 +145,35 @@ function openModal(dialog: HTMLDialogElement) {
   else dialog.setAttribute("open", "");
 }
 
+const RELEASES = "https://github.com/tsumind-org/tsuguard/releases/latest";
+
+/** Trạng thái "Cập nhật ngay" trong modal (APP_INTEGRITY 2.7: mọi bước ở ngay trong modal, không mở cửa sổ khác). */
+type Run =
+  | { kind: "idle" }
+  | { kind: "running"; stage: "verifying" | "downloading" | "verified"; done: number; total: number }
+  | { kind: "handoff" }
+  | { kind: "note"; text: string }
+  | { kind: "error"; errorKind: UpdateErrorKind; url: string };
+
+function mb(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+function statusText(run: Run, t: (typeof TEXT)[keyof typeof TEXT]): string {
+  switch (run.kind) {
+    case "idle":
+      return "";
+    case "running":
+      return t[run.stage];
+    case "handoff":
+      return t.installing;
+    case "note":
+      return run.text;
+    case "error":
+      return t.errors[run.errorKind];
+  }
+}
+
 /** Modal khoá. Chỉ dựng khi `gate.lock` có (cổng `update_required`). */
 export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText; api: Api }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -116,8 +181,8 @@ export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText
   const exportRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const bodyId = useId();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [run, setRun] = useState<Run>({ kind: "idle" });
+  const busy = run.kind === "running" || run.kind === "handoff";
   const [exportOpen, setExportOpen] = useState(false);
   const exportWasOpen = useRef(false);
   const t = TEXT[gate.lang];
@@ -141,18 +206,49 @@ export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText
     }
   }, [exportOpen]);
 
+  // Khay mở lại sau một lần cài không thành ⇒ báo ngay, kèm Thử lại + Tải thủ công.
+  useEffect(() => {
+    let live = true;
+    void api.updateFailedBefore().then(
+      (failed) => {
+        if (live && failed) setRun({ kind: "error", errorKind: "install", url: gate.url ?? RELEASES });
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, gate.url]);
+
   const update = async () => {
-    setBusy(true);
-    setMessage(t.updating);
+    setRun({ kind: "running", stage: "verifying", done: 0, total: 0 });
+    let stop: (() => void) | undefined;
     try {
+      stop = await api.onUpdateProgress((ev: UpdateProgress) => {
+        if (ev.event === "progress") {
+          setRun({ kind: "running", stage: ev.stage, done: ev.done ?? 0, total: ev.total ?? 0 });
+        } else if (ev.event === "handoff") {
+          setRun({ kind: "handoff" });
+        }
+      });
       const result = await api.updateNow();
-      setMessage(result.mode === "install" ? t.installing : t.browser(result.reason));
-    } catch (error) {
-      setMessage(t.failed(errorText(error)));
+      if (result.mode === "handoff") setRun({ kind: "handoff" });
+      else if (result.mode === "current") setRun({ kind: "note", text: t.current });
+      else if (result.kind === "cancelled") setRun({ kind: "note", text: t.updateCancelled });
+      else setRun({ kind: "error", errorKind: result.kind, url: result.manual_url });
+    } catch {
+      setRun({ kind: "error", errorKind: "network", url: gate.url ?? RELEASES });
     } finally {
-      setBusy(false);
+      stop?.();
     }
   };
+
+  useEffect(() => {
+    if (run.kind === "idle" || run.kind === "note" || run.kind === "error") primaryRef.current?.focus();
+  }, [run.kind]);
+
+  const pct = run.kind === "running" && run.total > 0 ? Math.min(100, Math.floor((run.done * 100) / run.total)) : null;
+  const canCancel = run.kind === "running" && run.stage !== "verified";
 
   return (
     <>
@@ -183,16 +279,40 @@ export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText
           <p id={bodyId} className="lock-body">
             {lock.body}
           </p>
+          {run.kind === "running" && (
+            <div className="lock-progress">
+              <progress
+                aria-label={t.progressLabel}
+                max={100}
+                {...(pct === null ? {} : { value: pct })}
+              />
+              <p className="lock-progress-text">
+                {pct === null ? "" : `${pct}% · `}
+                {run.total > 0 ? t.size(mb(run.done), mb(run.total)) : ""}
+              </p>
+            </div>
+          )}
           <div className="lock-actions">
-            <button type="button" className="btn btn-primary" ref={primaryRef} disabled={busy} onClick={() => void update()}>
-              {lock.update_now}
-            </button>
-            <button type="button" className="btn btn-secondary" ref={exportRef} onClick={() => setExportOpen(true)}>
+            {canCancel ? (
+              <button type="button" className="btn btn-secondary" ref={primaryRef} onClick={() => void api.cancelUpdate()}>
+                {t.cancelUpdate}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" ref={primaryRef} disabled={busy} onClick={() => void update()}>
+                {run.kind === "error" ? t.retry : lock.update_now}
+              </button>
+            )}
+            {run.kind === "error" && (
+              <button type="button" className="btn btn-secondary" onClick={() => void api.openUpdatePage(run.url)}>
+                {t.manual}
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary" ref={exportRef} disabled={busy} onClick={() => setExportOpen(true)}>
               {lock.export}
             </button>
           </div>
           <p className="lock-status" role="status" aria-live="polite">
-            {message}
+            {statusText(run, t)}
           </p>
         </div>
       </dialog>

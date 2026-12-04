@@ -14,6 +14,18 @@ import type { Alert, ConsentState, GateState, Status } from "./types";
 const REFRESH_MS = 5000;
 const PAGE_SIZES = [10, 20, 50, 100, 200] as const;
 const THEME_KEY = "tsumind.tsuguard.theme";
+/** Bộ lọc cảnh báo - giữ qua lần khay tự mở lại sau cập nhật (APP_INTEGRITY 2.7 bước 4: về đúng màn hình trước đó). */
+const FILTER_KEY = "tsumind.tsuguard.filter";
+
+function readFilter(): Filter {
+  try {
+    const saved = localStorage.getItem(FILTER_KEY);
+    if (saved === "open" || saved === "resolved" || saved === "all") return saved;
+  } catch {
+    /* localStorage bị chặn: dùng mặc định */
+  }
+  return "open";
+}
 
 type Filter = "open" | "resolved" | "all";
 type Theme = "system" | "light" | "dark";
@@ -43,7 +55,7 @@ export function App({ api }: { api: Api }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [filter, setFilter] = useState<Filter>("open");
+  const [filter, setFilter] = useState<Filter>(readFilter);
   const [pageSize, setPageSize] = useState<number>(10);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState<number | null>(null);
@@ -266,6 +278,11 @@ export function App({ api }: { api: Api }) {
               onClick={() => {
                 setFilter(value);
                 setPage(1);
+                try {
+                  localStorage.setItem(FILTER_KEY, value);
+                } catch {
+                  /* không lưu được: chỉ mất bộ lọc khi mở lại */
+                }
               }}
             >
               {label} <span className="tab-count">{count}</span>

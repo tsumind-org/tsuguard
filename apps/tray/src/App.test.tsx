@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import type { Api } from "./api";
@@ -150,5 +150,15 @@ describe("khay Tsu Guard", () => {
       await waitFor(() => expect(api.consent).toHaveBeenCalled());
       expect(screen.queryByRole("region", { name: "Quyền riêng tư" })).not.toBeInTheDocument();
     });
+  });
+
+  it("bộ lọc cảnh báo giữ qua lần mở lại (khay tự mở lại sau cập nhật)", async () => {
+    localStorage.removeItem("tsumind.tsuguard.filter");
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: /Đã xử lý/ }));
+    cleanup();
+    setup();
+    expect(await screen.findByRole("tab", { name: /Đã xử lý/ })).toHaveAttribute("aria-selected", "true");
+    localStorage.removeItem("tsumind.tsuguard.filter");
   });
 });

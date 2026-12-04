@@ -80,9 +80,10 @@ Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không 
 - Không thu thập, không gửi dữ liệu người dùng. Mạng chỉ để kiểm phiên bản và tải cập nhật (ADR-0013): `tsuguard update
   check` gửi MỘT yêu cầu GET bản kê phiên bản có chữ ký tới `tsumind.com`, kèm đúng một header
   `X-Tsu-App: tsuguard/<phiên bản>/<kênh>/windows` - không mã cài đặt, cookie, định danh máy/người dùng, ngôn ngữ, múi giờ;
-  `tsuguard update install` tải gói đã ký từ GitHub Releases, không gửi gì ngoài yêu cầu GET tệp. Không có kết quả quét,
-  đường dẫn, tên repo hay lịch sử nào rời máy. Tính năng duy nhất mở trình duyệt là nút "hướng dẫn thu hồi", và nút đó chỉ
-  mở trang của nhà cung cấp (GitHub, AWS...) khi bạn bấm.
+  `tsuguard update install` ("Cập nhật ngay") tải gói đã ký từ GitHub Releases, không gửi gì ngoài yêu cầu GET tệp, rồi cài
+  ngầm trên máy; bản cài bằng Scoop thì Scoop tự cập nhật (`scoop update tsuguard`). Không có kết quả quét, đường dẫn, tên repo
+  hay lịch sử nào rời máy. Chỉ hai nút mở trình duyệt, và chỉ khi bạn bấm: "hướng dẫn thu hồi" (trang của nhà cung cấp như
+  GitHub, AWS...) và "Tải thủ công" khi cập nhật không thành (trang Release của Tsu Guard).
 - Khay chạy nền **không có trình duyệt nhúng** (ADR-0014). Cửa sổ Tsu Guard chỉ được tạo khi bạn bấm "Mở Tsu Guard" và bị
   huỷ khi bạn đóng. Trong lúc cửa sổ mở, thành phần WebView2 của Windows (không phải mã Tsu Guard) có thể tự giữ một kết
   nối tới Microsoft; trang của Tsu Guard bị CSP chặn mọi kết nối mạng nên kết nối đó không mang dữ liệu Tsu Guard nào. Muốn

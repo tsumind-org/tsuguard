@@ -1,0 +1,7 @@
+{"event":"progress","stage":"verifying"}
+{"event":"progress","stage":"downloading","done":0,"total":1000}
+{"event":"progress","stage":"downloading","done":1000,"total":1000}
+{"event":"progress","stage":"verified"}
+{"event":"handoff"}
+{"event":"error","kind":"integrity","detail":"SHA-256 của tệp tải về khác bản đã ký","manual_url":"https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501"}
+{"event":"current"}

@@ -5,6 +5,7 @@
 //! kê đã qua chữ ký mới khoá. Và với Tsu Guard, "khoá" chỉ là giao diện người dùng: lớp bảo vệ (cổng Git, hook,
 //! daemon) KHÔNG BAO GIỜ ngừng vì bản cũ (ADR-0013 mục 4).
 
+pub mod apply;
 pub mod jws;
 pub mod keys;
 pub mod manifest;

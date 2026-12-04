@@ -119,7 +119,12 @@ test("Cập nhật ngay ⇒ báo kết quả trong modal", async ({ page }) => {
   await page.goto("/?gate=warning");
   const lock = page.getByRole("alertdialog");
   await lock.getByRole("button", { name: "Cập nhật ngay" }).click();
-  await expect(lock.getByRole("status")).toContainText("Đã mở trang tải bản mới trong trình duyệt");
+  await expect(lock.getByRole("status")).toContainText("Hãy tải bản mới thủ công");
+  // Lỗi ⇒ Thử lại + Tải thủ công ngay trong modal (không tự mở trình duyệt - APP_INTEGRITY 2.7).
+  await expect(lock.getByRole("button", { name: "Thử lại" })).toBeFocused();
+  await expect(lock.getByRole("button", { name: "Tải thủ công" })).toBeVisible();
+  const overflow = await lock.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
   await audit(page);
 });
 

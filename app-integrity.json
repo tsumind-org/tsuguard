@@ -12,5 +12,6 @@
     }
   },
   "legacy_mechanism": null,
-  "install_scope": "per-user"
+  "install_scope": "per-user",
+  "silent_update": true
 }
