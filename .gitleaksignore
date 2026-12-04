@@ -1,8 +1,17 @@
 # Mẫu regex/tiền tố trong chính bộ luật (không phải secret). Tsu Guard đọc cả tệp này.
 rules/tsuguard.toml:generic-api-key:70
 rules/gitleaks-v8.30.1.toml:aws-amazon-bedrock-api-key-short-lived:232
-# Vector đối chiếu .tsubak công khai (chép nguyên từ tsulink/tsusync, crates/tsuguard-tsubak/SOURCE.md): khoá thử byte
+# Vector đối chiếu .tsubak công khai (bản sao trùng từng byte `conformance/` của tsulink, phiếu KN-0005): khoá thử byte
 # 0xa0..0xbf, muối 0..15, bản mã mẫu - mọi bản cài đặt phải mở đúng các giá trị này. Không phải bí mật. Đúng 8 dòng.
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:6
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:186
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:206
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:215
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:224
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:233
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:242
+testdata/tsubak/tsubak-vectors-v1.json:generic-api-key:308
+# Cùng 8 dòng ở đường dẫn CŨ (trước KN-0005): CI quét toàn bộ lịch sử git ⇒ KHÔNG xoá khi tệp đã chuyển chỗ.
 crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:6
 crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:186
 crates/tsuguard-tsubak/conformance/tsubak-vectors-v1.json:generic-api-key:206

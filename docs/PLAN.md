@@ -698,7 +698,7 @@ nguyên văn); `.tsubak` xuất từ Tsu Guard mở được bằng `tsulink` (�
             `tsuguard export` (CLI thật) ⇒ tsulink mở được, đọc giống hệt `tsuguard-tsubak`, mọi tệp nguồn khớp mã băm, không
             chứa khoá, vỏ ngoài đúng chế độ, sai mật khẩu ⇒ `WrongPassword`, app khác ⇒ `WrongApp`; chiều ngược tsulink xuất
             (app `tsuguard`) ⇒ `tsuguard-tsubak` mở khớp từng byte ⇒ **ĐẠT**. Thử âm (tệp nguồn không được xuất) ⇒ báo lệch, mã 1.
-            Chỉ chạy cục bộ (tsulink Private, repo khác) - không vào CI; bản chép đã ghim từng byte bằng `tests/nguon_ghim.rs`
+            Chỉ chạy cục bộ (tsulink Private, repo khác) - không vào CI; bản chép đã ghim từng byte bằng `tests/nguon_ghim.rs` (từ KN-0005 04/12/2026: bỏ bản chép, dùng crate `tsubak` của tsulink ghim commit - ADR-0015 mục 7)
       - [x] Cổng "bản cũ thấy yêu cầu cập nhật": mẫu hợp đồng CHUNG `testdata/hop-dong/update-check-*.json` (vàng k=1, đỏ k=3,
             khoá dính, mới nhất, không rõ). CLI `hop_dong_json_khop_mau_chung` (`check_json` tách khỏi `report`) ra đúng từng mẫu;
             khay `hop_dong_mau_chung_ra_huy_hieu_va_modal` đọc cùng mẫu ⇒ huy hiệu đúng, modal vi/en nguyên văn `lock_text_in`,
@@ -762,6 +762,9 @@ lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay tr
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
+- [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
+      quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)

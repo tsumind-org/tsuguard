@@ -6,8 +6,6 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-use tsuguard_tsubak as tsubak;
-
 /// Chuỗi thử rõ là giả, dùng làm mật khẩu xuất.
 const CHUOI_THU: &str = "chuoi-thu-xuat-NOT-REAL";
 

@@ -4,7 +4,7 @@ set -u
 cd "$(dirname "$0")"
 T=${1:-3600}
 # Phase PN thêm 4 target: ipc_request, history_line, repo_config, key_header (mã mới đọc dữ liệu không tin cậy).
-# Phase PD thêm archive_list (mục lục ZIP/tar trên ổ rời). Phase PK1 thêm 3 target `.tsubak` (chép từ tsulink).
+# Phase PD thêm archive_list (mục lục ZIP/tar trên ổ rời). Phase PK1 thêm 3 target `.tsubak` (từ KN-0005: crate `tsubak` của tsulink ghim commit).
 TARGETS=${TARGETS:-"scan_bytes rules_toml parse_patch ipc_request history_line repo_config key_header archive_list tsubak_open tsubak_inner tsubak_payload"}
 for t in $TARGETS; do
   cargo +nightly fuzz run -O "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \

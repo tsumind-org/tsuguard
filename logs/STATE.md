@@ -23,6 +23,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
 | 10 | Duyệt PR nhỏ chuyển `tmp` của S5 sang `cache_dir()` (một dòng `crates/tsuguard-cli/src/publish.rs`; công cụ duyệt xếp nhóm DỪNG 2.3 theo tên tệp "publish" dù đây là cảm biến S5, không phải phát hành) | DỪNG 2.3 | Tệp tạm S5 ở thư mục dữ liệu thay vì bộ đệm (không mất dữ liệu) | Agent mở PR riêng sau DP-0003, chủ dự án duyệt |
+| 11 | Đồng ý `deny.toml` nhận nguồn git `tsumind-org/tsulink` (PR #43, phiếu KN-0005: dùng crate `tsubak` của tsulink thay bản chép; chỉ nhận ghim theo commit) | DỪNG 2.3 điểm 5 | Không gấp: bản chép trên `main` vẫn chạy, chỉ trôi phiên bản | Trả lời "đồng ý PR 43" ⇒ agent duyệt + gộp; không ⇒ đóng PR, giữ bản chép |
 | ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
 | ~~8~~ | ~~Quyền gộp squash cho agent~~ - **xong 04/12/2026**: bộ quy ước `13.22.1` (phiếu HD-0003) thêm 6 quy tắc `gh pr merge --squash` vào mẫu, chủ dự án đã chạy `ap-mau-quyen.py --ghi` | - | - | - |
 
@@ -139,6 +140,13 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     `merge_shared` bỏ thư mục con là liên kết; 3 test mới, thử âm đỏ. APP_INTEGRITY 2.3.0 mục 2.7.1 (mô tả gói ký): `release.json`
     (ADR-0013) đạt thực chất, lệch khuôn tên tệp/trường `arch` ⇒ thêm mục vào PLAN P7 (chưa phát hành, không gấp). **Việc kế**: KN-0005 (tsulink đã có thẻ `v0.11.0`, commit 3bfd5c5) ⇒ đổi
     `crates/tsuguard-tsubak` sang phụ thuộc git ghim; PR nhỏ `tmp` S5 (#10)
+  - 04/12/2026: PR #42 GỘP (591cfaa; CI Windows lần đầu đỏ: hàm test chỉ dùng trên unix ⇒ `#[cfg(unix)]`).
+    **Phiếu KN-0005** (nhánh `refactor/kn-0005-tsubak-tu-tsulink`): gỡ `crates/tsuguard-tsubak`, dùng `tsubak` của tsulink ghim
+    `rev` 3bfd5c5 (thẻ v0.11.0), `deny.toml` `allow-git` chỉ repo tsulink; vector chuyển `testdata/tsubak/` + test
+    `tsuguard-cli/tests/tsubak_vector.rs` (API công khai, thử âm đỏ); `doi-chieu-tsubak.sh` so tsulink cục bộ ⇄ bản ghim ĐẠT; ADR-0015
+    mục 7. Phiếu **DP-0005** (tuyên bố liên tục khoá ký) ⇒ không áp dụng (chưa phát hành, chưa có khoá - ADR-0010), đã đóng.
+    PR #43 CI xanh 9/9, CHƯA gộp: `allow-git` nới cổng nguồn phụ thuộc, phần này của ADR-0015 do agent chọn ⇒ chờ chủ dự án (#11).
+    **Việc kế**: PR nhỏ `tmp` S5 (#10); sync bộ quy ước `13.25.1` (INSTALL_LOCATIONS 1.1.1, KN-0011)
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở

@@ -2,7 +2,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use tsuguard_tsubak::conformance::stream_decrypt;
+use tsubak::conformance::stream_decrypt;
 
 const KEY: [u8; 32] = [7; 32];
 
