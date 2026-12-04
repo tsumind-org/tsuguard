@@ -1,4 +1,4 @@
-# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.4.0)
+# PHÂN PHỐI VÀ CÀI ĐẶT BẰNG LỆNH (v1.5.0)
 
 > Mọi app/tool TsuMIND có bản cài cho máy tính `SHOULD` cài được bằng **một lệnh terminal** qua trình quản lý gói
 > chính thống của từng hệ điều hành, với gói do chính TsuMIND đóng gói, ký và kiểm. Tài liệu này quy định kênh,
@@ -10,7 +10,7 @@
 
 | Nền tảng | Kênh | Lệnh người dùng | Mức |
 | --- | --- | --- | --- |
-| Windows | **winget** (kho `microsoft/winget-pkgs`) | `winget install --id tsudev.<Ten> -e` | `SHOULD` cho mọi app Windows |
+| Windows | **winget** (kho `microsoft/winget-pkgs`) | `winget install --id tsumind.<TenChuan> -e` | `SHOULD` cho mọi app Windows |
 | Windows | **Scoop** bucket `tsumind-org/scoop-bucket` | `scoop bucket add tsumind https://github.com/tsumind-org/scoop-bucket` rồi `scoop install tsumind/<ten>` (mục 1.1) | `SHOULD` cho bản portable / CLI |
 | Debian, Ubuntu, Mint | **Kho APT** ký GPG tại `https://pkg.tsudev.com/apt` | `sudo apt install tsudev-<ten>` (sau bước thêm kho, mục 5) | `SHOULD` cho app Linux |
 | Fedora, RHEL, openSUSE | **Kho RPM** ký GPG tại `https://pkg.tsudev.com/rpm` | `sudo dnf install tsudev-<ten>` | `MAY` |
@@ -36,13 +36,13 @@ sẽ thành bản cũ có lỗ hổng mà người dùng vẫn tải.
 
 | Kênh | Khuôn | Ví dụ |
 | --- | --- | --- |
-| winget `PackageIdentifier` | `tsudev.<TenSanPham>` | `tsudev.TrafficMonitor`, `tsudev.Files` |
+| winget `PackageIdentifier` | `tsumind.<TenChuan>` (từ v1.5.0; bảng tên chuẩn `NAMING_CONVENTION.md`) | `tsumind.TsuTramon`, `tsumind.TsuFiles` |
 | Scoop, Homebrew, APT, RPM | `tsudev-<ten>` chữ thường, gạch nối ASCII | `tsudev-trafficmonitor`, `tsudev-files` |
 | Scoop, Homebrew, APT, RPM - sản phẩm có **thương hiệu riêng** (mục 2.1) | tên thương hiệu chữ thường, gạch nối ASCII | `tsuswico`, `tsucontact`, `lotus-share` |
 | Android `applicationId` | `com.tsudev.<ten>` | `com.tsudev.lotus` |
 
-- Mã đã công bố **MUST NOT** đổi, kể cả khi sai khuôn (`tsudev.SWICO`, `tsudev.cwico` giữ nguyên): đổi mã làm
-  máy đã cài mất đường cập nhật. Đây là cùng lý do với quy tắc tên repo cũ ở `AGENTS.md` mục 4.
+- Mã đã công bố **MUST NOT** bị xoá hay dùng lại: máy đã cài mất đường cập nhật. Chuyển sang mã mới chỉ bằng cầu nối ở
+  mục 2.2 (winget: mục 2.3). Đây là cùng lý do với quy tắc tên repo cũ ở `AGENTS.md` mục 4.
 - Tên gói Linux có tiền tố `tsudev-` để không đụng gói của dự án gốc (vd. `trafficmonitor`, `localsend`).
 - Phiên bản gói = phiên bản bản phát hành theo [`VERSIONING.md`](VERSIONING.md) mục 2 (`YY.M.DDNN`).
 
@@ -69,7 +69,7 @@ repo cũ ở `AGENTS.md` mục 4. Đổi tên gói không bao giờ là "xoá t�
 | RPM | Gói mới khai `Provides: <ten-cu> = V` + `Obsoletes: <ten-cu> < V` (nfpm: `provides` + `replaces`), theo Fedora Packaging Guidelines "Renaming/Replacing" | Thiếu `Provides:` - gói khác `Requires: <ten-cu>` sẽ gãy |
 | Homebrew (tap riêng) | **Giữ** cask tên cũ, `deprecate! date: ..., because: "is renamed to <moi>", replacement_cask: "<moi>"`, vẫn trỏ bản mới | `cask_renames.json` - với tap bên thứ ba **không** chuyển máy đã cài (đã thử 12/11/2026, CI đỏ) |
 | Scoop | **Giữ** manifest tên cũ, vẫn trỏ bản mới (cùng `autoupdate`), `notes` ghi lệnh chuyển: `scoop uninstall <cu>; scoop install tsumind/<moi>` | Xoá manifest cũ - `scoop update` báo "không tìm thấy" và máy cài dừng ở bản cũ |
-| winget | Mã đã được **duyệt vào `winget-pkgs`** `MUST NOT` đổi (winget không có cơ chế đổi tên chuyển máy đã cài; `tsudev.SWICO`, `tsudev.cwico` giữ nguyên). Mã **chưa từng được duyệt** `MAY` thay bằng mã mới (`tsudev.Lotus` thành `tsudev.LotusShare`) | Mở PR đổi `PackageIdentifier` của gói đã duyệt |
+| winget | Mã đã duyệt (`tsudev.SWICO`, `tsudev.cwico`): **cầu nối hai mã** theo mục 2.3. Mã chưa từng được duyệt: thay thẳng bằng mã mới | Xoá manifest mã cũ; nộp mã mới mà không có bản cầu nối ở mã cũ |
 | Android | `applicationId` **không bao giờ đổi** (Play và mọi trình cập nhật coi là app khác); chỉ đổi tên hiển thị | - |
 
 - Danh sách tên cũ `MUST` ghi trong `packaging/package.json` khóa `linux.formerNames` (và tương đương cho Scoop/Homebrew
@@ -81,6 +81,21 @@ repo cũ ở `AGENTS.md` mục 4. Đổi tên gói không bao giờ là "xoá t�
   được duyệt và một bản phát hành cuối ghi rõ lệnh chuyển. Tên cũ `MUST NOT` bị dùng lại cho gói khác, kể cả sau khi gỡ.
 - Trang Tải về và `/apps` (mục 8) chỉ in tên **mới**; tên cũ chỉ xuất hiện trong ghi chú chuyển đổi.
 
+### 2.3. winget: chuyển `tsudev.*` sang `tsumind.*` (từ v1.5.0, Phase TM9b)
+
+Theo FAQ của `microsoft/winget-pkgs` ("published by a new publisher", đọc 04/12/2026; đọc lại trước mỗi lần nộp):
+
+1. **Điều kiện**: bộ cài bản mới ghi `Publisher` mới (`TsuMIND`) vào mục gỡ cài đặt của Windows. winget nhận diện máy đã cài qua mục này.
+2. Nộp **cùng một phiên bản** dưới hai mã, hai PR riêng:
+   - mã **cũ** `tsudev.<Ten>`: giữ `Publisher` CŨ, có `AppsAndFeaturesEntries` với `Publisher` cũ ở từng bộ cài, **không** khai `ProductCode`;
+   - mã **mới** `tsumind.<TenChuan>`: siêu dữ liệu mới đầy đủ, có `AppsAndFeaturesEntries` **kèm** `ProductCode`.
+3. Người dùng mã cũ nâng lên bản cầu nối, sau đó winget khớp máy sang mã mới. Các bản sau chỉ nộp ở mã mới; manifest mã cũ giữ nguyên.
+4. `MUST` thử trên Windows Sandbox trước khi nộp: cài bản cũ, nâng lên bản cầu nối, `winget list` phải ra mã mới và chỉ còn MỘT mục cài đặt.
+   FAQ gọi đây là cách tốt nhất hiện có, không bảo đảm khớp tuyệt đối; thử không đạt thì giữ mã cũ và ghi lý do.
+5. PR đang chờ, **chưa từng duyệt** mã nào: đổi sang mã `tsumind.*` trước khi được duyệt để khỏi phải làm cầu nối. Gói mới chỉ giữ MỘT PR ở
+   phiên bản mới nhất; đóng các PR phiên bản cũ của chính mình.
+6. Nộp, sửa hay đóng PR ở kho bên thứ ba cần chủ dự án duyệt (G8).
+
 ## 3. Một nguồn khai báo: `packaging/package.json` trong repo sản phẩm
 
 Mỗi repo sản phẩm có phân phối `SHOULD` có tệp `packaging/package.json`, là **nguồn duy nhất** để sinh manifest
@@ -90,7 +105,7 @@ winget, Scoop, công thức Homebrew, cấu hình `nfpm` (deb/rpm) và khối "C
 {
   "schema": 1,
   "name": "tsudev-files",
-  "winget": "tsudev.Files",
+  "winget": "tsumind.TsuFiles",
   "homepage": "https://files.tsudev.com",
   "license": "MIT",
   "description": { "vi": "Quản lý tệp nhanh, an toàn", "en": "Fast, secure file manager" },
@@ -190,7 +205,7 @@ Workflow phát hành của repo sản phẩm, chạy khi đẩy nhãn `v*`:
 
 1. Build → `SHA256SUMS` → `actions/attest-build-provenance` → tạo GitHub Release.
 2. Job `packaging` (cần Environment `packages`):
-   - winget: `komac update tsudev.<Ten> --version <v> --urls <...> --submit` (token PAT tối thiểu quyền
+   - winget: `komac update tsumind.<TenChuan> --version <v> --urls <...> --submit` (token PAT tối thiểu quyền
      `public_repo` cho fork `winget-pkgs` của tài khoản đóng gói, lưu trong Environment);
    - Scoop / Homebrew: sinh tệp từ `packaging/package.json`, mở PR vào `tsumind-org/scoop-bucket` /
      `tsudev-org/homebrew-tap` (bucket/tap có CI kiểm SHA-256 và tự merge khi xanh);

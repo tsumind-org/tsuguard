@@ -1,0 +1,76 @@
+# Mẫu: ký Tuyên bố liên tục khoá bằng khoá updater Tauri của repo (DISTRIBUTION_TRUST 2.1, P7-T03).
+# Chép vào `.github/workflows/ky-tuyen-bo-lien-tuc-khoa.yml`, sửa APP_DIR + MA. Chạy tay (workflow_dispatch), Environment
+# `production` (chủ dự án duyệt) - DÙNG LẠI secret updater sẵn có, KHÔNG tạo/xoay khoá (D-06).
+# Đầu ra là chữ ký CÔNG KHAI: in vào tóm tắt job để phiên website chép sang `tsumind.com/.well-known/tsumind/key-continuity/`.
+name: Ký tuyên bố liên tục khoá
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: "SHA-256 của tệp tuyên bố đã chốt (lấy ở phiếu) - lệch thì dừng"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ky-tuyen-bo-lien-tuc-khoa
+  cancel-in-progress: false
+
+jobs:
+  ky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      APP_DIR: app            # thư mục có package.json chứa @tauri-apps/cli
+      MA: ma-san-pham         # mã sản phẩm = tên tệp tuyên bố
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Kiểm tệp tuyên bố đúng bản đã chốt
+        env:
+          SHA_CHOT: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          tep="docs/key-continuity/${MA}.json"
+          that="$(sha256sum "$tep" | cut -d' ' -f1)"
+          [[ "$that" == "$SHA_CHOT" ]] || { echo "SHA-256 lệch bản đã chốt - dừng"; exit 1; }
+          python3 -I .standards/scripts/kiem-lien-tuc-khoa.py --nhap "$tep" || [[ $? -eq 3 ]]
+
+      - name: Cài CLI Tauri đúng phiên bản của repo
+        working-directory: ${{ env.APP_DIR }}
+        run: npm ci --ignore-scripts
+
+      - name: Ký bằng khoá updater hiện tại
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cp "${GITHUB_WORKSPACE}/docs/key-continuity/${MA}.json" "${RUNNER_TEMP}/${MA}.json"
+          npx tauri signer sign "${RUNNER_TEMP}/${MA}.json" >/dev/null
+          mv "${RUNNER_TEMP}/${MA}.json.sig" "${RUNNER_TEMP}/${MA}.json.${MA}-updater.sig"
+
+      - name: Tự kiểm chữ ký rồi công bố vào tóm tắt job
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/kiem"
+          cp "docs/key-continuity/${MA}.json" "${RUNNER_TEMP}/kiem/"
+          cp "${RUNNER_TEMP}/${MA}.json.${MA}-updater.sig" "${RUNNER_TEMP}/kiem/"
+          python3 -I .standards/scripts/kiem-lien-tuc-khoa.py --nhap "${RUNNER_TEMP}/kiem/${MA}.json" || [[ $? -eq 3 ]]
+          {
+            echo "### Chữ ký \`${MA}.json.${MA}-updater.sig\` (công khai)"
+            echo '```'
+            cat "${RUNNER_TEMP}/${MA}.json.${MA}-updater.sig"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

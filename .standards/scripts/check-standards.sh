@@ -810,6 +810,18 @@ if [[ $IS_CENTRAL == 1 ]]; then
         fail "templates/claude-permissions.json có quy tắc lỗi - chạy: python3 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json"
       fi
     fi
+    if [[ -f scripts/test-kiem-lien-tuc-khoa.py ]]; then
+      if python3 -I scripts/test-kiem-lien-tuc-khoa.py >/dev/null 2>&1; then
+        pass "kiem-lien-tuc-khoa.py: Ed25519 (RFC 8032), minisign/Tauri, OpenPGP, khuôn tuyên bố - mọi ca kiểm thử đạt (DISTRIBUTION_TRUST 2.1)"
+      else
+        fail "kiem-lien-tuc-khoa.py trượt kiểm thử - chạy: python3 -I scripts/test-kiem-lien-tuc-khoa.py"
+      fi
+      if python3 -I scripts/kiem-lien-tuc-khoa.py --nhap templates/lien-tuc-khoa/ma-san-pham.json >/dev/null 2>&1; [[ $? -eq 3 ]]; then
+        pass "templates/lien-tuc-khoa/ma-san-pham.json: mẫu tuyên bố đúng khuôn (bản nháp chưa ký)"
+      else
+        fail "mẫu tuyên bố liên tục khoá sai khuôn - chạy: python3 scripts/kiem-lien-tuc-khoa.py --nhap templates/lien-tuc-khoa/ma-san-pham.json"
+      fi
+    fi
     if [[ -f scripts/agent-hooks/test-ap-mau-quyen.py ]]; then
       if python3 -I scripts/agent-hooks/test-ap-mau-quyen.py >/dev/null 2>&1; then
         pass "ap-mau-quyen.py: gộp mẫu có kiểm khuôn, dọn QUA-RONG, --kiem chỉ đọc, idempotent - mọi ca đạt (HD-0002)"

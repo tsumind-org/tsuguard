@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.14.2)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.14.3)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -207,6 +207,11 @@ mở quá 7 ngày; workflow nhánh mặc định xanh; ruleset đúng mẫu ADR-
    KHÔNG dismiss - sửa bằng ruleset ADR-0011.
 5. **Secret scanning / gitleaks / tsuguard có phát hiện** ⇒ HARD STOP mục 12.1 điểm 4(c): coi là đã lộ, báo chủ dự án thu hồi trước,
    phiếu `XK` (mục 12.3), không tự xoá lịch sử. Phát hiện là dương tính giả ⇒ thêm allowlist có ghi chú (`.gitleaks.toml`) qua PR.
+   **Hai máy quét, một allowlist (từ v3.14.3, phiếu KN-0010)**: tsuguard KHÔNG đọc allowlist của `.gitleaks.toml` (chỉ `.gitleaksignore` +
+   `.tsuguard.toml`). Repo có `[[allowlists]]` trong `.gitleaks.toml` `MUST` khai `.tsuguard.toml` tương ứng (`[[allow]]` với `rule`,
+   `path = '''^...$'''`, `reason`), cùng PR. `MUST NOT` dùng `fingerprint` của tsuguard làm ngoại lệ dùng chung: vân tay là HMAC theo khoá
+   từng máy nên máy khác và CI không khớp. Phân biệt dương tính giả bằng vị trí `gh-ra-quet.sh --sau` in ra (luật, tệp:dòng, commit -
+   không in giá trị).
 6. **Cấu hình**: secret scanning + push protection + Dependabot alerts/security updates + private vulnerability reporting BẬT; CodeQL
    default setup HOẶC workflow riêng (không cả hai); ruleset theo mẫu ADR-0011 (phiên điều phối áp - agent repo con báo điều kiện).
    `non_provider_patterns`/`validity_checks` `disabled` là trạng thái chấp nhận (mục 11.1).

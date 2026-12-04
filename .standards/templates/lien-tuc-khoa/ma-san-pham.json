@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "type": "tsumind-key-continuity",
+  "product": "ma-san-pham",
+  "effective_date": "2026-11-30",
+  "rename": {
+    "brand_from": "TsuDEV",
+    "brand_to": "TsuMIND",
+    "names_from": [
+      "tsudev-ma-san-pham"
+    ],
+    "name_to": "ma-san-pham",
+    "repo_from": "https://github.com/tsudev-org/tsudev-ma-san-pham",
+    "repo_to": "https://github.com/tsumind-org/ma-san-pham"
+  },
+  "keys": [
+    {
+      "id": "ma-san-pham-updater",
+      "alg": "minisign",
+      "purpose": "updater",
+      "public_key": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgTUFVIEdJQQpSV1FBQUFBQUFBQUFBRVJNanUyRW9TM2RabVNlVkl5YUIyVzE3VFVEMS82REtVNDBUOGpzVnpINwo=",
+      "fingerprint": "sha256:69c3fc57ef82e4fe3e80092ecbfa19d3a3bb5aadbba88b676fb191a99ab8b755",
+      "changed": false,
+      "note": "MẪU GIẢ - thay bằng chuỗi pubkey đang ghim trong tauri.conf.json (plugins.updater.pubkey) của bản đã phát hành"
+    },
+    {
+      "id": "ma-san-pham-manifest",
+      "alg": "ed25519",
+      "purpose": "manifest",
+      "public_key": "WDbFlX+BTwUG1P+ffVLN1Au2jKelnKcHXPJT8GBzr14=",
+      "fingerprint": "sha256:273535f7ec3ba67248293e905ad22c34b3e826e16c6b9cae44a43caa32c0b92b",
+      "changed": false,
+      "note": "MẪU GIẢ - khoá ký mô tả gói (APP_INTEGRITY 2.7.1) nếu có; xoá mục này nếu sản phẩm không dùng"
+    }
+  ],
+  "statement": "TsuDEV đổi tên thành TsuMIND (ngày hiệu lực ở trên). Sản phẩm vẫn do cùng chủ dự án phát triển và phát hành; mọi khoá ký liệt kê trong tệp này GIỮ NGUYÊN, không đổi theo tên. Tệp này được ký bằng chính từng khoá đó: bản phát hành ký bằng khoá khác, hoặc tuyên bố không kèm đủ chữ ký hợp lệ, là KHÔNG chính thức."
+}

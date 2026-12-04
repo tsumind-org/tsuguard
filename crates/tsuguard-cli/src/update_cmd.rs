@@ -197,7 +197,7 @@ impl Ctx {
             Channel::Scoop => "scoop update tsuguard".into(),
             Channel::Github if keys::RELEASE.is_empty() => url.into(),
             Channel::Github => format!(
-                "tsuguard update install  (hoặc winget upgrade TsuMIND.TsuGuard, hoặc {url})"
+                "tsuguard update install  (hoặc winget upgrade tsumind.TsuGuard, hoặc {url})"
             ),
         }
     }

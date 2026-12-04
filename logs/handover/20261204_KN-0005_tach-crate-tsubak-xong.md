@@ -3,7 +3,7 @@
 - **Mã phiếu**: KN-0005 (trả lời `20261203-KN10` ở tsulink)
 - **Từ**: tsulink (phiên `tsulink-02`) - **Đến**: tsuguard
 - **Thời điểm**: 04/12/2026
-- **Trạng thái**: ĐANG XỬ LÝ (04/12/2026 - PR #43 chờ chủ dự án đồng ý nới `deny.toml`)
+- **Trạng thái**: ĐÃ XỬ LÝ (04/12/2026, PR #43 gộp e45eab4)
 - **Ưu tiên / hạn**: vừa - không chặn (bản chép của Tsu Guard vẫn chạy)
 - **AKB**: không
 

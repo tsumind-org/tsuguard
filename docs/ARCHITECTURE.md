@@ -140,7 +140,7 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 | Thứ tự | Nền tảng | Gồm | Trạng thái |
 | --- | --- | --- | --- |
 | 1 | Website `guard.tsumind.com` | mục 7 | Phase PW, chưa dựng |
-| 2 | **Windows** | `tsuguard.exe` cài theo người dùng (`.exe`), `winget install --id TsuMIND.TsuGuard -e`, `scoop install tsumind/tsuguard`, khay Windows (AUMID); kèm CLI + hook Git/Claude Code chạy TRONG WSL của chính máy Windows đó (dự án của người dùng Windows nằm trong WSL) | Phase P4b + P7; chưa phát hành |
+| 2 | **Windows** | `tsuguard.exe` cài theo người dùng (`.exe`), `winget install --id tsumind.TsuGuard -e`, `scoop install tsumind/tsuguard`, khay Windows (AUMID); kèm CLI + hook Git/Claude Code chạy TRONG WSL của chính máy Windows đó (dự án của người dùng Windows nằm trong WSL) | Phase P4b + P7; chưa phát hành |
 | - | Linux (khay, APT/RPM, `systemd --user` cho máy Linux thuần) | Khay Linux có bản debug từ P4a - giữ mã, KHÔNG đóng gói/phát hành | **tạm dừng - chờ chủ dự án ấn định** |
 | - | macOS (Homebrew, `SMAppService`) | - | **tạm dừng - chờ chủ dự án ấn định** |
 
