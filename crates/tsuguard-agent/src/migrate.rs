@@ -163,6 +163,10 @@ pub fn migrate_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<Outcome, Str
 fn merge_shared(to: &Path, staging: &Path) -> Result<(), String> {
     for name in SHARED {
         let src = to.join(name);
+        // Thư mục con là liên kết tượng trưng ⇒ bỏ qua (không kéo tệp ngoài `<sp>/` vào, `INSTALL_LOCATIONS.md` mục 5).
+        if !std::fs::symlink_metadata(&src).is_ok_and(|m| m.is_dir()) {
+            continue;
+        }
         let Ok(entries) = std::fs::read_dir(&src) else {
             continue;
         };
@@ -441,6 +445,30 @@ mod tests {
         put(&root.join("old/a"), b"a");
         assert!(migrate_dir(&root.join("old"), &root.join("old/new"), &[]).is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// `INSTALL_LOCATIONS.md` mục 5: `anchors/` ở chỗ mới là liên kết ra ngoài `<sp>/` ⇒ không gộp tệp ngoài vào.
+    #[cfg(unix)]
+    #[test]
+    fn gop_anchors_khong_theo_lien_ket() -> Result<(), String> {
+        let root = temp("gop-lk");
+        let (old, new) = (root.join("old"), root.join("new"));
+        put(&old.join("history.jsonl"), b"h");
+        put(
+            &root.join("ngoai/may-agent.env"),
+            b"TOKEN=test-token-not-real",
+        );
+        std::fs::create_dir_all(&new).map_err(|e| e.to_string())?;
+        std::os::unix::fs::symlink(root.join("ngoai"), new.join("anchors"))
+            .map_err(|e| e.to_string())?;
+        assert!(matches!(
+            migrate_dir(&old, &new, DATA_SKIP)?,
+            Outcome::Copied { .. }
+        ));
+        assert!(new.join("history.jsonl").is_file());
+        assert!(!new.join("anchors/may-agent.env").exists());
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
     }
 
     /// Windows: bản WSL đã ghi mốc neo vào `Data\anchors` trước khi bản Windows gốc chạy ⇒ vẫn chép, giữ mốc neo đó.

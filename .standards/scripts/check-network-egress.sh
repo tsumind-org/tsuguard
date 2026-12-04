@@ -121,6 +121,9 @@ NEUTRAL = {
     "www.gnu.org", "gnu.org", "spdx.org", "www.mozilla.org", "creativecommons.org", "schema.org",
     "localhost", "127.0.0.1", "0.0.0.0", "[::1]",
 }
+# URL lược đồ trên máy chủ chuyển hướng CHUNG: miễn theo URL đầy đủ, KHÔNG miễn cả máy chủ (phiếu KN-0004 - dòng
+# `# yaml-language-server: $schema=...` đầu manifest winget tự sinh; `aka.ms/<khác>` vẫn trượt).
+NEUTRAL_URL = re.compile(r"https://aka\.ms/winget-manifest\.[A-Za-z]+\.\d+(?:\.\d+){0,3}\.schema\.json(?![\w./?#-])")
 NEUTRAL_SUFFIX = ("example", "invalid", "test", "localhost", "example.com", "example.org", "example.net")  # so theo nhãn, không theo chuỗi
 
 def is_private_ip(h):
@@ -249,6 +252,8 @@ for rel in files():
                 continue
             for mt in URL_RE.finditer(ln):
                 if XMLNS_BEFORE.search(ln[:mt.start()]):
+                    continue
+                if NEUTRAL_URL.match(ln, mt.start()):
                     continue
                 h = mt.group(1).strip(".")
                 if not host_ok(h):

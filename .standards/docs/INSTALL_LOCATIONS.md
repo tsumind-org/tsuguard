@@ -1,4 +1,4 @@
-# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.0.0)
+# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.1.0)
 
 > **Bắt buộc cho mọi phần mềm, app, trò chơi, công cụ chạy trên máy người dùng của hệ TsuMIND** (chủ dự án 02/12/2026, quyết định
 > D-NB3 phiếu `20261202-NB1`, Phase CN2, bộ quy ước v13.22.0). Mục tiêu: mọi sản phẩm cài ở **cùng một kiểu chỗ** trên ổ hệ thống, theo
@@ -8,6 +8,9 @@
 > [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md) (dữ liệu tuyệt đối ở thiết bị), [ADR-0009](adr/0009-thu-tu-nen-tang-website-windows-android.md)
 > (thứ tự nền tảng), [`TSUMIND_MIGRATION.md`](TSUMIND_MIGRATION.md) mục 0.5-0.5.1 (đổi định danh quyết định thư mục),
 > [`PACKAGING.md`](PACKAGING.md), [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md).
+
+> **v1.1.0** (04/12/2026, bộ quy ước v13.24.0, phiếu XD-0001 từ tsuguard - phương án A): mục 5 - gốc `~/.config/tsumind/` dùng chung
+> với tệp `*.env` thông tin xác thực của MÁY AGENT (`SECURITY_BASELINE.md` 12.6); sản phẩm chỉ đọc/ghi/xuất thư mục con `<sp>/` của mình.
 
 ## Mục lục
 
@@ -87,6 +90,12 @@ theo người dùng ở bản phát hành kế tiếp, kèm bước chuyển m�
 - **Tắt sao lưu đám mây của hệ điều hành** cho dữ liệu app (`MUST`): Android `android:allowBackup="false"` + `dataExtractionRules` loại
   mọi miền (Android 12+); iOS `isExcludedFromBackup` cho thư mục dữ liệu. Người dùng sao lưu bằng `.tsubak` (`LOCAL_SYNC.md` mục 9) theo
   lựa chọn của họ.
+- **Gốc `tsumind/` là gốc CHUNG, không phải của sản phẩm (`MUST`, phiếu XD-0001)**: trên máy phát triển, `~/.config/tsumind/` còn chứa tệp
+  `*.env` thông tin xác thực tầng 1 của máy agent và thư mục `bws/` (`SECURITY_BASELINE.md` 12.6, ADR-0003). Sản phẩm chỉ đọc/ghi/liệt
+  kê/theo dõi/sao lưu/xuất **đúng thư mục con `<sp>/` của mình** (mọi gốc ở mục 2: cấu hình, dữ liệu, bộ đệm, nhật ký); `MUST NOT` duyệt,
+  liệt kê, nén, sao lưu (kể cả `.tsubak`), gửi báo cáo chẩn đoán hay đặt trình theo dõi tệp trên thư mục cha `tsumind/`. Đường dẫn dựng
+  bằng một hàm duy nhất trả về `<gốc>/tsumind/<sp>` (mẫu tsuguard `crates/tsuguard-agent/src/paths.rs`), không ghép chuỗi rải rác.
+  Test: hàm xuất/sao lưu từ chối đường dẫn nằm ngoài `<sp>/` (cả `..` và liên kết tượng trưng).
 
 ## 6. Đổi vị trí của app đã phát hành
 

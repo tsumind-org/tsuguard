@@ -757,6 +757,10 @@ lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay tr
 - [ ] Cập nhật một chạm với gói thật (Phase DP-0003 ⇒ P7): `bundle` NSIS `installMode: "currentUser"`, tệp khay `tsuguard-tray.exe`
       (`update_cmd::TRAY_STEM`), bộ cài `/S` chờ/thoát khay đang chạy; kiểm tay trên Windows thật: không UAC, không cửa sổ bộ cài, khay
       mở lại đúng cửa sổ, `--update-failed` khi bộ cài lỗi, gỡ không xoá dữ liệu; kênh Scoop `scoop update` ngầm
+- [ ] Khớp khuôn **mô tả gói có chữ ký** `APP_INTEGRITY.md` 2.7.1 (v2.3.0, bộ quy ước 13.24.0) trước bản đầu: `release.json` (ADR-0013)
+      đã đủ thực chất (khoá riêng sản phẩm, `version == latest`, cỡ + SHA-256, khoá rỗng ⇒ fail closed, test (f) =
+      `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
+      thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
       pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng

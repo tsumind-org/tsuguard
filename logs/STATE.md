@@ -133,6 +133,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     nặng (load 23: 2133 ms > 2 s), không liên quan. **⇒ Phase DP-0003 xong.** Tin từ phiên bộ quy ước: XD-0001 chốt phương án A
     (v13.24.0, không sửa đường dẫn); `INSTALL_LOCATIONS` 1.1.0 mục 5 thêm test "hàm xuất/sao lưu từ chối đường dẫn ngoài `<sp>/` (`..`,
     liên kết tượng trưng)" ⇒ **Việc kế**: PR sync bộ quy ước `v13.24.1` + đối chiếu mục 5 với `export`/`migrate`; PR nhỏ `tmp` S5 (#10)
+  - 04/12/2026 (nhánh `chore/sync-v13.24.1`): sync `13.24.1` (cổng đạt, 7 lưu ý như cũ); đối chiếu `INSTALL_LOCATIONS` 1.1.0 mục 5 tìm
+    **2 lỗ thật**: `export` và `migrate::merge_shared` gọi `read_dir` trên thư mục con (`reports/`, `ioc/`, `anchors/`) không kiểm liên kết
+    tượng trưng ⇒ đọc được tệp ngoài `<sp>/`. Sửa: `export::inside` (chỉ tên thường, không chặng nào là liên kết) cho mọi đường dẫn xuất,
+    `merge_shared` bỏ thư mục con là liên kết; 3 test mới, thử âm đỏ. APP_INTEGRITY 2.3.0 mục 2.7.1 (mô tả gói ký): `release.json`
+    (ADR-0013) đạt thực chất, lệch khuôn tên tệp/trường `arch` ⇒ thêm mục vào PLAN P7 (chưa phát hành, không gấp). **Việc kế**: KN-0005 (tsulink đã có thẻ `v0.11.0`, commit 3bfd5c5) ⇒ đổi
+    `crates/tsuguard-tsubak` sang phụ thuộc git ghim; PR nhỏ `tmp` S5 (#10)
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở

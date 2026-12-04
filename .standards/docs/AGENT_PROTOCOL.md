@@ -1,9 +1,12 @@
-# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.23.0)
+# GIAO THỨC LÀM VIỆC CỦA AGENT (v2.23.1)
 
 > Tài liệu này mô tả **cách vận hành một phiên làm việc** cho cả lập trình viên
 > và agent AI: mở phiên, khóa file, bàn giao, đóng phiên. Quy ước nội dung nằm ở
 > các tài liệu khác; đây là quy trình.
 >
+> **v2.23.1** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0007 + KN-0008): mục 6.3.1 điểm 4c - lệnh ghi (duyệt/gộp/đẩy) đứng riêng, KHÔNG
+> tiền tố `cd ... &&`; cập nhật nhánh PR bằng `update-branch`/merge thay đẩy đè; `--match-head-commit` cần SHA đủ 40 ký tự.
+
 > **v2.23.0** (03/12/2026, bộ quy ước v13.18.0, chủ dự án 03/12/2026): mục 6.6 - mọi sự cố/vấn đề/xung đột dù nhỏ ⇒ agent tự khắc
 > phục, tự ghi nhận (AKB + STATE) và tự tạo phiếu khi có bên thứ hai cần biết; không dừng Phase vì sự cố đã ghi nhận được.
 
@@ -428,6 +431,16 @@ lên GitHub, và chỉ phê duyệt những yêu cầu đó; yêu cầu từ tà
    Approve khác. Dùng `--thu` trước khi xin gộp để bắt sớm vấn đề. Chưa cài công cụ ⇒ dự phòng dòng `!` như trên.
 4b. **Thứ tự gộp khi check ghim lượt duyệt theo head SHA** (ADR-0014 2.4.1): PR cần người duyệt gộp CUỐI - gộp mọi PR khác trước,
    `update-branch`, CI xanh, rồi mới Approve, chạy lại riêng check ghim duyệt nếu đỏ, gộp ngay; không gộp xen giữa.
+4c. **Viết lệnh ghi đúng khuôn ngay lần đầu** (v2.23.1, phiếu KN-0007 + KN-0008 - đo 04/12/2026 ở tsutmylink, tsufiles): quy tắc `allow`
+   chỉ có tác dụng khi CẢ lệnh khớp. Mọi lệnh ghi của vòng đời PR (`duyet-pr.py`, `gh pr merge`, `git push`, `gh pr update-branch`) là
+   **một lệnh đứng riêng**: KHÔNG tiền tố `cd <repo> &&` (`duyet-pr.py` và `gh` nhận `--repo`; với `git push` thì `cd <repo>` ở một lệnh RIÊNG trước - thư mục hiện tại giữ giữa các lệnh;
+   `git -C <repo> push` cũng lệch khuôn mẫu), KHÔNG ống
+   `| tail`/`| grep`, KHÔNG ghép `sed ... && git commit ...;` trước lệnh đẩy. Đã bị chặn thì KHÔNG viết lại để thử (điểm 4a).
+   - Cập nhật nhánh PR khi `main` đổi: `gh pr update-branch <n>` (phía máy chủ) hoặc `git merge --no-edit origin/main` rồi `git push`
+     thường - KHÔNG rebase + `--force-with-lease`: bộ phân loại vẫn xét đẩy đè dù có quy tắc `allow` (`SECURITY_BASELINE.md` 12.9).
+   - `gh pr merge <n> --match-head-commit <SHA>` cần SHA **đủ 40 ký tự** (SHA rút gọn ⇒ lỗi GraphQL `Could not coerce value ... to
+     GitObjectID`): lấy bằng `gh pr view <n> --repo <o/r> --json headRefOid --jq .headRefOid`.
+   - Tách bước kiểm chỉ đọc (`duyet-pr.py --thu`, `--kiem`) trước bước ghi để phân biệt lỗi rào chắn với lỗi lớp quyền.
 5. **PR/deploy/push từ tài khoản ngoài máy** (`--pr` thoát 1, deployment/release/tag do login ngoài máy tạo, push lạ lên nhánh mặc
    định): KHÔNG Approve, KHÔNG gộp, KHÔNG deploy, KHÔNG chạy mã của nó trên máy. Báo chủ dự án **NGAY trong lượt trả lời hiện tại**
    (dòng đầu câu trả lời bắt đầu `⚠️ Ngoài máy:`), đồng thời ghi phiếu `logs/handover/YYYYMMDD_NM-<NNNN>_<repo>-<so>.md` ở repo đó (mã cấp bằng `tsu-phieu moi NM <repo>-<so>`, ADR-0017), theo mẫu:

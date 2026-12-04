@@ -1,4 +1,7 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.3.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.3.1)
+
+> **v2.3.1** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0006 từ tsuscan): mục 5 hai bẫy test widget Flutter (`pump()` sau `enterText`,
+> SnackBar che nút ở đáy).
 
 > **v2.3.0** (04/12/2026, bộ quy ước v13.22.0, gợi ý từ tsuguard - AKB ISS-20261204-0113-78c3): mục 5 bẫy `ETXTBSY` khi test ghi
 > tệp thực thi giả rồi chạy ngay trong tiến trình nhiều luồng.
@@ -59,6 +62,9 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
   test rồi `exec` ngay sẽ chập chờn khi bộ chạy test đa luồng: luồng test khác đang `fork` thừa hưởng fd ghi còn mở ⇒ Linux từ chối chạy
   tệp. `MUST` ghi tệp thực thi giả qua **tiến trình con** (vd. `sh -c 'cat > f; chmod +x f'`) hoặc mở với `O_CLOEXEC` + đóng trước khi chạy
   và một helper chung cho cả bộ test (mẫu tsuguard `ghi_thuc_thi` ở `tsuguard-agent/src/test_support.rs`). Không "sửa" bằng thử lại/`sleep`.
+- **Bẫy test widget Flutter** (phiếu KN-0006, tsuscan): (1) `tester.enterText(...)` rồi `tap` ngay nút chỉ bật khi biểu mẫu "dirty" sẽ
+  trượt IM LẶNG (nút còn tắt ở khung hình cũ) ⇒ `await tester.pump()` giữa hai bước; (2) SnackBar/toast che nút ở đáy màn hình ⇒ chờ
+  toast tắt (`pumpAndSettle` qua thời lượng toast) hoặc đóng nó trước khi bấm, và khẳng định kết quả của lượt bấm, không chỉ "không lỗi".
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
 
 ## 6. Cổng kiểm tự động
