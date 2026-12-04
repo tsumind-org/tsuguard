@@ -1,4 +1,4 @@
-# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.2.0)
+# TOÀN VẸN ỨNG DỤNG - CHỐNG CAN THIỆP, BẮT BUỘC CẬP NHẬT, LÀM RỐI MÃ (v2.3.0)
 
 > **Bắt buộc cho mọi website, phần mềm, tool, app, trò chơi của hệ TsuMIND** (chủ dự án 25/11/2026, bộ quy ước
 > v7.0.0). Mục tiêu: một bản app bị sửa, bị dịch ngược hay quá cũ **không lấy được gì** từ hệ thống - không tài khoản,
@@ -8,7 +8,7 @@
 
 | Mục | Giá trị |
 | :-- | :-- |
-| **Phiên bản** | **2.2.0** (04/12/2026, bộ quy ước v13.22.0, phiếu NB1 D-NB2/D-NB3, Phase CN2): cập nhật một chạm mục 2.7 (tải + kiểm + cài ngầm + tự mở lại trong modal, theo kênh/nền tảng), `install_scope` + `silent_update` trong `app-integrity.json` (8.1), vị trí cài đặt ở [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md); dòng Web/PWA mục 2.6 chỉ áp khi có service worker (phiếu HD9R). Trước đó: **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
+| **Phiên bản** | **2.3.0** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0009 từ tsutmylink): mục 2.7 bước 2 sửa nguồn SHA-256 (bản kê không có trường băm) + mục 2.7.1 **mô tả gói có chữ ký** làm cách mặc định cho kênh không có updater tự ký (Velopack, Flutter, .NET, Rust ngoài Tauri); test (f) chống phát lại mô tả gói bản cũ. Trước đó: **2.2.0** (04/12/2026, bộ quy ước v13.22.0, phiếu NB1 D-NB2/D-NB3, Phase CN2): cập nhật một chạm mục 2.7 (tải + kiểm + cài ngầm + tự mở lại trong modal, theo kênh/nền tảng), `install_scope` + `silent_update` trong `app-integrity.json` (8.1), vị trí cài đặt ở [`INSTALL_LOCATIONS.md`](INSTALL_LOCATIONS.md); dòng Web/PWA mục 2.6 chỉ áp khi có service worker (phiếu HD9R). Trước đó: **2.1.1** (03/12/2026, bộ quy ước v13.17.2, phiếu KN-0001): ngoại lệ Tauri cho chuỗi mô tả overlay (mục 2.6). Trước đó: **2.1.0** (03/12/2026, bộ quy ước v13.14.0, phiếu `20261203-HD9`): huy hiệu "bản cũ" chấm than vàng/đỏ mục 2.6 (`MUST`), trường `recent` của bản kê để đếm số bản chậm, bộ biểu tượng chung `templates/update-badge/`, `update_gate.badge` trong `app-integrity.json` (8.1). 2.0.0 (02/12/2026, bộ quy ước v12.0.0, ADR-0008 "dữ liệu tuyệt đối ở thiết bị"): sản phẩm không còn máy chủ nhận lượt gọi ⇒ bỏ chứng thực app gửi máy chủ (I3, mục 3 thành lịch sử), DPoP, `426`/`403` từ máy chủ sản phẩm; I1 thu về "app không tin dữ liệu ngoài, kiểm chữ ký"; I5 = danh sách đóng E1-E5; mục 4 thu về máy chủ tệp tĩnh. GIỮ: bản kê có chữ ký, khoá bản cũ ngay (Q-I1), gói ký, làm rối mã PRIVATE, cấm né antivirus. 1.2.0 (02/12/2026, bộ quy ước v11.6.0, phiếu `20261127-CN1`): `latest` theo kênh + nền tảng (mục 2.1.1), bản đã phát hành chưa có cổng (2.4), chuyển tiếp cơ chế riêng (2.5), cổng phát hành `MUST` + tệp khai `app-integrity.json` (8.1); giữ Q-I1 "khoá ngay". 1.1.0 (01/12/2026, bộ quy ước v10.10.0, phiếu `20261201-TM7X`): đổi chữ thương hiệu TsuDEV → TsuMIND trong chuỗi hợp đồng hiển thị, gói `tsudev_ui`/`@tsudev/ui` → `tsumind_ui`/`@tsumind/ui` (D-16); tên miền giữ `tsudev.com` tới khi đích mới trả `200` (D-15). 1.0.0 - bộ quy ước v7.0.0 (25/11/2026) |
 | **Căn cứ pháp lý** | Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/7/2026); Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026). Trích điều khoản cụ thể ⇒ đọc bản gốc trên Công báo/CSDL quốc gia, không trích từ trí nhớ |
 | **Quyết định chủ dự án (25/11/2026)** | Q-I1 mọi bản phát hành mới **khoá ngay** bản cũ; Q-I2 modal khoá chỉ còn **Cập nhật** + **Xuất dữ liệu**; Q-I3 dự án **PRIVATE** làm rối mã mạnh, không hỏng tính năng, không bị antivirus báo nhầm; Q-I4 không gửi dữ liệu người dùng lên internet hay tài khoản bên thứ ba - **v2.0.0: tuyệt đối, chỉ kiểm phiên bản (D-NB1, ADR-0008)** |
 
@@ -222,8 +222,10 @@ lại - người dùng không phải làm thêm bước nào. Vị trí cài đ�
 **Luồng chuẩn (trong chính modal, không mở cửa sổ khác):**
 
 1. Thanh tiến trình tải: phần trăm + dung lượng; nút **Huỷ** quay về modal (modal khoá vẫn khoá).
-2. Kiểm theo thứ tự, sai bước nào dừng ngay, xoá tệp tạm: SHA-256 trùng bản kê (mục 2.1) ⇒ chữ ký gói (khoá updater ghim trong app,
-   `DISTRIBUTION_TRUST.md`) ⇒ phiên bản trong gói **lớn hơn** bản đang chạy (chống hạ cấp, `VERSIONING.md` mục 2).
+2. Kiểm theo thứ tự, sai bước nào dừng ngay, xoá tệp tạm: gói khớp **nguồn đã ký** (khoá updater ghim trong app, `DISTRIBUTION_TRUST.md`
+   mục 2 điểm 5) - Tauri: chữ ký của `tauri-plugin-updater` trên chính gói; kênh khác: **mô tả gói có chữ ký** (mục 2.7.1) ⇒ kích thước +
+   SHA-256 tệp tải về trùng mô tả gói ⇒ phiên bản trong gói **lớn hơn** bản đang chạy (chống hạ cấp, `VERSIONING.md` mục 2). Bản kê
+   (mục 2.1) chỉ cho biết `latest`, KHÔNG có trường băm - không "kiểm SHA-256 với bản kê".
 3. Cài ngầm vào đúng thư mục chương trình theo người dùng (không UAC, không cửa sổ trình cài đặt, không chạm dữ liệu người dùng).
 4. Tự khởi động lại; mở lại đúng màn hình/tài liệu trước khi cập nhật (lưu trạng thái trước khi thoát). Dữ liệu đang sửa dở `MUST` được
    lưu hoặc hỏi lưu TRƯỚC bước 3.
@@ -238,7 +240,7 @@ không có trong bản kê. Tải chỉ qua E1/E2 (ADR-0008): không gửi dữ 
 | Kênh | Cách cài ngầm | Giới hạn nền tảng (được phép) |
 | --- | --- | --- |
 | Windows - GitHub Release (Tauri) | `tauri-plugin-updater` + gói NSIS `installMode: "currentUser"`, updater `windows.installMode: "quiet"` | - |
-| Windows - GitHub Release (.NET, Flutter, Rust khác) | Velopack (cài theo người dùng vào `%LOCALAPPDATA%`, cập nhật delta, tự khởi động lại) | - |
+| Windows - GitHub Release (.NET, Flutter, Rust khác) | Velopack (cài theo người dùng vào `%LOCALAPPDATA%`, cập nhật delta, tự khởi động lại); Velopack KHÔNG tự có chữ ký gói khi thiếu Authenticode ⇒ app kiểm mô tả gói ký (mục 2.7.1) TRƯỚC khi giao gói cho Velopack | Không Authenticode (chi phí 0) ⇒ SmartScreen có thể cảnh báo lần cài đầu - không ảnh hưởng cập nhật ngầm |
 | Windows - MSIX / Microsoft Store | API cập nhật gói của Store (`StoreContext.TrySilentDownloadAndInstallStorePackageUpdatesAsync`) | Store có thể hiện xác nhận riêng |
 | Windows - winget / Scoop | gọi ngầm `winget upgrade --id <id> --silent --accept-package-agreements --accept-source-agreements` / `scoop update <app>` rồi khởi động lại; `MUST NOT` tự ghi đè tệp do trình quản lý gói quản lý | winget cần bản trên kho winget đã duyệt (có thể trễ bản kê) ⇒ hiện "đang chờ kho winget" thay vì lỗi |
 | Android - GitHub/APK | `PackageInstaller` phiên cài đặt, cùng chữ ký | Android bắt buộc một xác nhận của hệ điều hành |
@@ -255,7 +257,32 @@ không có trong bản kê. Tải chỉ qua E1/E2 (ADR-0008): không gửi dữ 
 - Ứng dụng nền (khay, dịch vụ) cập nhật khi người dùng bấm, không tự cài lúc đang chạy việc dài (sao lưu, đồng bộ) - hoàn tất việc trước.
 - **Test (`MUST`, khai `app-integrity.json` `silent_update` - mục 8.1)**: (a) gói hợp lệ ⇒ cài + khởi động lại đúng màn hình; (b) SHA-256
   sai ⇒ dừng, bản cũ chạy được; (c) chữ ký sai ⇒ dừng; (d) phiên bản trong gói ≤ bản đang chạy ⇒ dừng; (e) huỷ giữa chừng ⇒ về modal,
-  không tệp tạm sót. Kiểm tay một lần mỗi bản phát hành lớn trên máy Windows thật: không UAC, không cửa sổ trình cài đặt.
+  không tệp tạm sót; (f) (kênh dùng mô tả gói) mô tả gói ký đúng nhưng `version` ≠ `latest` của bản kê ⇒ dừng. Kiểm tay một lần mỗi bản phát hành lớn trên máy Windows thật: không UAC, không cửa sổ trình cài đặt.
+
+### 2.7.1. Mô tả gói có chữ ký (`MUST` cho kênh không có updater tự ký, từ v2.3.0, phiếu KN-0009)
+
+Áp cho mọi kênh tải gói trực tiếp mà công cụ cập nhật không tự kiểm chữ ký gói bằng khoá ghim trong app (Velopack, Flutter, .NET, Rust
+ngoài Tauri, AppImage). Mẫu đã chạy: tsutmylink ADR-0011 + `crates/tmylink-core/src/integrity/update.rs`.
+
+- Mỗi Release đính **mô tả gói** `<repo>_<V>_update-<nền tảng>-<kiến trúc>.json` + chữ ký tách `.sig` cùng định dạng chữ ký của bản kê
+  (mục 2.1, Ed25519), ký bằng **khoá updater riêng sản phẩm** (Environment secret `production` của repo, chủ dự án tạo; khoá công khai ghim
+  trong app lúc dựng). Khoá này KHÔNG phải khoá bản kê, KHÔNG dùng chung giữa sản phẩm.
+
+```json
+{ "v": 1, "product": "<ma-san-pham>", "platform": "windows", "arch": "x64", "version": "26.12.0401",
+  "asset": "<repo>_26.12.0401_windows-x64-setup.exe", "size": 12345678, "sha256": "<64 ký tự hex>" }
+```
+
+- App: bản kê (đã kiểm chữ ký) ⇒ `latest`; URL mô tả gói + URL gói **dựng từ hằng số trong app + `latest` đã kiểm cú pháp**, không lấy từ
+  dữ liệu tải về ⇒ kiểm chữ ký mô tả gói ⇒ `product`/`platform`/`arch` khớp bản đang chạy, `version == latest` (chặn phát lại mô tả gói hợp lệ
+  của bản CŨ đặt dưới thư mục bản mới = tấn công hạ cấp dù chữ ký đúng) và `version` > bản đang chạy ⇒ `asset` đúng khuôn tên ⇒ tải ⇒ đối
+  chiếu `size` (dừng sớm khi vượt) + SHA-256.
+- Khoá ghim RỖNG (chưa tạo khoá) ⇒ **fail closed**: chỉ hiện **Tải thủ công**, KHÔNG BAO GIỜ "tạm bỏ qua chữ ký".
+- Mạng: chuyển hướng GitHub Release đi qua `release-assets.githubusercontent.com` (đo 04/12/2026) ⇒ khai trong `network-egress.json` (E2).
+- Pipeline phát hành sinh mô tả gói từ tệp đã dựng (sau ký Authenticode nếu có), ký trong job `environment: production`, đính cùng gói;
+  đo URL tải được rồi mới nâng `latest` bản kê (mục 2.1).
+- Không thêm trường băm vào bản kê `versions.json`: bản kê một tệp cho cả hệ, ký bằng khoá hệ thống; băm gói thuộc từng sản phẩm, ký bằng khoá
+  của sản phẩm đó (cô lập: lộ khoá một sản phẩm không giả được gói sản phẩm khác).
 
 ## 3. (LỊCH SỬ - bỏ từ v2.0.0, ADR-0008) Chứng thực app và thiết bị
 

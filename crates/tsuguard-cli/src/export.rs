@@ -119,7 +119,47 @@ fn is_history_archive(name: &str) -> bool {
     })
 }
 
+/// Đường dẫn `root/rel` CHỈ khi nằm trong `root` (`INSTALL_LOCATIONS.md` mục 5, phiếu XD-0001): `rel` chỉ gồm tên thường
+/// (không `..`, `.`, gốc, ổ đĩa) và không chặng nào bên dưới `root` là liên kết tượng trưng (liên kết có thể trỏ ra thư mục cha
+/// `tsumind/` - nơi máy phát triển giữ tệp `*.env` thông tin xác thực). `None` ⇒ bỏ qua như tệp không có.
+pub fn inside(root: &Path, rel: &str) -> Option<PathBuf> {
+    let rel = Path::new(rel);
+    let mut p = root.to_path_buf();
+    for c in rel.components() {
+        let std::path::Component::Normal(name) = c else {
+            return None;
+        };
+        p.push(name);
+        match std::fs::symlink_metadata(&p) {
+            Ok(m) if m.file_type().is_symlink() => return None,
+            _ => {}
+        }
+    }
+    (p != *root).then_some(p)
+}
+
+/// Tệp thường `root/rel` (qua [`inside`]).
+fn read_inside(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, String> {
+    match inside(root, rel) {
+        Some(p) => read_regular(&p),
+        None => Ok(None),
+    }
+}
+
+/// Tên tệp thường ở cấp đầu của thư mục con `root/sub` (qua [`inside`]; thư mục con là liên kết ⇒ rỗng).
+fn names_inside(
+    root: &Path,
+    sub: &str,
+    keep: impl Fn(&str) -> bool,
+) -> Result<Vec<String>, String> {
+    match inside(root, sub) {
+        Some(dir) => names_in(&dir, keep),
+        None => Ok(Vec::new()),
+    }
+}
+
 /// Gom các tệp được phép xuất từ thư mục dữ liệu + cấu hình. `alerts` = cảnh báo daemon đã che (JSON), nếu có.
+/// Chỉ đọc bên trong `data`/`config` (thư mục `<sp>/` của Tsu Guard): mọi đường dẫn qua [`inside`].
 pub fn collect(
     data: &Path,
     config: &Path,
@@ -127,18 +167,18 @@ pub fn collect(
 ) -> Result<Vec<tsubak::Entry>, String> {
     let mut out = Vec::new();
     for name in DATA_FILES {
-        if let Some(d) = read_regular(&data.join(name))? {
+        if let Some(d) = read_inside(data, name)? {
             out.push(entry(format!("data/{name}"), d));
         }
     }
     for name in names_in(data, is_history_archive)? {
-        if let Some(d) = read_regular(&data.join(&name))? {
+        if let Some(d) = read_inside(data, &name)? {
             out.push(entry(format!("data/{name}"), d));
         }
     }
     for (sub, ext) in DATA_DIRS {
-        for name in names_in(&data.join(sub), |n| n.ends_with(ext))? {
-            if let Some(d) = read_regular(&data.join(sub).join(&name))? {
+        for name in names_inside(data, sub, |n| n.ends_with(ext))? {
+            if let Some(d) = read_inside(data, &format!("{sub}/{name}"))? {
                 out.push(entry(format!("data/{sub}/{name}"), d));
             }
         }
@@ -147,13 +187,13 @@ pub fn collect(
         out.push(entry("data/alerts.json".into(), a));
     }
     for name in CONFIG_FILES {
-        if let Some(d) = read_regular(&config.join(name))? {
+        if let Some(d) = read_inside(config, name)? {
             out.push(entry(format!("config/{name}"), d));
         }
     }
     for (sub, ext) in CONFIG_DIRS {
-        for name in names_in(&config.join(sub), |n| n.ends_with(ext))? {
-            if let Some(d) = read_regular(&config.join(sub).join(&name))? {
+        for name in names_inside(config, sub, |n| n.ends_with(ext))? {
+            if let Some(d) = read_inside(config, &format!("{sub}/{name}"))? {
                 out.push(entry(format!("config/{sub}/{name}"), d));
             }
         }
@@ -163,7 +203,9 @@ pub fn collect(
 
 /// Cảnh báo của daemon (SQLite, chỉ dữ liệu đã che) ⇒ JSON. Không có CSDL ⇒ `None` (KHÔNG tạo CSDL mới).
 fn alerts_json(data: &Path) -> Result<Option<Vec<u8>>, String> {
-    let db = data.join("agent.sqlite");
+    let Some(db) = inside(data, "agent.sqlite") else {
+        return Ok(None);
+    };
     if !std::fs::symlink_metadata(&db).is_ok_and(|m| m.file_type().is_file()) {
         return Ok(None);
     }
@@ -339,6 +381,70 @@ mod tests {
         assert!(!is_history_archive("history.jsonl.pre-"));
         assert!(!is_history_archive("history.key.dpapi"));
         assert!(!is_history_archive("history.anchor.json"));
+    }
+
+    #[cfg(unix)]
+    fn tam(ten: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("tsuguard-export-{ten}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn inside_tu_choi_duong_dan_ra_ngoai() {
+        let root = Path::new("/khong-co/tsumind/tsuguard");
+        assert_eq!(inside(root, "config.toml"), Some(root.join("config.toml")));
+        assert_eq!(inside(root, "ioc/a.toml"), Some(root.join("ioc/a.toml")));
+        for xau in [
+            "../x.env",
+            "ioc/../../x.env",
+            "..",
+            "/etc/passwd",
+            "",
+            ".",
+            "./",
+        ] {
+            assert_eq!(inside(root, xau), None, "{xau}");
+        }
+    }
+
+    /// `INSTALL_LOCATIONS.md` mục 5: liên kết tượng trưng (tệp hoặc thư mục con) trỏ ra thư mục cha `tsumind/` không lọt vào bản xuất.
+    #[cfg(unix)]
+    #[test]
+    fn collect_khong_theo_lien_ket_ra_ngoai() -> Result<(), String> {
+        use std::os::unix::fs::symlink;
+        let goc = tam("lk");
+        let (data, config) = (
+            goc.join("tsumind/tsuguard-data"),
+            goc.join("tsumind/tsuguard"),
+        );
+        let ngoai = goc.join("tsumind");
+        let ghi = |p: &Path, b: &[u8]| -> Result<(), String> {
+            std::fs::create_dir_all(p.parent().unwrap_or(p)).map_err(|e| e.to_string())?;
+            std::fs::write(p, b).map_err(|e| e.to_string())
+        };
+        ghi(&ngoai.join("may-agent.env"), b"TOKEN=test-token-not-real")?;
+        ghi(&ngoai.join("bao-cao/x.md"), b"ngoai")?;
+        ghi(&ngoai.join("ioc-ngoai/x.toml"), b"ngoai")?;
+        ghi(&data.join("history.jsonl"), b"h")?;
+        ghi(&config.join("ioc/that.toml"), b"t")?;
+        let lk = |dich: &Path, ten: &Path| symlink(dich, ten).map_err(|e| e.to_string());
+        lk(&ngoai.join("may-agent.env"), &data.join("consent.json"))?;
+        lk(&ngoai.join("bao-cao"), &data.join("reports"))?;
+        lk(&ngoai.join("may-agent.env"), &config.join("config.toml"))?;
+        lk(&ngoai.join("ioc-ngoai/x.toml"), &config.join("ioc/lk.toml"))?;
+        lk(
+            &ngoai.join("may-agent.env"),
+            &data.join("history.jsonl.pre-rekey-1"),
+        )?;
+        let mut ten: Vec<String> = collect(&data, &config, None)?
+            .into_iter()
+            .map(|e| e.path)
+            .collect();
+        ten.sort();
+        assert_eq!(ten, ["config/ioc/that.toml", "data/history.jsonl"]);
+        let _ = std::fs::remove_dir_all(&goc);
+        Ok(())
     }
 
     #[test]
