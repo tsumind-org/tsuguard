@@ -383,6 +383,7 @@ mod tests {
         assert!(!is_history_archive("history.anchor.json"));
     }
 
+    #[cfg(unix)]
     fn tam(ten: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("tsuguard-export-{ten}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
