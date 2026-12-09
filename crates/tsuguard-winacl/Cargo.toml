@@ -8,7 +8,7 @@ publish.workspace = true
 description = "Tsu Guard: đọc DACL tệp trên Windows (S7) - crate DUY NHẤT có unsafe, cô lập theo ADR-0012"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization"] }
 
 # Không kế thừa `[workspace.lints]` (forbid không gỡ được ở mức module): unsafe = deny cả crate, chỉ `src/ffi.rs` được
 # phép, mỗi khối buộc có `// SAFETY:` (ADR-0012).
