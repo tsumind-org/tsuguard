@@ -153,6 +153,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     của S5 ở `crates/tsuguard-cli/src/publish.rs` sang `cache_dir()`, mở PR, chủ dự án duyệt (#10). Phase PE/PW/P7 chờ XK3
   - 10/12/2026 (nhánh `fix/s5-tmp-cache-dir`): tệp tạm S5 chuyển sang `cache_dir()`; clippy đạt, test đạt trừ `r4_alert_latency` (2205 ms,
     load 21). **Việc kế**: sync bộ quy ước `13.78.0` rồi xử lý phiếu HD-0007/0018/0029/0047/0072/0084/0105/0126/0141/0162 (HD-0029, 0072, 0105 trước)
+  - 10/12/2026: PR #51 (vá `serde_json`, `css-what`, `serde` bị gỡ) và PR #50 (tệp tạm S5) ĐÃ GỘP. Ghi nhận: test `shell.rs` (hook hết giờ 3 s ⇒ cho qua)
+    và `daemon.rs` r4 đỏ khi load máy ~20, chạy `--test-threads=1` thì đạt. 5 PR Dependabot #45-#49 còn mở (làm sau sync).
 
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
