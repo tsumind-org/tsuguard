@@ -307,9 +307,8 @@ fn bash_publish_wrapper_blocks_tarball_with_secret() {
         "lệnh không phát hành phải chạy bình thường: {called}"
     );
     // Thư mục tạm đã dọn.
-    let leftovers: Vec<_> = std::fs::read_dir(env.p("tg/tmp"))
-        .into_iter()
-        .flatten()
+    let leftovers: Vec<_> = std::fs::read_dir(env.p("tg/cache/tmp"))
+        .expect("S5 phải tạo thư mục tạm trong bộ đệm")
         .flatten()
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
