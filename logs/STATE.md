@@ -22,7 +22,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
 | 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
-| 10 | Duyệt PR nhỏ chuyển `tmp` của S5 sang `cache_dir()` (một dòng `crates/tsuguard-cli/src/publish.rs`; công cụ duyệt xếp nhóm DỪNG 2.3 theo tên tệp "publish" dù đây là cảm biến S5, không phải phát hành) | DỪNG 2.3 | Tệp tạm S5 ở thư mục dữ liệu thay vì bộ đệm (không mất dữ liệu) | Agent mở PR riêng sau DP-0003, chủ dự án duyệt |
+| ~~10~~ | ~~PR chuyển `tmp` của S5 sang `cache_dir()`~~ - agent tự duyệt theo ADR-0024 (phiếu HD-0047), làm 10/12/2026 | - | - | - |
 | ~~11~~ | ~~Đồng ý `allow-git` tsulink (PR #43)~~ - **xong 04/12/2026** (chủ dự án đồng ý, đã gộp) | - | - | - |
 | ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
 | ~~8~~ | ~~Quyền gộp squash cho agent~~ - **xong 04/12/2026**: bộ quy ước `13.22.1` (phiếu HD-0003) thêm 6 quy tắc `gh pr merge --squash` vào mẫu, chủ dự án đã chạy `ap-mau-quyen.py --ghi` | - | - | - |
@@ -151,6 +151,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
     PR #44 GỘP (7c98997, chủ dự án chạy lệnh gộp), làn B, đã rà: `scripts/check-standards.sh` trùng byte thẻ `v13.26.0`, chỉ thêm kiểm tra.
     **Việc kế** (dừng 04/12/2026, chủ dự án khởi động lại WSL): trên nhánh `fix/s5-tmp-cache-dir` (mới có commit STATE này, CHƯA sửa mã) đổi `tmp`
     của S5 ở `crates/tsuguard-cli/src/publish.rs` sang `cache_dir()`, mở PR, chủ dự án duyệt (#10). Phase PE/PW/P7 chờ XK3
+  - 10/12/2026 (nhánh `fix/s5-tmp-cache-dir`): tệp tạm S5 chuyển sang `cache_dir()`; clippy đạt, test đạt trừ `r4_alert_latency` (2205 ms,
+    load 21). **Việc kế**: sync bộ quy ước `13.78.0` rồi xử lý phiếu HD-0007/0018/0029/0047/0072/0084/0105/0126/0141/0162 (HD-0029, 0072, 0105 trước)
+
 - [x] **Sync bộ quy ước `v13.20.0`** - xong 04/12/2026 (nhánh `chore/sync-v13.20.0`): cổng đạt (7 lưu ý, đều ở `.standards/` hoặc `.npmrc` đã miễn trừ); cổng đăng nhập (bản mới) nghi 2 ô mật khẩu ở `apps/tray/src/Gate.tsx` = mật khẩu mã hoá tệp `.tsubak` khi xuất, không phải đăng nhập ⇒ khai `.central-login-allow`; 13.20.0 (team `maintainers`) không áp dụng: repo không có CODEOWNERS/`config/ban-quyen.json`; `tsu-phieu don --kiem` 0 phiếu; 2 quy tắc quyền ở "Chờ chủ dự án" #8 qua `kiem-quyen-claude.py --quy-tac` = đúng khuôn. Việc kế: Phase PE (máy bay thật), PW (deploy), P7 đều chờ XK3
       Phiếu **HD9R** (03/12/2026, bộ quy ước 13.14.0 - PR tsumind-standards#229 chờ phát hành): cách đếm vàng/đỏ theo trường
       `recent` của bản kê (thiếu ⇒ vàng), dùng `templates/update-badge/` (`ghep-huy-hieu.mjs`, ICO overlay thanh tác vụ) ⇒ áp ở

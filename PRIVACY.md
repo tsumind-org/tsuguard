@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
 **Phiên bản văn bản: 6** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, 10/12/2026 chuyển thư mục tạm S5 sang bộ đệm; không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -33,7 +33,8 @@ Chi tiết riêng:
 - **S3**: dòng lệnh được truyền qua ống (stdin) cho `tsuguard hook shell`, được quét trong bộ nhớ rồi bỏ đi. Có secret thì
   Tsu Guard cảnh báo và **giữ dòng đó khỏi tệp lịch sử shell**. Lệnh của bạn vẫn chạy, Tsu Guard không chặn.
 - **S5**: nội dung được giải nén vào một thư mục riêng quyền 700
-  (`$TSUGUARD_HOME/tmp/publish-*`). Thư mục này bị xoá ngay sau khi quét; thư mục sót lại quá 1 ngày bị dọn ở lần
+  (`tmp/publish-*` trong thư mục bộ đệm: `~/.cache/tsumind/tsuguard` trên Linux/WSL,
+  `%LOCALAPPDATA%\TsuMIND\TsuGuard\Cache` trên Windows). Thư mục này bị xoá ngay sau khi quét; thư mục sót lại quá 1 ngày bị dọn ở lần
   chạy sau.
 - **S7/S9**: chỉ báo và gợi ý lệnh, **không tự xoá, sửa quyền hay di chuyển** gì. Báo cáo chỉ chứa đường dẫn + mô tả
   (vd. "khoá ký nằm ngoài kho an toàn"); nội dung tệp và giá trị secret không bao giờ vào báo cáo. Phần kiểm repo

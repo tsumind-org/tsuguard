@@ -6,7 +6,7 @@
 //! lịch sử build + từng lớp), tệp đính kèm release giải nén nếu là kho nén. Đích phát hành coi như public ⇒ chế độ
 //! nghiêm (cấu hình repo không nới được). Chặn theo cổng `publish` (mặc định: cao/nghiêm trọng ⇒ chặn).
 //!
-//! Dữ liệu tạm ở `$TSUGUARD_HOME/tmp/` (700), xoá ngay sau khi quét. Lỗi nội bộ / hết giờ ⇒ cho qua + nói rõ.
+//! Dữ liệu tạm ở `<bộ đệm>/tmp/` (700, [`paths::cache_dir`]), xoá ngay sau khi quét. Lỗi nội bộ / hết giờ ⇒ cho qua + nói rõ.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -466,7 +466,7 @@ struct Work(PathBuf);
 
 impl Work {
     fn new() -> Result<Self, String> {
-        let base = paths::data_dir().join("tmp");
+        let base = paths::cache_dir().join("tmp");
         paths::create_private_dir(&base).map_err(|e| format!("{}: {e}", base.display()))?;
         // Dọn thư mục tạm của lượt cũ bị ngắt (quá hạn, tiến trình bị giết) sau 1 ngày.
         if let Ok(rd) = std::fs::read_dir(&base) {
