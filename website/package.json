@@ -16,5 +16,9 @@
     "astro": "7.4.13",
     "marked": "18.3.0",
     "playwright": "1.65.2"
+  },
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0"
   }
 }
