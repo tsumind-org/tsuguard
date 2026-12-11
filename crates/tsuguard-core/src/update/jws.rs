@@ -186,12 +186,21 @@ mod tests {
 
     #[test]
     fn khoa_that_khong_nhan_chu_ky_cua_khoa_test() -> Result<(), String> {
-        let header = r#"{"alg":"EdDSA","kid":"tsu-versions-2026"}"#;
-        let forged = sign(7, header, b"{}")?;
+        let keys = crate::update::keys::VERSIONS;
+        // Kid mới: khoá thật được ghim nhưng chữ ký của khoá test không khớp.
+        let forged = sign(7, r#"{"alg":"EdDSA","kid":"tsu-versions-2026b"}"#, b"{}")?;
         assert_eq!(
-            verify_detached(b"{}", &forged, crate::update::keys::VERSIONS),
+            verify_detached(b"{}", &forged, keys),
             Err(SigError::BadSignature)
         );
+        // Kid cũ đã gỡ (HD-0200) và kid lạ: bị từ chối ngay vì không ghim.
+        for kid in ["tsu-versions-2026", "tsu-versions-2099"] {
+            let sig = sign(7, &format!(r#"{{"alg":"EdDSA","kid":"{kid}"}}"#), b"{}")?;
+            assert_eq!(
+                verify_detached(b"{}", &sig, keys),
+                Err(SigError::UnknownKey)
+            );
+        }
         Ok(())
     }
 }
