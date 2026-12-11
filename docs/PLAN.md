@@ -835,8 +835,10 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB6 - Phát hành tự động (HD-0084)
 
-- [ ] `app-integrity.json` khai `version_raise` (hoặc `na` kèm lý do); chép `kenh-phat-hanh.yml`; job `nang-latest` sau job xuất bản
+- [~] `app-integrity.json` khai `version_raise` (hoặc `na` kèm lý do); chép `kenh-phat-hanh.yml`; job `nang-latest` sau job xuất bản
       Release trong `release.yml`; thử `nang-ban-ke.py --dry-run`; phiếu `XD` xin đặt Environment + secret khi sẵn sàng
+      Xong 11/12/2026: `version_raise` khai + `kenh-phat-hanh.yml` chép (chạy khi biến repo `PHAT_HANH_SAN_SANG=true`), cổng 5e ĐẠT, `--dry-run` 404 (chưa
+      có Release, đúng dự kiến), phiếu XD-0055 (đặt ở `tsudev`). Còn: job `nang-latest` trong `release.yml` ⇒ làm cùng P7 (chưa có `release.yml`)
 
 ### PB7 - Nghiệm thu bằng ảnh chụp thật (BRAND_ASSETS 15.2 điểm 5), lưu ở `docs/anh-nghiem-thu/`, không chứa dữ liệu thật
 
