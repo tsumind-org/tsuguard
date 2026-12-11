@@ -9,14 +9,27 @@ pub type PinnedKey = (&'static str, [u8; 32]);
 /// Khoá ký bản kê phiên bản chung của hệ (`APP_INTEGRITY.md` 2.1). Là `x` của
 /// `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (đọc 03/12/2026, trùng tsucwico ghim từ 27/11);
 /// `data/versions/jwks.json` là bản sao tệp đó, test đỏ khi hai nơi lệch nhau.
-pub const VERSIONS: &[PinnedKey] = &[(
-    "tsu-versions-2026",
-    [
-        0x95, 0xdd, 0x5f, 0x16, 0x80, 0x5d, 0x5a, 0x66, 0x14, 0xfe, 0x24, 0xca, 0x12, 0xaf, 0x3f,
-        0xd3, 0x1f, 0xb4, 0x28, 0x15, 0x8e, 0xa3, 0x65, 0x36, 0x28, 0x92, 0x15, 0x2c, 0xbf, 0x13,
-        0x54, 0x12,
-    ],
-)];
+///
+/// Xoay khoá (phiếu HD-0029, XK-0001 của tsumind): `tsu-versions-2026` nằm trên máy trước 29/11/2026 nên coi như đã lộ - GỠ khỏi bảng này ở bản
+/// phát hành đầu tiên sau khi tsumind.com báo đã chuyển sang ký bằng `tsu-versions-2026b` (đọc 11/12/2026, khớp phiếu).
+pub const VERSIONS: &[PinnedKey] = &[
+    (
+        "tsu-versions-2026",
+        [
+            0x95, 0xdd, 0x5f, 0x16, 0x80, 0x5d, 0x5a, 0x66, 0x14, 0xfe, 0x24, 0xca, 0x12, 0xaf,
+            0x3f, 0xd3, 0x1f, 0xb4, 0x28, 0x15, 0x8e, 0xa3, 0x65, 0x36, 0x28, 0x92, 0x15, 0x2c,
+            0xbf, 0x13, 0x54, 0x12,
+        ],
+    ),
+    (
+        "tsu-versions-2026b",
+        [
+            0xe9, 0x62, 0xfe, 0xc2, 0x87, 0x26, 0x84, 0x92, 0xbf, 0x50, 0xb2, 0x30, 0xcb, 0xd5,
+            0x14, 0x71, 0xe7, 0x40, 0x29, 0x3e, 0x63, 0x25, 0x9d, 0xed, 0x10, 0x89, 0x62, 0xca,
+            0xd5, 0x64, 0xe2, 0xad,
+        ],
+    ),
+];
 
 /// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi khoá được sinh trên máy
 /// sạch (P7, sau phiếu XK3 - ADR-0010 cấm sinh khoá ký trên máy hiện tại). Rỗng ⇒ `update install` từ chối tải gói.
@@ -59,6 +72,16 @@ mod tests {
             );
         }
         Ok(())
+    }
+
+    #[test]
+    fn ghim_ca_hai_kid_xoay_khoa() {
+        assert!(find(VERSIONS, "tsu-versions-2026").is_some());
+        assert!(find(VERSIONS, "tsu-versions-2026b").is_some());
+        assert_ne!(
+            find(VERSIONS, "tsu-versions-2026"),
+            find(VERSIONS, "tsu-versions-2026b")
+        );
     }
 
     #[test]
