@@ -799,16 +799,21 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB4 - Giao diện phần mềm (khay Tauri, DESIGN_SYSTEM 5.1, ADR-0033)
 
-- [ ] `data-platform="desktop"`; nút chính gradient cùng tông (`primary-from/to`, bóng mềm), kính mờ CHỈ ở thanh đầu/menu/hộp thoại,
+- [x] `data-platform="desktop"`; nút chính gradient cùng tông (`primary-from/to`, bóng mềm), kính mờ CHỈ ở thanh đầu/menu/hộp thoại,
       nền đặc khi tương phản cao hoặc tắt trong suốt (`forced-colors`); bố cục tối giản; chạy lại ảnh vàng Playwright
+      Xong 11/12/2026: nút chính `--button-gradient` + bóng, kính mờ ở `.topbar`/`.modal`, nền đặc khi `forced-colors`/`prefers-contrast`/
+      `prefers-reduced-transparency`; e2e axe 22/22 (khay chưa có ảnh vàng so điểm ảnh - ảnh nghiệm thu thật ở PB7)
 - [ ] Biểu tượng + tiêu đề cửa sổ, Sáng/Tối theo Windows; trạng thái rỗng, đang tải, lỗi đều có thiết kế; DPI 100-200% không vỡ
       chữ/icon; axe WCAG 2.2 AA 0 lỗi
-- [ ] Danh sách nền tảng là MỘT mảng trong mã (chỉ `windows`); gỡ chuỗi/thẻ/modal/nút của Linux, macOS, iOS ở Giới thiệu, Cài đặt,
+- [x] Danh sách nền tảng là MỘT mảng trong mã (chỉ `windows`); gỡ chuỗi/thẻ/modal/nút của Linux, macOS, iOS ở Giới thiệu, Cài đặt,
       modal cập nhật; GIỮ `paused: true` trong bản kê và Release đã phát hành (HD-0184)
-- [ ] Gỡ Pro nếu còn dấu vết (`git grep -iE "tsulic|pro_until|TsuBadge|ProPurchase|billing|tsumind\.com/pro"` trống); nút Ủng hộ chỉ ở Cài
+- [x] Gỡ Pro nếu còn dấu vết (`git grep -iE "tsulic|pro_until|TsuBadge|ProPurchase|billing|tsumind\.com/pro"` trống); nút Ủng hộ chỉ ở Cài
       đặt + Giới thiệu, modal nguyên văn `UNG_HO_VA_MO_NGOAI_APP.md` mục 2 (HD-0105 B)
-- [ ] Mọi lối ra ngoài app (trang thu hồi khoá `revoke.rs`, Ủng hộ, Tải thủ công) qua modal xác nhận (focus "Huỷ", Esc = Huỷ) + danh sách
+- [x] Mọi lối ra ngoài app (trang thu hồi khoá `revoke.rs`, Ủng hộ, Tải thủ công) qua modal xác nhận (focus "Huỷ", Esc = Huỷ) + danh sách
       trắng ghim trong mã; lệnh Rust riêng, gỡ quyền `opener` rộng khỏi capability; đủ bảng ca test mục 3 điểm 9; cập nhật THREAT_MODEL
+      Xong 11/12/2026: `external.rs` (danh sách trắng + bảng ca mục 3 điểm 9, đối chiếu `revoke::all()`), lệnh `guide_url`/`external_check`/`open_external`
+      thay `open_guide`/`open_update_page`, modal `alertdialog`, màn "Giới thiệu" + "Ủng hộ" nguyên văn (khay chưa có màn Cài đặt riêng); THREAT_MODEL T-W6;
+      Vitest 29/29. Không có bản dựng `play`/`appstore` (ca (e) không áp dụng). Tooltip/thanh tác vụ Windows ⇒ PB7
 
 ### PB5 - Website `guard.tsumind.com` (giữ bố cục riêng; chỉ đổi màu/nhận diện theo chuẩn)
 

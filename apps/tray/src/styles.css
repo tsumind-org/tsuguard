@@ -52,11 +52,14 @@ h2 {
 
 .topbar {
   display: flex;
+  /* Kính mờ CHỈ ở thanh đầu, menu và hộp thoại (DESIGN_SYSTEM 5.1); nền đặc ở khối cuối tệp khi cần. */
+  background: var(--glass);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-6);
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--glass-border);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -312,11 +315,13 @@ select {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--primary);
+  background: var(--button-gradient);
   color: var(--on-primary);
+  box-shadow: 0 2px 8px var(--primary-shadow);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--button-gradient);
+  filter: brightness(1.08);
 }
 .btn-secondary {
   background: var(--bg-surface);
@@ -617,5 +622,56 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+/* Dòng địa chỉ của modal xác nhận mở ra ngoài app (phông mono, chọn/sao chép được, tên miền in đậm). */
+.url-line {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-3);
+  background: var(--bg-sunken, var(--bg-base));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  user-select: all;
+}
+.url-line strong {
+  font-weight: var(--fw-bold, 700);
+}
+.about-maker {
+  color: var(--text-secondary);
+}
+
+/* Hộp thoại: kính mờ nhẹ trên lớp phủ. */
+.modal {
+  background: var(--glass);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+/* Nền đặc, không gradient, không kính khi tương phản cao, tắt trong suốt hoặc Windows bật màu cưỡng bức (DESIGN_SYSTEM 5.1). */
+@media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .modal {
+    background: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .btn-primary {
+    background: var(--primary);
+    box-shadow: none;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .btn-primary {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  .url-line {
+    border-color: CanvasText;
   }
 }

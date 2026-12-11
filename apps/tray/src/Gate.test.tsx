@@ -105,7 +105,7 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
   it("Cập nhật ngay lỗi ⇒ một câu + Thử lại + Tải thủ công; KHÔNG tự mở trình duyệt", async () => {
     const api = createMockApi({ gate: "warning" });
     const spy = vi.spyOn(api, "updateNow");
-    const open = vi.spyOn(api, "openUpdatePage");
+    const open = vi.spyOn(api, "openExternal");
     const { user } = setup(api);
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Cập nhật ngay" }));
@@ -115,7 +115,13 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     const retry = within(dialog).getByRole("button", { name: "Thử lại" });
     expect(retry).toHaveFocus();
     await user.click(within(dialog).getByRole("button", { name: "Tải thủ công" }));
+    // Tải thủ công cũng qua modal xác nhận: chưa mở cho tới khi bấm nút chính.
+    const confirm = await screen.findByRole("alertdialog", { name: "Mở trang tải về trên github.com?" });
+    expect(open).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole("button", { name: "Mở trang tải về" }));
+    expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith("https://github.com/tsumind-org/tsuguard/releases/latest");
+    await waitFor(() => expect(screen.queryByRole("alertdialog", { name: /Mở trang tải về/ })).not.toBeInTheDocument());
     await user.click(retry);
     expect(spy).toHaveBeenCalledTimes(2);
     // Modal vẫn khoá suốt luồng.

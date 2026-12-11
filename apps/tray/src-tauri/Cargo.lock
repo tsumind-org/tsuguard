@@ -4244,6 +4244,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tsuguard-agent",
  "tsuguard-core",
+ "url",
  "winreg",
  "zeroize",
 ]

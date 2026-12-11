@@ -4,6 +4,7 @@
 // Windows: luôn là ứng dụng GUI (kể cả bản dev P4b-dev) - không bật cửa sổ console cạnh khay.
 #![cfg_attr(any(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod external;
 mod update_gate;
 
 use serde_json::{Value, json};
@@ -121,19 +122,53 @@ async fn mark_false_positive(id: i64) -> Result<Value, String> {
     blocking(move || ask(Request::MarkFalsePositive { id })).await
 }
 
-/// Mở trang thu hồi chính thức: webview chỉ gửi mã nhà cung cấp, URL lấy từ bảng cố định trong `revoke`.
+/// URL trang thu hồi của nhà cung cấp: webview chỉ gửi mã, URL lấy từ bảng cố định trong `revoke`. KHÔNG mở gì -
+/// giao diện phải hiện modal xác nhận rồi mới gọi `open_external` (UNG_HO_VA_MO_NGOAI_APP.md mục 3).
 #[tauri::command]
-fn open_guide(app: AppHandle, provider: String) -> Result<(), String> {
-    let url = revoke::url_for(&provider).ok_or("nhà cung cấp không có trong danh sách")?;
+fn guide_url(provider: String) -> Result<String, String> {
+    revoke::url_for(&provider)
+        .map(str::to_owned)
+        .ok_or_else(|| "nhà cung cấp không có trong danh sách".to_owned())
+}
+
+/// Kiểm một URL theo danh sách trắng ghim trong mã (`external::check`); trả chuỗi đã tuần tự hoá lại + tên miền để
+/// modal hiển thị, hoặc `None` (không modal; ghi log cục bộ một dòng chỉ gồm scheme + miền, cắt 100 ký tự).
+#[tauri::command]
+fn external_check(url: String) -> Option<Value> {
+    match external::check(&url) {
+        Some(checked) => {
+            let host = external::host_of(&checked).unwrap_or_default();
+            Some(json!({ "url": checked, "host": host }))
+        }
+        None => {
+            let head: String = url
+                .split(['/', '?', '#'])
+                .take(3)
+                .collect::<Vec<_>>()
+                .join("/")
+                .chars()
+                .take(100)
+                .collect();
+            eprintln!("lối ra ngoài bị từ chối: {head}");
+            None
+        }
+    }
+}
+
+/// Mở trong trình duyệt ĐÚNG chuỗi đã kiểm lại ở đây (không tin giao diện đã gọi `external_check`). Chỉ gọi sau khi
+/// người dùng bấm nút chính của modal xác nhận.
+#[tauri::command]
+fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    let url = external::check(&url).ok_or("liên kết không nằm trong danh sách được phép")?;
     use tauri_plugin_opener::OpenerExt;
-    match app.opener().open_url(url, None::<&str>) {
+    match app.opener().open_url(&url, None::<&str>) {
         Ok(()) => Ok(()),
-        // WSLg thường không có xdg-open: mở bằng trình duyệt Windows (URL cố định, không qua shell).
+        // WSLg thường không có xdg-open: mở bằng trình duyệt Windows (URL đã kiểm, không qua shell).
         Err(first) => {
             let explorer = std::path::Path::new("/mnt/c/Windows/explorer.exe");
             if explorer.exists() {
                 std::process::Command::new(explorer)
-                    .arg(url)
+                    .arg(&url)
                     .spawn()
                     .map(|_| ())
                     .map_err(|e| format!("không mở được trình duyệt: {e}"))
@@ -364,20 +399,6 @@ fn update_failed_before(app: AppHandle) -> bool {
         .swap(false, std::sync::atomic::Ordering::SeqCst)
 }
 
-/// "Tải thủ công" - CHỈ khi người dùng bấm; chỉ trang tin cậy, còn lại trang Release cố định.
-#[tauri::command]
-fn open_update_page(app: AppHandle, url: String) -> Result<(), String> {
-    let url = if tsuguard_core::update::is_trusted_page(&url) {
-        url
-    } else {
-        tsuguard_core::update::RELEASES_URL.to_owned()
-    };
-    use tauri_plugin_opener::OpenerExt;
-    app.opener()
-        .open_url(&url, None::<&str>)
-        .map_err(|e| format!("không mở được trình duyệt: {e}"))
-}
-
 /// "Xuất dữ liệu" (APP_INTEGRITY I6, ADR-0015 2.4): hộp chọn nơi lưu CỦA HỆ THỐNG mở từ phía Rust (giao diện không
 /// truyền đường dẫn - WebView không chọn được nơi ghi), rồi `tsuguard export` với mật khẩu qua stdin. `password` = `None`
 /// ⇒ xuất không mã hoá (giao diện phải hỏi rõ). Mật khẩu bị xoá khỏi bộ nhớ khay ngay sau khi chuyển cho CLI hoặc khi huỷ.
@@ -436,14 +457,15 @@ fn main() {
             alerts,
             add_gitignore,
             mark_false_positive,
-            open_guide,
+            guide_url,
+            external_check,
+            open_external,
             consent,
             set_consent,
             update_gate,
             update_now,
             update_cancel,
             update_failed_before,
-            open_update_page,
             export_data
         ])
         .setup(|app| {

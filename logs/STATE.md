@@ -38,7 +38,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
 - [ ] **Phase PB** - nhận diện + giao diện chuyên nghiệp: website, bộ cài NSIS, khay Windows (PLAN "Phase PB", thêm 11/12/2026, gom 7 phiếu
-      HD-0072/0084/0105/0126/0141/0162/0184; làm được trước XK3, bản thử KHÔNG ký). PB1 + PB2 xong, PB3 làm dở (config NSIS, tài nguyên phiên bản, CI artifact thử; còn AUMID + kiểm tay Windows) (bộ quy ước v13.87.0; PB2: dây chuyền `tools/brand` thêm khay/toast/bộ gỡ/ảnh NSIS, cổng `check-logo-nen` ở CI). Bước tiếp: hoàn PB3 rồi PB4. HẠN: PB3 trước 23/12/2026 (cổng cài đặt chặn merge), PB6 trước 01/01/2027
+      HD-0072/0084/0105/0126/0141/0162/0184; làm được trước XK3, bản thử KHÔNG ký). PB1 + PB2 xong, PB4 phần mã xong (lối ra ngoài + Ủng hộ + giao diện kính/gradient; còn xác minh DPI/Sáng-Tối trên Windows ở PB7), PB3 làm dở (config NSIS, tài nguyên phiên bản, CI artifact thử; còn AUMID + kiểm tay Windows) (bộ quy ước v13.87.0; PB2: dây chuyền `tools/brand` thêm khay/toast/bộ gỡ/ảnh NSIS, cổng `check-logo-nen` ở CI). Bước tiếp: hoàn PB3 rồi PB4. HẠN: PB3 trước 23/12/2026 (cổng cài đặt chặn merge), PB6 trước 01/01/2027
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
 - [x] **Phase P5** - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` (ADR-0009) - xong 02/12/2026
 - [x] **Phase P6** - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo - xong 02/12/2026
