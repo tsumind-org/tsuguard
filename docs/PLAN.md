@@ -765,16 +765,18 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB2 - Bộ biểu tượng (một nguồn, mọi tệp sinh ra; `assets/brand/`, BRAND_ASSETS 15.1-15.2)
 
-- [ ] Logo giao diện (header website, Giới thiệu, khay, README): SVG nền trong suốt, KHÔNG ô nền, KHÔNG chữ trong ảnh; có `-light`/
+- [x] Logo giao diện (header website, Giới thiệu, khay, README): SVG nền trong suốt, KHÔNG ô nền, KHÔNG chữ trong ảnh; có `-light`/
       `-adaptive` khi thiếu tương phản (≥ 3:1) trên nền Sáng/Tối; tên sản phẩm đặt bằng chữ giao diện cạnh logo
-- [ ] Icon hệ điều hành (nền đặc, sinh TỪ logo trong suốt): `.ico` đủ lớp 16/24/32/48/64/128/256, favicon 16/32/96, apple-touch 180,
+- [x] Icon hệ điều hành (nền đặc, sinh TỪ logo trong suốt): `.ico` đủ lớp 16/24/32/48/64/128/256, favicon 16/32/96, apple-touch 180,
       PWA 192/512 + maskable (vùng an toàn bán kính 40%), khay 16-64 (cỡ nhỏ tối ưu theo điểm ảnh, không thu nhỏ thô), 1x/2x/3x
-- [ ] Không cắt vào hình ở cỡ nào (ô cắt `emblem` chứa trọn đường bao + lề); đo hộp bao bằng máy, nhân alpha trước khi thu nhỏ
-- [ ] `apps/tray/src-tauri/icons/` SINH từ dây chuyền `tools/brand` (không chép tay); thêm vào dây chuyền: ảnh bộ cài NSIS (header
+- [x] Không cắt vào hình ở cỡ nào (ô cắt `emblem` chứa trọn đường bao + lề); đo hộp bao bằng máy, nhân alpha trước khi thu nhỏ
+- [x] `apps/tray/src-tauri/icons/` SINH từ dây chuyền `tools/brand` (không chép tay); thêm vào dây chuyền: ảnh bộ cài NSIS (header
       150x57, sidebar 164x314, BMP), biểu tượng bộ gỡ, biểu tượng toast
-- [ ] CSS giao diện: bỏ `border-radius`, `clip-path`, `mask`, `object-fit: cover` trên logo nền trong suốt
-- [ ] CI: `python3 -I .standards/scripts/check-logo-nen.py assets/brand website/public apps/tray/public --css website/src apps/tray/src`
+- [x] CSS giao diện: bỏ `border-radius`, `clip-path`, `mask`, `object-fit: cover` trên logo nền trong suốt
+- [x] CI: `python3 -I .standards/scripts/check-logo-nen.py assets/brand website/public apps/tray/public --css website/src apps/tray/src`
       (Pillow ghim bản); ngoại lệ ⇒ `--bo-qua` kèm lý do ở `assets/brand/README.md`
+      Xong 11/12/2026: `tools/brand` thêm khay `tray-{16,20,24,28,32,48,64}`, `toast-icon.png`, `uninstall.ico`, `nsis-header.bmp`,
+      `nsis-sidebar.bmp`; `check-logo-nen.py` 0 vi phạm, chạy ở job `brand` của CI (ngoại lệ ghi ở `assets/brand/README.md`)
 
 ### PB3 - Bộ cài Windows chuyên nghiệp (NSIS, HD-0072; gói ký thật ⇒ P7)
 

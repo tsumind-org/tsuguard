@@ -161,6 +161,13 @@ jobs:
       - run: echo "$HOME/.local/opt/vtracer-${VTRACER_VERSION}/bin" >> "$GITHUB_PATH"
       - name: Tệp nhận diện đã commit khớp ảnh gốc + dây chuyền (BRAND_ASSETS mục 15)
         run: npm --prefix tools/brand run check
+      - name: Logo giao diện nền trong suốt, không chữ, không bị cắt (BRAND_ASSETS mục 15.1-15.2, ngoại lệ ở assets/brand/README.md)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pil"
+          "$RUNNER_TEMP/pil/bin/pip" install --quiet "pillow==13.0.0"
+          "$RUNNER_TEMP/pil/bin/python" -I .standards/scripts/check-logo-nen.py assets/brand website/public apps/tray/public \
+            --css website/src --css apps/tray/src \
+            --bo-qua 'assets/brand/app/*' --bo-qua 'assets/brand/source/*' --bo-qua 'website/public/brand/tsumind-logo-*'
 
   windows-can:
     name: Có cần chạy Windows?
