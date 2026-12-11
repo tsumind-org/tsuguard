@@ -10,17 +10,17 @@ $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notificat
 $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
 $null = [System.Reflection.Assembly]::Load('System.Web.Extensions, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35')
 $json = [System.Web.Script.Serialization.JavaScriptSerializer]::new()
-# AUMID riêng `TsuMIND.TsuGuard` (PB3): đăng ký ở HKCU (không cần quyền quản trị) để toast hiện đúng tên "Tsu Guard" + biểu
+# AUMID riêng `com.tsumind.tsuguard` (PB3): đăng ký ở HKCU (không cần quyền quản trị) để toast hiện đúng tên "Tsu Guard" + biểu
 # tượng, không mượn tên "Windows PowerShell". Chỉ dùng API .NET (không cmdlet); idempotent; lỗi đăng ký ⇒ lùi về AUMID PowerShell.
 $appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
 try {
-    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\AppUserModelId\TsuMIND.TsuGuard')
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\AppUserModelId\com.tsumind.tsuguard')
     $key.SetValue('DisplayName', 'Tsu Guard')
     # Bộ cài (currentUser) đặt toast-icon.png cạnh tsuguard-tray.exe; chưa cài ⇒ không có biểu tượng riêng.
     $icon = [System.IO.Path]::Combine([Environment]::GetFolderPath('LocalApplicationData'), 'Tsu Guard', 'toast-icon.png')
     if ([System.IO.File]::Exists($icon)) { $key.SetValue('IconUri', $icon) } else { $key.DeleteValue('IconUri', $false) }
     $key.Close()
-    $appId = 'TsuMIND.TsuGuard'
+    $appId = 'com.tsumind.tsuguard'
 } catch { }
 $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId)
 [Console]::Out.WriteLine('READY')
