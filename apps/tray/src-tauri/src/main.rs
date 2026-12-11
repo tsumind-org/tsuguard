@@ -313,7 +313,10 @@ fn apply_tray(app: &AppHandle, state: &GateState) {
     if let Some(icon) = icon {
         let _ = tray.set_icon(Some(icon));
     }
-    let tooltip = label.map_or_else(|| "Tsu Guard".to_owned(), |l| format!("Tsu Guard - {l}"));
+    let tooltip = label.map_or_else(
+        || "Tsu Guard - đang bảo vệ".to_owned(),
+        |l| format!("Tsu Guard - {l}"),
+    );
     let _ = tray.set_tooltip(Some(&tooltip));
     match build_menu(app, label) {
         Ok(menu) => {
@@ -471,7 +474,7 @@ fn main() {
         .setup(|app| {
             let menu = build_menu(app.handle(), None)?;
             let mut tray = TrayIconBuilder::with_id(TRAY)
-                .tooltip("Tsu Guard")
+                .tooltip("Tsu Guard - đang bảo vệ")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

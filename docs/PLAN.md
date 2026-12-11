@@ -790,6 +790,8 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       Xong 11/12/2026: CLI qua `crates/tsuguard-cli/build.rs` (`winresource`, chỉ Windows); khay + bộ cài qua `bundle.publisher/copyright/shortDescription`. Còn xác minh bằng mắt ở bản thử (PB7)
 - [~] Lối tắt Start menu có AUMID `TsuMIND.TsuGuard` (toast mang biểu tượng + tên đúng), mục khởi động cùng Windows tên + biểu tượng
       rõ ràng, tooltip khay "Tsu Guard - đang bảo vệ" + trạng thái
+      Tooltip khay mặc định "Tsu Guard - đang bảo vệ", có huy hiệu ⇒ "Tsu Guard - <nhãn>" (xong 11/12/2026). Mục khởi động cùng Windows: ứng dụng
+      CHƯA tạo mục nào (không plugin autostart) ⇒ khi thêm tuỳ chọn "Khởi động cùng Windows" (mặc định tắt, chủ dự án chốt) phải đặt tên + biểu tượng rõ ràng.
       Làm 11/12/2026 (phần toast): `toast.ps1` đăng ký AUMID `com.tsumind.tsuguard` (= identifier Tauri, khớp lối tắt NSIS) ở HKCU (DisplayName "Tsu Guard" + IconUri =
       `%LOCALAPPDATA%\Tsu Guard\toast-icon.png`, bộ cài đặt cạnh khay qua `tauri.bundle.conf.json`), lùi về AUMID PowerShell nếu lỗi; đã
       kiểm đăng ký trên Windows PowerShell thật. Còn: xác minh lối tắt Start menu do Tauri NSIS tạo có AUMID này (chưa kiểm bản dựng; PB7), mục khởi động, tooltip trạng thái
