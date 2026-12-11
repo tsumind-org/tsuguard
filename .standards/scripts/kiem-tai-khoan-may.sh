@@ -22,7 +22,7 @@
 #                                                `web-flow` và tác giả `dependabot[bot]` khi committer là tài khoản máy - commit gom
 #                                                bằng cherry-pick - được chấp nhận). Thoát 0 = PR của máy (vẫn phải đủ rào chắn
 #                                                ADR-0005 2.2); 1 = PR NGOÀI MÁY (báo chủ dự án NGAY, không Approve/gộp/deploy);
-#                                                2 = không đọc được PR (fail-closed); 3 = PR Dependabot (luồng ADR-0011 2.2 điểm 3).
+#                                                2 = không đọc được PR (fail-closed); 3 = PR Dependabot (ADR-0024: duyet-pr.py kiểm commit đã ký của bot).
 #                                                Chỉ đọc (gh api GET). Người push không có trong API: ruleset ADR-0011 (bỏ duyệt cũ khi
 #                                                push mới, người duyệt khác người push cuối) che phần đó.
 #   KIEM_GH_STATUS=<tệp> ...                     (test) đọc output `gh auth status` từ tệp, nhãn = login
@@ -39,6 +39,7 @@ ly_do_nhay_cam() {
   lb="${b,,}"
   case "${p,,}" in
     .standards/*) return 1 ;;  # ngoại lệ: đối chiếu MANIFEST với tag (in chú ý ở nơi gọi)
+    logs/handover/*.md) return 1 ;;  # phiếu là văn bản, không chạy: tên chứa "release"/"ban-quyen" không phải nhạy cảm (KN-0017)
     .github/workflows/*|.github/actions/*|*/.github/workflows/*|*/.github/actions/*) echo "workflow/cổng kiểm"; return ;;
     .github/rulesets/*|*/.github/rulesets/*) echo "ruleset"; return ;;
     .github/codeql/*|*/.github/codeql/*) echo "cấu hình cổng"; return ;;
@@ -110,10 +111,10 @@ if [[ "${1:-}" == --pr ]]; then
   [[ -n "$tac_gia" ]] || { echo "kiem-tai-khoan-may: thiếu tác giả PR - fail-closed." >&2; exit 2; }
   vtg=$(vai_tro "$tac_gia")
   if [[ "$vtg" == bot-dependabot ]]; then
-    echo "kiem-tai-khoan-may: PR #$so của Dependabot - luồng ADR-0011 2.2 điểm 3 (gom vào PR của máy), không Approve PR bot."; exit 3
+    echo "kiem-tai-khoan-may: PR #$so của Dependabot - ADR-0024: duyet-pr.py tự kiểm mọi commit là commit đã ký của bot rồi mới duyệt + gộp."; exit 3
   fi
   may() { case "$(vai_tro "$1")" in agent|nguoi-duyet) return 0 ;; esac; return 1; }
-  ngoai=0; nc=0
+  ngoai=0; nc=0; email_tron=0
   [[ "$vtg" == agent ]] || { echo "NGOÀI MÁY: tác giả PR '$tac_gia' vai trò '$vtg' (tự duyệt chỉ cho PR tác giả 'agent')"; ngoai=1; }
   while read -r loai sha ta cm _; do
     [[ "$loai" == commit ]] || continue
@@ -121,6 +122,7 @@ if [[ "${1:-}" == --pr ]]; then
     ok_cm=0; { [[ "$cm" == web-flow ]] || may "$cm"; } && ok_cm=1
     ok_ta=0; may "$ta" && ok_ta=1
     [[ $ok_ta == 0 && $(vai_tro "$ta") == bot-dependabot && $ok_cm == 1 && "$cm" != web-flow ]] && ok_ta=1
+    [[ "$ta" == - || "$cm" == - ]] && (( ! ok_ta || ! ok_cm )) && email_tron=1
     [[ "$ta" == - ]] && ta="(email không gắn tài khoản GitHub)"
     [[ "$cm" == - ]] && cm="(email không gắn tài khoản GitHub)"
     if (( ! ok_ta || ! ok_cm )); then
@@ -129,6 +131,9 @@ if [[ "${1:-}" == --pr ]]; then
     fi
   done <<<"$du_lieu"
   (( nc )) || { echo "kiem-tai-khoan-may: PR #$so không có commit nào đọc được - fail-closed." >&2; exit 2; }
+  if (( email_tron )); then
+    echo "GỢI Ý: email commit không gắn tài khoản GitHub - nếu commit do máy tạo, đặt \`git config user.email <id>+<login>@users.noreply.github.com\` của tài khoản nguoi-duyet (ADR-0032) rồi tạo lại commit (LO-0020); KHÔNG nới rào chắn."
+  fi
   if (( ngoai )); then
     echo "kiem-tai-khoan-may: PR #$so là PR NGOÀI MÁY - KHÔNG Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý (AGENT_PROTOCOL 6.3.1)."
     exit 1
@@ -154,10 +159,21 @@ active=$(awk '/Logged in to .* account /{for(i=1;i<=NF;i++) if($i=="account"){a=
 [[ -n "$active" ]] || { echo "kiem-tai-khoan-may: không xác định được tài khoản active từ gh auth status (fail-closed)." >&2; exit 2; }
 
 loi=0
+# Tra login thật của mọi nhãn SONG SONG: mỗi `gh api user` có thể mất ~6 giây khi mạng chậm; tuần tự 4 nhãn vượt giới hạn 25 giây
+# của hook ghi GitHub (fail-closed chặn mọi thao tác ghi, 05/12/2026).
+tmp_login=$(mktemp -d) && chmod 700 "$tmp_login"
+trap 'rm -rf -- "$tmp_login"' EXIT
+if [[ -z "${KIEM_GH_STATUS:-}" ]]; then
+  for i in "${!nhans[@]}"; do
+    ( GH_TOKEN=$(gh auth token --user "${nhans[$i]}") gh api user -q .login >"$tmp_login/$i" 2>/dev/null || : >"$tmp_login/$i" ) &
+  done
+  wait
+fi
 printf '%-28s %-28s %-14s %s\n' "nhãn gh" "login thật" "vai trò" "active"
-for n in "${nhans[@]}"; do
+for i in "${!nhans[@]}"; do
+  n=${nhans[$i]}
   if [[ -n "${KIEM_GH_STATUS:-}" ]]; then login="$n"
-  else login=$(GH_TOKEN=$(gh auth token --user "$n") gh api user -q .login 2>/dev/null) || login="?"; fi
+  else login=$(<"$tmp_login/$i"); [[ -n "$login" ]] || login="?"; fi
   v=$(vai_tro "$login")
   la=""; [[ "$n" == "$active" ]] && la="ACTIVE"
   printf '%-28s %-28s %-14s %s\n' "$n" "$login" "$v" "$la"

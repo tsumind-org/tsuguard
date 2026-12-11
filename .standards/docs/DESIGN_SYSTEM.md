@@ -1,21 +1,27 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v4.5.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.1.0
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
-> Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung), `tokens/products/<id>.json` (lớp bản sắc) và
-> `tokens/pro-themes.json` (chủ đề Pro, mục 1.3).
-> `tokens/tokens.css`, `tokens/products.css`, `tokens/pro-themes.css` là bản **sinh tự động** từ JSON - KHÔNG sửa tay, sinh lại bằng
+> Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung) và `tokens/products/<id>.json` (lớp bản sắc).
+> **v5.1.0** (10/12/2026, bộ quy ước v13.77.0, [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md), chủ dự án): màu **được trùng** giữa
+> các sản phẩm, chỉ bố cục website phải khác (mục 1.2); một chuẩn giao diện cho mọi app - kính nhẹ, nút gradient dịu (mục 5.1).
+> **v5.0.0** (10/12/2026, bộ quy ước v13.73.0, ADR-0030): bỏ chủ đề Pro (mục 1.3).
+> `tokens/tokens.css`, `tokens/products.css` là bản **sinh tự động** từ JSON - KHÔNG sửa tay, sinh lại bằng
 > `node scripts/build-tokens.mjs`.
 > Cấm hard-code màu/cỡ chữ/radius trong source code - chỉ dùng token.
 > Quy tắc khả năng truy cập đầy đủ: [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
 > Logo, wordmark, favicon, icon ứng dụng: [`BRAND_ASSETS.md`](BRAND_ASSETS.md).
+> **Chọn mẫu giao diện với chủ dự án** (v4.6.0): agent hỏi bố cục/giao diện thì kèm MỘT tệp HTML tạm chứa mọi mẫu, lưu Downloads và tự mở
+> trình duyệt - [`AGENT_PROTOCOL.md`](AGENT_PROTOCOL.md) mục 6.5 điểm 4a, khung `templates/mau-giao-dien/khung.html`, công cụ
+> `scripts/mau-giao-dien.sh`. Tệp mẫu chép giá trị token vào CSS cho tự chứa; nó không phải mã sản phẩm nên không vi phạm điều cấm hard-code.
+> **v4.7.0** (08/12/2026, phiếu HD-0060): lớp `scan` (TsuScan), bố cục `so-sanh`, hoạ tiết `tia-quet`, sàn độ bão hoà 0.04 (bổ sung ADR-0016).
 
 ## 1. Hệ màu & chế độ nền
 
-> **Từ v5.0.0 (tsudev-standards, quyết định 21/11/2026 - chủ dự án giao agent chọn phương án): hai lớp.**
+> **Từ v5.0.0 (tsumind-standards, quyết định 21/11/2026 - chủ dự án giao agent chọn phương án): hai lớp.**
 > **Lớp nền chung** (mục 1.1) giống nhau ở mọi sản phẩm: nền đen tuyền / trắng, chữ, viền, màu trạng thái, ngưỡng
-> tương phản. **Lớp bản sắc** (mục 1.2) KHÁC nhau ở từng sản phẩm: màu nhấn lấy từ logo, kiểu bố cục, bo góc, hoạ
-> tiết, font tiêu đề. Mục tiêu: người dùng nhìn là nhận ra đang ở sản phẩm nào, mà chất lượng (độ đọc, tiếp cận,
-> hành vi) vẫn đồng đều. Chế độ **Ấm** đã gỡ hẳn khỏi token; chỉ còn **Sáng / Tối / Hệ thống**, mặc định **Hệ thống**
+> tương phản. **Lớp bản sắc** (mục 1.2) khai riêng từng sản phẩm: màu nhấn và, cho website, kiểu bố cục, bo góc, hoạ
+> tiết, font tiêu đề. Từ v5.1.0 (ADR-0033) màu được trùng nhau, chỉ bố cục website phải khác; chất lượng (độ đọc, tiếp
+> cận, hành vi) đồng đều. Chế độ **Ấm** đã gỡ hẳn khỏi token; chỉ còn **Sáng / Tối / Hệ thống**, mặc định **Hệ thống**
 > (`PRODUCT_POLICY.md` mục 1). Giá trị đã lưu `warm` `MUST` được đọc thành `light`.
 >
 > **Từ v6.0.0 (25/11/2026, chủ dự án yêu cầu - nền trắng nhìn lâu mỏi mắt): nền Sáng "giấy" xám-xanh.** Nền trang
@@ -36,7 +42,7 @@ bản sắc ghi đè đúng các vai trò nhấn, KHÔNG đụng vai trò nền/
 | Chữ `text-primary` / `text-secondary` / `text-muted` | `#0A0A0A` / `#334155` / `#475569` | `#EDEDED` / `#B4B4B4` / `#8F8F8F` |
 | Trạng thái success / warning / danger / info | `#15803D` `#B45309` `#DC2626` `#0369A1` | `#4ADE80` `#FBBF24` `#F87171` `#38BDF8` |
 | Chữ trên nền trạng thái `on-status` | `#FFFFFF` | `#0A0A0A` |
-| **Vai trò nhấn** (lớp 1.2 ghi đè): `text-link`, `primary`, `primary-hover`, `primary-active`, `on-primary`, `focus-ring`, `accent`, `glow`, `icon-info`, `icon-nav` | xanh lớp cũ `tsudev` `#0868C4`... | xanh lớp cũ `tsudev` `#38BDF8`... |
+| **Vai trò nhấn** (lớp 1.2 ghi đè): `text-link`, `primary`, `primary-hover`, `primary-active`, `on-primary`, `focus-ring`, `accent`, `glow`, `icon-info`, `icon-nav`, `primary-from`, `primary-to`, `primary-shadow`, `highlight` | xanh lớp cũ `tsudev` `#0868C4`... | xanh lớp cũ `tsudev` `#38BDF8`... |
 
 **Hai vai trò viền, đừng gộp làm một.** `border-strong` là ranh giới **trang trí**
 (đường chia khối, nét mảnh của card): không mang thông tin thao tác, WCAG không đòi
@@ -54,6 +60,8 @@ tương tác** (viền nút phụ, viền ô nhập): chính nó nói cho ngư�
   | `text-secondary`, `text-muted`, `text-link`, `accent` | cả 4 nền | ≥ 4.5:1 | WCAG 2.1 AA cho chữ thường |
   | `border-control`, `focus-ring`, `icon-info`, `icon-nav` | `bg-base`, `bg-surface`, `bg-subtle` | ≥ 3:1 | WCAG 1.4.11 cho ranh giới thành phần, biểu tượng |
   | `on-primary` | `primary`, `primary-hover`, `primary-active` | ≥ 4.5:1 | WCAG 2.1 AA |
+  | `on-primary` | mọi điểm của gradient `primary-from` → `primary-to` | ≥ 4.5:1 | WCAG 2.1 AA (mục 5.1) |
+  | `text-primary`, `text-secondary` | kính `app.*.glass`, nền sau trắng tinh hoặc đen tuyền | ≥ 4.5:1 | WCAG 2.1 AA (mục 5.1) |
   | `on-status` | nền trạng thái | ≥ 4.5:1 | WCAG 2.1 AA |
 
 - **Biểu tượng trên nền trạng thái (từ v4.1.0).** Ngưỡng 3:1 của `icon-nav`/`icon-info` `MUST` đo trên **nền thật
@@ -76,21 +84,22 @@ tương tác** (viền nút phụ, viền ô nhập): chính nó nói cho ngư�
 ### 1.2. Lớp bản sắc sản phẩm (`tokens/products/<id>.json`)
 
 Mỗi sản phẩm có giao diện (website, app desktop, app di động) `MUST` có đúng một tệp `tokens/products/<id>.json` ở
-repo này, theo lược đồ `tokens/products/product.schema.json`. Tệp khai sáu thứ làm nên bản sắc:
+repo này, theo lược đồ `tokens/products/product.schema.json`. Màu, bo góc, font, hoạ tiết **được trùng** sản phẩm khác
+(ADR-0033); chỉ bố cục website phải khác. `layout`, `shape`, `motif`, `fontDisplay` chỉ áp cho **website** - app dùng chuẩn chung mục 5.1. Tệp khai:
 
 | Trường | Nội dung | Ràng buộc |
 | --- | --- | --- |
-| `seed` + `hue` + `chroma` | Màu đo từ logo (ghi ảnh nguồn, ngày đo, lý do chọn sắc độ) | Màu chính cách mọi sản phẩm khác **≥ 20° sắc độ OKLCH** và **ΔE OKLab ≥ 0.045**, ở CẢ Sáng và Tối; cách `danger` ≥ 15°. **Vòng trầm** (ADR-0016): ở chế độ mà hai màu chính khác độ bão hoà OKLCH ≥ 0.04, chỉ cần cách ≥ 15° nhưng ΔE ≥ 0.05. Lớp đã có kế nhiệm (`supersededBy`, sắp gỡ) chỉ còn kiểm ΔE + layout/shape, không giữ chỗ trên vòng sắc độ |
-| `layout` | Kiểu bố cục chữ ký (mục 1.2.2) | Hai sản phẩm màu gần (ΔE < 0.08) `MUST` khác cả `layout` lẫn `shape` |
-| `shape` | Bộ bo góc (mục 1.2.3) | như trên |
-| `motif` | Hoạ tiết chữ ký ở hero (mục 1.2.4) | **Không** hai sản phẩm trùng hoạ tiết |
+| `seed` + `hue` + `chroma` | Màu đo từ logo hoặc chủ dự án chọn (ghi nguồn, ngày, lý do) | **Được trùng** sản phẩm khác. Cách `danger` ≥ 15° sắc độ OKLCH ở CẢ Sáng và Tối; `chroma` ≥ 0.04 |
+| `layout` | Kiểu bố cục chữ ký website (mục 1.2.2) | Cặp `layout` + `motif` `MUST NOT` trùng sản phẩm khác |
+| `shape` | Bộ bo góc website (mục 1.2.3) | Được trùng |
+| `motif` | Hoạ tiết chữ ký ở hero website (mục 1.2.4) | Được trùng khi `layout` khác |
 | `fontDisplay` | Font tiêu đề h1-h3 và số liệu lớn | Chỉ trong danh sách của lược đồ (đều có bộ ký tự tiếng Việt, giấy phép OFL); thân bài luôn là `--font-family` |
 | `fontMono` | Font mã, lệnh cài, thông số, phiên bản (`--font-mono`) | `JetBrains Mono` (nền) hoặc `Chivo Mono`, cách chọn ở mục 4.1 |
 
-**Màu không chọn tay.** `node scripts/gen-product-palette.mjs <id>` sinh 10 vai trò nhấn cho hai chế độ từ `hue` và
+**Màu không chọn tay.** `node scripts/gen-product-palette.mjs <id>` sinh 14 vai trò nhấn cho hai chế độ từ `hue` và
 `chroma`: dò độ sáng OKLCH theo từng bước tới khi mọi cặp ở mục 1.1 đạt (Tối: nút sáng chữ mực đen ≥ 8:1; Sáng: nút
 đậm chữ trắng ≥ 5:1). Sửa tay `colors` sẽ đỏ cổng kiểm ("lệch bản sinh"). Ngoại lệ duy nhất: `"locked": true` cho bảng
-chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; TsuFiles - mục 4.2.1); cổng kiểm vẫn đo đủ.
+chủ dự án đã chốt tay (lớp cũ `tsudev` - `ECOSYSTEM_IDENTITY.md` mục 4.2; TsuFiles - mục 4.2.1; Tsu Tmy LINK - ADR-0033); cổng kiểm vẫn đo đủ.
 
 **Danh bạ bản sắc hiện hành** (nguồn: `tokens/products/`; mẫu màu là nút chính ở chế độ Tối / Sáng):
 
@@ -108,19 +117,19 @@ chủ dự án đã chốt tay (TsuMIND - `ECOSYSTEM_IDENTITY.md` mục 4.2; Tsu
 | `tsumind` | TsuMIND (tsumind.com) | 249 | `#4DAAFF` / `#046CB6` | cong | chuan | quang-sang | Exo 2 | Chivo Mono |
 | `guard` | Tsu Guard | 273 | `#8BA0FE` / `#4E5ECC` | cong-cu | sac | cham-luoi | Be Vietnam Pro | Chivo Mono |
 | `files` | TsuFiles | 293 | `#A970FF` / `#7C3AED` | cong-cu | mem | quy-dao | Lexend | Chivo Mono |
-| `tmylink` | Tsu Tmy LINK | 87 | `#B6A47B` / `#786740` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
+| `scan` | TsuScan | 230 | `#8CAAB9` / `#506C7A` | so-sanh | mem | tia-quet | Lexend | Chivo Mono |
+| `tmylink` | Tsu Tmy LINK | 262 | `#4785FF` / `#0148CB` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
-Chọn sắc độ khi logo không tự quyết được (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
+Lý do chọn sắc độ **trước ADR-0033**, khi màu còn phải cách nhau (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
 TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuMIND), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh lớp cũ `tsudev` 10°
 ở chế độ Sáng - lấy cam của kim la bàn), Lotus Share (trước 21/11/2026 dùng chung `#A970FF` với TsuFiles - lấy tím ngả
 hồng của cánh sen), Tsu Guard (ô nền logo xanh lam 249,5° trùng TsuMIND - lệch về chàm 273°, khoảng trống
-duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), Tsu Tmy LINK (chưa có logo; vòng sắc độ đậm đã kín - mọi khoảng trống
-còn lại < 20° - nên là sản phẩm đầu tiên ở vòng trầm, đồng thau trầm C 0.06 giữa TsuSwico và TsuTramon).
+duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), TsuScan (logo xanh điện
+`#2F8BFF` trùng vùng TsuMIND; quét toàn vòng chỉ còn xanh thép C 0.04 hoặc đồng thau trầm - chủ dự án chọn xanh thép 08/12/2026).
 
-**Hai vòng màu (ADR-0016, 03/12/2026).** Vòng đậm (C ≥ 0.10, 13 sản phẩm, cách nhau ≥ 20°) đã kín. Sản phẩm mới vào **vòng
-trầm** (C 0.05-0.07): đứng giữa hai sản phẩm vòng đậm, cách mỗi bên ≥ 15° với ΔE ≥ 0.05; hai sản phẩm cùng vòng trầm vẫn cần
-≥ 20°. Màu trầm sinh bằng cùng `gen-product-palette.mjs` nên vẫn đạt mọi cặp WCAG mục 1.1.
+**Chọn màu cho sản phẩm mới (ADR-0033).** Lấy màu hợp logo và người dùng của sản phẩm, trùng sản phẩm khác cũng được; luật cách sắc độ và
+"vòng trầm" của ADR-0016 đã bỏ. Còn giữ **sàn độ bão hoà 0.04**: thấp hơn thì nút chính trông như nút vô hiệu, cổng kiểm từ chối.
 
 #### 1.2.1. Cách dùng ở repo sản phẩm
 
@@ -129,22 +138,23 @@ trầm** (C 0.05-0.07): đứng giữa hai sản phẩm vòng đậm, cách mỗ
 - Desktop/di động: đọc `.standards/tokens/products/<id>.json` lúc build (mục 7) và gộp đè lên `color.light`/`color.dark`.
 - Thêm sản phẩm mới hoặc đổi màu: PR vào repo này (tệp JSON + chạy `gen-product-palette.mjs` + `build-tokens.mjs`),
   cổng kiểm xanh rồi mới sync xuống. `MUST NOT` ghi đè vai trò nhấn tại chỗ ở repo con.
-- Khối liên kết về hệ sinh thái (chân trang có logo TsuMIND, thẻ trên tsudev.com/apps) giữ nhận diện TsuMIND, không
+- Khối liên kết về hệ sinh thái (chân trang có logo TsuMIND, thẻ trên tsumind.com/apps) giữ nhận diện TsuMIND, không
   đổi theo sản phẩm.
 
 #### 1.2.2. Kiểu bố cục chữ ký (`layout`)
 
-Áp cho trang chủ website sản phẩm và màn hình đầu của app. Header, khu vực tài khoản, chân trang, bộ chọn giao diện
+Áp cho trang chủ website sản phẩm (app theo mục 5.1). Header, khu vực tài khoản, chân trang, bộ chọn giao diện
 vẫn theo `ECOSYSTEM_IDENTITY.md` mục 4 - bố cục chữ ký chỉ quyết phần THÂN.
 
 | Giá trị | Bố cục | Hợp với |
 | --- | --- | --- |
-| `cong` | Hero ngắn rồi tới thẳng sản phẩm; lưới thẻ danh mục nhiều cột ở đầu trang danh bạ (vd. `/apps`) hoặc ngay dưới hero | Cổng tập hợp nhiều sản phẩm (tsudev.com) |
+| `cong` | Hero ngắn rồi tới thẳng sản phẩm; lưới thẻ danh mục nhiều cột ở đầu trang danh bạ (vd. `/apps`) hoặc ngay dưới hero | Cổng tập hợp nhiều sản phẩm (tsumind.com) |
 | `trinh-dien` | Hero hai cột (chữ trái, ảnh chụp app lớn tràn phải) + khối tính năng dạng bento | App cần cho xem giao diện trước khi tải |
 | `cong-cu` | Vùng thao tác chính (kéo thả, chọn tệp, nút chạy) ngay màn đầu, căn giữa; giới thiệu nằm dưới | Công cụ làm một việc |
 | `bang-dieu-khien` | Thanh bên trái cố định + vùng làm việc + thẻ số liệu trên cùng | App dữ liệu dùng hằng ngày |
 | `do-luong` | Một mặt đồng hồ/biểu đồ lớn ở trung tâm, số liệu phụ xếp quanh | App đo đạc thời gian thực |
 | `tai-lieu` | Cột đọc hẹp (≤ 72 ký tự) + mục lục dính bên phải | Sản phẩm chủ yếu là nội dung |
+| `so-sanh` | Hero là khung so sánh trước/sau toàn bề rộng (thanh trượt chia đôi, chạy được bằng bàn phím) + một dòng chữ và nút tải dưới khung | Sản phẩm biến đổi đầu vào thành đầu ra thấy được (quét, làm nét, chuyển đổi) |
 
 #### 1.2.3. Bộ bo góc (`shape`)
 
@@ -160,57 +170,18 @@ vẫn theo `ECOSYSTEM_IDENTITY.md` mục 4 - bố cục chữ ký chỉ quyết 
 #### 1.2.4. Hoạ tiết chữ ký (`motif`)
 
 Một hoạ tiết **tĩnh** (không chuyển động) ở nền hero và ảnh `og-image`, vẽ bằng `accent`/`glow` của chính sản phẩm,
-độ phủ ≤ 15% để không giảm tương phản chữ đè lên. Mỗi giá trị chỉ thuộc một sản phẩm.
+độ phủ ≤ 15% để không giảm tương phản chữ đè lên. Được dùng lại ở sản phẩm khác khi `layout` khác.
 
 `quang-sang` quầng sáng đỉnh trang · `luoi-quet` vạch quét ngang · `mach-in` đường mạch in · `the-xep` thẻ xếp chồng
 lệch · `quy-dao` vòng quỹ đạo · `canh-sen` cánh sen nối điểm · `duong-bieu-do` đường biểu đồ lưu lượng ·
 `cot-tang-truong` cột tăng dần · `khoi-phan-vung` thanh chia phân vùng · `song-am` sóng âm · `vong-dong-tam` vòng
-đồng tâm · `cham-luoi` lưới chấm (Tsu Guard) · `song-cheo` sọc chéo (Tsu Tmy LINK). Danh mục đã dùng hết: sản phẩm mới thêm giá trị vào lược đồ + mục này trong cùng PR.
+đồng tâm · `cham-luoi` lưới chấm (Tsu Guard) · `song-cheo` sọc chéo (Tsu Tmy LINK) · `tia-quet` một tia sáng dọc mảnh có quầng hai bên (TsuScan; khác `luoi-quet` là lưới vạch ngang). Thêm giá trị mới: sửa lược đồ + mục này trong cùng PR.
 
-### 1.3. Chủ đề Pro (`tokens/pro-themes.json`) - quyền lợi Q2
+### 1.3. (Bỏ từ v5.0.0) Chủ đề Pro
 
-Quyền lợi **Q2 "Giao diện Pro"** (`PRODUCT_POLICY.md` 3.7.1) dùng đúng bộ chủ đề này ở mọi app/website; repo con
-`MUST NOT` tự chế chủ đề. Chủ đề Pro là **lớp thứ ba**, phủ lên lớp nền + lớp bản sắc khi người dùng chọn:
-
-| `data-pro-theme` | Tên (vi / en) | Hue | Nút chính Tối / Sáng | Khung ảnh (Tối) | Tinh thần |
-| --- | --- | --- | --- | --- | --- |
-| `ho-phach` | Hổ phách / Amber | 80 | `#D79A01` / `#8B6202` | `#D79A01` → `#F28450` | Vàng ấm |
-| `cham-dem` | Chàm đêm / Midnight Indigo | 272 | `#8AA1FE` / `#4C5FCC` | `#8AA1FE` → `#C58DE6` | Chàm sâu |
-| `rung-thong` | Rừng thông / Pine | 150 | `#6CB57D` / `#2E7743` | `#6CB57D` → `#34B7B1` | Xanh trầm, dịu mắt |
-| `hoa-dao` | Hoa đào / Peach Blossom | 355 | `#EE83AF` / `#AA4673` | `#EE83AF` → `#CB8EE7` | Hồng ngày Tết |
-| `than-chi` | Than chì / Graphite | 255 | `#9AA7B9` / `#5E6A7A` | `#9AA7B9` → `#A7A2B7` | Gần đơn sắc |
-
-Mỗi chủ đề gồm 18 vai trò cho từng chế độ: 6 vai trò nền/viền **ngả sắc nhẹ** (giữ độ sáng OKLCH của lớp nền chung,
-thêm chroma `tint` theo `hue`), 10 vai trò nhấn như lớp bản sắc, và `pro-ring-start` / `pro-ring-end` (chuyển sắc của
-**khung ảnh đại diện**, ≥ 3:1 trên mọi nền ổn định - WCAG 1.4.11). Chữ, trạng thái (`success`/`warning`/`danger`/`info`)
-và lớp phủ giữ nguyên lớp nền chung để ý nghĩa màu không đổi.
-
-**Màu không chọn tay.** `node scripts/gen-pro-themes.mjs` sinh `colors` từ `hue`/`chroma`/`tint`/`ringShift`: vai trò
-nhấn dùng chính thuật toán dò WCAG của `gen-product-palette.mjs` nhưng đo trên **nền đã ngả sắc**; cả bảng được đo lại
-bằng đúng bộ ngưỡng của `check-contrast.mjs` (mục 1.1); trượt ⇒ tự giảm `tint` từng bước. Cổng kiểm (`--check`, chạy
-trong `check-standards.sh`): khớp bản sinh, đạt WCAG, primary cách `danger` ≥ 15°, hai chủ đề có màu cách nhau ≥ 20°.
-
-Quy tắc dùng:
-
-- **Chỉ thêm lựa chọn.** Mặc định luôn là bảng của sản phẩm; Sáng/Tối/Hệ thống, cỡ chữ, **tương phản cao**, giảm chuyển
-  động vẫn miễn phí và **tương phản cao thắng chủ đề Pro** (CSS nằm trong `@media not (prefers-contrast: more)`; app
-  gốc `MUST` bỏ chủ đề Pro khi bật tương phản cao của hệ điều hành hoặc của app).
-- Chỉ áp khi JWS quyền lợi có Pro (Q2 kiểm trên máy - bản fork tự bật được, chấp nhận theo `PRODUCT_POLICY` 3.7.6).
-  Hết hạn Pro ⇒ quay về bảng sản phẩm **không** mất dữ liệu, không hộp thoại chen ngang; lựa chọn được nhớ để dùng lại.
-- Bộ chọn nằm ở **Cài đặt → Giao diện**, hiện mẫu màu thật của cả hai chế độ; người chưa có Pro thấy bộ chọn ở trạng
-  thái xem trước + một liên kết "Tìm hiểu TsuMIND Pro" (đúng lối vào mục 3.7.3 của `PRODUCT_POLICY`), không khoá mờ cả màn.
-- Chủ đề Pro không đổi `layout`/`shape`/`motif`/font của sản phẩm, không đổi logo. Khối liên kết hệ sinh thái giữ
-  nhận diện TsuMIND (mục 1.2.1).
-- **Biểu tượng app thay thế** (phần còn lại của Q2): mỗi app chỉ dùng biểu tượng vẽ từ logo của chính nó trên nền màu
-  `primary` của chủ đề (Tối), theo `BRAND_ASSETS.md`; nền tảng không hỗ trợ ⇒ bỏ, không giả lập.
-- Thêm/đổi chủ đề: PR vào repo này (sửa nguồn trong JSON → `gen-pro-themes.mjs` → `build-tokens.mjs`), là MINOR; xoá
-  hoặc đổi `id` một chủ đề là MAJOR (người dùng đã chọn sẽ mất lựa chọn - app `MUST` quay về mặc định nếu gặp id lạ).
-
-#### 1.3.1. Cách dùng
-
-- Web: nạp `tokens.css` → `products.css` → `pro-themes.css`; đặt `<html data-pro-theme="<id>">` khi người dùng chọn và
-  có Pro; bỏ thuộc tính để về mặc định.
-- Flutter: `tsumind_ui` (`TsuProTheme`) sinh từ `pro-themes.json`; desktop khác: parse JSON, gộp đè sau lớp bản sắc (mục 7).
+Bỏ theo [ADR-0030](adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md) (gỡ TsuMIND Pro, 10/12/2026): đã xoá `tokens/pro-themes.json`,
+`tokens/pro-themes.css`, `scripts/gen-pro-themes.mjs`. Repo còn `data-pro-theme`, `TsuProTheme` hay bộ chọn chủ đề Pro `MUST` gỡ ở lần phát
+hành kế; giao diện là lớp nền + lớp bản sắc, không có lớp thứ ba. Nội dung v4.7.0 xem lịch sử git.
 
 ## 2. Bo góc & viền (Radius)
 
@@ -222,7 +193,7 @@ Quy tắc dùng:
 | `radius-lg` | `8px` | **Modal lớn, table container, card** - mềm góc, không góc cạnh sắc |
 | `radius-control` | `6px` | **Button** (từ v5.0.0 tách khỏi `radius-md` để bộ `tron` làm nút viên thuốc) |
 
-Giá trị trên là bộ `chuan`. Sản phẩm chọn bộ khác ở mục 1.2.3; mã `MUST` dùng biến `--radius-*`, không ghi số px.
+Giá trị trên là bộ `chuan` của website; website chọn bộ khác ở mục 1.2.3, app dùng bộ chung mục 5.1; mã `MUST` dùng biến `--radius-*`, không ghi số px.
 
 Viền luôn **phẳng 1px solid** màu `border` (viền được focus/hover dùng `border-strong` hoặc `primary`). Không dùng viền double/dashed cho component chuẩn.
 
@@ -232,7 +203,7 @@ Viền luôn **phẳng 1px solid** màu `border` (viền được focus/hover d�
 - Mật độ 2 mức: **Comfortable** (mặc định, hàng table cao 44px, padding cell 12px 16px) và **Compact** (tool desktop nhiều dữ liệu, hàng 36px, padding 8px 12px).
 - Chiều rộng khối văn bản dài tối đa **72ch** để mắt đảo dòng không mỏi.
 - Modal: padding `24px`, cách nhau giữa field trong form `16px`, giữa section `32px`. Modal nhỏ rộng 400-480px, modal lớn 640-800px, luôn căn giữa màn hình trên lớp `overlay`.
-- Đổ bóng tối giản: `shadow-sm` (button/input) → `shadow-md` (dropdown/toast) → `shadow-lg` (modal). Không dùng bóng màu.
+- Đổ bóng tối giản: `shadow-sm` (button/input) → `shadow-md` (dropdown/toast) → `shadow-lg` (modal). Không dùng bóng màu, trừ bóng mềm `primary-shadow` dưới nút chính (mục 5.1).
 
 ### 3.1. Khung bố cục chung mọi app/website (từ v10.1.0)
 
@@ -267,7 +238,7 @@ Mọi website và app trong hệ sinh thái TsuMIND dùng cùng một khung đ�
 - Thang cỡ chữ: 12 / 13 / 14 / 15 / 16 / 18(H4) / 20(H3) / 24(H2) / 30(H1).
 - Weight: 400 body, 500 label/menu, 600 heading & button, 700 chỉ dùng nhấn mạnh số liệu. Không dùng weight 300 (mảnh, khó đọc tiếng Việt có dấu).
 - Không dùng ALL CAPS cho tiếng Việt có dấu ở đoạn dài; chỉ cho nhãn ngắn ≤ 2 từ với letter-spacing `0.04em`.
-- **Nạp font trên web (v6.0.0, bài học tsudev.com 25/11/2026)**: font tự host `MUST` có subset `vietnamese`; 2-4 tệp
+- **Nạp font trên web (v6.0.0, bài học tsumind.com 25/11/2026)**: font tự host `MUST` có subset `vietnamese`; 2-4 tệp
   woff2 của màn đầu (nét thường + đậm, subset `latin` + `vietnamese`) `SHOULD` được `<link rel="preload" as="font"
   crossorigin>`; `@font-face` dự phòng `SHOULD` có `size-adjust`/`ascent-override`/`descent-override` ĐO THẬT theo
   từng nhóm độ đậm (Be Vietnam Pro so với Arial: 105,4% nét 400-500, 102,4% nét 600-700; ascent 94,9%/97,7%, descent
@@ -290,8 +261,8 @@ người dùng chép nhiều nhất. Hai giá trị:
 | `JetBrains Mono` | Giá trị nền; số 0 có chấm, nét kỹ thuật | Sản phẩm có font tiêu đề mềm/nhân văn (Nunito, Quicksand, Be Vietnam Pro) và sản phẩm đã dùng JetBrains Mono làm font tiêu đề (một họ, không trộn hai phông mono) |
 
 - Chọn trong PR thêm/sửa `tokens/products/<id>.json`; ghi lý do khi lệch bảng trên (vd. Tsu Guard: tiêu đề Be Vietnam Pro
-  nhưng màn đầu là terminal ⇒ `Chivo Mono`). Phông mã là MỘT nét của bản sắc - bản sắc riêng vẫn do màu, bố cục, bo góc,
-  hoạ tiết, font tiêu đề quyết (mục 1.2), không sản phẩm nào chỉ khác nhau ở phông mã.
+  nhưng màn đầu là terminal ⇒ `Chivo Mono`). Phông mã là MỘT nét của bản sắc - được trùng sản phẩm khác; thứ bắt buộc
+  khác nhau chỉ là bố cục website (mục 1.2).
 - `tokens/products.css` ghi đè `--font-mono` khi `fontMono` khác nền; CSS riêng `MUST` dùng `var(--font-mono)`, không
   ghi tên phông.
 - Web tự host (mục 4 "Nạp font"): Chivo Mono là phông biến thiên, một tệp mỗi subset - chép
@@ -308,18 +279,18 @@ người dùng chép nhiều nhất. Hai giá trị:
 | Trạng thái | Quy ước |
 |---|---|
 | Default | Màu token gốc, viền 1px `border` |
-| Hover | Nền chuyển `primary-hover` (nút chính) hoặc `bg-hover` (nút phụ/hàng table); con trỏ `pointer`; chuyển màu `120ms` |
+| Hover | Nền chuyển `primary-hover` (nút chính phẳng; nút gradient giữ màu, nâng bóng - mục 5.1) hoặc `bg-hover` (nút phụ/hàng table); con trỏ `pointer`; chuyển màu `120ms` |
 | Focus | Vòng focus `2px solid focus-ring`, offset `2px` - luôn nhìn thấy được bằng bàn phím |
 | Disabled | Opacity `0.5`, con trỏ `not-allowed`, không nhận hover/focus, không đổ bóng |
 
 **Controls:**
-- **Button**: cao 36px (compact 32px), padding `8px 16px`, radius-md, chữ 600. Ba biến thể: Primary (nền `primary`, chữ `on-primary`), Secondary (nền `bg-surface`, viền `border-strong`, chữ `text-primary`), Ghost (không viền, hover `bg-hover`). Nút Danger dùng nền `danger`.
+- **Button**: cao 36px (compact 32px), padding `8px 16px`, `radius-control`, chữ 600. Ba biến thể: Primary (gradient mục 5.1 ở app, website `SHOULD`; nền phẳng `primary` khi nền tảng không vẽ được gradient; chữ `on-primary`), Secondary (nền `bg-surface`, viền `border-control`, chữ `text-primary`), Ghost (không viền, hover `bg-hover`). Nút Danger dùng nền `danger`.
 - **Input/Dropdown**: cao 36px, nền `bg-surface`, viền `border`, radius-md; focus viền `primary` + focus-ring; lỗi viền `danger` + dòng báo lỗi 13px màu `danger` bên dưới. Dropdown menu: nền `bg-surface`, shadow-md, radius-md, item cao 32px kèm **icon 16px nét mảnh (stroke 1.5px, bộ Lucide/Fluent)** đặt trước chữ, cách chữ 8px.
 - **Checkbox** 16px radius-sm; **Toggle** 36×20px, bật = nền `primary`, tắt = nền `border-strong`.
 
 **Feedback:**
 - **Toast**: góc phải-trên, nền `bg-surface`, viền trái 3px màu trạng thái, shadow-md, tự đóng 4s (lỗi: 6s hoặc đóng tay).
-- **Modal**: overlay token `overlay`, hộp `bg-surface` radius-lg shadow-lg; header 20px/600, nút hành động căn phải chân modal (Primary ngoài cùng bên phải), đóng bằng ESC + nút ×.
+- **Modal**: overlay token `overlay`, hộp `bg-surface` (app: kính, mục 5.1) radius-lg shadow-lg; header 20px/600, nút hành động căn phải chân modal (Primary ngoài cùng bên phải), đóng bằng ESC + nút ×.
 - **Progress bar**: cao 6px, nền `bg-subtle`, phần chạy `primary`, radius-sm.
 - **Badge status**: chữ 12px/500, padding `2px 8px`, radius-sm, nền màu trạng thái nhạt 12% + chữ màu trạng thái đậm.
 
@@ -342,6 +313,29 @@ người dùng chép nhiều nhất. Hai giá trị:
   mặc định `10`), dòng tóm tắt ở giữa, phân trang bên phải. Quy ước đầy đủ và bắt buộc:
   [`DATA_TABLE.md`](DATA_TABLE.md). Áp cho cả bảng nằm trong Modal.
 
+### 5.1. Chuẩn giao diện chung của mọi app (v5.1.0, ADR-0033, chủ dự án chốt 10/12/2026)
+
+Áp cho mọi phần mềm, tool, app máy tính và di động. Hai app TsuMIND đặt cạnh nhau chỉ khác **màu chính, logo, nội dung**. Mục tiêu: gọn, nhẹ,
+sạch, hiện đại, tối giản, có bóng và kính vừa đủ. Giá trị ở khối `app` của `design-tokens.json`; mẫu dùng ngay:
+[`templates/app-ui/`](../templates/app-ui/README.md).
+
+| Phần | Quy định (`MUST`) |
+| --- | --- |
+| Khung | Thanh đầu có logo + tên sản phẩm; máy tính: điều hướng bên trái, di động: thanh dưới; mỗi màn một việc, một nút chính |
+| Bo góc, phông | `app.radius` (nút và ô nhập 10px, thẻ và hộp thoại 14px), phông Inter cho cả tiêu đề (phông mã theo `fontMono`, mục 4.1); không dùng `shape`, `fontDisplay` của website |
+| Nút chính | Gradient dọc `primary-from` → `primary-to` cùng tông, viền sáng trong 1px `button-edge`, bóng mềm `primary-shadow` |
+| Nút phụ | Nền `bg-surface`, viền `border-control`, bóng `shadow-sm`; nút nguy hiểm theo màu `danger`, không gradient |
+| Trạng thái nút | Hover nâng bóng, giữ nguyên màu gradient; nhấn hạ 1px và bỏ bóng; focus có `focus-ring`; vô hiệu mờ 0.5, không bóng |
+| Kính mờ | CHỈ thanh đầu, menu thả, hộp thoại. Chữ trên kính dùng `text-primary` hoặc `text-secondary`, không `text-muted`. Hộp thoại có ô nhập, dòng lỗi hoặc chữ màu trạng thái: phần thân đặt trên nền đặc `bg-surface` |
+| Thẻ, bảng, danh sách | Nền đặc `bg-surface`, viền 1px, bóng `shadow-sm`. Không kính, không gradient |
+| Màu `highlight` | Chỉ trang trí (vạch, cột biểu đồ có nhãn, hoạ tiết); không làm chữ, trạng thái hay viền vùng tương tác |
+
+- **Nhẹ**: không lồng kính trong kính, không làm mờ vùng đang cuộn dài, không animation làm mờ. Máy không hỗ trợ làm mờ, người dùng tắt độ
+  trong suốt (`prefers-reduced-transparency`, cài đặt Windows) hoặc bật tương phản cao ⇒ `MUST` dùng nền đặc.
+- `MUST NOT` tự đặt mã gradient, bóng hay độ mờ ở repo con. Flutter dùng widget của gói `tsumind_ui`.
+- Website `SHOULD` dùng cùng kiểu nút chính; bố cục website vẫn riêng (mục 1.2, `PRODUCT_POLICY.md` mục 5.1).
+- App đã phát hành chuyển ở lần phát hành kế có sửa giao diện. Repo fork chỉ áp cho màn hình của mình.
+
 ## 6. Quy ước tên phiên bản phát hành (app/tool/phần mềm - KHÔNG áp dụng website)
 
 > Quy ước đầy đủ cho cả ba khuôn phiên bản của hệ sinh thái (bộ quy ước, app, website)
@@ -361,8 +355,8 @@ Chuỗi version trong code/manifest = `26.11.1701` (đồng bộ với tên file
 
 | Nền tảng | Cách dùng |
 |---|---|
-| Web (React/Vue/HTML) | Import `tokens/tokens.css` rồi `tokens/products.css` (rồi `tokens/pro-themes.css` nếu có Q2), dùng `var(--primary)`… Đặt `data-theme` + `data-product` trên `<html>` và `data-platform="web"` trên `<body>`. Tiêu đề dùng `var(--font-display)`, nút dùng `var(--radius-control)` |
-| Electron | Như Web, `data-platform="desktop"` |
+| Web (React/Vue/HTML) | Import `tokens/tokens.css` rồi `tokens/products.css`, dùng `var(--primary)`… Đặt `data-theme` + `data-product` trên `<html>` và `data-platform="web"` trên `<body>`. Tiêu đề dùng `var(--font-display)`, nút dùng `var(--radius-control)` |
+| Tauri, Electron | Như Web, `data-platform="desktop"` (hoặc `mobile`), thêm `templates/app-ui/app-ui.css` |
 | C# (WPF/WinForms) | Parse `design-tokens.json`, gộp đè `products/<id>.json` → nạp vào ResourceDictionary/Theme class |
 | Python (PyQt/Tkinter) | Parse hai JSON (nền + sản phẩm) → sinh QSS/style dict |
 | C++ (Qt) | Parse hai JSON (nền + sản phẩm) → biến QSS |
@@ -371,15 +365,13 @@ Quy trình đổi giao diện:
 
 1. **Chỉ sửa `tokens/design-tokens.json`** (lớp nền) hoặc `tokens/products/<id>.json` (lớp bản sắc: sửa `hue`/`chroma`
    rồi chạy `node scripts/gen-product-palette.mjs <id>`, không sửa tay `colors`).
-2. Chạy `node scripts/build-tokens.mjs` để sinh lại `tokens/tokens.css`, `tokens/products.css` và `tokens/pro-themes.css`
-   (đổi chủ đề Pro: chạy `node scripts/gen-pro-themes.mjs` trước).
-3. Chạy `node scripts/check-contrast.mjs`, `node scripts/check-products.mjs` và `node scripts/gen-pro-themes.mjs --check`
-   - phải đạt toàn bộ.
+2. Chạy `node scripts/build-tokens.mjs` để sinh lại `tokens/tokens.css` và `tokens/products.css`.
+3. Chạy `node scripts/check-contrast.mjs` và `node scripts/check-products.mjs` - phải đạt toàn bộ.
 4. Chạy `./scripts/make-manifest.sh` rồi `./scripts/check-standards.sh`.
 5. Tăng phiên bản theo [`VERSIONING.md`](VERSIONING.md) mục 1 - **đổi giá trị một token
    màu ở lớp nền luôn là thay đổi phá vỡ (MAJOR)**, kể cả khi chỉ để sửa lỗi. Thêm sản phẩm mới là MINOR; đổi
    màu của MỘT sản phẩm là MINOR kèm phiếu sang đúng repo đó.
 6. Repo con chạy `./scripts/sync-standards.sh` và tự cập nhật ở lần build kế tiếp.
 
-`MUST NOT` sửa tay `tokens.css` / `products.css` / `pro-themes.css`. Mọi thay đổi ở đó sẽ bị lần sinh sau ghi đè, và cổng
+`MUST NOT` sửa tay `tokens.css` / `products.css`. Mọi thay đổi ở đó sẽ bị lần sinh sau ghi đè, và cổng
 kiểm sẽ báo lệch.

@@ -55,7 +55,8 @@ repo, nên 50+ repo vẫn chỉ cần 3 nhóm. Hạn mức kiểm lại lúc t�
 5. **Ranh giới cứng**:
    - Khoá ký phát hành (updater, keystore APK, code signing, GPG kho gói) KHÔNG lên kho đám mây - giữ chế độ `SECURITY_BASELINE` 12.2/12.3.
    - Token ghi production của CI tầng 0 KHÔNG lấy từ kho này - giữ Environment secret từng repo + OIDC (tránh một khoá mở mọi repo).
-   - Dự án tài khoản khách (`ubnd*`, `wedding-sumy`...) KHÔNG vào tổ chức TsuMIND - giữ tầng 2 tệp riêng hoặc tổ chức Free riêng của khách.
+   - Dự án tài khoản khách (`ubnd*`, `wedding-sumy`...) KHÔNG vào tổ chức TsuMIND - giữ tầng 2 tệp riêng hoặc tổ chức Free riêng của khách
+     (điểm 9).
    - Agent KHÔNG giữ mật khẩu chính Bitwarden, KHÔNG dùng `bw` (kho của người), KHÔNG có quyền ghi kho.
 6. **Kho của NGƯỜI**: chủ dự án giữ mật khẩu chính Bitwarden, mã khôi phục 2FA, mật khẩu tài khoản trong **KeePassXC** đã có (tệp `.kdbx`
    + mật khẩu chính mạnh + tệp khoá/YubiKey nếu có; bản sao `.kdbx` lên ổ ngoài là đủ - tệp đã mã hoá). Không cần Bitwarden Password Manager.
@@ -63,6 +64,17 @@ repo, nên 50+ repo vẫn chỉ cần 3 nhóm. Hạn mức kiểm lại lúc t�
    thư mục 700 trên ổ Linux. Nghi lộ ⇒ thu hồi trên web (toàn bộ agent mất quyền ngay) + phiếu XK.
 8. **Chuyển dần**: token mới tạo/xoay ⇒ chủ dự án dán thẳng vào kho (giao diện web), agent `tsu-kv nap`/`chay`. Tệp `.env` cũ giữ nguyên tới
    lần xoay kế tiếp. `tsu-nhan-bi-mat` (clipboard) đưa vào git làm đường dự phòng, chỉ dùng để nhận access token machine account lần đầu.
+9. **Kho của khách** (bổ sung 05/12/2026, phiếu XD-0012, chủ dự án chọn): khách có token nền tảng mà agent dự án dùng thường xuyên ⇒ một
+   **tổ chức Bitwarden Free riêng của khách** (hạn mức gói Free tính theo tổ chức - không tốn tiền, không chiếm 3 project của TsuMIND),
+   machine account riêng chỉ **Can read**, tên bó vẫn theo điểm 3. `tsu-kv` khai tài khoản khách trong `TK_KHACH` (tài khoản -> repo GitHub
+   được dùng): ngoài repo đã khai, `tsu-kv` từ chối trước khi đọc access token. Token TsuMIND không đọc được kho khách và ngược lại.
+   `tsu-kv tao-tep-nhap` từ chối bó khách vào project TsuMIND, bó TsuMIND vào project khách, và tệp trộn nhiều tổ chức (mỗi tổ chức một tệp).
+
+   | Khách | Tổ chức | Project | Machine account | Repo được dùng |
+   | --- | --- | --- | --- | --- |
+   | UBND (`xanuicam.vn`) | `UBND` (US) | `ubnd-ha-tang` | `may-ubnd` | `xanuicam/ubnd` |
+
+   Thêm khách mới: PR sửa `TK_KHACH` + `PROJECT` trong `tsu-kv.py` + dòng bảng trên + test.
 
 ## 4. Hệ quả
 

@@ -3,7 +3,7 @@
 - **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án quyết (phiếu `20261202-NB1` mục 2: D-NB1 "Tuyệt đối - chỉ kiểm phiên bản",
   D-NB2, D-NB5). Bộ quy ước `v12.0.0` (MAJOR)
 - **Ngày**: 02/12/2026
-- **Thay thế một phần**: `PRODUCT_POLICY.md` mục 3.4, 6, 7.1 (N2, N4, N6, N7), 7.4, 7.6, 7.7; `APP_INTEGRITY.md` I1, I3, I4 (vế chứng thực),
+- **Thay thế một phần**: `PRODUCT_POLICY.md` (v4.x) mục 3.4, 6, 7.1 (N2, N4, N6, N7), 7.4, 7.6, 7.7; `APP_INTEGRITY.md` I1, I3, I4 (vế chứng thực),
   I5, mục 3, 4; `AUTH_AND_ACCOUNT.md` và `CROSS_DEVICE_LOGIN.md` (thành LỊCH SỬ với người dùng sản phẩm)
 - **Liên quan**: `LOCAL_SYNC.md` (E4), `DISTRIBUTION_TRUST.md` 2.5 (gói ký), `LEGAL_COMPLIANCE.md`, `SECURITY_BASELINE.md` 12.4, ADR-0009
 
@@ -68,6 +68,9 @@ ADR repo `MUST` nêu: chức năng chính nào cần internet, vì sao không l�
 
 ### 2.4. Pro và Ủng hộ không cần tài khoản
 
+> **ĐÃ THAY bởi [ADR-0030](0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md) (10/12/2026)**: không còn Pro, quyền lợi, `.tsulic`,
+> Play Billing; Ủng hộ chỉ trên `tsumind.com/ung-ho`, không đổi lấy gì. Mục này giữ làm lịch sử. E3 không còn gồm Play Billing.
+
 - Kênh **cửa hàng**: Play Billing / Microsoft Store add-on; app xác minh quyền bằng thư viện của cửa hàng trên thiết bị (Play Billing
   `queryPurchasesAsync`, Store `StoreContext.GetAppLicenseAsync`). Không gửi biên nhận về máy chủ TsuMIND; không `obfuscatedAccountId`
   gắn tài khoản. GIỮ mã SKU đã công bố (`tsudev_pro`, `ung_ho_*`) - đổi mã làm mất giao dịch đã có.
@@ -104,6 +107,14 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
 5. Loại repo (`"kind"`, v12.3.0, phiếu LO2 03/12/2026): `app` (mặc định) bắt buộc `update_hosts` khác rỗng (E1); `library` (thư viện/crate/gói
    dùng chung, không updater, không bản kê) được `update_hosts: []` - các kiểm 1-4 vẫn áp nguyên. Không khai miền phát hành mã nguồn
    (`github.com`) chỉ để qua cổng.
+   `event-web` (bổ sung `v13.57.0`, phiếu XD-0026): web sự kiện riêng tư có máy chủ theo ADR-0028. Chỉ nhận khi `product` có trong bảng mục 4
+   ADR-0028 (chủ dự án duyệt; cổng đọc bảng từ bộ quy ước, không từ repo). Bắt buộc `"adr"` trỏ tài liệu RIÊNG trong repo (không phải
+   `.standards/`, không symlink ra ngoài) có nhắc ADR-0028; đích máy chủ ↔ dịch vụ và đích trình duyệt tải tài nguyên khai ở `"server_egress"`:
+   `[{"hosts": [...], "from": "server" | "browser" | "server+browser", "purpose": "..."}]` - tên miền trần (không scheme/cổng/đường dẫn/`*`),
+   `purpose` khác rỗng; đích lấy từ biến môi trường (DB, cache, lưu trữ) cũng `MUST` liệt kê dù cổng không thấy trong mã. `update_hosts` (nguồn
+   chính của trang) được rỗng. `server_egress` ở kind khác ⇒ thoát 2. Mọi danh sách máy chủ của tệp khai (`update_hosts`,
+   `allow_open_in_browser`, `neutral_hosts`, `exceptions`, `server_egress`) chỉ nhận tên miền đủ điều kiện (>= 2 nhãn): khai `com` sẽ mở cả vùng. Kiểm 1-4 (kể cả cấm SDK telemetry) vẫn áp nguyên. Mẫu
+   `templates/network-egress.event-web.json`.
 6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ

@@ -15,7 +15,7 @@
 - [ ] Website: không trang/hộp thoại đăng nhập, đăng ký, quên mật khẩu; không ô mật khẩu/OTP tài khoản
 - [ ] Không nút, SDK, OAuth client riêng của Google/Apple/GitHub; không WebView hứng đăng nhập
 - [ ] App/CLI: chỉ nút/lệnh mở trình duyệt (PKCE + `state`, hoặc device code) và nút mở trang tài khoản
-- [ ] `client_id` + `redirect_uri` đăng ký tại tsudev.com; URL lấy từ discovery
+- [ ] `client_id` + `redirect_uri` đăng ký tại tsumind.com; URL lấy từ discovery
 - [ ] Token ở kho bí mật hệ điều hành; có đăng xuất và nút xoá tài khoản
 - [ ] Máy chủ sản phẩm không nhận, không lưu mật khẩu tài khoản
 - [ ] `/privacy` và hồ sơ cửa hàng khớp dữ liệu thật sự gửi đi

@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "lotus",
   "name": "Lotus Share",
-  "repo": "tsudev-org/lotus-share",
+  "repo": "tsumind-org/lotus-share",
   "seed": {
     "hex": "#8E29C1",
     "source": "support/brand/lotus-share/logo-source.png",
@@ -27,7 +27,11 @@
       "accent": "#811396",
       "glow": "rgba(160, 59, 182, 0.1)",
       "icon-info": "#A03BB6",
-      "icon-nav": "#8D25A3"
+      "icon-nav": "#8D25A3",
+      "primary-from": "#A03BB6",
+      "primary-to": "#7A0690",
+      "primary-shadow": "rgba(160, 59, 182, 0.26)",
+      "highlight": "#811396"
     },
     "dark": {
       "text-link": "#EC98FF",
@@ -39,7 +43,11 @@
       "accent": "#F1B7FF",
       "glow": "rgba(228, 125, 251, 0.14)",
       "icon-info": "#E47DFB",
-      "icon-nav": "#EC98FF"
+      "icon-nav": "#EC98FF",
+      "primary-from": "#EC9EFE",
+      "primary-to": "#E47DFB",
+      "primary-shadow": "rgba(228, 125, 251, 0.26)",
+      "highlight": "#F1B7FF"
     }
   }
 }

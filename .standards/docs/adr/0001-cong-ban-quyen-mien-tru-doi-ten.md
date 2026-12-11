@@ -1,6 +1,8 @@
 # ADR-0001: Cổng "Bảo vệ bản quyền" miễn trừ thay chuỗi theo bảng đổi tên cố định; agent không bao giờ Approve thay chủ dự án
 
-- **Trạng thái**: CHẤP NHẬN; câu "Bác bỏ A" được thay một phần bởi [ADR-0002](0002-agent-tu-merge-pr-cua-may.md) (01/12/2026)
+- **Trạng thái**: CHẤP NHẬN; câu "Bác bỏ A" được thay một phần bởi [ADR-0002](0002-agent-tu-merge-pr-cua-may.md) (01/12/2026);
+  "agent không bao giờ Approve thay chủ dự án" (tiêu đề, mục 3 điểm 8-9) được thay bởi [ADR-0023](0023-lan-ban-quyen-agent-duyet-co-rao.md)
+  (05/12/2026): agent Approve qua `duyet-pr.py` làn bản quyền, trừ giấy phép, dòng bản quyền, chính cổng, kênh ủng hộ
 - **Ngày**: 01/12/2026
 - **Người quyết định**: chủ dự án (ủy quyền chọn phương án 30/11/2026 ~23:10, phiếu DUY1); phiên điều phối đề xuất
 - **Liên quan**: phiếu `logs/handover/20261130-DUY1_*`, ACC1/D-19, D-18, `SECURITY_BASELINE.md` mục 12.4-12.5, `templates/ban-quyen/`

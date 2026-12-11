@@ -8,7 +8,7 @@
 
 | Câu hỏi | Trả lời | Hệ quả |
 | --- | --- | --- |
-| Web có chức năng đặt hàng/thanh toán trực tuyến bán gói Pro của chính mình? | [OWNER] (28/11/2026: có chức năng mua gói Pro) | Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến**: phải **được xác nhận thông báo trước khi vận hành** (Điều 23 khoản 1) |
+| Web có chức năng đặt hàng/thanh toán trực tuyến bán hàng hoá/dịch vụ của chính mình? | [OWNER] (28/11/2026: có gói Pro; **10/12/2026: gỡ Pro, ADR-0030** - chỉ còn nhận ủng hộ không đổi lấy gì; giữ/sửa/thôi hồ sơ do [OWNER] quyết, cần xác minh với Sở Công Thương) | Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến**: phải **được xác nhận thông báo trước khi vận hành** (Điều 23 khoản 1) |
 | Web chỉ giới thiệu, thanh toán hoàn toàn trong cửa hàng ứng dụng? | [OWNER] | Nghĩa vụ nhẹ hơn; vẫn công bố thông tin chủ sở hữu. **Cần xác minh** với Sở Công Thương |
 | Có mở chợ cho người bán bên thứ ba? | Không (chính sách hiện tại) | Không thuộc diện đăng ký nền tảng trung gian |
 

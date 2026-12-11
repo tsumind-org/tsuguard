@@ -12,6 +12,7 @@ Bản quy ước repo này đang dùng: xem [`.standards-version`](.standards-ve
 | Cần gì | Đọc file nào |
 | --- | --- |
 | Điểm vào, nguyên tắc chung | `.standards/AGENTS.md` |
+| **Tên TsuMIND + tên miền `https://tsumind.com` (ưu tiên, `MUST`)** | `.standards/docs/NAMING_CONVENTION.md` mục 21 |
 | Quy trình phiên, khóa file, bàn giao | `.standards/docs/AGENT_PROTOCOL.md` |
 | Tiếng Việt khi trao đổi, phiếu trao đổi liên dự án (WEB/KN/XD/HD/LO) | `.standards/docs/AGENT_PROTOCOL.md` mục 6.4, 7.2 |
 | Bảo mật bắt buộc | `.standards/docs/SECURITY_BASELINE.md` |
@@ -20,9 +21,10 @@ Bản quy ước repo này đang dùng: xem [`.standards-version`](.standards-ve
 | Nhánh, commit, PR, phát hành | `.standards/docs/GIT_WORKFLOW.md` |
 | Đường mạng của sản phẩm (không tài khoản) | `.standards/docs/adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md` |
 | Giao diện và token | `.standards/docs/DESIGN_SYSTEM.md` |
+| **Hỏi chủ dự án chọn giao diện**: một tệp HTML chứa mọi mẫu, Downloads + tự mở trình duyệt | `.standards/docs/AGENT_PROTOCOL.md` mục 6.5 điểm 4a, `.standards/scripts/mau-giao-dien.sh` |
 | Bảng bản ghi, bộ chọn số bản ghi | `.standards/docs/DATA_TABLE.md` |
 | Logo, favicon, icon ứng dụng | `.standards/docs/BRAND_ASSETS.md` |
-| tsudev.com, ảnh đại diện, trang hồ sơ | `.standards/docs/ECOSYSTEM_IDENTITY.md` |
+| tsumind.com, ảnh đại diện, trang hồ sơ | `.standards/docs/ECOSYSTEM_IDENTITY.md` |
 | Cấu trúc thư mục | `.standards/docs/PROJECT_STRUCTURE.md` |
 | Chọn ngôn ngữ, framework | `.standards/docs/LANGUAGE_SELECTION.md` |
 | Hạ tầng 0 đồng | `.standards/docs/FREE_TIER_STACK.md` |
@@ -35,7 +37,7 @@ Bản quy ước repo này đang dùng: xem [`.standards-version`](.standards-ve
 website sản phẩm thay đổi ⇒ phiếu `WEB` cho website chính `tsumind-org/tsumind`.
 
 `MUST NOT` sửa bất kỳ file nào trong `.standards/`. Cần đổi quy ước thì mở đề
-xuất tại repo `tsudev-standards` theo `.standards/docs/SYNC.md` mục 1.
+xuất tại repo `tsumind-standards` theo `.standards/docs/SYNC.md` mục 1.
 
 ## Phần B - Riêng của repo này
 

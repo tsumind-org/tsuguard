@@ -27,7 +27,11 @@
       "accent": "#363FAB",
       "glow": "rgba(78, 94, 204, 0.1)",
       "icon-info": "#4E5ECC",
-      "icon-nav": "#3F4BB8"
+      "icon-nav": "#3F4BB8",
+      "primary-from": "#4E5ECC",
+      "primary-to": "#3139A4",
+      "primary-shadow": "rgba(78, 94, 204, 0.26)",
+      "highlight": "#363FAB"
     },
     "dark": {
       "text-link": "#A0B3FE",
@@ -39,7 +43,11 @@
       "accent": "#BCCAFE",
       "glow": "rgba(139, 160, 254, 0.14)",
       "icon-info": "#8BA0FE",
-      "icon-nav": "#A0B3FE"
+      "icon-nav": "#A0B3FE",
+      "primary-from": "#A4B6FE",
+      "primary-to": "#8BA0FE",
+      "primary-shadow": "rgba(139, 160, 254, 0.26)",
+      "highlight": "#BCCAFE"
     }
   }
 }

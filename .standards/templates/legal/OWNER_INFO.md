@@ -22,7 +22,7 @@
 
 ## 3. Danh mục website và ứng dụng
 
-| STT | Sản phẩm | Nền tảng | Tên miền hoặc cửa hàng | Miễn phí / Pro | Thu thập dữ liệu cá nhân? |
+| STT | Sản phẩm | Nền tảng | Tên miền hoặc cửa hàng | Miễn phí | Thu thập dữ liệu cá nhân? |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [OWNER] | [Windows/macOS/Linux/Android/iOS/Web] | [OWNER] | [OWNER] | [Có: loại dữ liệu / Không] |
 

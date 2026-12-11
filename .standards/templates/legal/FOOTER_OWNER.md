@@ -10,10 +10,10 @@
 TsuMIND (trước đây là TsuDEV) - hệ sinh thái phần mềm, công cụ và ứng dụng.
 Chủ sở hữu và đơn vị vận hành: [OWNER: họ tên đầy đủ]
 Mã số thuế: [OWNER: MST cá nhân]
-Địa chỉ liên hệ: [OWNER: địa chỉ liên hệ công khai] · Điện thoại: [OWNER: số] · Email: contact@[OWNER: tên miền hiện hành]
+Địa chỉ liên hệ: [OWNER: địa chỉ liên hệ công khai] · Điện thoại: [OWNER: số] · Email: contact@tsumind.com
 Người chịu trách nhiệm quản lý nội dung: [OWNER: họ tên]
-Đầu mối bảo vệ dữ liệu cá nhân: privacy@[OWNER: tên miền hiện hành]
-Tên miền: [OWNER: tsudev.com hoặc tsumind.com tuỳ giai đoạn]
+Đầu mối bảo vệ dữ liệu cá nhân: privacy@tsumind.com
+Tên miền: tsumind.com
 [OWNER: nếu đã được xác nhận thông báo TMĐT: "Đã thông báo với [UBND tỉnh/thành] - số xác nhận ..." và biểu tượng thông báo của online.gov.vn]
 Chính sách dữ liệu cá nhân · Điều khoản sử dụng · An toàn thông tin · Cookie · Liên hệ và khiếu nại
 © [năm] TsuMIND. Bảo lưu mọi quyền. TsuMIND và logo là nhãn hiệu của [OWNER: chủ sở hữu].

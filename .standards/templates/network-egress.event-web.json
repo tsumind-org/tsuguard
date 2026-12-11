@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "product": "ten-su-kien",
+  "kind": "event-web",
+  "adr": "docs/ARCHITECTURE.md",
+  "_ghi_chu": "Web sự kiện riêng tư có máy chủ (ADR-0028). adr: tài liệu riêng của repo có nhắc ADR-0028. server_egress liệt kê cả đích lấy từ biến môi trường.",
+  "update_hosts": [
+    "ten-su-kien.tsumind.com"
+  ],
+  "store": [],
+  "local_network": false,
+  "allow_open_in_browser": [
+    "maps.app.goo.gl"
+  ],
+  "server_egress": [
+    {
+      "hosts": [
+        "ten-du-an.supabase.co"
+      ],
+      "from": "server",
+      "purpose": "cơ sở dữ liệu phản hồi khách (RSVP, lời chúc)"
+    },
+    {
+      "hosts": [
+        "api.resend.com"
+      ],
+      "from": "server",
+      "purpose": "gửi mã một lần cho trang quản trị"
+    },
+    {
+      "hosts": [
+        "challenges.cloudflare.com"
+      ],
+      "from": "server+browser",
+      "purpose": "chống bot ở biểu mẫu khách (Turnstile)"
+    }
+  ],
+  "exceptions": [],
+  "os_components": [],
+  "scan_exclude": []
+}

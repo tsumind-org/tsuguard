@@ -1,9 +1,9 @@
 /* ============================================================
-   tsudev-design-tokens v4.0.0 - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
+   tsudev-design-tokens v4.1.0 - SINH TỰ ĐỘNG, KHÔNG SỬA TAY
    Nguồn: tokens/design-tokens.json
    Sinh lại: node scripts/build-tokens.mjs
    Cách dùng: <html data-theme="light|dark" data-product="<id>">
-              <body data-platform="web|desktop">
+              <body data-platform="web|desktop|mobile">
    ============================================================ */
 
 :root,
@@ -28,12 +28,19 @@
   --glow: rgba(8, 104, 196, 0.1);
   --icon-info: #0369A1;
   --icon-nav: #0757A3;
+  --primary-from: #0868C4;
+  --primary-to: #064785;
+  --primary-shadow: rgba(8, 104, 196, 0.26);
+  --highlight: #0D6E89;
   --success: #15803D;
   --warning: #B45309;
   --danger: #DC2626;
   --info: #0369A1;
   --on-status: #FFFFFF;
   --overlay: rgba(10, 10, 10, 0.45);
+  --glass: rgba(248, 250, 252, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --button-edge: rgba(255, 255, 255, 0.38);
   color-scheme: light;
 }
 
@@ -58,12 +65,19 @@
   --glow: rgba(56, 189, 248, 0.14);
   --icon-info: #60A5FA;
   --icon-nav: #7DD3FC;
+  --primary-from: #7DD3FC;
+  --primary-to: #38BDF8;
+  --primary-shadow: rgba(56, 189, 248, 0.26);
+  --highlight: #3B9EFF;
   --success: #4ADE80;
   --warning: #FBBF24;
   --danger: #F87171;
   --info: #38BDF8;
   --on-status: #0A0A0A;
   --overlay: rgba(0, 0, 0, 0.6);
+  --glass: rgba(21, 24, 29, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --button-edge: rgba(255, 255, 255, 0.38);
   color-scheme: dark;
 }
 
@@ -116,6 +130,10 @@
   --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.14);
 
+  /* Nút gradient + kính mờ - DESIGN_SYSTEM.md mục 5.1 */
+  --glass-filter: blur(16px) saturate(1.4);
+  --button-gradient: linear-gradient(180deg, var(--primary-from), var(--primary-to));
+
   /* Z-index */
   --z-dropdown: 1000;
   --z-sticky: 1020;
@@ -140,6 +158,26 @@ body {
 }
 body[data-platform="web"] { font-size: var(--fs-body-web); }
 body[data-platform="desktop"] { font-size: var(--fs-body-desktop); }
+body[data-platform="mobile"] { font-size: var(--fs-body-web); }
+
+/* Chuẩn chung của mọi app máy tính/di động (ADR-0033): một bộ bo góc, một bộ bóng; chỉ màu chính khác nhau */
+body[data-platform="desktop"],
+body[data-platform="mobile"] {
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-control: 10px;
+  --font-display: var(--font-family);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 4px 8px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.2);
+}
+[data-theme="dark"] body[data-platform="desktop"],
+[data-theme="dark"] body[data-platform="mobile"] {
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.5), 0 24px 48px rgba(0, 0, 0, 0.6);
+}
 
 /* Vòng focus luôn nhìn thấy được bằng bàn phím - DESIGN_SYSTEM.md mục 5 */
 :focus-visible {

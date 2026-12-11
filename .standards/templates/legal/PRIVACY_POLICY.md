@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Tài khoản (cổng `id.`) | email, tên hiển thị, ảnh đại diện, nhà cung cấp đăng nhập | Khi bạn tự bấm đăng nhập |
 | Kỹ thuật | địa chỉ IP, loại thiết bị, hệ điều hành, phiên bản ứng dụng, nhật ký lỗi | Khi dùng website, cập nhật, chứng thực ứng dụng |
-| Giao dịch (gói Pro) | mã đơn, gói, trạng thái; **không lưu số thẻ**, xử lý qua [OWNER: đối tác thanh toán] | Khi bạn mua |
+| Ủng hộ (chỉ trên tsumind.com) | nội dung chuyển khoản, số tiền, thời điểm; **không lưu số thẻ** [OWNER: kênh nhận] | Khi bạn ủng hộ |
 | Liên hệ hỗ trợ | nội dung thư, tệp bạn gửi | Khi bạn liên hệ |
 | Người đóng góp mã nguồn | tên, email trong lịch sử git, issue, PR | Khi bạn đóng góp công khai |
 

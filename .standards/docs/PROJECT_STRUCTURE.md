@@ -1,4 +1,4 @@
-# CẤU TRÚC THƯ MỤC CHUẨN - mọi repo trong hệ sinh thái tuân theo (v3.1.0)
+# CẤU TRÚC THƯ MỤC CHUẨN - mọi repo trong hệ sinh thái tuân theo (v3.2.0)
 
 Mục tiêu: bất kỳ lập trình viên hoặc agent AI nào mở repo đều biết ngay file,
 biến, hàm nằm ở đâu - không phải suy đoán.
@@ -111,6 +111,24 @@ riêng**.
 
 Ranh giới sở hữu và quyền sửa file giữa các workspace `MUST` khai ở `AGENTS.md`
 phần B.
+
+### 2.1. Tài nguyên tĩnh của package dùng chung - có ở MỌI host (từ v3.2.0, phiếu KN-0052)
+
+Package giao diện dùng chung (`packages/ui/`) tham chiếu ảnh, phông, biểu tượng bằng đường gốc (`/avatars/...`, `/eco/...`) thì đường đó
+được hiểu trên **host đang chạy app**. Tách một app thành nhiều host (Worker/miền phụ như `id.`, `console.`) là lúc mọi đường gốc đổi
+nghĩa: tệp chỉ nằm ở `public/` của app chính thì host phụ trả 3xx/404, CSP `img-src 'self'` chặn, hoặc Cloudflare Access trả trang đăng
+nhập (HTML) - thành ảnh vỡ chỉ thấy trên production.
+
+- Mọi app/host dùng package `MUST` phục vụ được mọi tệp package tham chiếu, bằng MỘT trong hai cách:
+  (a) chép lúc dựng từ MỘT nơi gốc duy nhất (script chép của từng app, sản phẩm chép nằm trong `.gitignore`), hoặc
+  (b) package trỏ URL tuyệt đối tới một nơi duy nhất (vd. `https://cdn.tsumind.com/...`) và nơi đó có trong CSP `img-src`/`font-src`
+  của MỌI host dùng package.
+- Script chép `MUST` chép theo thư mục mà package tham chiếu, không theo danh sách tay rời rạc dễ sót.
+- `MUST` có test quét nguồn chạy trong CI: dò mọi thư mục gốc mà mã package tham chiếu, chạy script chép của từng app, đòi đủ tệp ở
+  `public/` của app. Test tự phát hiện tham chiếu mới, không dùng danh sách tay. Mẫu:
+  [`templates/shared-assets/shared-assets.test.ts`](../templates/shared-assets/shared-assets.test.ts).
+- Chẩn nhanh ảnh vỡ trên host phụ: `curl -s -o /dev/null -w '%{http_code}' https://<host>/<đường ảnh>` (3xx/4xx = thiếu tệp hoặc bị
+  chuyển hướng), rồi xem CSP `img-src` của host. `MUST NOT` in URL chuyển hướng của Cloudflare Access (chứa JWT trạng thái).
 
 ---
 

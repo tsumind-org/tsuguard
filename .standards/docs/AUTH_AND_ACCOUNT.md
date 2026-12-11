@@ -2,7 +2,8 @@
 
 > **⚠️ LỊCH SỬ với người dùng sản phẩm từ 02/12/2026 (bộ quy ước v12.0.0, [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md))**: sản
 > phẩm TsuMIND **không có** tài khoản/đăng nhập cho người dùng. KHÔNG áp tài liệu này cho mã mới của sản phẩm; chỉ dùng để gỡ đúng chỗ ở
-> sản phẩm đã phát hành (phiếu con NB1R) và cho cổng quản trị của chủ dự án (`CONTROL_PLANE.md`).
+> sản phẩm đã phát hành (phiếu con NB1R) và cho cổng quản trị của chủ dự án (`CONTROL_PLANE.md`). Mọi chỗ nhắc Pro, quyền lợi, huy hiệu
+> bên dưới cũng đã bỏ theo [ADR-0030](adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md) (10/12/2026).
 
 > Đăng nhập, đăng ký, liên kết nhà cung cấp, trạng thái tài khoản, và cơ chế
 > **Xác minh tài khoản**. Đây là chuẩn bắt buộc, không phải gợi ý.
@@ -61,7 +62,7 @@ chỉ mở thêm phần cộng thêm (huy hiệu, quyền lợi Pro, ghi nhận 
 đưa dữ liệu người dùng lên máy chủ, `PRODUCT_POLICY` mục 7), và `MUST` nêu rõ mở thêm cái gì ngay tại nút đăng nhập.
 
 Sản phẩm hạng A và B `MUST NOT` tự dựng kho người dùng riêng. Danh tính của hệ
-sinh thái là **một**, ở `tsudev.com` (mục 2).
+sinh thái là **một**, ở `tsumind.com` (mục 2).
 
 ---
 
@@ -74,7 +75,7 @@ sinh thái là **một**, ở `tsudev.com` (mục 2).
                                 |   (nhà cung cấp liên kết)
                                 v
                      +----------------------+
-                     |   tsudev.com (IdP)   |  <- nguồn chân lý về danh tính
+                     |   tsumind.com (IdP)  |  <- nguồn chân lý về danh tính
                      |  OpenID Connect      |     mật khẩu, hồ sơ, xác minh, 2FA
                      +----------+-----------+
                                 |   (OIDC Authorization Code + PKCE)
@@ -84,37 +85,37 @@ sinh thái là **một**, ở `tsudev.com` (mục 2).
     (hạng A)      (hạng A)             (hạng B)        (hạng C)
 ```
 
-- `tsudev.com` là **Nhà cung cấp danh tính** (IdP) duy nhất của hệ sinh thái.
+- `tsumind.com` là **Nhà cung cấp danh tính** (IdP) duy nhất của hệ sinh thái.
   Mọi project khác là **bên tin cậy** (Relying Party, RP).
 - Google, GitHub (và Apple, mục 3.2) là **nhà cung cấp liên kết**: chúng nối vào IdP, **không** nối
   thẳng vào từng project. Nhờ vậy một người dùng đăng nhập bằng Google ở
-  `tsudev.com` và ở `tsucwico` là **cùng một tài khoản**, cùng một trạng thái
+  `tsumind.com` và ở `tsucwico` là **cùng một tài khoản**, cùng một trạng thái
   xác minh, cùng một hồ sơ.
 - `MUST NOT` khai báo OAuth app của Google/Apple/GitHub riêng cho từng project. Mỗi
   `client_id` thừa là một bề mặt tấn công thừa và một danh tính bị tách đôi.
 - Điểm cuối chuẩn `MUST` công bố tại
-  `https://tsudev.com/.well-known/openid-configuration`. RP `MUST` đọc cấu hình
+  `https://tsumind.com/oidc/.well-known/openid-configuration`. RP `MUST` đọc cấu hình
   từ đó thay vì ghi cứng đường dẫn.
 - Khóa ký `MUST` xoay vòng được qua JWKS (`/.well-known/jwks.json`); RP `MUST`
   cache theo `kid` và tự tải lại khi gặp `kid` lạ, `MUST NOT` cache vĩnh viễn.
 
 ### 2.1. Một cổng đăng nhập duy nhất (MUST, từ v5.0.0)
 
-> Chủ dự án 27/11/2026. Phạm vi: **mọi sản phẩm TsuMIND** - mọi website `*.tsudev.com` và mọi phần mềm, tool, app, game,
+> Chủ dự án 27/11/2026. Phạm vi: **mọi sản phẩm TsuMIND** - mọi website `*.tsumind.com` và mọi phần mềm, tool, app, game,
 > tiện ích mang thương hiệu TsuMIND/Tsu (kể cả tên cũ TsuDEV), kể cả repo tạo sau này. Hệ thống của cơ quan/tổ chức khác trên tên miền riêng
-> (vd. `ubnd`, `quansu-xanuicam`) giữ danh tính riêng và `MUST NOT` gửi tài khoản sang `tsudev.com`.
+> (vd. `ubnd`, `quansu-xanuicam`) giữ danh tính riêng và `MUST NOT` gửi tài khoản sang `tsumind.com`.
 > Mục này thắng mọi câu chữ cũ hơn trong bộ quy ước.
 
 **Cổng** là nơi DUY NHẤT có: đăng nhập, đăng ký, mật khẩu, 2FA, passkey, QR (nhập mã khớp), khôi phục, đổi mật khẩu/
-email, nút Google/Apple/GitHub/SSO, ô đồng ý Điều khoản. Cổng thuộc `tsudev.com`: đích là `id.tsudev.com`
-([`CONTROL_PLANE.md`](CONTROL_PLANE.md) mục 2); tới khi cổng đó chạy thật, trang của `tsudev.com` (`/login`...) là cổng.
-Issuer OIDC giữ `https://tsudev.com/oidc`. RP `MUST` đi qua discovery và `/authorize`, `MUST NOT` ghi cứng URL trang
+email, nút Google/Apple/GitHub/SSO, ô đồng ý Điều khoản. Cổng thuộc `tsumind.com`: đích là `id.tsumind.com`
+([`CONTROL_PLANE.md`](CONTROL_PLANE.md) mục 2); tới khi cổng đó chạy thật, trang của `tsumind.com` (`/login`...) là cổng.
+Issuer OIDC cho client mới: `https://tsumind.com/oidc` (issuer cũ `https://tsudev.com/oidc` phục vụ app đã cài tới TM11). RP `MUST` đi qua discovery và `/authorize`, `MUST NOT` ghi cứng URL trang
 đăng nhập - nhờ vậy cổng đổi chỗ, nâng cấp, sửa lỗi một lần cho cả hệ.
 
 | Bề mặt | `MUST` | `MUST NOT` |
 | --- | --- | --- |
 | **Website sản phẩm** | Một nút **Đăng nhập** (đăng ký đi cùng đường) chuyển cả trang sang cổng bằng Authorization Code + PKCE (mục 4), quay về `redirect_uri` đã đăng ký; phiên của website là cookie riêng của nó sau khi đổi mã ở máy chủ (hoặc BFF/Worker) | Trang hay hộp thoại đăng nhập/đăng ký/quên mật khẩu; ô email/mật khẩu/OTP của tài khoản; nút, SDK hay OAuth client Google/Apple/GitHub riêng; nhúng cổng trong iframe; lưu mật khẩu hay bảng người dùng có băm mật khẩu |
-| **App cài đặt** (desktop, di động, tiện ích trình duyệt, game) | Mục Tài khoản có đúng hai loại nút: **Đăng nhập trên trình duyệt** (mở `/authorize` bằng trình duyệt hệ thống; mã quay về qua `127.0.0.1`, deep link đã xác minh, hoặc Custom Tabs/`ASWebAuthenticationSession`) và **Mở trang tài khoản** (trang sản phẩm hoặc `tsudev.com`) | Ô nhập tài khoản/mật khẩu/OTP/mã khớp; nút "Tiếp tục với Google/Apple/GitHub"; SDK đăng nhập của nhà cung cấp (Google Sign-In, Credential Manager cho tài khoản TsuMIND, `ASAuthorizationAppleIDProvider`...); WebView nhúng; password grant; nhận token do người dùng dán tay |
+| **App cài đặt** (desktop, di động, tiện ích trình duyệt, game) | Mục Tài khoản có đúng hai loại nút: **Đăng nhập trên trình duyệt** (mở `/authorize` bằng trình duyệt hệ thống; mã quay về qua `127.0.0.1`, deep link đã xác minh, hoặc Custom Tabs/`ASWebAuthenticationSession`) và **Mở trang tài khoản** (trang sản phẩm hoặc `tsumind.com`) | Ô nhập tài khoản/mật khẩu/OTP/mã khớp; nút "Tiếp tục với Google/Apple/GitHub"; SDK đăng nhập của nhà cung cấp (Google Sign-In, Credential Manager cho tài khoản TsuMIND, `ASAuthorizationAppleIDProvider`...); WebView nhúng; password grant; nhận token do người dùng dán tay |
 | **CLI** | `login` mở trình duyệt (loopback); máy không có trình duyệt dùng Device Authorization Grant (RFC 8628): in URL của cổng + mã thiết bị để gõ **trên cổng** | Hỏi email/mật khẩu trong terminal; cờ `--password`, biến môi trường chứa mật khẩu tài khoản |
 | **API máy chủ của sản phẩm** | Chỉ nhận token do IdP cấp (hoặc phiên của chính website sau OIDC) | Điểm cuối nhận mật khẩu tài khoản TsuMIND |
 
@@ -153,7 +154,7 @@ Màn đăng nhập của **cổng** (nơi duy nhất có, mục 2.1) `MUST` có 
 | 1 | **Tiếp tục với Google** | Nút có logo Google chính chủ, nền trắng, viền `border-strong` |
 | (2) | **Tiếp tục với Apple** | Lối vào có điều kiện, mục 3.2. Nút theo Apple Human Interface Guidelines: logo Apple chính chủ, nền đen ở chế độ Sáng, nền trắng ở chế độ Tối, cùng cỡ với nút Google |
 | 2 | **Tiếp tục với GitHub** | Nút có logo GitHub chính chủ, nền đen ở chế độ Sáng, nền `bg-surface` viền sáng ở chế độ Tối |
-| 3 | **Tài khoản TsuMIND** | Email + mật khẩu; tài khoản đã đăng ký tại `tsudev.com` |
+| 3 | **Tài khoản TsuMIND** | Email + mật khẩu; tài khoản đã đăng ký tại `tsumind.com` |
 
 - Ba lối vào `MUST` cùng dẫn tới **một** không gian tài khoản. Cùng một email đã
   xác minh thì là cùng một người (mục 5).
@@ -202,7 +203,7 @@ tư; người dùng iPhone/Mac quen Apple ID và được ẩn email thật.
 | Sản phẩm | Mức |
 | --- | --- |
 | Có bản phát hành qua **App Store** (iOS, iPadOS, macOS) | `MUST` - trên mọi nền tảng của sản phẩm đó, kể cả web, để tài khoản tạo trên iPhone đăng nhập được ở nơi khác |
-| Còn lại (web, Android, Windows, Linux) | `MAY` - bật khi IdP `tsudev.com` đã có Apple |
+| Còn lại (web, Android, Windows, Linux) | `MAY` - bật khi IdP `tsumind.com` đã có Apple |
 
 - Apple cần **Apple Developer Program (99 USD/năm)** cho Services ID và khóa `.p8`.
   Theo [`FREE_TIER_STACK.md`](FREE_TIER_STACK.md), chỉ trả khi chủ dự án quyết phát
@@ -210,7 +211,7 @@ tư; người dùng iPhone/Mac quen Apple ID và được ẩn email thật.
   Apple trên web.
 - IdP chưa cấu hình Apple thì `MUST NOT` hiện nút Apple (nút chết tệ hơn không có nút).
   Danh sách nhà cung cấp `MUST` lấy từ IdP, không gõ cứng ở RP.
-- Một IdP duy nhất: Apple cấu hình **chỉ ở `tsudev.com`** (mục 2), RP gọi qua
+- Một IdP duy nhất: Apple cấu hình **chỉ ở `tsumind.com`** (mục 2), RP gọi qua
   `idp_hint=apple`. `MUST NOT` mỗi sản phẩm tự đăng ký Services ID riêng.
 - Bẫy kỹ thuật `MUST` xử lý:
   - Xin `name email` thì Apple trả về bằng `response_mode=form_post` - callback là
@@ -318,7 +319,7 @@ hệ sinh thái:
   **xoay vòng mỗi lần dùng**, và `MUST` có phát hiện tái sử dụng: một refresh
   token đã dùng lại lần hai nghĩa là nó đã bị đánh cắp, `MUST` thu hồi **cả cây
   phiên** của tài khoản đó và gửi email cảnh báo.
-- Cookie phiên `MUST` đặt trên `tsudev.com` với `Domain=.tsudev.com` để dùng chung
+- Cookie phiên `MUST` đặt trên `tsumind.com` với `Domain=.tsumind.com` để dùng chung
   giữa các tên miền phụ, kèm đủ `HttpOnly`, `Secure`, `SameSite=Lax`.
 - `MUST` có trang **"Thiết bị và phiên đang đăng nhập"** trong hồ sơ, liệt kê:
   thiết bị, trình duyệt, vị trí gần đúng theo IP, lần hoạt động cuối
@@ -697,7 +698,7 @@ Dùng để ghi nhận sản phẩm/thiết bị đã dùng và chống lạm d�
 
 **Vì sao vẫn nên có tài khoản** (khớp `PRODUCT_POLICY` 7.7): khôi phục tài khoản và quyền lợi khi đổi máy, gửi báo cáo
 sự cố gắn tài khoản, để máy chủ đánh giá trạng thái tài khoản (mục 9). Các lý do này được **giải thích tại chỗ người dùng
-tự tìm tới** (Cài đặt › Tài khoản, `https://tsudev.com/privacy#dang-nhap`), không bằng lời nhắc tự hiện.
+tự tìm tới** (Cài đặt › Tài khoản, `https://tsumind.com/privacy#dang-nhap`), không bằng lời nhắc tự hiện.
 
 #### 14.4.1. Cấm (`MUST NOT`)
 
@@ -719,7 +720,7 @@ Không có hằng số nhịp, bộ đếm lần hiện, trạng thái "Để sa
 
 1. **Lối vào cố định, thụ động**: Cài đặt › Tài khoản (hoặc ảnh đại diện/biểu tượng người dùng ở góc trên). Khi chưa đăng
    nhập, mục này chỉ ghi trạng thái trung tính ("Chưa đăng nhập") + nút **Đăng nhập**, cùng kiểu chữ/màu với các mục cài
-   đặt khác, kèm một đoạn ngắn "Vì sao nên đăng nhập?" mở `https://tsudev.com/privacy#dang-nhap`.
+   đặt khác, kèm một đoạn ngắn "Vì sao nên đăng nhập?" mở `https://tsumind.com/privacy#dang-nhap`.
 2. **Theo ngữ cảnh, chỉ khi người dùng bấm**: chức năng tự bản chất cần tài khoản (mua/gia hạn Pro, Ủng hộ cấp huy hiệu,
    xem hồ sơ/huy hiệu, gửi báo cáo gắn tài khoản, "Quét để đăng nhập" ở [`CROSS_DEVICE_LOGIN.md`](CROSS_DEVICE_LOGIN.md))
    được mở trang/hộp chọn đăng nhập **như phản hồi trực tiếp của cú bấm đó**; đóng lại thì quay về chỗ cũ, không hỏi lại
@@ -804,7 +805,7 @@ nó, `MUST NOT` để giao diện tự tính hạn:
   "id": "018f...",
   "email": "nguoi.dung@vi.du",
   "display_name": "Người dùng",
-  "avatar_url": "https://cdn.tsudev.com/avatars/018f....webp",
+  "avatar_url": "https://cdn.tsumind.com/avatars/018f....webp",
   "status": "active",
   "verification": {
     "state": "unverified",
@@ -893,7 +894,7 @@ danh sách đầy đủ.
 ## 18. Tài liệu liên quan
 
 - [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 6 - mật khẩu, phiên, phân quyền
-- [`ECOSYSTEM_IDENTITY.md`](ECOSYSTEM_IDENTITY.md) - trang hồ sơ, ảnh đại diện, tsudev.com
+- [`ECOSYSTEM_IDENTITY.md`](ECOSYSTEM_IDENTITY.md) - trang hồ sơ, ảnh đại diện, tsumind.com
 - [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) - token, component, trạng thái
 - [`ACCESSIBILITY.md`](ACCESSIBILITY.md) - WCAG 2.1 AA
 - [`DATA_TABLE.md`](DATA_TABLE.md) - bảng phiên đăng nhập, nhật ký kiểm toán

@@ -32,6 +32,8 @@ theo ADR-0005 2.1) và tự gộp MỌI PR của repo trong `~/projects` do tài
 
 ### 2.3. Nhóm DỪNG tối thiểu - vẫn báo chủ dự án (không thuộc ủy quyền này)
 
+> **Đã thay bởi ADR-0020 (04/12/2026)**: nhóm này thành làn C, tự gộp sau rà độc lập. Điểm 5, 6 giữ ở ADR-0020 mục 2.2 điểm 5 và 2.3.
+
 Giữ theo phiếu KN9 phương án A: đây là đường rút bí mật/chiếm chuỗi phát hành khi agent bị chèn lệnh (issue, tệp tải về, PR ngoài);
 hiếm khi chạm nên chi phí giữ thấp. Chủ dự án muốn bỏ nhóm này ⇒ ADR thay thế.
 

@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "disk",
   "name": "TsuDisk",
-  "repo": "tsudev-org/tsudisk",
+  "repo": "tsumind-org/tsudisk",
   "seed": {
     "hex": "#2AC3B2",
     "source": "assets/brand/source/logo-tsudisk.png",
@@ -27,7 +27,11 @@
       "accent": "#03574E",
       "glow": "rgba(4, 119, 107, 0.1)",
       "icon-info": "#04776B",
-      "icon-nav": "#016359"
+      "icon-nav": "#016359",
+      "primary-from": "#04776B",
+      "primary-to": "#045148",
+      "primary-shadow": "rgba(4, 119, 107, 0.26)",
+      "highlight": "#03574E"
     },
     "dark": {
       "text-link": "#5AC6B7",
@@ -39,7 +43,11 @@
       "accent": "#86DACC",
       "glow": "rgba(36, 185, 168, 0.14)",
       "icon-info": "#24B9A8",
-      "icon-nav": "#5AC6B7"
+      "icon-nav": "#5AC6B7",
+      "primary-from": "#5ECABA",
+      "primary-to": "#24B9A8",
+      "primary-shadow": "rgba(36, 185, 168, 0.26)",
+      "highlight": "#86DACC"
     }
   }
 }

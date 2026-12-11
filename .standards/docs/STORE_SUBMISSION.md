@@ -1,4 +1,4 @@
-# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.3.2)
+# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.4.0)
 
 > Quyết định chủ dự án 19/11/2026: agent của từng dự án `MUST` có quy trình **đề xuất chủ dự án mở một phiên riêng**
 > trong đó agent **tự mở trình duyệt và tự điền** từng trường của các biểu mẫu nộp duyệt (Google Play Console,
@@ -34,7 +34,7 @@ Agent của repo `MUST` đề xuất (một lần, ngắn gọn, ở cuối phi�
 xảy ra:
 
 1. Có bản phát hành đầu tiên cho một kênh cửa hàng (Google Play, Microsoft Store, Flathub; App Store từ 2027).
-2. Bản mới đổi quyền (permission), dữ liệu thu thập, đối tượng người dùng, thanh toán (Pro/Ủng hộ) hay nội dung ⇒ phải
+2. Bản mới đổi quyền (permission), dữ liệu thu thập, đối tượng người dùng, thanh toán hay nội dung ⇒ phải
    sửa tờ khai.
 3. VirusTotal / SmartScreen / Safe Browsing gắn cờ tệp phát hành ⇒ nộp báo nhầm (`DISTRIBUTION_TRUST.md` mục 3).
 4. Đủ điều kiện một chương trình miễn phí (SignPath Foundation, Flathub, OpenSSF...).
@@ -57,12 +57,12 @@ package name không khớp chứng chỉ, URL chính sách quyền riêng tư kh
 | --- | --- | --- |
 | Tên hiển thị vi / en | Theo phiếu tên gọi riêng `20261119-TC1`; ≤ 30 ký tự (giới hạn Play); không chứa tên nhãn hiệu người khác | `Quly Thu Chi` |
 | Mô tả ngắn vi / en | ≤ 80 ký tự, không từ ngữ quảng cáo ("số 1", "tốt nhất") | |
-| Android `applicationId` | `com.tsudev.<ma>` - chữ thường, không gạch nối; **không bao giờ đổi** sau lần nộp đầu | `com.tsudev.qulythuchi` |
+| Android `applicationId` | `com.tsumind.<ma>` - chữ thường, không gạch nối; **không bao giờ đổi** sau lần nộp đầu (mã đã nộp `com.tsudev.<ma>` giữ nguyên) | `com.tsumind.qulythuchi` |
 | iOS / macOS bundle ID | trùng `applicationId` | |
-| MSIX Identity Name / Publisher display | `tsudev.<Ma>` / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
-| winget `PackageIdentifier` | `tsudev.<Ma>` (giữ id cũ đã công bố, ví dụ `tsudev.SWICO`) | |
+| MSIX Identity Name / Publisher display | `tsumind.<Ma>` (mã đã nộp giữ nguyên) / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
+| winget `PackageIdentifier` | `tsumind.<TenChuan>`; mã đã công bố (ví dụ `tsudev.SWICO`) chuyển theo `PACKAGING.md` mục 2.3 | |
 | Scoop / Homebrew / APT tên gói | `tsu<ma>` hoặc tên đã công bố trong `PACKAGING.md` | |
-| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsudev.com`, `https://tsudev.com/privacy/<ma>`, `https://tsudev.com/terms` | |
+| Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsumind.com`, `https://tsumind.com/privacy/<ma>`, `https://tsumind.com/terms` | |
 | Email hỗ trợ công khai | hộp thư chung của hệ (không email cá nhân) | |
 | Danh mục, xếp hạng nội dung (đáp án IARC), đối tượng | chọn một lần, dùng cho mọi cửa hàng | |
 | Tờ khai dữ liệu | sinh từ bảng dữ liệu thật trong `docs/threat-model.md` / mã (SDK, quyền) | |
@@ -108,12 +108,12 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
 ## 3. Kiểm trước khi nộp (mọi kênh)
 
 - [ ] Tên, mô tả, ảnh khớp với app thật; không hứa tính năng chưa có; không dùng nhãn hiệu người khác trong tên/ảnh.
-- [ ] Chính sách quyền riêng tư công khai (URL tsudev.com) khớp từng dòng với tờ khai dữ liệu và với mã (SDK, quyền).
+- [ ] Chính sách quyền riêng tư công khai (URL tsumind.com) khớp từng dòng với tờ khai dữ liệu và với mã (SDK, quyền).
 - [ ] Không quảng cáo (`PRODUCT_POLICY.md` mục 3); thanh toán đúng kênh (mục 3.3, 4.3).
 - [ ] Quyền xin tối thiểu, mỗi quyền nhạy cảm có lý do + video minh hoạ nếu nền tảng yêu cầu.
 - [ ] App chạy được không cần tài khoản, hoặc có tài khoản thử cho người duyệt (ghi ở trường "Quyền truy cập app").
 - [ ] Phiên bản, tên tệp, chữ ký đúng `VERSIONING.md` và `DISTRIBUTION_TRUST.md`.
-- [ ] Ngôn ngữ hồ sơ: tiếng Việt + tiếng Anh (cùng nội dung).
+- [ ] Ngôn ngữ hồ sơ: chỉ tiếng Việt, mặc định `vi-VN` (ADR-0021); trường bắt buộc tiếng Anh của cửa hàng điền tối thiểu.
 - [ ] Không có câu chữ/lựa chọn "do AI thực hiện"; người khai là chủ dự án; câu hỏi về tính năng AI của app trả lời
       đúng mã (mục 0.1).
 
@@ -128,18 +128,44 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
   512×512, ảnh nổi bật 1024×500, ảnh chụp điện thoại/máy tính bảng), Chính sách quyền riêng tư, **Quyền truy cập ứng
   dụng**, **Quảng cáo** (= Không), **Xếp hạng nội dung** (bảng hỏi IARC), **Đối tượng mục tiêu**, **An toàn dữ liệu**,
   tuyên bố ứng dụng chính phủ / tính năng tài chính / sức khoẻ (thường = Không), danh mục, thông tin liên hệ.
-- Thuê bao Pro: sản phẩm thuê bao `tsudev_pro` với MỘT gói cơ sở **trả trước** `nam` (P1Y, không tự gia hạn - từ bộ
-  quy ước v4.0.0; KHÔNG tạo `thang`); App Store: Non-Renewing Subscription `com.tsudev.pro.nam`; ủng hộ: sản phẩm tiêu hao
-  `ung_ho_20k` … `ung_ho_200k` (`PRODUCT_POLICY.md` mục 4.3, 7.4 - dùng đúng các mã này ở mọi app). Bật RTDN (Pub/Sub)
-  cho máy chủ quyền lợi. Thông báo "nhiều thiết bị chưa có Pro" (`PRODUCT_POLICY.md` mục 7.3) và nhắc gia hạn / hết kỳ Pro (mục 7.6) là
-  ngoại lệ đã duyệt.
+- **Không mua hàng trong ứng dụng** (từ bộ quy ước v13.73.0, [ADR-0030](adr/0030-go-pro-chi-ung-ho-mo-ngoai-app-qua-modal.md)): không tạo
+  sản phẩm thuê bao/tiêu hao, không hồ sơ thanh toán cho app; bản Play không có nút Ủng hộ (`PRODUCT_POLICY.md` mục 3 điểm 4). App đã tạo
+  `tsudev_pro`/`ung_ho_*` ⇒ chuyển sang ngừng hoạt động (inactive) ở Play Console, không xoá (mã sản phẩm đã dùng không tái sử dụng được),
+  rồi gỡ quyền `com.android.vending.BILLING` và thư viện Play Billing ở bản kế.
 - Đăng ký package name + chứng chỉ ký cho APK ngoài Play (xác minh nhà phát triển Android - `DISTRIBUTION_TRUST.md`
   mục 1.3).
+
+### 4.1.1. Lịch Play Console + quy trình agent thao tác (MUST - chủ dự án 05/12/2026, phiếu DP-0008)
+
+**Mốc**: `MUST NOT` gửi bản, sửa hồ sơ hay đổi bất kỳ trường nào trên Google Play Console **trước 26/12/2026**, ở mọi repo có app
+Android. Bản Android sẵn sàng trước mốc ⇒ phát hành GitHub Releases/kênh trực tiếp bình thường, ghi việc Play vào `docs/PLAN.md`
+dạng Phase `⏰ Play Console (sau 25/12/2026)` (checklist: tệp hồ sơ `docs/store/google-play.md` đã khớp bản mới, các bước dưới).
+Lý do: nhiều app vừa gỡ tài khoản/máy chủ (ADR-0008) nên hồ sơ cũ (An toàn dữ liệu, URL xoá tài khoản, chính sách quyền riêng tư,
+quyền truy cập cho người duyệt) sai với bản mới - gom một đợt, sửa hồ sơ CÙNG lần gửi bản.
+
+**Quy trình** (bổ sung mục 2, áp từ 26/12/2026):
+
+1. **Báo trước** 👤 một tin tiếng Việt: app, phiên bản/thẻ, danh sách thay đổi trên Play (bản phát hành, An toàn dữ liệu, chính
+   sách, ảnh, mô tả, quyền...), thời lượng dự kiến. Chờ 👤 xác nhận sẵn sàng rồi mới mở trình duyệt.
+2. **Chuẩn bị**: cập nhật `docs/store/google-play.md` (khuôn bảng mục 2) từ nguồn sự thật trong repo - `docs/store/IDENTITY.md`,
+   `network-egress.json`, manifest gộp của bản release (vd. `processReleaseMainManifest`: không quyền `INTERNET` ⇒ An toàn dữ liệu
+   "không thu thập, không chia sẻ"). Đọc trang trợ giúp chính thức của Google cho mỗi mục khai trong chính phiên đó, ghi ngày đọc
+   vào cột "Ngày đối chiếu chính sách". Khai báo `MUST` khớp hành vi thật của đúng bản gửi, không theo trí nhớ hay hồ sơ cũ.
+3. **Mở trình duyệt** (mục 2 "Công cụ"), 👤 tự đăng nhập. Agent `MUST NOT` lưu cookie/phiên/hồ sơ đăng nhập ra tệp trong repo hay
+   ngoài hồ sơ trình duyệt riêng, không chụp màn hình có thông tin tài khoản vào repo.
+4. **Điền**: agent tự điền/sửa/xoá/thêm từng trường theo bảng bước 2; mỗi màn lưu xong thì đọc lại giá trị trên trang và đối chiếu.
+5. **Trước bước không đảo ngược** - "Gửi để xem xét"/"Phát hành", xoá bản phát hành hay kênh thử, đổi định danh gói, đổi giá/sản
+   phẩm trong ứng dụng, tuyên bố pháp lý: tóm tắt cho 👤 và chờ đồng ý bằng một câu rõ ràng trong chính phiên đó (mục 2 bước 5).
+6. **Ghi lại**: `logs/store/google-play.md` (ngày, giá trị đã khai, mã bản, trạng thái duyệt) + `logs/STATE.md`; bị từ chối ⇒ chép
+   nguyên văn lý do, sửa, AKB `issue` (tag `store-submission`) + phiếu `KN` cho bộ quy ước.
+
+Giữ nguyên: điền như chủ dự án tự điền, không chọn "do AI thực hiện", câu hỏi về tính năng thật của app trả lời đúng mã (mục 0.1);
+không bỏ cổng ký/kiểm; mục 5 an toàn phiên trình duyệt.
 
 ### 4.2. Microsoft Partner Center (Store - tài khoản cá nhân 0 đồng)
 
 Giữ tên ứng dụng, xếp hạng tuổi IARC, thuộc tính (danh mục, yêu cầu phần cứng), thông tin cửa hàng (mô tả, ảnh
-≥ 1366×768, biểu tượng), giá (Miễn phí + thuê bao Pro nếu bán trong Store), gói MSIX, chính sách quyền riêng tư.
+≥ 1366×768, biểu tượng), giá (Miễn phí, không mua hàng trong ứng dụng), gói MSIX, chính sách quyền riêng tư.
 `runFullTrust` cần giải thích lý do ở ô "Ghi chú cho người chứng nhận".
 
 ### 4.3. Apple App Store Connect / TestFlight (đầu 2027)

@@ -36,4 +36,7 @@ Ranh giới: nội dung tệp chỉ vào `main` qua PR (ruleset ADR-0011), CI ki
    - *SAST*: repo CÓ CodeQL dạng workflow (`javascript-typescript`, `actions`) là check bắt buộc; Scorecard tính trên 30 commit gần nhất
      nên commit cũ gộp lúc Actions sự cố (02-03/12/2026) kéo điểm - tự hết khi commit mới đều qua CodeQL. Không dismiss nếu cảnh báo còn
      sau 30 ngày (khi đó là lỗi thật cần sửa).
-   - *Code-Review*, *Branch-Protection*: KHÔNG dismiss - sửa bằng ruleset ADR-0011 (thí điểm trên repo này).
+   - *Code-Review*, *Branch-Protection*: KHÔNG dismiss - sửa bằng ruleset ADR-0011 (thí điểm trên repo này). Rà sâu 08/12/2026 (HD-0061):
+     Branch-Protection còn điểm 8 vì (a) 1 người duyệt - tối đa khả thi với một chủ dự án + một tài khoản duyệt (ADR-0005/0011), giữ;
+     (b) chưa bật `require_code_owner_review` - việc của phiên điều phối: bật khi tài khoản duyệt thuộc `@tsumind-org/maintainers`
+     (nếu không, mọi PR kẹt). Cảnh báo để MỞ tới khi (b) xong; phần (a) là rủi ro chấp nhận.

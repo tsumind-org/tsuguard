@@ -1,10 +1,13 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.2.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.3.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái TsuMIND, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
 > ngoại lệ ở mục 7, không tự quyết.
 >
 > Ký hiệu mức độ: `MUST` = bắt buộc, `SHOULD` = nên, `MAY` = tùy chọn.
+>
+> **v4.3.0** (10/12/2026, bộ quy ước v13.79.0, phiếu `HD-0151`): mục 5.3 điểm 2 - giao diện không hiện nền tảng đã dừng (thay câu
+> "website ghi 'Tạm dừng phát triển'"), `PRODUCT_POLICY.md` 5.1 điểm 4a.
 >
 > **v4.2.0** (03/12/2026, bộ quy ước v13.10.0, phiếu `KN5`): mục 5.3 điểm 7 - Windows một target `x64`, kiến trúc phụ chỉ chạy tay,
 > vòng lập trình Debug x64 (ADR-0009 mục 2.2.1, `TESTING_QUALITY.md` mục 9).
@@ -267,7 +270,8 @@ Chủ dự án chốt 02/12/2026 (thay bản v3.0.0 "GĐ1 Web/Windows/Android �
    hay phát hành; gỡ/tắt job CI macOS/iOS/đóng gói Linux (cổng `check-standards.sh` 5g). Job CI chạy test/lint trên runner Linux mặc
    định KHÔNG phải nền tảng - giữ.
 2. **Không gỡ bản đã phát hành**: Release/gói APT/RPM/Homebrew giữ; bản kê phiên bản đặt `paused: true` cho nền tảng đang dừng
-   (`APP_INTEGRITY.md` 2.1.1); website ghi "Tạm dừng phát triển". Lỗi bảo mật mức cao ở bản đó ⇒ báo chủ dự án quyết.
+   (`APP_INTEGRITY.md` 2.1.1); website, app, README **không hiện** nền tảng đã dừng (`PRODUCT_POLICY.md` 5.1 điểm 4a, ADR-0009 mục 2.4
+   điểm 2a). Lỗi bảo mật mức cao ở bản đó ⇒ báo chủ dự án quyết.
 3. **Cổng Windows → Android**: bản Windows phát hành ổn định trên winget hoặc Microsoft Store + Release GitHub, 0 lỗi mức cao, đạt
    `APP_INTEGRITY.md` 8.1 + cổng egress (ADR-0008); ghi ngày đạt vào `docs/ARCHITECTURE.md` mục "Nền tảng". Sản phẩm đã có Android
    phát hành: giữ bảo trì/vá, tính năng mới làm Windows trước tới khi qua cổng.
@@ -337,7 +341,7 @@ Khi project cần ngôn ngữ/framework nằm ngoài bảng (mức ⛔ hoặc ch
      nghỉ thì sao.
    - Ràng buộc 0 đồng có còn giữ được không.
 2. Ngoại lệ `MUST` được ghi nhận qua Pull Request vào thư mục `exceptions/` của
-   repo `tsudev-standards`, để làm tiền lệ tham chiếu cho project sau.
+   repo `tsumind-standards`, để làm tiền lệ tham chiếu cho project sau.
 3. Nếu cùng một ngoại lệ được chấp nhận từ **3 lần trở lên** cho cùng một loại
    nhu cầu, `MUST` mở đề xuất cập nhật chính thức bảng ở mục 2. Ngoại lệ lặp lại
    ba lần không còn là ngoại lệ - đó là quy ước đang thiếu.
@@ -394,5 +398,5 @@ Dùng trước khi khởi tạo hoặc rà soát một project mới:
 `frontend` `backend` `mobile-app` `ios` `android` `swift` `kotlin` `flutter`
 `dart` `react-native` `desktop-app` `electron` `tauri` `tools` `automation`
 `python` `typescript` `javascript` `java` `csharp` `php` `cpp` `rust` `go`
-`quy-uoc-trung-tam` `tsudev-standards` `ai-agent-guideline` `ngon-ngu-manh` `an-toan-bo-nho`
+`quy-uoc-trung-tam` `tsumind-standards` `ai-agent-guideline` `ngon-ngu-manh` `an-toan-bo-nho`
 `kien-truc-bao-mat` `giai-doan-nen-tang` `windows-truoc` `android-truoc`

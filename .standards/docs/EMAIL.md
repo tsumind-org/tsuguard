@@ -6,6 +6,10 @@
 >
 > Nguồn gốc: phiếu điều phối `tsumind` `logs/handover/20261123-EM1_ra-soat-email-toan-he.md` (đo đạc 23-25/11/2026).
 
+> **Từ 04/12/2026 (`NAMING_CONVENTION.md` mục 21)**: nội dung mới dùng `@tsumind.com`. Địa chỉ nhận thư đã có: `contact`, `hello`, `support`,
+> `security`, `admin`, `abuse`, `postmaster`, `tls-rpt`. Địa chỉ khác (`privacy`, `conduct`, `no-reply`...) giữ `@tsudev.com` tới khi phiên điều phối
+> tạo xong bản `@tsumind.com`. `MUST NOT` công bố địa chỉ chưa nhận được thư.
+
 ## 1. Tóm tắt cho agent (đọc trước khi đụng tới email)
 
 1. **Cần một địa chỉ `@tsudev.com`?** Chọn trong bảng mục 3. Không có ⇒ làm đúng quy trình mục 4 (tạo luật, gửi thử,
@@ -121,7 +125,7 @@ làm Gmail trả `421 4.7.28 ... unusual rate of unsolicited mail ... temporaril
 | Loại thư                                   | `From`                                   | `Reply-To`              |
 | ------------------------------------------ | ---------------------------------------- | ----------------------- |
 | Giao dịch (xác minh, OTP, quên mật khẩu)   | `<Tên sản phẩm> <no-reply@tsudev.com>`   | `contact@tsudev.com`    |
-| Thông báo (nhắc gia hạn Pro, cảnh báo)     | `<Tên sản phẩm> <notifications@tsudev.com>` | `contact@tsudev.com` |
+| Thông báo (cảnh báo)                       | `<Tên sản phẩm> <notifications@tsudev.com>` | `contact@tsudev.com` |
 | An ninh, báo nhầm antivirus (gửi tay)      | `TsuMIND Security <security@tsudev.com>`  | (chính nó)              |
 
 - Mã nguồn: API Resend (`POST https://api.resend.com/emails`) với khoá ở biến môi trường `RESEND_API_KEY`, `MUST NOT`

@@ -3,6 +3,8 @@
 > Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên.
 > Quy trình: `.standards/docs/AGENT_PROTOCOL.md`.
 
+> Rà sâu gần nhất: xem `logs/RA_QUET.md` (quá 3 ngày ⇒ `.standards/scripts/gh-ra-quet.sh --sau --cong --ghi-nhat-ky`, SECURITY_BASELINE 4.5.1).
+
 ## Hàng đợi task (làm từ trên xuống)
 
 - [ ] (thêm task tại đây)

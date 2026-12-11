@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "swico",
   "name": "TsuSwico",
-  "repo": "tsudev-org/tsuswico",
+  "repo": "tsumind-org/tsuswico",
   "seed": {
     "hex": "#2A323B",
     "source": "assets/brand/source/logo-swico.png",
@@ -27,7 +27,11 @@
       "accent": "#6F4302",
       "glow": "rgba(149, 92, 4, 0.1)",
       "icon-info": "#955C04",
-      "icon-nav": "#7E4D00"
+      "icon-nav": "#7E4D00",
+      "primary-from": "#955C04",
+      "primary-to": "#683E02",
+      "primary-shadow": "rgba(149, 92, 4, 0.26)",
+      "highlight": "#6F4302"
     },
     "dark": {
       "text-link": "#EDA756",
@@ -39,7 +43,11 @@
       "accent": "#FCC181",
       "glow": "rgba(228, 147, 36, 0.14)",
       "icon-info": "#E49324",
-      "icon-nav": "#EDA756"
+      "icon-nav": "#EDA756",
+      "primary-from": "#F0AA59",
+      "primary-to": "#E49324",
+      "primary-shadow": "rgba(228, 147, 36, 0.26)",
+      "highlight": "#FCC181"
     }
   }
 }

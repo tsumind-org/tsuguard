@@ -19,14 +19,15 @@
 
 - <nơi lộ: lịch sử phiên agent / chat / log / commit / ổ Windows...> - <thời điểm> - <cách phát hiện>
 
-## 3. Việc của chủ dự án
+## 3. Việc xoay (ADR-0019: nhóm A/B agent tự làm ngay; C chủ dự án chỉ bước web; D chỉ chủ dự án)
 
-- [ ] Tạo bí mật mới (phạm vi không rộng hơn bí mật cũ, đặt hạn nếu được)
-- [ ] Cập nhật mọi nơi dùng ở mục 1 (nhập qua stdin/clipboard bằng `tsu-nhan-bi-mat`, không dán vào chat)
+- [ ] Phân nhóm từng bí mật ở mục 1: A tự sinh / B tạo + thu hồi qua API / C cần đăng nhập web / D khoá ký phát hành
+- [ ] Tạo bí mật mới (CSPRNG hoặc nền tảng; phạm vi không rộng hơn, có hạn) - nhóm C: 👤 tạo trên web, nạp bằng `tsu-nhan-bi-mat`
+- [ ] Cập nhật mọi nơi dùng ở mục 1 qua stdin/kho (không in, không dán vào chat); chồng khoá (`*_PREV`, `kid` mới) khi có
 - [ ] Kiểm chứng dịch vụ chạy bằng bí mật mới
-- [ ] Thu hồi / xoá bí mật cũ trên dịch vụ
-- [ ] Ghi ngày xoay vào mục 4, đổi Trạng thái -> ĐÓNG
+- [ ] Thu hồi / xoá bí mật cũ trên dịch vụ (chưa thu hồi = chưa xoay); cập nhật sổ hạn `so-han.py`
+- [ ] Ghi một dòng kiểm toán mỗi bí mật vào mục 4, đổi Trạng thái -> ĐÓNG
 
 ## 4. Kết quả
 
-- <ngày> - <đã xoay / đã xác nhận bí mật cũ bị thu hồi> - <ai>
+- <ngày> - <tên bí mật> - <nhóm> - <nơi đã cập nhật> - <cách kiểm chứng> - <đã thu hồi cũ: có/chưa> - <ai>

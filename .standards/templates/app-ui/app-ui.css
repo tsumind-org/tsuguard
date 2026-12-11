@@ -1,0 +1,71 @@
+/* Chuẩn giao diện app TsuMIND (DESIGN_SYSTEM.md mục 5.1, ADR-0033).
+   Nạp SAU tokens.css và products.css. Chỉ dùng biến token: đổi sản phẩm là đổi data-product, không sửa tệp này. */
+
+/* Nút: phụ nền đặc có viền, chính là gradient cùng tông + viền sáng trong + bóng mềm */
+.tsu-button {
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  box-shadow: inset 0 1px 0 var(--glass-border), var(--shadow-sm);
+  cursor: pointer;
+  transition: box-shadow var(--motion-fast) var(--motion-easing), transform var(--motion-fast) var(--motion-easing);
+}
+.tsu-button:where(:not(:disabled)):hover { background: var(--bg-hover); }
+.tsu-button--primary,
+.tsu-button--primary:hover {
+  border-color: var(--primary-to);
+  background: var(--button-gradient);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 var(--button-edge), var(--shadow-sm), 0 6px 14px var(--primary-shadow);
+}
+/* Hover nâng bóng, KHÔNG đổi màu gradient: tương phản chữ giữ đúng mức đã đo */
+.tsu-button--primary:where(:not(:disabled)):hover { box-shadow: inset 0 1px 0 var(--button-edge), var(--shadow-md), 0 8px 20px var(--primary-shadow); }
+.tsu-button:active { transform: translateY(1px); box-shadow: none; }
+.tsu-button:disabled,
+.tsu-button:disabled:hover { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+body[data-platform="mobile"] .tsu-button { min-height: 48px; }
+
+/* Thẻ: nền đặc, bóng mảnh - KHÔNG kính (nhiều thẻ mờ làm chậm máy yếu) */
+.tsu-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Kính mờ: CHỈ thanh đầu, menu thả, hộp thoại. Mặc định nền đặc, có hỗ trợ mới bật kính */
+.tsu-glass {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.tsu-glass--menu { border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.tsu-glass--dialog { border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tsu-glass {
+    border-color: var(--glass-border);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+}
+
+/* Giảm trong suốt hoặc tương phản cao: nền đặc (forced-colors tự nó chỉ ép màu, vẫn giữ alpha) */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tsu-glass {
+    border-color: var(--border);
+    background: var(--bg-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .tsu-button,
+  .tsu-card,
+  .tsu-glass { border-color: ButtonText; box-shadow: none; }
+}

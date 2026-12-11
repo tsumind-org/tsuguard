@@ -1,4 +1,11 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.3.1)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.6.0)
+
+> **v2.6.0** (09/12/2026, bộ quy ước v13.68.0, phiếu KN-0043 từ tsuscan): mục 6.1 cache Gradle cho job build Android/Flutter (tránh 429
+> Maven Central), không cache ở job ký phát hành, dọn cache PR đã đóng.
+
+> **v2.5.0** (08/12/2026, bộ quy ước v13.56.0, phiếu KN-0035 từ tsufiles): mục 7 công cụ sửa hàng loạt mặc định chỉ kiểm, cờ lạ thoát khác 0.
+
+> **v2.4.0** (04/12/2026, bộ quy ước v13.31.0, phiếu KN-0021 từ tsulink): mục 5 bẫy `panic = "abort"` ở biên FFI của Rust.
 
 > **v2.3.1** (04/12/2026, bộ quy ước v13.24.0, phiếu KN-0006 từ tsuscan): mục 5 hai bẫy test widget Flutter (`pump()` sau `enterText`,
 > SnackBar che nút ở đáy).
@@ -65,6 +72,11 @@ Không phụ thuộc tỉ lệ bao phủ, những chỗ sau `MUST` có test:
 - **Bẫy test widget Flutter** (phiếu KN-0006, tsuscan): (1) `tester.enterText(...)` rồi `tap` ngay nút chỉ bật khi biểu mẫu "dirty" sẽ
   trượt IM LẶNG (nút còn tắt ở khung hình cũ) ⇒ `await tester.pump()` giữa hai bước; (2) SnackBar/toast che nút ở đáy màn hình ⇒ chờ
   toast tắt (`pumpAndSettle` qua thời lượng toast) hoặc đóng nó trước khi bấm, và khẳng định kết quả của lượt bấm, không chỉ "không lỗi".
+- **Bẫy `panic = "abort"` ở biên FFI** (phiếu KN-0021, tsulink): thư viện Rust chặn panic bằng `catch_unwind` (C ABI, cầu Dart) mà bản
+  phát hành đặt `panic = "abort"` thì lớp chặn không chạy, một lỗi nội bộ làm sập cả app. Cargo bỏ qua thiết lập `panic` khi dựng test nên
+  `cargo test --release` vẫn xanh. `MUST`: (1) profile phát hành dùng `panic = "unwind"`, đặt ở gốc workspace (Cargo không cho đặt riêng
+  từng gói); (2) crate có `#[cfg(panic = "abort")] compile_error!("...");`; (3) CI chạy một example gây panic qua biên FFI bằng
+  `cargo run --release --example <tên>`.
 - Dữ liệu test `MUST` là dữ liệu giả. Không bao giờ dùng dữ liệu người dùng thật.
 
 ## 6. Cổng kiểm tự động
@@ -88,6 +100,32 @@ bash hay gặp: `{ kiem_a; kiem_b; } | tee bao-cao.md` hoặc `... | while read`
 trong không về shell cha ⇒ màn hình báo trượt mà cổng thoát 0. Ghi ra tệp rồi `cat`, hoặc dùng `< <(...)`. Tiêu chí đo "phải có" (vd.
 ≥ 1 yêu cầu E1) cần ngưỡng DƯỚI, không chỉ ngưỡng trên.
 
+### 6.1. Cache phụ thuộc trong CI: build Android/Flutter (v2.6.0, phiếu KN-0043 từ tsuscan)
+
+Runner GitHub dùng chung IP; job tải lại toàn bộ plugin Gradle mỗi lượt dễ bị Maven Central trả `429 Too Many Requests`, lộ ra thành lỗi
+khó hiểu `Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader']`. Gặp lỗi này chỉ ở CI ⇒ đọc `Caused by` tìm `429`/`Could not GET`,
+KHÔNG sửa mã.
+
+- Job build/test Android (kể cả `flutter build apk` kiểm thử) `SHOULD` bật cache Gradle có sẵn của `actions/setup-java` (giữ SHA ghim, không
+  thêm action mới):
+  ```yaml
+  - uses: actions/setup-java@<SHA> # vX
+    with:
+      distribution: temurin
+      java-version: '17'
+      cache: gradle
+      cache-dependency-path: |
+        android/**/*.gradle*
+        android/gradle.properties
+        android/gradle/wrapper/gradle-wrapper.properties
+        pubspec.lock
+  ```
+  Cache do lượt chạy PR ghi chỉ PR đó đọc được; chỉ lượt chạy trên nhánh mặc định ghi cache dùng chung.
+- Job dựng bản **KÝ PHÁT HÀNH** `SHOULD NOT` dùng cache Gradle (tải sạch, tránh cache bị đầu độc đi vào bản ký); cân nhắc
+  `gradle/verification-metadata.xml` để ghim checksum phụ thuộc.
+- Repo gần hạn mức cache 10 GB: dọn cache `refs/pull/<n>/merge` của PR đã đóng (`gh cache list` rồi `gh cache delete <id>`, hoặc API
+  `DELETE /repos/<o>/<r>/actions/caches/<id>`) để cache của nhánh mặc định không bị đẩy ra.
+
 ## 7. Chất lượng mã
 
 - Một file **một trách nhiệm**. File vượt **400 dòng** `MUST` được cân nhắc tách.
@@ -99,6 +137,10 @@ trong không về shell cha ⇒ màn hình báo trượt mà cổng thoát 0. Gh
 - Comment giải thích **vì sao**, không giải thích **cái gì**. Mã đã nói cái gì rồi.
 - `MUST NOT` để lại mã chết, mã bị comment, hay `console.log` gỡ lỗi trong PR.
 - `MUST NOT` nuốt lỗi: `catch {}` rỗng bị cấm. Hoặc xử lý, hoặc ném lại kèm ngữ cảnh.
+- **Công cụ sửa hàng loạt** (đổi tên, thay chuỗi, `git mv`, sửa nhiều tệp một lượt; phiếu KN-0035, tsufiles) `MUST`: (1) mặc định chỉ kiểm
+  (dry-run, in việc sẽ làm), sửa thật chỉ khi có cờ rõ (`--ghi`); (2) cờ hoặc đối số không biết (kể cả `--help` khi công cụ không cài) ⇒ in
+  cách dùng ra stderr và thoát khác 0, không bao giờ rơi vào chế độ sửa; Python dùng `argparse` (tự làm việc này), shell có nhánh `*)` thoát 2;
+  (3) có test cho ca cờ lạ. Người chạy: đọc docstring (`sed -n 1,30p`) trước khi gọi công cụ chưa quen, và xem `git diff` trước commit.
 
 ## 8. Hiệu năng
 

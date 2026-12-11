@@ -1,11 +1,11 @@
 # Chính sách bảo mật - hệ sinh thái TsuMIND
 
-> Áp dụng cho repo này và MỌI repo trong hệ sinh thái TsuMIND (https://tsudev.com).
+> Áp dụng cho repo này và MỌI repo trong hệ sinh thái TsuMIND (https://tsumind.com).
 > Yêu cầu kỹ thuật chi tiết: [`docs/SECURITY_BASELINE.md`](docs/SECURITY_BASELINE.md).
 
 ## 1. Phạm vi
 
-Repo `tsudev-standards` chứa quy ước, tài liệu chuẩn, design token và script đồng
+Repo `tsumind-standards` chứa quy ước, tài liệu chuẩn, design token và script đồng
 bộ. Repo **không chứa** secret, dữ liệu cá nhân, hay mã nguồn sản phẩm. Nếu bạn
 tìm thấy bất kỳ secret nào trong repo này, đó là **sự cố**: báo ngay theo mục 3.
 
@@ -23,7 +23,7 @@ tìm thấy bất kỳ secret nào trong repo này, đó là **sự cố**: báo
 1. Ưu tiên: dùng **GitHub Private Vulnerability Reporting** tại tab `Security` ->
    `Report a vulnerability` của repo liên quan. Kênh này riêng tư và miễn phí.
 2. Nếu không dùng được kênh trên: gửi thư tới địa chỉ liên hệ công bố tại
-   https://tsudev.com, tiêu đề bắt đầu bằng `[SECURITY]`.
+   https://tsumind.com, tiêu đề bắt đầu bằng `[SECURITY]`.
 
 Trong báo cáo xin ghi rõ: thành phần bị ảnh hưởng, phiên bản, bước tái hiện, tác
 động đánh giá được, và (nếu có) bản vá đề xuất. **Không đính kèm secret thật** -

@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "tsumind",
   "name": "TsuMIND",
-  "repo": "tsudev-org/tsudev",
+  "repo": "tsumind-org/tsumind",
   "seed": {
     "hex": "#1E9BFF",
     "source": "assets/brand/tsumind/source/original/0-logo-tsumind.png",
@@ -27,7 +27,11 @@
       "accent": "#034F88",
       "glow": "rgba(4, 108, 182, 0.1)",
       "icon-info": "#046CB6",
-      "icon-nav": "#025A9A"
+      "icon-nav": "#025A9A",
+      "primary-from": "#046CB6",
+      "primary-to": "#014A80",
+      "primary-shadow": "rgba(4, 108, 182, 0.26)",
+      "highlight": "#034F88"
     },
     "dark": {
       "text-link": "#73BAFF",
@@ -39,7 +43,11 @@
       "accent": "#A1D0FF",
       "glow": "rgba(77, 170, 255, 0.14)",
       "icon-info": "#4DAAFF",
-      "icon-nav": "#73BAFF"
+      "icon-nav": "#73BAFF",
+      "primary-from": "#7ABDFF",
+      "primary-to": "#4DAAFF",
+      "primary-shadow": "rgba(77, 170, 255, 0.26)",
+      "highlight": "#A1D0FF"
     }
   }
 }

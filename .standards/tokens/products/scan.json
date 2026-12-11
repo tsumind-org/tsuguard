@@ -1,0 +1,53 @@
+{
+  "$schema": "./product.schema.json",
+  "id": "scan",
+  "name": "TsuScan",
+  "repo": "tsumind-org/tsuscan",
+  "seed": {
+    "hex": "#2F8BFF",
+    "source": "assets/brand/brand.json",
+    "note": "logo cú + tia quét xanh điện trên navy; vùng xanh vòng đậm đã kín (TsuMIND 249, TsuDEV 233, TsuCwico 212) và vòng trầm C 0.05-0.07 không còn chỗ xanh ⇒ xanh thép C 0.04 (ADR-0016 bổ sung 08/12/2026, chủ dự án chọn mẫu A)",
+    "measured": "08/12/2026"
+  },
+  "hue": 230,
+  "chroma": 0.04,
+  "layout": "so-sanh",
+  "shape": "mem",
+  "motif": "tia-quet",
+  "fontDisplay": "Lexend",
+  "fontMono": "Chivo Mono",
+  "colors": {
+    "light": {
+      "text-link": "#3F5B69",
+      "primary": "#506C7A",
+      "primary-hover": "#3F5B69",
+      "primary-active": "#2F4B58",
+      "on-primary": "#FFFFFF",
+      "focus-ring": "#506C7A",
+      "accent": "#34505D",
+      "glow": "rgba(80, 108, 122, 0.1)",
+      "icon-info": "#506C7A",
+      "icon-nav": "#3F5B69",
+      "primary-from": "#506C7A",
+      "primary-to": "#2F4B58",
+      "primary-shadow": "rgba(80, 108, 122, 0.26)",
+      "highlight": "#34505D"
+    },
+    "dark": {
+      "text-link": "#9FB9C6",
+      "primary": "#8CAAB9",
+      "primary-hover": "#A2BCC9",
+      "primary-active": "#7794A3",
+      "on-primary": "#0A0A0A",
+      "focus-ring": "#8CAAB9",
+      "accent": "#B9CEDA",
+      "glow": "rgba(140, 170, 185, 0.14)",
+      "icon-info": "#8CAAB9",
+      "icon-nav": "#9FB9C6",
+      "primary-from": "#A2BCC9",
+      "primary-to": "#8CAAB9",
+      "primary-shadow": "rgba(140, 170, 185, 0.26)",
+      "highlight": "#B9CEDA"
+    }
+  }
+}
