@@ -831,7 +831,7 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       Xong 11/12/2026: nêu `winget install tsumind.TsuGuard` + `scoop install tsuguard` kèm "chỉ chạy được khi bản đầu ra mắt"; nút `.exe` thêm khi có bản ký (P7)
 - [x] CI thêm `python3 -I .standards/scripts/check-nen-tang-dung.py website/src apps/tray/src README.md`; axe + Lighthouse đạt ngân sách
       Xong 11/12/2026: bước ở job `website`; gỡ mục Linux/macOS khỏi trang chủ, README chỉ nêu Windows; 0 vi phạm
-- [ ] Phiếu `WEB` cho `tsumind-org/tsumind` (logo trong suốt mới + danh sách nền tảng đổi) để `tsumind.com/apps` đồng bộ
+- [x] Phiếu `WEB` cho `tsumind-org/tsumind` (logo trong suốt mới + danh sách nền tảng đổi) để `tsumind.com/apps` đồng bộ - xong 11/12/2026: WEB-0030 (đặt ở repo `tsudev`)
 
 ### PB6 - Phát hành tự động (HD-0084)
 
