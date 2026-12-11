@@ -788,8 +788,11 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       `CompanyName`/`Publisher` "TsuMIND", `FileDescription` tiếng Việt, `LegalCopyright` "© TsuMIND", `FileVersion` = bản phát hành,
       icon (Explorer, Task Manager, thanh tác vụ, Alt+Tab, "Cài đặt ⇒ Ứng dụng" hiện đúng biểu tượng + nhà phát hành + dung lượng)
       Xong 11/12/2026: CLI qua `crates/tsuguard-cli/build.rs` (`winresource`, chỉ Windows); khay + bộ cài qua `bundle.publisher/copyright/shortDescription`. Còn xác minh bằng mắt ở bản thử (PB7)
-- [ ] Lối tắt Start menu có AUMID `TsuMIND.TsuGuard` (toast mang biểu tượng + tên đúng), mục khởi động cùng Windows tên + biểu tượng
+- [~] Lối tắt Start menu có AUMID `TsuMIND.TsuGuard` (toast mang biểu tượng + tên đúng), mục khởi động cùng Windows tên + biểu tượng
       rõ ràng, tooltip khay "Tsu Guard - đang bảo vệ" + trạng thái
+      Làm 11/12/2026 (phần toast): `toast.ps1` đăng ký AUMID `TsuMIND.TsuGuard` ở HKCU (DisplayName "Tsu Guard" + IconUri =
+      `%LOCALAPPDATA%\Tsu Guard\toast-icon.png`, bộ cài đặt cạnh khay qua `tauri.bundle.conf.json`), lùi về AUMID PowerShell nếu lỗi; đã
+      kiểm đăng ký trên Windows PowerShell thật. Còn: lối tắt Start menu mang AUMID (cần hook NSIS/plugin), mục khởi động, tooltip trạng thái
 - [ ] Bản thử không ký (CI artifact hoặc dựng chéo) cài/gỡ trên Windows thật: không UAC, trang bộ cài đúng nhận diện, khay + cửa sổ
       mở lại sau cài, gỡ sạch (chỉ phần chương trình), `--update-failed` khi bộ cài lỗi (gộp kiểm tay của DP-0003, phần ký ⇒ P7)
 - [x] `check-install-update.sh` thoát 0; `app-integrity.json` khai `update_gate.silent_test` trỏ test 6 ca (`a_`..`e_` + cài và mở lại)
