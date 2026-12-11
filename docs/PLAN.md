@@ -780,17 +780,22 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB3 - Bộ cài Windows chuyên nghiệp (NSIS, HD-0072; gói ký thật ⇒ P7)
 
-- [ ] `tauri.conf.json`: `bundle.active`, `targets: ["nsis"]` (không msi), `windows.nsis.installMode: "currentUser"`,
+- [x] `tauri.conf.json`: `bundle.active`, `targets: ["nsis"]` (không msi), `windows.nsis.installMode: "currentUser"`,
       `startMenuFolder: "TsuMIND"`, `installerIcon`, `headerImage`, `sidebarImage`, `languages: ["Vietnamese"]`; tệp khay
       `tsuguard-tray.exe`; cài không UAC, gỡ không xoá dữ liệu người dùng
-- [ ] Tài nguyên phiên bản + biểu tượng nhúng vào MỌI `.exe` (khay, `tsuguard.exe` CLI/daemon, bộ cài, bộ gỡ): `ProductName` "Tsu Guard",
+      Xong 11/12/2026: cấu hình ở `tauri.conf.json`; `resources` (chép `tsuguard.exe` cạnh khay) ở `tauri.bundle.conf.json`, chỉ nạp khi đóng gói
+- [x] Tài nguyên phiên bản + biểu tượng nhúng vào MỌI `.exe` (khay, `tsuguard.exe` CLI/daemon, bộ cài, bộ gỡ): `ProductName` "Tsu Guard",
       `CompanyName`/`Publisher` "TsuMIND", `FileDescription` tiếng Việt, `LegalCopyright` "© TsuMIND", `FileVersion` = bản phát hành,
       icon (Explorer, Task Manager, thanh tác vụ, Alt+Tab, "Cài đặt ⇒ Ứng dụng" hiện đúng biểu tượng + nhà phát hành + dung lượng)
+      Xong 11/12/2026: CLI qua `crates/tsuguard-cli/build.rs` (`winresource`, chỉ Windows); khay + bộ cài qua `bundle.publisher/copyright/shortDescription`. Còn xác minh bằng mắt ở bản thử (PB7)
 - [ ] Lối tắt Start menu có AUMID `TsuMIND.TsuGuard` (toast mang biểu tượng + tên đúng), mục khởi động cùng Windows tên + biểu tượng
       rõ ràng, tooltip khay "Tsu Guard - đang bảo vệ" + trạng thái
 - [ ] Bản thử không ký (CI artifact hoặc dựng chéo) cài/gỡ trên Windows thật: không UAC, trang bộ cài đúng nhận diện, khay + cửa sổ
       mở lại sau cài, gỡ sạch (chỉ phần chương trình), `--update-failed` khi bộ cài lỗi (gộp kiểm tay của DP-0003, phần ký ⇒ P7)
-- [ ] `check-install-update.sh` thoát 0; `app-integrity.json` khai `update_gate.silent_test` trỏ test 6 ca (`a_`..`e_` + cài và mở lại)
+- [x] `check-install-update.sh` thoát 0; `app-integrity.json` khai `update_gate.silent_test` trỏ test 6 ca (`a_`..`e_` + cài và mở lại)
+      Xong 11/12/2026: `silent_test` trỏ `crates/tsuguard-cli/src/update_cmd.rs` (test `a_`..`e_` có sẵn); cổng thoát 0
+      CI (job `windows`) dựng bộ cài NSIS thử KHÔNG ký, artifact `tsuguard-nsis-thu-khong-ky` (7 ngày). Còn lại của PB3: AUMID lối tắt
+      Start menu + kiểm tay cài/gỡ trên Windows thật bằng artifact đó (cần chủ dự án/máy Windows)
 
 ### PB4 - Giao diện phần mềm (khay Tauri, DESIGN_SYSTEM 5.1, ADR-0033)
 
