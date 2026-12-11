@@ -101,6 +101,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run check:a11y
       - run: npm run check:theme
+      - name: Không nêu nền tảng đã dừng (PRODUCT_POLICY 5.1 điểm 4a)
+        run: python3 -I ../.standards/scripts/check-nen-tang-dung.py src ../apps/tray/src ../README.md
 
   tray:
     name: Khay Tauri (typecheck, test, clippy)

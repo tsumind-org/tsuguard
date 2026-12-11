@@ -1,6 +1,6 @@
 # Tsu Guard
 
-Phần mềm chạy ngầm trên Windows, Linux, macOS (kể cả WSL): báo ngay khi secret sắp rời máy (commit, push, publish,
+Phần mềm chạy ngầm trên Windows (kể cả WSL): báo ngay khi secret sắp rời máy (commit, push, publish,
 prompt gửi agent AI, tệp không bị gitignore). Mọi xử lý diễn ra trên máy, không gửi dữ liệu đi đâu.
 
 > Trạng thái: đang phát triển, chưa có bản phát hành.

@@ -65,16 +65,16 @@ pre {
 .menu a { display: block; padding: 0.4rem 0.7rem; border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 0.94rem; font-weight: 500; }
 .menu a:hover, .menu a[aria-current="page"] { color: var(--text-primary); }
 
-/* Nút: chính = nền primary + viền primary-hover; phụ = nền bề mặt + viền đậm. Không quầng, không gradient. */
+/* Nút: chính = gradient cùng tông (primary-from/to) + bóng mềm; phụ = nền bề mặt + viền đậm (DESIGN_SYSTEM 5.1). */
 .nut {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   padding: 0.6rem 1.1rem; border-radius: var(--radius-control); font-size: 0.94rem; font-weight: 500; line-height: 1.2; text-decoration: none;
   border: 1px solid transparent; transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .nut--nho { min-height: 2rem; padding: 0.3rem 0.75rem; font-size: 0.875rem; }
-.nut--chinh { background: var(--primary); border-color: var(--primary-hover); color: var(--on-primary); }
-.nut--chinh:hover { background: var(--primary-hover); color: var(--on-primary); }
-.nut--chinh:active { background: var(--primary-active); }
+.nut--chinh { background: var(--button-gradient); border-color: var(--primary-hover); color: var(--on-primary); box-shadow: 0 2px 8px var(--primary-shadow); }
+.nut--chinh:hover { background: var(--button-gradient); filter: brightness(1.08); color: var(--on-primary); }
+.nut--chinh:active { background: var(--primary-active); filter: none; }
 /* Viền nút phụ là ranh giới vùng tương tác: border-control (>= 3:1, WCAG 1.4.11), không phải border-strong */
 .nut--phu { background: var(--bg-surface); border-color: var(--border-control); color: var(--text-primary); }
 .nut--phu:hover { background: var(--bg-hover); border-color: var(--text-muted); color: var(--text-primary); }

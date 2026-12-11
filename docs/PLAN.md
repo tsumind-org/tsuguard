@@ -825,9 +825,12 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 - [ ] Logo đầu trang trọn vẹn, nền trong suốt, không bo/cắt, Sáng + Tối, 390 và 1280 px; favicon đủ cỡ + manifest + `og-image` sinh từ nguồn mới
 - [ ] Hero + trang tải về: thêm ảnh chụp THẬT khay + bộ cài (dữ liệu giả, sinh tái lập bằng script như `npm run og`) bên cạnh bản
       chạy thử terminal; mô tả đúng "Windows" (không "Linux, macOS: tạm dừng", không `brew`/`apt`/`dnf`)
-- [ ] Nút chính dùng `var(--button-gradient)`; không trang/khối Pro; nút Ủng hộ chỉ liên kết `tsumind.com/ung-ho?app=tsuguard`
-- [ ] Mục tải về: nút `.exe` + `winget install tsumind.TsuGuard` + `scoop install tsuguard` (hiện "đang hoàn thiện" tới khi có bản ký)
-- [ ] CI thêm `python3 -I .standards/scripts/check-nen-tang-dung.py website/src apps/tray/src README.md`; axe + Lighthouse đạt ngân sách
+- [x] Nút chính dùng `var(--button-gradient)`; không trang/khối Pro; nút Ủng hộ chỉ liên kết `tsumind.com/ung-ho?app=tsuguard`
+      Xong 11/12/2026: `.nut--chinh` dùng `--button-gradient` + `--primary-shadow`; không có trang/khối Pro; website chưa có nút Ủng hộ (chỉ khay) - thêm khi chủ dự án muốn; check:a11y/theme 0 lỗi
+- [x] Mục tải về: nút `.exe` + `winget install tsumind.TsuGuard` + `scoop install tsuguard` (hiện "đang hoàn thiện" tới khi có bản ký)
+      Xong 11/12/2026: nêu `winget install tsumind.TsuGuard` + `scoop install tsuguard` kèm "chỉ chạy được khi bản đầu ra mắt"; nút `.exe` thêm khi có bản ký (P7)
+- [x] CI thêm `python3 -I .standards/scripts/check-nen-tang-dung.py website/src apps/tray/src README.md`; axe + Lighthouse đạt ngân sách
+      Xong 11/12/2026: bước ở job `website`; gỡ mục Linux/macOS khỏi trang chủ, README chỉ nêu Windows; 0 vi phạm
 - [ ] Phiếu `WEB` cho `tsumind-org/tsumind` (logo trong suốt mới + danh sách nền tảng đổi) để `tsumind.com/apps` đồng bộ
 
 ### PB6 - Phát hành tự động (HD-0084)
