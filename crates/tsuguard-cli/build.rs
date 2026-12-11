@@ -15,7 +15,10 @@ fn embed() {
     res.set_icon("../../assets/brand/app/tsuguard.ico");
     res.set("ProductName", "Tsu Guard");
     res.set("CompanyName", "TsuMIND");
-    res.set("FileDescription", "Tsu Guard - chặn lộ bí mật (dòng lệnh và tiến trình nền)");
+    res.set(
+        "FileDescription",
+        "Tsu Guard - chặn lộ bí mật (dòng lệnh và tiến trình nền)",
+    );
     res.set("LegalCopyright", "© TsuMIND");
     res.set("OriginalFilename", "tsuguard.exe");
     res.set("InternalName", "tsuguard");
