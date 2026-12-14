@@ -800,7 +800,10 @@ fn agent(timeout: Duration) -> ureq::Agent {
     // `ring` có chủ đích (ADR-0013 mục 4.1): dữ liệu E1/E2 là bản kê + gói CÔNG KHAI, tính xác thực đến từ chữ ký Ed25519
     // của bản kê + sha256 của gói chứ không từ TLS, nên "thu trước, giải mã sau" không lộ gì; `aws-lc-rs` kéo thêm dựng
     // C (cmake/NASM trên MSVC) cho lợi ích bằng 0 ở đây.
-    #[expect(deprecated, reason = "ADR-0013 mục 4.1: dữ liệu công khai đã ký, không cần trao đổi khoá hậu lượng tử")]
+    #[expect(
+        deprecated,
+        reason = "ADR-0013 mục 4.1: dữ liệu công khai đã ký, không cần trao đổi khoá hậu lượng tử"
+    )]
     let provider = rustls::crypto::ring::default_provider();
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
