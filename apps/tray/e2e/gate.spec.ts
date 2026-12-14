@@ -2,15 +2,9 @@
  * PK4 (ADR-0015 mục 2.3-2.4, APP_INTEGRITY 2.2): modal khoá + hộp xuất dữ liệu với "bản kê giả" của API giả
  * (`?gate=warning|critical&lang=en`). Không daemon, không mạng.
  */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { audit } from "./axe";
 
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-async function audit(page: Page) {
-  const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-}
 
 const TEXT = {
   vi: {
