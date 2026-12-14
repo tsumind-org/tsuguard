@@ -796,10 +796,16 @@ fn relaunch(tray: &Path, ok: bool) {
 /// Agent HTTP: chỉ https, không tự theo chuyển hướng (tự theo trong `open` để kiểm miền), không User-Agent/Accept tự
 /// động, proxy theo biến môi trường hoặc cấu hình proxy của Windows, chứng chỉ theo kho của hệ điều hành.
 fn agent(timeout: Duration) -> ureq::Agent {
+    // rustls 0.23.48 đánh dấu `ring::default_provider` lỗi thời vì thiếu trao đổi khoá hậu lượng tử (X25519MLKEM768). Giữ
+    // `ring` có chủ đích (ADR-0013 mục 4.1): dữ liệu E1/E2 là bản kê + gói CÔNG KHAI, tính xác thực đến từ chữ ký Ed25519
+    // của bản kê + sha256 của gói chứ không từ TLS, nên "thu trước, giải mã sau" không lộ gì; `aws-lc-rs` kéo thêm dựng
+    // C (cmake/NASM trên MSVC) cho lợi ích bằng 0 ở đây.
+    #[expect(deprecated, reason = "ADR-0013 mục 4.1: dữ liệu công khai đã ký, không cần trao đổi khoá hậu lượng tử")]
+    let provider = rustls::crypto::ring::default_provider();
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
         .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .unversioned_rustls_crypto_provider(Arc::new(provider))
         .build();
     ureq::Agent::config_builder()
         .tls_config(tls)

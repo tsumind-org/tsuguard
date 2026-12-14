@@ -74,6 +74,11 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 
 - Thêm `ureq`, `rustls`, `ring`, `rustls-platform-verifier`, `winreg` (Windows) vào CLI; `ring` vào core. `deny.toml`:
   thêm `BSD-3-Clause` (`subtle`) và giới hạn `targets` về đích sản phẩm.
+- **4.1 (14/12/2026) Giữ `ring` sau khi rustls 0.23.48 đánh dấu `ring::default_provider` lỗi thời** (lý do: thiếu trao đổi khoá
+  hậu lượng tử X25519MLKEM768). E1/E2 chỉ tải bản kê và gói CÔNG KHAI; tính xác thực nằm ở chữ ký Ed25519 của bản kê + sha256 của
+  gói, không ở TLS, nên kẻ "thu trước, giải mã sau" không thu được gì bí mật. `aws-lc-rs` (feature `prefer-post-quantum`) kéo thêm
+  dựng C (cmake/NASM trên MSVC) - lợi ích bằng 0, thêm bề mặt chuỗi cung ứng. Mã dùng `#[expect(deprecated)]` có lý do; xem lại
+  khi rustls gỡ hẳn provider `ring` hoặc khi updater phải gửi dữ liệu bí mật (không được phép theo ADR-0008 bộ quy ước).
 - `network-egress.json` thêm `release-assets.githubusercontent.com` (GitHub chuyển hướng tải Release tới đó, đo 03/12/2026).
 - Bản kê chung chưa có mục `tsuguard`: pipeline P7 chỉ thêm SAU KHI bộ cài tải được thật (`APP_INTEGRITY` 2.1).
 - `PRIVACY.md` nói rõ đường mạng duy nhất và thời điểm.
