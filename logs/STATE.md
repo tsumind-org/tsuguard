@@ -43,8 +43,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] **Phase P1** - lõi phát hiện + `tsuguard scan` (ADR-0004 + ngưỡng mục 6) - xong 27/11/2026
 - [x] **Phase P2** - S1 cổng Git + S2 hook Claude Code + install/uninstall (ADR-0005, ADR-0007) - xong 27/11/2026
 - [x] **Phase P3** - daemon + thông báo (ADR-0003) + S4 theo dõi tệp + S8 định kỳ + HMAC lịch sử (ADR-0008) - xong 27/11/2026
-- [ ] **Phase PB** - nhận diện + giao diện chuyên nghiệp: website, bộ cài NSIS, khay Windows (PLAN "Phase PB", thêm 11/12/2026, gom 7 phiếu
-      HD-0072/0084/0105/0126/0141/0162/0184; làm được trước XK3, bản thử KHÔNG ký). PB1 + PB2 xong, PB4 phần mã xong (lối ra ngoài + Ủng hộ + giao diện kính/gradient; còn xác minh DPI/Sáng-Tối trên Windows ở PB7), PB3 làm dở (config NSIS, tài nguyên phiên bản, CI artifact thử; còn AUMID + kiểm tay Windows) (bộ quy ước v13.87.0; PB2: dây chuyền `tools/brand` thêm khay/toast/bộ gỡ/ảnh NSIS, cổng `check-logo-nen` ở CI). Cập nhật cuối phiên 11/12/2026: PB3 còn kiểm tay bộ cài thử + xác minh AUMID lối tắt (cần Windows); PB5 xong phần mã (còn ảnh chụp thật khay/bộ cài ⇒ PB7); PB6 khai `version_raise` + XD-0055, job `nang-latest` ⇒ P7; PR #55 chờ CI (Actions bị chặn do thanh toán/hạn mức tài khoản `tsumind-org`, KHÔNG phải lỗi mã) rồi `duyet-pr.py --gop`. Bước tiếp: 👤 sửa billing Actions, rerun CI, gộp #55; sau đó PB4 (DPI/Sáng-Tối) + PB7 trên Windows. HẠN: PB3 trước 23/12/2026 (cổng cài đặt chặn merge), PB6 trước 01/01/2027
+- [ ] **Phase PB** - nhận diện + giao diện chuyên nghiệp (PLAN "Phase PB", gom 7 phiếu HD-0072/0084/0105/0126/0141/0162/0184). Cập nhật 14/12/2026:
+      PB1-PB4 xong (PB4 PR #60 đã gộp: trạng thái tải/lỗi/rỗng, thanh tiêu đề theo Sáng/Tối, test DPI 100-200%, axe wcag22aa). PB5 PR #61
+      (logo đầu trang trong suốt, ảnh khay thật `npm run chup-khay`, dây chuyền canh favicon/manifest website); còn ảnh trang bộ cài NSIS ⇒ PB7.
+      PB6 còn job `nang-latest` ⇒ P7 (chưa có `release.yml`). PB7: ảnh website đã có (`docs/anh-nghiem-thu/website/`); phần Windows
+      (trang bộ cài, Start menu, thanh tác vụ/Alt+Tab, khay 100/150/200% DPI, toast, "Cài đặt ⇒ Ứng dụng", Explorer, cửa sổ Sáng/Tối, favicon
+      trên tab) cần thao tác trên màn hình Windows của chủ dự án (đổi DPI cần đăng xuất) ⇒ 👤 hoặc phiên có quyền điều khiển desktop.
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
 - [x] **Phase P5** - S3 shell, S5 publish, S6 clipboard opt-in + `PRIVACY.md` (ADR-0009) - xong 02/12/2026
 - [x] **Phase P6** - S7 kiểm định kỳ, S8 đầy đủ, S9 chỉ báo - xong 02/12/2026

@@ -82,7 +82,9 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
     <header class="dau-trang">
       <div class="khung dau-trang__trong">
         <a class="thuong-hieu" href="/" aria-label="Tsu Guard - Trang chủ">
-          <picture><source srcset="/brand/tsuguard-app-icon-128.avif" type="image/avif"><source srcset="/brand/tsuguard-app-icon-128.webp" type="image/webp"><img src="/brand/tsuguard-app-icon-128.png" alt="" width="40" height="40"></picture>
+          {/* Logo nền trong suốt, không ô nền/chữ (BRAND_ASSETS 15.1): bản nền Tối + bản nền Sáng, CSS chọn theo data-theme. SVG ⇒ sắc nét mọi DPI. */}
+          <img class="thuong-hieu__toi" src="/brand/tsuguard-mark.svg" alt="" width="40" height="40">
+          <img class="thuong-hieu__sang" src="/brand/tsuguard-mark-light.svg" alt="" width="40" height="40">
           <span>Tsu Guard</span>
         </a>
         <nav aria-label="Chính">

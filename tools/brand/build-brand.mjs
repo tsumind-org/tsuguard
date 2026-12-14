@@ -525,6 +525,16 @@ async function build() {
   put(`apps/tray/public/brand/${ID}-mark-light.svg`, light);
   put('apps/tray/public/brand/favicon.svg', adapt);
 
+  // Website guard.tsumind.com (PB5): bản sao favicon/manifest ở gốc site + logo đầu trang nền trong suốt (Tối/Sáng, CSS chọn
+  // theo data-theme). Các tệp này nằm ngoài OWNED_DIRS (website/public còn tệp khác) nhưng `--check` vẫn bắt LỆCH/THIẾU.
+  for (const f of ['favicon.ico', 'favicon.svg', 'favicon-96x96.png', 'apple-touch-icon.png']) put(`website/public/${f}`, out.get(`assets/brand/web/${f}`));
+  for (const s of [192, 512]) {
+    for (const k of ['android-chrome', 'maskable']) put(`website/public/${k}-${s}x${s}.png`, out.get(`assets/brand/web/${k}-${s}x${s}.png`));
+  }
+  put('website/public/manifest.webmanifest', out.get('assets/brand/web/site.webmanifest'));
+  put(`website/public/brand/${ID}-mark.svg`, dark);
+  put(`website/public/brand/${ID}-mark-light.svg`, light);
+
   const log = [
     `ảnh gốc sha256 ${fit.sha.slice(0, 16)}…, biểu tượng ${fit.W}x${fit.H}px tại [${fit.origin}], khớp nền sai TB ${fit.fitErr.toFixed(1)}/255`,
     `bậc màu gốc [${mark.layers.map((l) => hex(l.color))}] ⇒ Tối [${darkFills}] / Sáng [${lightFills}] (≥ ${MIN_CONTRAST}:1)`,

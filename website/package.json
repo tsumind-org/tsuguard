@@ -9,7 +9,9 @@
     "preview": "astro preview",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:theme": "node scripts/check-theme.mjs",
-    "og": "node scripts/tao-og.mjs"
+    "og": "node scripts/tao-og.mjs",
+    "chup-khay": "node scripts/chup-khay.mjs",
+    "chup-nghiem-thu": "node scripts/chup-nghiem-thu.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -838,9 +838,16 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB5 - Website `guard.tsumind.com` (giữ bố cục riêng; chỉ đổi màu/nhận diện theo chuẩn)
 
-- [ ] Logo đầu trang trọn vẹn, nền trong suốt, không bo/cắt, Sáng + Tối, 390 và 1280 px; favicon đủ cỡ + manifest + `og-image` sinh từ nguồn mới
-- [ ] Hero + trang tải về: thêm ảnh chụp THẬT khay + bộ cài (dữ liệu giả, sinh tái lập bằng script như `npm run og`) bên cạnh bản
+- [x] Logo đầu trang trọn vẹn, nền trong suốt, không bo/cắt, Sáng + Tối, 390 và 1280 px; favicon đủ cỡ + manifest + `og-image` sinh từ nguồn mới
+      Xong 14/12/2026: đầu trang đổi từ icon có ô nền sang `tsuguard-mark{,-light}.svg` (CSS chọn theo `data-theme`), gỡ
+      `tsuguard-app-icon-128.*` không còn dùng; `tools/brand` ghi luôn bản sao favicon/apple-touch/android/maskable/manifest + logo của
+      website ⇒ job `brand` (`--check`) bắt lệch; `npm run og` chạy lại ra đúng từng byte. Ảnh `docs/anh-nghiem-thu/website/dau-trang-{390,1280}-{sang,toi}.png`
+      (`npm run chup-nghiem-thu`)
+- [~] Hero + trang tải về: thêm ảnh chụp THẬT khay + bộ cài (dữ liệu giả, sinh tái lập bằng script như `npm run og`) bên cạnh bản
       chạy thử terminal; mô tả đúng "Windows" (không "Linux, macOS: tạm dừng", không `brew`/`apt`/`dnf`)
+      Làm 14/12/2026: ảnh khay thật (giao diện khay + API giả, `npm run chup-khay`, Sáng/Tối, 1x/2x) ở mục "Nền tảng và tải về";
+      hero giữ terminal chạy thử làm hình duy nhất (bố cục riêng, ARCHITECTURE mục 7). Mô tả chỉ "Windows (kèm WSL)". Còn: ảnh
+      các trang bộ cài NSIS - chỉ chụp được trên Windows ⇒ làm cùng PB7 rồi thêm vào cùng mục
 - [x] Nút chính dùng `var(--button-gradient)`; không trang/khối Pro; nút Ủng hộ chỉ liên kết `tsumind.com/ung-ho?app=tsuguard`
       Xong 11/12/2026: `.nut--chinh` dùng `--button-gradient` + `--primary-shadow`; không có trang/khối Pro; website chưa có nút Ủng hộ (chỉ khay) - thêm khi chủ dự án muốn; check:a11y/theme 0 lỗi
 - [x] Mục tải về: nút `.exe` + `winget install tsumind.TsuGuard` + `scoop install tsuguard` (hiện "đang hoàn thiện" tới khi có bản ký)
