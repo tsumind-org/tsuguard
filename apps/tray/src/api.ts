@@ -28,6 +28,8 @@ export interface Api {
   openExternal(url: string): Promise<void>;
   /** Mở hộp chọn nơi lưu của hệ thống (phía Rust) rồi xuất; `null` = không mã hoá. */
   exportData(password: string | null): Promise<ExportResult>;
+  /** Màu thanh tiêu đề Windows theo lựa chọn Sáng/Tối; `null` = theo Windows. Lỗi bỏ qua (chỉ thẩm mỹ). */
+  setWindowTheme(theme: "light" | "dark" | null): Promise<void>;
 }
 
 /** Lời gọi tới phần Rust của khay (Tauri). Lỗi từ Rust là chuỗi tiếng Việt. */
@@ -57,6 +59,10 @@ export async function createTauriApi(): Promise<Api> {
     externalCheck: (url) => invoke<{ url: string; host: string } | null>("external_check", { url }),
     openExternal: (url) => invoke<void>("open_external", { url }),
     exportData: (password) => invoke<ExportResult>("export_data", { password }),
+    setWindowTheme: async (theme) => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().setTheme(theme);
+    },
   };
 }
 

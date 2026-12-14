@@ -18,6 +18,9 @@ describe("khay Tsu Guard", () => {
     };
   });
 
+  // Bộ lọc/giao diện được lưu vào localStorage: mỗi test bắt đầu sạch để không phụ thuộc thứ tự.
+  beforeEach(() => localStorage.clear());
+
   it("hiện cảnh báo đang mở, phân trang 10 bản ghi mặc định", async () => {
     const { user } = setup();
     const list = await screen.findByRole("list", { name: "Danh sách cảnh báo" });
@@ -29,6 +32,42 @@ describe("khay Tsu Guard", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(10);
     expect(screen.getByText("1-10 / 14 cảnh báo")).toBeInTheDocument();
     expect(screen.getByLabelText("Số bản ghi")).toHaveValue("10");
+  });
+
+  it("daemon lỗi: khối lỗi + Thử lại đọc lại được dữ liệu, không kèm lời 'không có cảnh báo'", async () => {
+    const api = createMockApi({ state: "error" });
+    const good = createMockApi();
+    const { user } = setup(api);
+    const block = await screen.findByRole("alert");
+    expect(within(block).getByRole("heading", { name: "Không đọc được dữ liệu từ daemon" })).toBeInTheDocument();
+    expect(screen.queryByText("Không có cảnh báo nào đang mở")).not.toBeInTheDocument();
+    vi.spyOn(api, "alerts").mockImplementation(good.alerts);
+    vi.spyOn(api, "status").mockImplementation(good.status);
+    await user.click(within(block).getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByRole("list", { name: "Danh sách cảnh báo" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("rỗng: lời riêng theo bộ lọc; đang tải: khung chờ aria-busy", async () => {
+    const { user } = setup(createMockApi({ state: "empty" }));
+    expect(await screen.findByRole("heading", { name: "Không có cảnh báo nào đang mở" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Đã xử lý/ }));
+    expect(screen.getByRole("heading", { name: "Chưa xử lý cảnh báo nào" })).toBeInTheDocument();
+    cleanup();
+    setup(createMockApi({ state: "loading" }));
+    expect(document.querySelector("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByText("Đang tải cảnh báo…")).toBeInTheDocument();
+  });
+
+  it("đổi Sáng/Tối đổi cả thanh tiêu đề cửa sổ; Hệ thống ⇒ để Windows quyết", async () => {
+    const api = createMockApi();
+    const spy = vi.spyOn(api, "setWindowTheme");
+    const { user } = setup(api);
+    await screen.findByRole("list", { name: "Danh sách cảnh báo" });
+    await user.selectOptions(screen.getByLabelText("Giao diện"), "dark");
+    expect(spy).toHaveBeenLastCalledWith("dark");
+    await user.selectOptions(screen.getByLabelText("Giao diện"), "system");
+    expect(spy).toHaveBeenLastCalledWith(null);
   });
 
   it("không bao giờ hiện giá trị secret: chỉ bản che", async () => {
