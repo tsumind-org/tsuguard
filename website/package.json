@@ -11,7 +11,8 @@
     "check:theme": "node scripts/check-theme.mjs",
     "og": "node scripts/tao-og.mjs",
     "chup-khay": "node scripts/chup-khay.mjs",
-    "chup-nghiem-thu": "node scripts/chup-nghiem-thu.mjs"
+    "chup-nghiem-thu": "node scripts/chup-nghiem-thu.mjs",
+    "chup-favicon-tab": "bash scripts/chup-favicon-tab.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,13 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { audit } from "./axe";
 
 // PB4 (DESIGN_SYSTEM 5.1): trạng thái đang tải / lỗi / rỗng có thiết kế; DPI 100-200% không vỡ chữ/icon; axe WCAG 2.2 AA.
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-async function audit(page: Page) {
-  const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-}
 
 /** Không cuộn ngang, và không phần tử nào trong thanh đầu tràn khỏi khung hay chồng lên nhau. */
 async function expectNoOverflow(page: Page) {
