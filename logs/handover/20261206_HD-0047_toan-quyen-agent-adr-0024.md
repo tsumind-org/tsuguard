@@ -4,7 +4,7 @@
 - **Loại**: HD - đổi hợp đồng dùng chung
 - **Từ**: tsumind-standards (phiên điều phối) - **Đến**: tsuguard
 - **Thời điểm**: 06/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: HOÀN THÀNH (14/12/2026)
 - **Ưu tiên / hạn**: vừa - làm trong phiên kế của repo
 
 ## 1. Bối cảnh
@@ -35,3 +35,4 @@ Lưu ý: nếu `duyet-pr.py` trên máy vẫn thoát 3 với làn bản quyền 
 
 - **Đã làm**:
 - **Ngày**:
+- 14/12/2026 - tsuguard (rà phiếu cũ): Bộ quy ước 13.92.0 (>= 13.47.0); `AGENTS.md` B.5 bỏ "tệp nhạy cảm ⇒ chờ chủ dự án", ghi làn C ADR-0024 + `duyet-pr.py` đứng riêng (KN-0028); không còn PR treo (Dependabot kể cả MAJOR đã xử lý qua PR nâng cấp riêng #63/#64/#67); dòng bản quyền không còn TsuDEV (chỉ `testdata/tsubak/NOTICE` của mã chép ghi "formerly TsuDEV"). ĐÓNG.

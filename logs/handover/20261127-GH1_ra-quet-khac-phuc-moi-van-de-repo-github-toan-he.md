@@ -1,6 +1,6 @@
 # PHIẾU ĐIỀU PHỐI GH1 - Rà quét + khắc phục MỌI vấn đề/lỗi đang tồn tại trên repo GitHub (mọi dự án trong `~/projects`)
 
-- **Mã phiếu**: 20261127-GH1 - **Từ**: phiên `tsudev` CP4a (`mot-cong-dang-nhap-cp3`), 27/11/2026 - **Trạng thái**: MỞ
+- **Mã phiếu**: 20261127-GH1 - **Từ**: phiên `tsudev` CP4a (`mot-cong-dang-nhap-cp3`), 27/11/2026 - **Trạng thái**: HOÀN THÀNH (14/12/2026)
 - **Yêu cầu chủ dự án (27/11/2026)**: phiên điều phối TsuDEV và agent của TẤT CẢ dự án đang có trên máy (`~/projects/*`)
   rà quét và khắc phục/xử lý tất cả vấn đề/lỗi đang tồn tại trên repo GitHub của mình.
 - **Quan hệ với SEC3**: GH1 RỘNG hơn [`20261126-SEC3`](20261126-SEC3_ra-soat-an-toan-bao-mat-va-lam-sach-ma-toan-he.md):
@@ -154,3 +154,7 @@ akb close + akb sync, báo điều phối qua SendMessage. Trả lời tôi bằ
 
 - 27/11/2026 - phiên tsudev CP4a: mở phiếu theo yêu cầu chủ dự án; đo mục 1; rải bản sao vào `logs/handover/` của mọi
   thư mục dự án có repo git; nhắn hai phiên đang chạy (`ubnd-c1`, `remove-hwp-hwpx-support`).
+
+## Kết quả rà 14/12/2026
+
+- 14/12/2026 - tsuguard (rà phiếu cũ): Kiểm kê `tsumind-org/tsuguard`: workflow `main` 3/3 xanh; Dependabot alerts 0; PR 0; issue 0; secret scanning + push protection + Dependabot security updates BẬT. Secret scanning **16 → 0**: 16 `google_api_key` là khoá mẫu công khai trong allowlist luật `gcp-api-key` của gitleaks (tệp trùng từng byte `gitleaks@v8.30.1`, sha256 ghim ở `crates/tsuguard-core/src/rules/mod.rs`) ⇒ đóng `false_positive` kèm lý do. Code scanning 5: sửa 3 (regex test, chốt namespace cho `do-mang-helper.py` - PR `chore/dong-phieu-cu-codeql`), 2 `rust/access-invalid-pointer` ở `tsuguard-winacl/src/ffi.rs` là dương tính giả (con trỏ do `GetAce` ghi qua `&mut raw`, đã kiểm null + kích thước ACE) ⇒ đóng kèm lý do. Nhánh remote 3. ĐÓNG.

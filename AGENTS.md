@@ -72,8 +72,9 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 
-- Gộp PR: theo `AGENT_PROTOCOL.md` mục 6.3.1 (`kiem-tai-khoan-may.sh --pr <n> --repo tsumind-org/tsuguard` thoát 0 + `--tep-nhay-cam`
-  thoát 0 ⇒ agent tự Approve bằng `nguoi-duyet` + gộp; tệp nhạy cảm ⇒ chờ chủ dự án). Chuỗi PR xếp chồng gộp kiểu squash ⇒ nhánh
+- Gộp PR: CHỈ qua `python3 ~/.claude/hooks/duyet-pr.py --repo tsumind-org/tsuguard --pr <n> [--da-ra "..."] [--ra-doc-lap "..."] --gop`
+  chạy ĐỨNG RIÊNG (KN-0028). Tệp nhạy cảm và Dependabot không còn chờ chủ dự án (ADR-0024 bộ quy ước): làn C = `--da-ra` + `--ra-doc-lap`
+  của subagent opus rà độc lập. Giữ 4 rào chắn (bí mật, khoá ký/updater, không `--admin`/đẩy ép `main`, CI xanh). Chuỗi PR xếp chồng gộp kiểu squash ⇒ nhánh
   trên phải `git merge` nhánh gốc (cây trùng) trước khi mở PR tiếp, không đẩy ép.
 
 - Không ghi đè `core.hooksPath` toàn cục (làm tắt husky/lefthook). Dùng hook khai báo qua config của Git ≥ 2.54.

@@ -878,6 +878,25 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 Nghiệm thu: `check-logo-nen.py`, `check-nen-tang-dung.py`, `check-install-update.sh`, `check-standards.sh`, `cargo test --workspace`,
 clippy, axe + Vitest/Playwright xanh; ảnh chụp PB7 cho thấy biểu tượng/giao diện đồng nhất, sắc nét, đủ cỡ. Phần cần gói ký thật ⇒ P7.
 
+## Phase TM - Đổi hết tên TsuDEV → TsuMIND + chỉ tiếng Việt (phiếu HD-0007 = TM7, HD-0018; lập 14/12/2026)
+
+Rà phiếu 14/12/2026: `NAMING_LEGACY=full NAMING_STRICT=1 .standards/scripts/check-naming.sh` báo **221 dòng** (chế độ mặc định đạt);
+khay còn modal khoá vi/en, website còn `hreflang`. Một ngữ cảnh riêng; PR riêng cho từng nhóm (đổi tên / i18n).
+
+- [ ] Phân loại 221 dòng: (a) đổi - README, SECURITY.md, AGENTS.md, ARCHITECTURE/PLAN (chữ hiển thị), `.gitignore` đầu tệp, khoá
+      `localStorage` `tsudev-theme` của website (theo lớp nền chung - hỏi website chính trước khi đổi); (b) GIỮ + `TMNC-EXCEPTION`/
+      `allowlist-legacy.txt` - entropy DPAPI `TsuDEV.TsuGuard.history-key.v1` (`keystore.rs`, đổi = mất khoá lịch sử), đường dẫn máy chủ
+      `/.well-known/tsudev/` (E1, ADR-0013), phát hiện thư mục cũ `.config/tsudev` (`audit.rs`), tên tệp mẫu trong test, URL chuyển hướng
+      cũ `guard.tsudev.com`; (c) lịch sử - INCIDENT-RUNBOOK, ADR, `logs/` (ngoài phạm vi cổng)
+- [ ] `SECURITY.md` + README: chủ thể TsuMIND, liên hệ `tsumind.com`; 5 dòng `tsudev-org/` còn lại ⇒ `tsumind-org/`
+- [ ] Cổng `NAMING_LEGACY=full NAMING_STRICT=1 check-naming.sh` thoát 0 rồi bật trong CI (job `rust` hoặc bước cổng chuẩn)
+- [ ] HD-0018: khay chỉ một bộ chuỗi `vi` - modal khoá bỏ nhánh `en` (`Gate.tsx`, `mockApi.ts`, `types.ts`, lõi `lock_text_in`; test so
+      bảng nguyên văn chỉ giữ `vi`), `?lang=en` của bản thử bỏ; website gỡ `hreflang`; README/ghi chú phát hành chỉ tiếng Việt
+- [ ] Test (cargo test, Vitest, Playwright, check-standards) xanh; đóng phiếu HD-0007, TM7, HD-0018 (điền "Kết quả")
+
+Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website không còn chuỗi EN; khoá ký/updater/entropy DPAPI không đổi
+(`git diff` các tệp khoá rỗng).
+
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
@@ -895,6 +914,8 @@ clippy, axe + Vitest/Playwright xanh; ảnh chụp PB7 cho thấy biểu tượn
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
+- [ ] Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
+      + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
 - [ ] Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
