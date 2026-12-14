@@ -29,6 +29,7 @@ Windows đã cài lại 29/11/2026 (posture 0 IOC) nhưng giai đoạn B (xoay b
 tsumind-standards). ADR-0010 (02/12/2026):
 
 - Được: repo **Public** `tsumind-org/tsuguard` (từ 14/12/2026, chủ dự án quyết - ADR-0016), push qua PR, CI trên GitHub Actions.
+  Ruleset `main-protection` (id 29462651): không bypass, PR 1 duyệt (qua `duyet-pr.py`), 7 check CI bắt buộc, chặn xoá/force-push.
 - `MUST NOT` (tới khi XK3 đóng): sinh/đặt khoá ký; build bản phát hành trên máy; gắn token nền tảng
   khác GitHub cho repo này.
 - Đầu phiên kiểm: `/mnt/c/Windows/System32/tasklist.exe | grep -i infatica`,
@@ -67,7 +68,6 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
-| Chưa có ruleset `main` | Repo Public từ 14/12/2026 (ADR-0016): secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật; hook chặn agent ghi ruleset | 👤 chủ dự án tạo ruleset `main-protection` (STATE "Chờ chủ dự án") |
 | Chưa có `CHANGELOG.md`, `SECURITY.md` liên hệ thật | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
