@@ -111,3 +111,10 @@ async (phiếu KN10 ⇒ KN-0005, thẻ `v0.11.0`, commit `3bfd5c5`), repo tsulin
   qua API công khai (`crates/tsuguard-cli/tests/tsubak_vector.rs`: luồng `TS 01` + 16 đột biến phải hỏng, KDF/unlock, 3 tệp mẫu).
   `scripts/doi-chieu-tsubak.sh` đổi vai: đối chiếu tsulink ĐANG phát triển (thư mục cục bộ) với bản đang ghim - chạy trước khi nâng `rev`.
 - Nâng `rev` = PR riêng: đổi `rev`, chạy `tsubak_vector` + `doi-chieu-tsubak.sh` + fuzz `tsubak_*`. Cần API mới ⇒ phiếu `HD` tới tsulink.
+
+## Sửa đổi 14/12/2026 (HD-0205, APP_INTEGRITY 2.2 v2.8.0)
+
+"Toàn màn" ở mục 3 nghĩa là modal phủ toàn bộ cửa sổ CỦA Tsu Guard, không phải toàn màn hình hệ điều hành. Cửa sổ chứa modal là
+cửa sổ cỡ vừa (960x680), không phóng to, không luôn-trên-cùng, thu nhỏ/chuyển app khác được; X/Alt+F4 huỷ cửa sổ (khay vẫn chạy,
+ADR-0014), "Thoát" ở khay đóng hẳn. Khoá giữ nguyên ở phạm vi sản phẩm. Test giữ bất biến: `cua_so_modal_khoa_khong_che_phan_mem_khac`
+(`apps/tray/src-tauri/src/update_gate.rs`) + `Gate.test.tsx`.

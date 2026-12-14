@@ -1023,4 +1023,63 @@ mod tests {
         // Tên gợi ý chỉ là tên (chưa có thư mục) ⇒ chưa phải nơi lưu hợp lệ.
         assert!(!valid_export_path(default_export_name(Lang::Vi)));
     }
+
+    /// APP_INTEGRITY 2.2 (v2.8.0, HD-0202/HD-0205): modal khoá chỉ khoá vùng giao diện của Tsu Guard. Cửa sổ chứa modal phải là
+    /// cửa sổ cỡ vừa, KHÔNG toàn màn/phóng to, KHÔNG luôn-trên-cùng, vẫn thu nhỏ/đóng được (X/Alt+F4 huỷ cửa sổ, khay vẫn chạy -
+    /// ADR-0014). Mã Rust không có trình xử lý `CloseRequested` nào chặn việc đóng.
+    #[test]
+    fn cua_so_modal_khoa_khong_che_phan_mem_khac() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap_or_default();
+        let windows = conf["app"]["windows"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            !windows.is_empty(),
+            "tauri.conf.json phải khai cửa sổ chính"
+        );
+        for w in &windows {
+            for key in [
+                "fullscreen",
+                "maximized",
+                "alwaysOnTop",
+                "visibleOnAllWorkspaces",
+            ] {
+                assert_ne!(
+                    w[key],
+                    serde_json::Value::Bool(true),
+                    "cửa sổ không được bật {key}"
+                );
+            }
+            for key in ["closable", "minimizable", "resizable", "decorations"] {
+                assert_ne!(
+                    w[key],
+                    serde_json::Value::Bool(false),
+                    "cửa sổ không được tắt {key}"
+                );
+            }
+            let (width, height) = (
+                w["width"].as_f64().unwrap_or(0.0),
+                w["height"].as_f64().unwrap_or(0.0),
+            );
+            assert!(
+                width > 0.0 && width <= 1280.0 && height > 0.0 && height <= 800.0,
+                "cửa sổ cỡ vừa"
+            );
+        }
+        let main_rs = include_str!("main.rs");
+        for banned in [
+            "CloseRequested",
+            "prevent_close",
+            "set_always_on_top",
+            "set_fullscreen",
+            "maximize()",
+        ] {
+            assert!(
+                !main_rs.contains(banned),
+                "main.rs không được dùng `{banned}` (APP_INTEGRITY 2.2)"
+            );
+        }
+    }
 }

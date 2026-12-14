@@ -19,7 +19,8 @@
         "hex": { "type": "string", "pattern": "^#[0-9A-F]{6}$", "description": "Màu đo từ logo (trung bình điểm ảnh của nhóm sắc độ)" },
         "source": { "type": "string", "description": "Đường dẫn ảnh gốc trong repo sản phẩm" },
         "note": { "type": "string", "description": "Vì sao hue chọn như vậy" },
-        "measured": { "type": "string", "pattern": "^\\d{2}/\\d{2}/\\d{4}$" }
+        "measured": { "type": "string", "pattern": "^\\d{2}/\\d{2}/\\d{4}$" },
+        "preset": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Id bảng màu dùng chung trong tokens/color-presets.json (DESIGN_SYSTEM.md mục 1.2.0); có thì hue/chroma MUST đúng bảng" }
       }
     },
     "hue": { "type": "number", "minimum": 0, "exclusiveMaximum": 360, "description": "Sắc độ OKLCH của màu chính" },

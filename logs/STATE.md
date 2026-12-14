@@ -10,6 +10,7 @@ máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầ
 
 ## Chờ chủ dự án
 
+> 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
 > 14/12/2026 (ADR-0016): repo đã **Public**; secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật. 👤 Tạo ruleset `main-protection` (hook chặn agent): `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input <tệp JSON mẫu theo tsufiles, 7 check CI>`. PR #55 đã chạy lại CI.
 
 Danh sách duyệt theo lô (ADR-0014 mục 2.6 bộ quy ước v13.8.0): chỉ nhóm DỪNG (2.3) và nhóm C (2.5). Việc khác agent tự làm, kể cả PR

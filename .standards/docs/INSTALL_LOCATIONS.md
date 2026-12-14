@@ -1,4 +1,4 @@
-# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.2.0)
+# VỊ TRÍ CÀI ĐẶT VÀ DỮ LIỆU CHUẨN (v1.3.0)
 
 > **Bắt buộc cho mọi phần mềm, app, trò chơi, công cụ chạy trên máy người dùng của hệ TsuMIND** (chủ dự án 02/12/2026, quyết định
 > D-NB3 phiếu `20261202-NB1`, Phase CN2, bộ quy ước v13.22.0). Mục tiêu: mọi sản phẩm cài ở **cùng một kiểu chỗ** trên ổ hệ thống, theo
@@ -8,6 +8,10 @@
 > [ADR-0008](adr/0008-du-lieu-tuyet-doi-o-thiet-bi.md) (dữ liệu tuyệt đối ở thiết bị), [ADR-0009](adr/0009-thu-tu-nen-tang-website-windows-android.md)
 > (thứ tự nền tảng), [`TSUMIND_MIGRATION.md`](TSUMIND_MIGRATION.md) mục 0.5-0.5.1 (đổi định danh quyết định thư mục),
 > [`PACKAGING.md`](PACKAGING.md), [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md).
+
+> **v1.3.0** (12/12/2026, bộ quy ước v13.89.0, phiếu XD-0059 từ tsuswico): mục 1A **ngoại lệ có điều kiện** - tệp chạy tự đòi quyền quản
+> trị (`requireAdministrator`) cài theo máy vào Program Files (`install_scope: "per-machine"` + `admin_required`), vì đặt tệp tự nâng quyền
+> vào thư mục người dùng ghi được là lỗ hổng leo thang quyền; cổng `check-install-update.sh` đảo kiểm B/C/D cho ca này.
 
 > **v1.2.0** (09/12/2026, bộ quy ước v13.70.0, phiếu KN-0049 từ lotus-share): **chỉ đạo chủ dự án 09/12/2026** - mọi phần mềm/app/công cụ
 > của hệ TsuMIND cài, lưu và cập nhật ở **chỗ thống nhất mang tên `TsuMIND`** để không xung đột với phần mềm khác; mọi lập trình viên/agent
@@ -41,6 +45,39 @@
    tên `TsuMIND` theo bảng mục 2 - không thư mục mang tên riêng sản phẩm ở gốc Program Files/AppData/Start Menu. Ngoại lệ duy nhất: công cụ
    đóng gói không cho đặt (mục 3 cột "Ngoại lệ"), ghi lý do trong `docs/ARCHITECTURE.md`.
 6. Tệp người dùng **tự chọn** lưu/xuất (hộp chọn tệp) theo lựa chọn của họ - luật này chỉ áp cho chỗ app tự chọn.
+
+### 1A. Ngoại lệ: tệp chạy đòi quyền quản trị (`MUST` theo điều kiện, từ v1.3.0, phiếu XD-0059)
+
+Lý do: tệp chạy tự xin quyền quản trị (UAC) mà nằm trong thư mục người dùng ghi được (`%LOCALAPPDATA%\Programs`) cho mã độc quyền thường
+thay tệp (hoặc tệp luật/cấu hình nó nạp), rồi chờ lần UAC kế ⇒ **leo thang quyền**. Program Files chỉ quản trị viên ghi nên không có lỗ hổng
+đó. Giữ luật 1 máy móc ở ca này là làm yếu bảo mật (`SECURITY_BASELINE.md` mục 12.4), nên luật 1 có ngoại lệ **hẹp** sau.
+
+1. **Điều kiện** (`MUST` đủ cả): (a) tệp chạy của sản phẩm có `*.manifest` (do git theo dõi, được tệp dựng `csproj`/`.props`/`.rc`/`build.rs`/`Cargo.toml`/CMake tham chiếu bằng ĐƯỜNG DẪN của chính tệp đó,
+   không tính chú thích) có đúng MỘT thẻ `requestedExecutionLevel` nằm ở `trustInfo/security/requestedPrivileges` với `level="requireAdministrator"` (cổng đọc XML thật); trường hợp khác (tiến trình tự nâng quyền không
+   qua manifest) cần ADR + chủ dự án duyệt, cổng chưa nhận; (b) chỉ Windows (`platforms` = `["windows"]`);
+   (c) sản phẩm KHÔNG có lõi nâng quyền tách riêng thay được (nếu tách được: lõi nâng quyền ký, đặt Program Files, lớp ngoài cập nhật theo
+   người dùng - làm theo ADR của sản phẩm, vẫn đạt luật 1). Ghi lý do trong `docs/ARCHITECTURE.md`.
+2. **Khai** ở `app-integrity.json`: `"install_scope": "per-machine"` + `"admin_required": {"reason": "<lý do>", "manifest": "<đường dẫn manifest trong repo>"}`.
+   Cổng đọc chính manifest đó, không có `requireAdministrator` ⇒ TRƯỢT (không tự khai suông để thoát luật 1).
+3. **Cài đặt**: thư mục chương trình `%ProgramFiles%\TsuMIND\<Sp>` (vẫn nhóm `TsuMIND`, luật 5); bộ cài Inno `PrivilegesRequired=admin` +
+   `DefaultDirName={autopf}\TsuMIND\<Sp>` hoặc `{commonpf64}` (không `PrivilegesRequiredOverridesAllowed`), lối tắt `{commonprograms}\TsuMIND\...`
+   hoặc `{group}`; NSIS `RequestExecutionLevel admin` + `InstallDir "$PROGRAMFILES64\TsuMIND\<Sp>"`; WiX `Scope="perMachine"` +
+   `ProgramFiles64Folder` (chỉ 64-bit, không `LocalAppDataFolder`/`ProgramFilesFolder`). **`MUST NOT` nới ACL** thư mục chương trình (kể cả
+   thư mục con mà tiến trình nâng quyền nạp): cổng TRƯỢT với Inno `Permissions: users-/everyone-/authusers-/powerusers-/interactive-modify|full`,
+   lệnh đổi ACL (`icacls`/`cacls`/`Set-Acl`/`takeown`/`SetACL`, kể cả trong `[Run]`/`[Code]`/`CustomAction`/`nsExec`), NSIS `AccessControl::`, WiX
+   `Permission`/`PermissionEx` cấp quyền ngoài đọc cho Users/Everyone/Authenticated/INTERACTIVE hoặc đặt `Sddl`; cấm cài tệp vào
+   `{commonappdata}`/`{localappdata}`/`{userappdata}`/`{tmp}`/`{userdocs}` (Inno `DestDir`) và `CommonAppDataFolder`/`LocalAppDataFolder`/`AppDataFolder`/`TempFolder` (WiX);
+   đường dẫn cài có thành phần `..` bị từ chối. Tauri chưa hỗ trợ ngoại lệ này (cổng TRƯỢT).
+4. **Giữ nguyên các luật khác**: dữ liệu người dùng vẫn ở thư mục dữ liệu theo người dùng (mục 2) - với tiến trình nâng quyền bằng
+   TÀI KHOẢN QUẢN TRỊ KHÁC người đăng nhập thì đường dẫn `%APPDATA%` lệch: sản phẩm `MUST` xử lý rõ (hỏi/ghi nhận người dùng gốc), không
+   ghi dữ liệu vào Program Files. Mã, bộ luật, plugin, script, DLL mà tiến trình nâng quyền nạp `MUST` nằm trong Program Files (hoặc đã kiểm
+   chữ ký ngay trước khi dùng) - `MUST NOT` nạp từ thư mục người dùng ghi được. Dữ liệu người dùng ở `%APPDATA%` chỉ là dữ liệu, `MUST NOT`
+   dùng làm đường dẫn mã/plugin/DLL và `MUST` kiểm hợp lệ như đầu vào không tin cậy.
+5. **Cập nhật một chạm** (`APP_INTEGRITY.md` mục 2.7) vẫn `MUST`: tiến trình đã nâng quyền (người dùng chấp nhận UAC khi mở app) tự cài
+   gói đã kiểm chữ ký vào Program Files, không thêm hộp thoại/UAC thứ hai; test 6 ca vẫn bắt buộc (`silent_update: true`). **Chống TOCTOU**
+   (`MUST`): tải và kiểm chữ ký gói trong thư mục chỉ quản trị ghi được (vd. `%ProgramData%\TsuMIND\<Sp>\updates` có ACL hạn chế, hoặc
+   Program Files), HOẶC giữ handle khoá ghi từ lúc kiểm tới lúc chạy; `MUST NOT` kiểm rồi chạy gói nằm ở `%TEMP%`/thư mục người dùng ghi được.
+6. Công cụ khác của hệ có `requireAdministrator` cần cùng ngoại lệ: rà `~/projects` 12/12/2026 chỉ thấy TsuSwico; phát sinh sau ⇒ dùng đúng mục này.
 
 ## 2. Bảng vị trí chuẩn
 
@@ -131,7 +168,8 @@ Bản đã phát hành đang lưu chỗ khác bảng mục 2 ⇒ bản kế ti�
 
 ## 7. Kiểm thử và khai báo
 
-- `app-integrity.json` (`APP_INTEGRITY.md` mục 8.1): `install_scope` = `"per-user"` (máy tính) hoặc `"sandbox"` (chỉ Android/iOS/Web).
+- `app-integrity.json` (`APP_INTEGRITY.md` mục 8.1): `install_scope` = `"per-user"` (máy tính), `"sandbox"` (chỉ Android/iOS/Web) hoặc
+  `"per-machine"` kèm `admin_required` (ngoại lệ mục 1A).
 - **Cổng chặn phát hành** (`MUST`, từ v1.2.0, KN-0049): workflow phát hành chạy `.standards/scripts/check-install-update.sh` TRƯỚC bước tạo
   Release/đẩy cửa hàng; mã thoát khác 0 ⇒ không phát hành. Cổng kiểm `app-integrity.json` (`install_scope`, `silent_update`,
   `update_gate.silent_test`) + bộ cài Inno/NSIS/WiX/Tauri theo mục 3; công cụ khác (electron-builder, Velopack, MSIX) ngoài phạm vi đọc ⇒ repo

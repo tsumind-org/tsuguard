@@ -1,4 +1,4 @@
-# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.3.0)
+# CHỌN NGÔN NGỮ VÀ NỀN TẢNG THEO LOẠI PROJECT (v4.4.0)
 
 > **Bắt buộc** với mọi project/tool/phần mềm trong hệ sinh thái TsuMIND, áp dụng
 > cho cả lập trình viên và agent AI. Muốn đi ra ngoài bảng này thì theo quy trình
@@ -307,6 +307,13 @@ lõi Rust gọi qua `flutter_rust_bridge` (mục 5.1, 5.2) khi tới bước And
    `FOREGROUND_SERVICE*`) - quyền thừa làm hỏng nguyên tắc quyền tối thiểu (mục 5.2 điểm 5) và gây câu hỏi khai báo trên Play Console.
    Kiểm manifest đã gộp (`build/app/intermediates/merged_manifests/` hoặc `aapt dump permissions` trên APK) trước phát hành; quyền không
    dùng ⇒ gỡ bằng `<uses-permission android:name="..." tools:node="remove" />` (khai `xmlns:tools`), ghi lý do trong `docs/ARCHITECTURE.md`.
+5. **Sinh trắc `local_auth` trên Android 8/9** (`MUST` khi minSdk < 29, v4.4.0, phiếu KN-0057 từ tsuscan): `local_auth_android` 2.3.x kéo
+   `androidx.biometric:biometric:1.1.0`, trên API <= 28 thư viện này hỏi `FingerprintManagerCompat` của `androidx.core`; từ core **1.18.0**
+   lớp đó là bản rỗng (luôn `false`) ⇒ plugin nào kéo core >= 1.18 làm app báo "chưa cài sinh trắc" dù đã đăng ký vân tay, không log nào
+   (`isDeviceSupported()` đúng, `getAvailableBiometrics()` rỗng). Ép `implementation("androidx.biometric:biometric:1.4.0")` trong
+   `android/app/build.gradle.kts` (có `FingerprintManagerCompat` nội bộ, kèm quy tắc R8) tới khi `local_auth_android` tự kéo >= 1.4.0; thử thật
+   trên giả lập API 28 (điểm 2). Luôn truyền `AndroidAuthMessages(signInTitle, signInHint, cancelButton)` tiếng Việt - không truyền thì
+   plugin hiện chữ tiếng Anh, trái ADR-0021.
 
 ## 6. Quy trình trước khi khởi tạo project
 

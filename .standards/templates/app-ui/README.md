@@ -18,6 +18,19 @@ Nạp theo thứ tự `tokens.css`, `products.css`, `app-ui.css`, rồi đặt:
 
 `data-platform` là `desktop` hoặc `mobile`; thiếu nó thì bo góc và bóng rơi về bộ của website.
 
+## Màu chủ đạo
+
+Chọn màu nào cũng được, trùng sản phẩm khác cũng được (ADR-0033). Muốn dùng ngay màu đã kiểm sẵn (vd. `xanh-tuoi` - xanh dương tươi,
+gradient bóng kính): lấy `hue`/`chroma` trong `tokens/color-presets.json`, khai `seed.preset` ở `tokens/products/<id>.json` rồi chạy
+`node scripts/gen-product-palette.mjs <id>` (`DESIGN_SYSTEM.md` mục 1.2.0).
+
+## Test tương phản điều hướng (bắt buộc, DESIGN_SYSTEM.md mục 1.1)
+
+- CI chạy `python3 -I .standards/scripts/check-giao-dien-app.py <mã giao diện> <tệp chuỗi>` (thanh điều hướng thiếu màu biểu tượng,
+  bộ chọn không theo thứ tự Sáng / Tối / Hệ thống).
+- Flutter: chép [`flutter/tuong_phan_dieu_huong_test.dart`](flutter/tuong_phan_dieu_huong_test.dart) vào `test/`, sửa `taoTheme()`.
+- Web, Tauri, Electron: chép [`web/tuong-phan-dieu-huong.spec.ts`](web/tuong-phan-dieu-huong.spec.ts) vào `tests/`, sửa `TRANG`.
+
 ## Flutter, C#, Qt
 
 Đọc `design-tokens.json` (khối `color`, `app`) rồi gộp đè `products/<id>.json`:

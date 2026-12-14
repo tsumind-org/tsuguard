@@ -123,6 +123,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --audit-level=moderate
+      - name: Bộ chọn Sáng / Tối / Hệ thống + tương phản điều hướng tĩnh (DESIGN_SYSTEM 1.1, HD-0209)
+        run: python3 -I ../../.standards/scripts/check-giao-dien-app.py src
+      - run: npx playwright install --with-deps chromium
+      - name: e2e (axe WCAG + tương phản điều hướng đo thật Sáng/Tối, API giả)
+        run: npm run e2e
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with: { components: clippy }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
