@@ -865,7 +865,12 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
 
 ### PB7 - Nghiệm thu bằng ảnh chụp thật (BRAND_ASSETS 15.2 điểm 5), lưu ở `docs/anh-nghiem-thu/`, không chứa dữ liệu thật
 
-- [ ] Website: đầu trang 390 + 1280 px, Sáng/Tối; favicon trên tab
+- [x] Website: đầu trang 390 + 1280 px, Sáng/Tối; favicon trên tab
+      Xong 14/12/2026: đầu trang `docs/anh-nghiem-thu/website/dau-trang-{390,1280}-{sang,toi}.png` (`npm run chup-nghiem-thu`); favicon trên
+      tab Edge thật `favicon-tab-{sang,toi}.png` (`npm run chup-favicon-tab`, chạy trong WSL: hồ sơ Edge TẠM, chỉ chụp cửa sổ đó bằng
+      `PrintWindow`, giao diện trình duyệt đặt theo chế độ chụp, xoá hồ sơ tạm sau khi chụp). Lệnh chụp tự động CHƯA ỔN ĐỊNH: khi máy tải cao
+      (~20 trên 3 nhân) Edge không vẽ xong vùng nội dung trong 60 s ⇒ script báo lỗi, thử lại 3 lần, không ghi ảnh hỏng. Ảnh đang lưu
+      là lượt chụp đạt lúc 20:49 14/12/2026 trên Edge thật
 - [ ] Windows: từng trang bộ cài, lối tắt Start menu, thanh tác vụ + Alt+Tab, biểu tượng khay Sáng/Tối ở 100/150/200% DPI, toast, "Cài
       đặt ⇒ Ứng dụng", Explorer (`.exe` + thuộc tính ⇒ Chi tiết), cửa sổ khay Sáng/Tối
 - [ ] Đóng các phiếu HD-0072/0084/0105/0126/0141/0162/0184 (điền mục 7 "Kết quả" từng phiếu)
