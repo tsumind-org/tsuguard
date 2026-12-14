@@ -19,7 +19,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 
 | # | Việc | Nhóm | Rủi ro nếu để | Lệnh / cách làm |
 | --- | --- | --- | --- | --- |
-| 13 | Posture báo 8 mục lệch mốc (14/12/2026, không phải IOC Infatica): 3 task OneDrive, 3 task `PlatformExperiencesHelper` của Edge, Run `TsuFiles` (HKCU), RunOnce `msedge_cleanup` của EdgeWebView. Agent kiểm Authenticode: 7/8 tệp được gọi có chữ ký Microsoft hợp lệ; `TsuFiles.exe` KHÔNG ký (sản phẩm hệ TsuMIND, đợi ký ở tsufiles) | C | Mục lệch thật mới bị lẫn trong 8 mục cũ | Nếu đúng là của bạn: `! tsuguard posture --accept-baseline` |
+| ~~13~~ | ~~Posture lệch mốc 8 mục (OneDrive, Edge, EdgeWebView, TsuFiles)~~ - **xong 14/12/2026**: chủ dự án chạy `tsuguard posture --accept-baseline` sau khi agent kiểm chữ ký (7/8 Microsoft hợp lệ, `TsuFiles.exe` chưa ký); posture sạch, 8 mục đã hết | - | - | - |
 | 14 | PR Dependabot #52 (Cargo.lock khay: getrandom, memchr, kéo `r-efi` 6→7) và #62 (devDeps khay: Playwright 1.66, vite 8.4.2, jsdom 31.2...) CI xanh nhưng `duyet-pr.py` xếp MAJOR (gói kéo theo đổi major) ⇒ gộp PR Dependabot MAJOR bị chặn tuyệt đối với agent | C | Phụ thuộc khay cũ dần | Chủ dự án gộp, hoặc bảo agent làm PR nâng cấp riêng |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
