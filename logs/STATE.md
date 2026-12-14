@@ -19,6 +19,8 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 
 | # | Việc | Nhóm | Rủi ro nếu để | Lệnh / cách làm |
 | --- | --- | --- | --- | --- |
+| 13 | Posture báo 8 mục lệch mốc (14/12/2026, không phải IOC Infatica): 3 task OneDrive, 3 task `PlatformExperiencesHelper` của Edge, Run `TsuFiles` (HKCU), RunOnce `msedge_cleanup` của EdgeWebView. Agent kiểm Authenticode: 7/8 tệp được gọi có chữ ký Microsoft hợp lệ; `TsuFiles.exe` KHÔNG ký (sản phẩm hệ TsuMIND, đợi ký ở tsufiles) | C | Mục lệch thật mới bị lẫn trong 8 mục cũ | Nếu đúng là của bạn: `! tsuguard posture --accept-baseline` |
+| 14 | PR Dependabot #52 (Cargo.lock khay: getrandom, memchr, kéo `r-efi` 6→7) và #62 (devDeps khay: Playwright 1.66, vite 8.4.2, jsdom 31.2...) CI xanh nhưng `duyet-pr.py` xếp MAJOR (gói kéo theo đổi major) ⇒ gộp PR Dependabot MAJOR bị chặn tuyệt đối với agent | C | Phụ thuộc khay cũ dần | Chủ dự án gộp, hoặc bảo agent làm PR nâng cấp riêng |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
 | 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
@@ -250,6 +252,11 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | PD (commit mã, PR #10) | 2e08a93 | 02/12/2026 |
 
 ## Đang thực hiện
+
+- 14/12/2026 - **Dọn PR Dependabot**: #45 (actions, làn C, rà độc lập opus ĐẠT) đã gộp; #53 ⇒ thay bằng **#63** (đã gộp): nhóm cargo-minor
+  + rustls 0.23.49 đánh dấu `ring::default_provider` lỗi thời ⇒ giữ `ring` có lý do (ADR-0013 mục 4.1, `#[expect(deprecated)]`); #47 ⇒
+  thay bằng **#64** (đã gộp): windows-sys 0.101.0 cho `tsuguard-winacl`, đã so mã sinh (cùng chữ ký/bố cục). CLI cài lại, daemon `active`.
+  #52/#62 chờ chủ dự án (mục 14). PE còn mục máy bay THẬT (chờ XK3/P7); PB7 còn favicon trên tab + toàn bộ ảnh Windows (👤 màn hình).
 
 - 03/12/2026 - **Phiếu DP-0001.tsuguard** (ADR-0017, nhánh `chore/dp-0001-sync-13.15.0`): sync bộ quy ước `v13.15.0` (gồm 13.14.0 ⇒
   mở khoá PK3/HD9R); Phase trùng id đổi thành `P-1r`; cổng 5k ĐẠT, 0 phiếu dọn. Từ 04/12/2026 phiếu mới cấp mã bằng `tsu-phieu moi`.
