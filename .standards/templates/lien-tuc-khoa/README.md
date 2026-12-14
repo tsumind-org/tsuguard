@@ -37,8 +37,57 @@ minisign -V -P <khoá-công-khai-đã-có-từ-bản-cũ> -m <ma>.json -x <ma>.j
 Chữ ký `.sig` và chuỗi `pubkey` kiểu Tauri là base64 của tệp minisign: giải `base64 -d` trước khi đưa cho `minisign -V`
 (`-P` nhận dòng thứ hai của tệp khoá công khai).
 
+## Thuật toán `alg` (cổng `kiem-lien-tuc-khoa.py`)
+
+| `alg` | `public_key` | Chữ ký `.sig` | Vân tay |
+| --- | --- | --- | --- |
+| `minisign` | dòng base64 của khoá công khai minisign (hoặc cả tệp mã hoá base64 như cấu hình Tauri) | tệp minisign (hoặc base64 của nó) | `minisign:<id khoá>` |
+| `ed25519` | base64 32 byte thô | base64 64 byte | `sha256:` + SHA-256 khoá thô |
+| `ecdsa-p256` | base64 SubjectPublicKeyInfo DER P-256 không nén (91 byte) - đúng chuỗi app .NET ghim | base64 64 byte `r\|\|s` (IEEE P1363) trên SHA-256 của tệp | `sha256:` + SHA-256 của SPKI DER (khớp `sha256sum` của DER do `openssl` xuất) |
+| `openpgp` | khoá OpenPGP bọc ASCII | chữ ký tách bọc ASCII | `openpgp:<40 hex>` |
+
+`ecdsa-p256` (XD-0045): ký bằng đúng công cụ ký tệp kiểm tổng của sản phẩm (vd. `tools/sign-checksums-vn.sh` của TsuFiles), chủ dự án ký
+ngoại tuyến; cổng chỉ KIỂM (khoá công khai), viết thuần Python, không gói ngoài. Khoá đã ghim trong bản cài KHÔNG được đổi thuật toán để
+qua cổng - đổi là xoay khoá.
+
 ## Cấm
 
 - Đưa khoá riêng, mật khẩu, tệp `*.key` vào tuyên bố hay repo (script từ chối tệp có dấu hiệu khoá riêng).
-- Dùng tuyên bố để **xoay** khoá: `changed` luôn `false`. Xoay khoá là việc riêng, ký chéo theo P7-T08, chủ dự án quyết.
-- Agent tự chạy bước ký: bước 3 cần chủ dự án duyệt Environment `production` hoặc tự chạy với khoá ngoại tuyến.
+- Dùng tuyên bố để **quyết** xoay khoá. Xoay khoá là việc riêng, chủ dự án quyết; đã xoay xong (hoặc đang chuyển) trước lúc công bố
+  thì ghi lại bằng khuôn `v: 2` ở mục dưới, không giữ câu "mọi khoá giữ nguyên" (cổng bắt câu đó khi có khoá đổi).
+- Ký tuyên bố bằng khoá **nghi lộ** (`reason: compromised_suspected|compromised`): chữ ký đó không chứng minh gì - cổng trượt nếu có `.sig`.
+- Agent chạm khoá riêng hay ký bằng khoá ngoại tuyến (minisign trên máy chủ dự án) - việc của chủ dự án.
+- Từ ADR-0022 (bộ quy ước `13.38.0`) agent ĐƯỢC tự kích hoạt lượt ký trong CI và tự duyệt Environment của bước 3 CHỈ qua
+  `duyet-moi-truong.py` (`AGENT_PROTOCOL.md` 6.3.1 điểm 4f): `--input-da-chot` ghi SHA-256 tuyên bố đã chốt, `--ra-doc-lap` của subagent
+  opus. Không duyệt tay bằng lệnh `gh api` trần.
+
+## Khuôn `v: 2` - đổi tên kèm xoay khoá (từ bộ quy ước `13.42.0`, phiếu XD-0007)
+
+Dùng khi chủ dự án đã quyết xoay một hay nhiều khoá trước lúc công bố. Khoá không đổi giữ như `v: 1`. Mỗi cặp cũ/mới:
+
+```json
+{ "id": "tsu-versions-2026",  "alg": "ed25519", "purpose": "versions", "public_key": "...", "fingerprint": "sha256:...",
+  "changed": true, "status": "retiring", "reason": "compromised_suspected",
+  "replaced_by": "tsu-versions-2026b", "retire_date": "2026-12-31" },
+{ "id": "tsu-versions-2026b", "alg": "ed25519", "purpose": "versions", "public_key": "...", "fingerprint": "sha256:...",
+  "changed": true, "replaces": "tsu-versions-2026" }
+```
+
+| Trường | Luật (cổng kiểm) |
+| --- | --- |
+| `status` | `active` (mặc định), `retiring` (máy chủ còn ký tới `retire_date` để app cũ chuyển; KHÔNG dùng với `compromised`), `retired` |
+| khoá cũ | `changed: true`, `reason` (`routine`/`compromised_suspected`/`compromised`), `replaced_by` trỏ khoá active cùng `purpose`, `retire_date` |
+| khoá mới | `changed: true`, `replaces` trỏ ngược khoá cũ; vân tay khác mọi khoá trong tệp (cổng bắt trùng) |
+| chữ ký | khoá active ký; `routine` thì khoá cũ ký chéo; khoá nghi lộ KHÔNG ký |
+| `trust_anchors` | bắt buộc khi có khoá nghi lộ: `{"type":"https","url":"https://tsumind.com/.well-known/tsumind/key-continuity/<ma>.json"}` + `{"type":"sigstore","identity":"https://github.com/tsumind-org/<ma>/.github/workflows/<tệp>.yml@refs/heads/main","issuer":"https://token.actions.githubusercontent.com"}` (chỉ `main`; `rename.repo_to` phải là `https://github.com/tsumind-org/<ma>`). Thêm tuỳ chọn (lời khai, cổng không kiểm): `{"type":"pinned-in-app","apps":["<ma>"]}`, `{"type":"signed-git-tag","repo":"https://github.com/...","tag":"..."}` |
+| `v: 2` | chỉ khi có ít nhất một khoá `changed: true`; không xoay ⇒ `v: 1` |
+
+Neo `sigstore`: CI repo ký keyless `cosign sign-blob --bundle <ma>.json.sigstore.json <ma>.json` (OIDC, không khoá dài hạn); website chạy
+`kiem-lien-tuc-khoa.py --sigstore <tệp>` (cần `cosign`). Có khoá nghi lộ mà không chạy `--sigstore` ⇒ chính thức thoát 1, nháp thoát 3.
+Người dùng kiểm:
+
+```sh
+cosign verify-blob --bundle <ma>.json.sigstore.json \
+  --certificate-identity https://github.com/tsumind-org/<repo>/.github/workflows/<tệp>@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com <ma>.json
+```

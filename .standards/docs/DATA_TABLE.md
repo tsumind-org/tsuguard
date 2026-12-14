@@ -324,7 +324,7 @@ Quy ước này áp cho cả desktop. Điểm khác biệt duy nhất được p
 
 Repo `tsumind` giữ bản cài đặt tham chiếu dùng chung:
 
-| Thứ | Đường dẫn (repo `tsudev-org/tsudev`) |
+| Thứ | Đường dẫn (repo `tsumind-org/tsumind`) |
 | --- | --- |
 | Component | `packages/ui/src/components/DataTable/` |
 | Bộ chọn | `packages/ui/src/components/DataTable/PageSizeSelect.tsx` |

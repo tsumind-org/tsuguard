@@ -745,6 +745,111 @@ thật ⇒ kiểm ở P7.
 Nghiệm thu: `cargo test --workspace` + clippy Linux/Windows xanh; năm ca (a)-(e) xanh; dữ liệu thật trên máy này sang chỗ mới, toàn vẹn
 lịch sử đạt; cổng 5e không còn LƯU Ý `silent_update`. Kiểm tay trên Windows thật (không UAC, không cửa sổ bộ cài, gỡ không xoá dữ liệu) ⇒ P7.
 
+## Phase PB - Nhận diện + giao diện chuyên nghiệp: website, bộ cài và phần mềm chạy trên Windows (bổ sung 11/12/2026; trước bản phát hành đầu)
+
+Mục tiêu (chủ dự án 11/12/2026): website, bộ cài `.exe` và phần mềm chạy trên Windows (khay, CLI, thông báo) đều có biểu tượng + giao
+diện đồng bộ, sắc nét, đúng chuẩn một công cụ chuyên nghiệp. Gom phiếu HD-0126 (logo không nền/chữ), HD-0162 (icon trọn vẹn, sắc nét),
+HD-0141 (chuẩn giao diện app), HD-0184 (không hiện nền tảng đã dừng), HD-0105 (gỡ Pro, nút Ủng hộ, modal ra ngoài app), HD-0072 (cài
+đặt + cập nhật một chạm), HD-0084 (nâng bản kê). Làm được trước XK3: không khoá ký, không phát hành; bản thử để chụp ảnh là bản
+KHÔNG ký, KHÔNG phát hành, dựng theo tiền lệ P4b-dev (ADR-0010 vẫn cấm build bản phát hành trên máy).
+Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh `[x]` ngay; ngữ cảnh nặng thì chốt vào STATE rồi `/clear`.
+
+### PB1 - Đồng bộ chuẩn (bộ quy ước hiện `13.26.0`, các phiếu đòi tới `13.79.0` trở lên)
+
+- [x] `./scripts/sync-standards.sh` lên bản mới nhất; sinh lại mọi tệp phụ thuộc token (thêm vai trò `primary-from`, `primary-to`,
+      `primary-shadow`, `highlight`); gỡ chỗ nạp `tokens/pro-themes.*`, `assets/badges/`, `templates/tsulic/` nếu có - xong 11/12/2026:
+      v13.87.0 (cả `scripts/sync-standards.sh` được chép theo cảnh báo); token nạp thẳng từ `.standards/` nên không có tệp sinh;
+      không còn chỗ nạp `pro-themes`/`badges`/`tsulic`; website build + `check-dist` 0 lỗi, Vitest khay 26/26
+- [x] `scripts/check-standards.sh` chạy được trên bộ mới; cổng mới đỏ thì ghi vào PB2-PB6 bên dưới, không tắt cổng - đạt (10 lưu ý). Hạn
+      chặn merge: cổng cài đặt (silent_test, msi, startMenuFolder) 23/12/2026 ⇒ PB3; `version_raise` 01/01/2027 ⇒ PB6
+
+### PB2 - Bộ biểu tượng (một nguồn, mọi tệp sinh ra; `assets/brand/`, BRAND_ASSETS 15.1-15.2)
+
+- [x] Logo giao diện (header website, Giới thiệu, khay, README): SVG nền trong suốt, KHÔNG ô nền, KHÔNG chữ trong ảnh; có `-light`/
+      `-adaptive` khi thiếu tương phản (≥ 3:1) trên nền Sáng/Tối; tên sản phẩm đặt bằng chữ giao diện cạnh logo
+- [x] Icon hệ điều hành (nền đặc, sinh TỪ logo trong suốt): `.ico` đủ lớp 16/24/32/48/64/128/256, favicon 16/32/96, apple-touch 180,
+      PWA 192/512 + maskable (vùng an toàn bán kính 40%), khay 16-64 (cỡ nhỏ tối ưu theo điểm ảnh, không thu nhỏ thô), 1x/2x/3x
+- [x] Không cắt vào hình ở cỡ nào (ô cắt `emblem` chứa trọn đường bao + lề); đo hộp bao bằng máy, nhân alpha trước khi thu nhỏ
+- [x] `apps/tray/src-tauri/icons/` SINH từ dây chuyền `tools/brand` (không chép tay); thêm vào dây chuyền: ảnh bộ cài NSIS (header
+      150x57, sidebar 164x314, BMP), biểu tượng bộ gỡ, biểu tượng toast
+- [x] CSS giao diện: bỏ `border-radius`, `clip-path`, `mask`, `object-fit: cover` trên logo nền trong suốt
+- [x] CI: `python3 -I .standards/scripts/check-logo-nen.py assets/brand website/public apps/tray/public --css website/src apps/tray/src`
+      (Pillow ghim bản); ngoại lệ ⇒ `--bo-qua` kèm lý do ở `assets/brand/README.md`
+      Xong 11/12/2026: `tools/brand` thêm khay `tray-{16,20,24,28,32,48,64}`, `toast-icon.png`, `uninstall.ico`, `nsis-header.bmp`,
+      `nsis-sidebar.bmp`; `check-logo-nen.py` 0 vi phạm, chạy ở job `brand` của CI (ngoại lệ ghi ở `assets/brand/README.md`)
+
+### PB3 - Bộ cài Windows chuyên nghiệp (NSIS, HD-0072; gói ký thật ⇒ P7)
+
+- [x] `tauri.conf.json`: `bundle.active`, `targets: ["nsis"]` (không msi), `windows.nsis.installMode: "currentUser"`,
+      `startMenuFolder: "TsuMIND"`, `installerIcon`, `headerImage`, `sidebarImage`, `languages: ["Vietnamese"]`; tệp khay
+      `tsuguard-tray.exe`; cài không UAC, gỡ không xoá dữ liệu người dùng
+      Xong 11/12/2026: cấu hình ở `tauri.conf.json`; `resources` (chép `tsuguard.exe` cạnh khay) ở `tauri.bundle.conf.json`, chỉ nạp khi đóng gói
+- [x] Tài nguyên phiên bản + biểu tượng nhúng vào MỌI `.exe` (khay, `tsuguard.exe` CLI/daemon, bộ cài, bộ gỡ): `ProductName` "Tsu Guard",
+      `CompanyName`/`Publisher` "TsuMIND", `FileDescription` tiếng Việt, `LegalCopyright` "© TsuMIND", `FileVersion` = bản phát hành,
+      icon (Explorer, Task Manager, thanh tác vụ, Alt+Tab, "Cài đặt ⇒ Ứng dụng" hiện đúng biểu tượng + nhà phát hành + dung lượng)
+      Xong 11/12/2026: CLI qua `crates/tsuguard-cli/build.rs` (`winresource`, chỉ Windows); khay + bộ cài qua `bundle.publisher/copyright/shortDescription`. Còn xác minh bằng mắt ở bản thử (PB7)
+- [~] Lối tắt Start menu có AUMID `TsuMIND.TsuGuard` (toast mang biểu tượng + tên đúng), mục khởi động cùng Windows tên + biểu tượng
+      rõ ràng, tooltip khay "Tsu Guard - đang bảo vệ" + trạng thái
+      Tooltip khay mặc định "Tsu Guard - đang bảo vệ", có huy hiệu ⇒ "Tsu Guard - <nhãn>" (xong 11/12/2026). Mục khởi động cùng Windows: ứng dụng
+      CHƯA tạo mục nào (không plugin autostart) ⇒ khi thêm tuỳ chọn "Khởi động cùng Windows" (mặc định tắt, chủ dự án chốt) phải đặt tên + biểu tượng rõ ràng.
+      Làm 11/12/2026 (phần toast): `toast.ps1` đăng ký AUMID `com.tsumind.tsuguard` (= identifier Tauri, khớp lối tắt NSIS) ở HKCU (DisplayName "Tsu Guard" + IconUri =
+      `%LOCALAPPDATA%\Tsu Guard\toast-icon.png`, bộ cài đặt cạnh khay qua `tauri.bundle.conf.json`), lùi về AUMID PowerShell nếu lỗi; đã
+      kiểm đăng ký trên Windows PowerShell thật. Còn: xác minh lối tắt Start menu do Tauri NSIS tạo có AUMID này (chưa kiểm bản dựng; PB7), mục khởi động, tooltip trạng thái
+- [ ] Bản thử không ký (CI artifact hoặc dựng chéo) cài/gỡ trên Windows thật: không UAC, trang bộ cài đúng nhận diện, khay + cửa sổ
+      mở lại sau cài, gỡ sạch (chỉ phần chương trình), `--update-failed` khi bộ cài lỗi (gộp kiểm tay của DP-0003, phần ký ⇒ P7)
+- [x] `check-install-update.sh` thoát 0; `app-integrity.json` khai `update_gate.silent_test` trỏ test 6 ca (`a_`..`e_` + cài và mở lại)
+      Xong 11/12/2026: `silent_test` trỏ `crates/tsuguard-cli/src/update_cmd.rs` (test `a_`..`e_` có sẵn); cổng thoát 0
+      CI (job `windows`) dựng bộ cài NSIS thử KHÔNG ký, artifact `tsuguard-nsis-thu-khong-ky` (7 ngày). Còn lại của PB3: AUMID lối tắt
+      Start menu + kiểm tay cài/gỡ trên Windows thật bằng artifact đó (cần chủ dự án/máy Windows)
+
+### PB4 - Giao diện phần mềm (khay Tauri, DESIGN_SYSTEM 5.1, ADR-0033)
+
+- [x] `data-platform="desktop"`; nút chính gradient cùng tông (`primary-from/to`, bóng mềm), kính mờ CHỈ ở thanh đầu/menu/hộp thoại,
+      nền đặc khi tương phản cao hoặc tắt trong suốt (`forced-colors`); bố cục tối giản; chạy lại ảnh vàng Playwright
+      Xong 11/12/2026: nút chính `--button-gradient` + bóng, kính mờ ở `.topbar`/`.modal`, nền đặc khi `forced-colors`/`prefers-contrast`/
+      `prefers-reduced-transparency`; e2e axe 22/22 (khay chưa có ảnh vàng so điểm ảnh - ảnh nghiệm thu thật ở PB7)
+- [ ] Biểu tượng + tiêu đề cửa sổ, Sáng/Tối theo Windows; trạng thái rỗng, đang tải, lỗi đều có thiết kế; DPI 100-200% không vỡ
+      chữ/icon; axe WCAG 2.2 AA 0 lỗi
+- [x] Danh sách nền tảng là MỘT mảng trong mã (chỉ `windows`); gỡ chuỗi/thẻ/modal/nút của Linux, macOS, iOS ở Giới thiệu, Cài đặt,
+      modal cập nhật; GIỮ `paused: true` trong bản kê và Release đã phát hành (HD-0184)
+- [x] Gỡ Pro nếu còn dấu vết (`git grep -iE "tsulic|pro_until|TsuBadge|ProPurchase|billing|tsumind\.com/pro"` trống); nút Ủng hộ chỉ ở Cài
+      đặt + Giới thiệu, modal nguyên văn `UNG_HO_VA_MO_NGOAI_APP.md` mục 2 (HD-0105 B)
+- [x] Mọi lối ra ngoài app (trang thu hồi khoá `revoke.rs`, Ủng hộ, Tải thủ công) qua modal xác nhận (focus "Huỷ", Esc = Huỷ) + danh sách
+      trắng ghim trong mã; lệnh Rust riêng, gỡ quyền `opener` rộng khỏi capability; đủ bảng ca test mục 3 điểm 9; cập nhật THREAT_MODEL
+      Xong 11/12/2026: `external.rs` (danh sách trắng + bảng ca mục 3 điểm 9, đối chiếu `revoke::all()`), lệnh `guide_url`/`external_check`/`open_external`
+      thay `open_guide`/`open_update_page`, modal `alertdialog`, màn "Giới thiệu" + "Ủng hộ" nguyên văn (khay chưa có màn Cài đặt riêng); THREAT_MODEL T-W6;
+      Vitest 29/29. Không có bản dựng `play`/`appstore` (ca (e) không áp dụng). Tooltip/thanh tác vụ Windows ⇒ PB7
+
+### PB5 - Website `guard.tsumind.com` (giữ bố cục riêng; chỉ đổi màu/nhận diện theo chuẩn)
+
+- [ ] Logo đầu trang trọn vẹn, nền trong suốt, không bo/cắt, Sáng + Tối, 390 và 1280 px; favicon đủ cỡ + manifest + `og-image` sinh từ nguồn mới
+- [ ] Hero + trang tải về: thêm ảnh chụp THẬT khay + bộ cài (dữ liệu giả, sinh tái lập bằng script như `npm run og`) bên cạnh bản
+      chạy thử terminal; mô tả đúng "Windows" (không "Linux, macOS: tạm dừng", không `brew`/`apt`/`dnf`)
+- [x] Nút chính dùng `var(--button-gradient)`; không trang/khối Pro; nút Ủng hộ chỉ liên kết `tsumind.com/ung-ho?app=tsuguard`
+      Xong 11/12/2026: `.nut--chinh` dùng `--button-gradient` + `--primary-shadow`; không có trang/khối Pro; website chưa có nút Ủng hộ (chỉ khay) - thêm khi chủ dự án muốn; check:a11y/theme 0 lỗi
+- [x] Mục tải về: nút `.exe` + `winget install tsumind.TsuGuard` + `scoop install tsuguard` (hiện "đang hoàn thiện" tới khi có bản ký)
+      Xong 11/12/2026: nêu `winget install tsumind.TsuGuard` + `scoop install tsuguard` kèm "chỉ chạy được khi bản đầu ra mắt"; nút `.exe` thêm khi có bản ký (P7)
+- [x] CI thêm `python3 -I .standards/scripts/check-nen-tang-dung.py website/src apps/tray/src README.md`; axe + Lighthouse đạt ngân sách
+      Xong 11/12/2026: bước ở job `website`; gỡ mục Linux/macOS khỏi trang chủ, README chỉ nêu Windows; 0 vi phạm
+- [x] Phiếu `WEB` cho `tsumind-org/tsumind` (logo trong suốt mới + danh sách nền tảng đổi) để `tsumind.com/apps` đồng bộ - xong 11/12/2026: WEB-0030 (đặt ở repo `tsudev`)
+
+### PB6 - Phát hành tự động (HD-0084)
+
+- [~] `app-integrity.json` khai `version_raise` (hoặc `na` kèm lý do); chép `kenh-phat-hanh.yml`; job `nang-latest` sau job xuất bản
+      Release trong `release.yml`; thử `nang-ban-ke.py --dry-run`; phiếu `XD` xin đặt Environment + secret khi sẵn sàng
+      Xong 11/12/2026: `version_raise` khai + `kenh-phat-hanh.yml` chép (chạy khi biến repo `PHAT_HANH_SAN_SANG=true`), cổng 5e ĐẠT, `--dry-run` 404 (chưa
+      có Release, đúng dự kiến), phiếu XD-0055 (đặt ở `tsudev`). Còn: job `nang-latest` trong `release.yml` ⇒ làm cùng P7 (chưa có `release.yml`)
+
+### PB7 - Nghiệm thu bằng ảnh chụp thật (BRAND_ASSETS 15.2 điểm 5), lưu ở `docs/anh-nghiem-thu/`, không chứa dữ liệu thật
+
+- [ ] Website: đầu trang 390 + 1280 px, Sáng/Tối; favicon trên tab
+- [ ] Windows: từng trang bộ cài, lối tắt Start menu, thanh tác vụ + Alt+Tab, biểu tượng khay Sáng/Tối ở 100/150/200% DPI, toast, "Cài
+      đặt ⇒ Ứng dụng", Explorer (`.exe` + thuộc tính ⇒ Chi tiết), cửa sổ khay Sáng/Tối
+- [ ] Đóng các phiếu HD-0072/0084/0105/0126/0141/0162/0184 (điền mục 7 "Kết quả" từng phiếu)
+
+Nghiệm thu: `check-logo-nen.py`, `check-nen-tang-dung.py`, `check-install-update.sh`, `check-standards.sh`, `cargo test --workspace`,
+clippy, axe + Vitest/Playwright xanh; ảnh chụp PB7 cho thấy biểu tượng/giao diện đồng nhất, sắc nét, đủ cỡ. Phần cần gói ký thật ⇒ P7.
+
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`

@@ -1,6 +1,6 @@
-# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.3.0)
+# NHẬN DIỆN HỆ SINH THÁI TSUMIND (v4.4.0)
 
-> `https://tsudev.com` là nhà chung của mọi dịch vụ, sản phẩm và công cụ trong hệ
+> `https://tsumind.com` là nhà chung của mọi dịch vụ, sản phẩm và công cụ trong hệ
 > sinh thái. Tài liệu này quy định mọi project **tự khai mình thuộc về đâu** như
 > thế nào: siêu dữ liệu bắt buộc, cách nối về nhà chung, chuẩn ảnh đại diện tài
 > khoản, và bố cục trang hồ sơ cá nhân.
@@ -12,7 +12,7 @@
 
 ## Mục lục
 
-1. [tsudev.com là gì](#1-tsudevcom-là-gì)
+1. [tsumind.com là gì](#1-tsumindcom-là-gì)
 2. [Siêu dữ liệu bắt buộc của mọi project](#2-siêu-dữ-liệu-bắt-buộc-của-mọi-project)
 3. [Tên gọi và cách viết](#3-tên-gọi-và-cách-viết)
 4. [Nối về nhà chung](#4-nối-về-nhà-chung)
@@ -24,9 +24,9 @@
 
 ---
 
-## 1. tsudev.com là gì
+## 1. tsumind.com là gì
 
-`tsudev.com` giữ ba vai, và ba vai này `MUST` được nhắc đúng trong mọi tài liệu,
+`tsumind.com` giữ ba vai, và ba vai này `MUST` được nhắc đúng trong mọi tài liệu,
 mọi trang giới thiệu, mọi bản mô tả repo:
 
 | Vai | Nghĩa |
@@ -36,8 +36,8 @@ mọi trang giới thiệu, mọi bản mô tả repo:
 | **Nguồn nhận diện** | Nơi công bố logo, bảng màu, và bản mô tả chính thức của thương hiệu |
 
 Từ v4.1.0 (bộ quy ước v7.2.0) ba vai này chia thành ba vùng tên miền theo [`CONTROL_PLANE.md`](CONTROL_PLANE.md):
-`tsudev.com` (công khai, chỉ đọc), `id.tsudev.com` (cổng xác thực - issuer OIDC vẫn là `https://tsudev.com/oidc`),
-`console.tsudev.com` (trạm điều hành sau Cloudflare Access). Website sản phẩm `MUST NOT` có trang quản trị riêng.
+`tsumind.com` (công khai, chỉ đọc), `id.tsumind.com` (cổng xác thực - issuer OIDC `https://tsumind.com/oidc`),
+`console.tsumind.com` (trạm điều hành sau Cloudflare Access). Website sản phẩm `MUST NOT` có trang quản trị riêng.
 
 Mô tả chuẩn, dùng nguyên văn khi cần một câu giới thiệu:
 
@@ -46,7 +46,7 @@ Mô tả chuẩn, dùng nguyên văn khi cần một câu giới thiệu:
 Bản dài, dùng cho trang giới thiệu và mô tả kho mã:
 
 > **TsuMIND** là hệ sinh thái ứng dụng, tiện ích và công cụ số đa nền tảng tại
-> [tsudev.com](https://tsudev.com). Mọi sản phẩm trong hệ sinh thái dùng chung một
+> [tsumind.com](https://tsumind.com). Mọi sản phẩm trong hệ sinh thái dùng chung một
 > tài khoản, một bộ quy ước kỹ thuật, và một bộ nhận diện.
 
 `MUST NOT` tự nghĩ ra bản mô tả khác cho từng repo. Một câu giới thiệu lệch ở một
@@ -61,12 +61,12 @@ repo là một mảnh nhận diện lệch.
 Mọi repo thuộc hệ sinh thái `MUST` có:
 
 - **Mô tả kho mã** (`description` trên GitHub): một câu tiếng Việt nói sản phẩm
-  làm gì, `MUST` kết thúc bằng ` | tsudev.com`.
-- **Website** (`homepage` trên GitHub): trỏ tới trang sản phẩm trên `tsudev.com`,
-  hoặc chính `https://tsudev.com` nếu chưa có trang riêng.
+  làm gì, `MUST` kết thúc bằng ` | tsumind.com`.
+- **Website** (`homepage` trên GitHub): trỏ tới trang sản phẩm trên `tsumind.com`,
+  hoặc chính `https://tsumind.com` nếu chưa có trang riêng.
 - **Nhãn** (`topics`): `MUST` có `tsumind`.
 - `README.md` `MUST` mở đầu bằng dấu hiệu thu gọn, tên sản phẩm, một câu mô tả,
-  rồi một dòng: `Một sản phẩm của [TsuMIND](https://tsudev.com).`
+  rồi một dòng: `Một sản phẩm của [TsuMIND](https://tsumind.com).`
 - `README.md` `MUST` ghi **hạng sản phẩm** (A/B/C) theo
   [`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) mục 1.
 
@@ -105,12 +105,12 @@ Siêu dữ liệu bản cài (`Company`, `Product`, `Copyright`, `About`) `MUST`
 
 ```
 Nhà phát hành:  TsuMIND
-Trang chủ:      https://tsudev.com
+Trang chủ:      https://tsumind.com
 Bản quyền:      Copyright (c) {năm} TsuMIND
 ```
 
 Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chuỗi phiên bản theo
-[`VERSIONING.md`](VERSIONING.md), và liên kết mở được tới `https://tsudev.com`.
+[`VERSIONING.md`](VERSIONING.md), và liên kết mở được tới `https://tsumind.com`.
 
 ---
 
@@ -125,7 +125,7 @@ Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chu
 | Tên thương hiệu cho người đọc | `TsuMIND` | `tsumind` (chữ thường khi hiển thị), các biến thể cấm ở [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md) mục 4, tên cũ TsuDEV |
 | Tên sản phẩm cho người đọc | `TsuSwico`, `TsuContact`, `TsuFiles` (theo tên đã chốt của sản phẩm) | `TSUMIND SWICO`, `tsumind swico` |
 | Định danh máy đọc | `tsumind`, `tsumind-org`, `tsumind-<san-pham>` hoặc tên thương hiệu đã duyệt (`tsuswico`, `tsucwico`, `tsucontact`, `tsufiles`), `com.tsumind.<ten>`; định danh cũ đã công bố (`com.tsudev.<ten>`, `tsudev.cwico`) giữ theo cầu nối | đổi sang chữ hoa |
-| Tên miền | `tsudev.com` | `www.tsudev.com`, `TsuDEV.com`, `Tsudev.com` |
+| Tên miền | `tsumind.com` | `www.tsumind.com`, `TsuMIND.com`, tên miền cũ `tsudev.com` |
 
 - `TsuMIND` viết đúng như vậy kể cả ở đầu câu. Dòng bản quyền: `© {năm} TsuMIND`.
 - Định danh máy đọc **giữ chữ thường, không đổi**: tên miền, tên repo/org GitHub, tên gói npm/Scoop/winget/APT,
@@ -133,17 +133,17 @@ Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chu
   cài và liên kết cũ (xem quy tắc tên repo cũ bất khả xâm phạm).
 - Logo dạng ảnh có chữ: chữ trong ảnh do chủ dự án quyết; `alt` của logo là `TsuMIND`.
 - Tên sản phẩm dạng máy đọc: `tsumind-<san-pham>`, chữ thường, nối bằng gạch ngang ngắn `-`; sản phẩm có thương hiệu
-  riêng được chủ dự án duyệt dùng tên thương hiệu chữ thường (repo `tsudev-org/tsuswico`, gói `tsuswico`; xem
+  riêng được chủ dự án duyệt dùng tên thương hiệu chữ thường (repo `tsumind-org/tsuswico`, gói `tsuswico`; xem
   [`PACKAGING.md`](PACKAGING.md) mục 2.1). Tên repo cũ đã đổi (`tsudev-swico`, `tsudev-cwico`, `tsudev-contact`,
   `tsudev-files`) `MUST NOT` dùng lại cho repo mới (xem [`../AGENTS.md`](../AGENTS.md) mục 4).
 - Tên hiển thị cho người đọc `MAY` bỏ tiền tố khi ngữ cảnh đã rõ, nhưng tiêu đề trang `MUST` giữ đủ theo mục 2.2.
-- Tên miền chính `MUST` là `tsudev.com` không có `www.`. `www.tsudev.com` `MUST` chuyển hướng `301` về bản không `www`.
+- Tên miền chính `MUST` là `tsumind.com` không có `www.`. `www.tsumind.com` `MUST` chuyển hướng `301` về bản không `www`.
 - `MUST` dùng `https://`. `http://` `MUST` chuyển hướng `301`, kèm `HSTS` theo
   [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 7.2.
 
-### 3.1. Danh sách ứng dụng trên tsudev.com (từ v3.8.0)
+### 3.1. Danh sách ứng dụng trên tsumind.com (từ v3.8.0)
 
-- Trang `tsudev.com/apps` tên là **Danh sách ứng dụng** (không dùng "danh bạ" - từ đó chỉ dùng cho danh bạ liên hệ).
+- Trang `tsumind.com/apps` tên là **Danh sách ứng dụng** (không dùng "danh bạ" - từ đó chỉ dùng cho danh bạ liên hệ).
   Nút dẫn tới đó từ trang chủ: **Xem tất cả**.
 - Hero trang chủ: dòng trên **Phần mềm TsuMIND**, dòng dưới **Làm được, dùng được, chơi được**.
 - Thẻ sản phẩm ở trang chủ KHÔNG hiện lệnh cài (chỉ ở `/apps`); thẻ không có dòng "Dựa trên…" (ghi công dự án gốc ở
@@ -156,21 +156,21 @@ Hộp thoại **Giới thiệu** `MUST` có dấu hiệu, tên sản phẩm, chu
 ## 4. Nối về nhà chung
 
 - Chân trang của mọi sản phẩm web `MUST` có dấu hiệu TsuMIND kèm liên kết
-  `https://tsudev.com`, và dòng bản quyền `© {năm} TsuMIND` (hoặc `(c) {năm} TsuMIND`).
+  `https://tsumind.com`, và dòng bản quyền `© {năm} TsuMIND` (hoặc `(c) {năm} TsuMIND`).
 - Hàng cuối cùng của chân trang `SHOULD` là `© {năm} TsuMIND` (bên trái) + **bộ chọn giao diện** (bên phải) theo mục
   4.1. Bộ chọn `SHOULD NOT` nằm ở đầu trang.
 - Chân trang `MUST` có liên kết tới **Điều khoản sử dụng** và **Chính sách riêng
-  tư**. Hai trang này ở `tsudev.com` và dùng chung cho cả hệ sinh thái; sản phẩm
+  tư**. Hai trang này ở `tsumind.com` và dùng chung cho cả hệ sinh thái; sản phẩm
   `MUST NOT` tự viết bản riêng trừ khi có yêu cầu pháp lý riêng, và khi đó `MUST`
   ghi rõ phần nào khác.
 - Sản phẩm có nhiều hơn một trang `SHOULD` có menu **Sản phẩm khác** dẫn về trang
-  danh mục ở `tsudev.com`.
+  danh mục ở `tsumind.com`.
 - (từ v3.2.0) Site có đăng nhập `SHOULD` có cột **"Tài khoản"** ở chân trang, nội dung theo phiên: đã đăng nhập ⇒
   "Bảo mật tài khoản" + "Hồ sơ tài khoản"; chưa đăng nhập ⇒ "Đăng nhập" + "Đăng ký". Lý do: trên di động menu tài
   khoản ở header (mục 4.3) bị thu gọn, người dùng không tìm thấy đường tới bảo mật tài khoản. Ở khổ di động cột này nằm
   trong lưới 2 cột như các cột khác. Mẫu tham chiếu: `tsumind` `packages/ui/src/components/SiteFooter.tsx` (PR #252).
 - Liên kết ra ngoài `MUST` có `rel="noopener noreferrer"` khi mở tab mới.
-- `MUST NOT` nhúng khung `iframe` của `tsudev.com` vào sản phẩm khác. Trang chủ
+- `MUST NOT` nhúng khung `iframe` của `tsumind.com` vào sản phẩm khác. Trang chủ
   `MUST` đặt `X-Frame-Options: DENY` theo `SECURITY_BASELINE.md` mục 7.2.
 
 ### 4.1. Bộ chọn giao diện (từ v3.4.0)
@@ -197,25 +197,25 @@ sẻ localStorage, nhưng cùng khóa và cùng hành vi giữ trải nghiệm n
 > của chủ dự án là tài liệu thương hiệu đầu vào; giao diện số dùng token bộ quy ước, Midnight Navy chỉ cho nền tài sản đồ hoạ, tên viết
 > `TsuMIND` - bảng đối chiếu đầy đủ ở [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md) mục 0.
 
-> **Từ v5.0.0 (21/11/2026):** bảng xanh dưới đây là bản sắc của **tsudev.com** (`data-product="tsudev"`) và phần
+> **Từ v5.0.0 (21/11/2026):** bảng xanh dưới đây là bản sắc của **tsumind.com** (`data-product="tsudev"`) và phần
 > nền/chữ/viền của nó đã thành **lớp nền chung** trong `tokens/design-tokens.json`. Website và app của từng sản phẩm
 > dùng **lớp bản sắc** của mình (`DESIGN_SYSTEM.md` mục 1.2, `tokens/products.css`) - không còn khái niệm "ngoại lệ":
 > TsuFiles giữ đúng bảng 4.2.1; Lotus Share chuyển sang tím ngả hồng của cánh sen (`tokens/products/lotus.json`) vì
 > trước đó trùng mã `#A970FF` với TsuFiles. "Biểu tượng dùng sắc xanh logo" ở đoạn dưới nay đọc là: biểu tượng dùng
 > `icon-info` / `icon-nav` của sản phẩm đang hiển thị. Không cần `palette.css` / `extensions.*.json` ghi đè tại repo.
 
-> **Từ v3.8.0 (quyết định chủ dự án 16/11 và 19/11/2026; nhận đề xuất tsudev-standards#55):** bảng **đen tuyền +
+> **Từ v3.8.0 (quyết định chủ dự án 16/11 và 19/11/2026; nhận đề xuất tsumind-standards#55):** bảng **đen tuyền +
 > xanh logo** thay bảng tím. Biểu tượng (kể cả biểu tượng nền tảng Windows/Linux/Android/macOS và nhóm icon "thông
-> tin") `MUST` dùng sắc xanh của logo, KHÔNG còn tím. Ngoại lệ **đã chốt** (chủ dự án 11/11, xác nhận lại 19/11/2026): lotus.tsudev.com
+> tin") `MUST` dùng sắc xanh của logo, KHÔNG còn tím. Ngoại lệ **đã chốt** (chủ dự án 11/11, xác nhận lại 19/11/2026): lotus.tsumind.com
 > giữ **tím hoa sen** cho khớp logo Lotus Share - KHÔNG đổi sang xanh. Ngoại lệ **đã chốt** thứ hai (chủ dự án
 > 19/11/2026, mở rộng ở v3.8.3): **TsuFiles** - cả kiểu giao diện **"Cú đêm"** trong app LẪN website
-> **files.tsudev.com** - dùng **đen tuyền + tím logo cú** (bảng 4.2.1) cho khớp logo con cú. Thẻ TsuFiles trên
-> tsudev.com/apps và mọi chỗ thuộc tsudev.com vẫn theo bảng xanh. Logo `logo-tsudev.png` giữ nguyên (không vẽ lại
+> **files.tsumind.com** - dùng **đen tuyền + tím logo cú** (bảng 4.2.1) cho khớp logo con cú. Thẻ TsuFiles trên
+> tsumind.com/apps và mọi chỗ thuộc tsumind.com vẫn theo bảng xanh. Logo `logo-tsudev.png` giữ nguyên (không vẽ lại
 > chữ trong ảnh - quyết định 19/11/2026); `alt` theo tên thương hiệu hiện hành (mục 3).
 
 Website trong hệ sinh thái dùng **đen tuyền + xanh logo** (xanh lơ ~`#30C8F0` → xanh dương chữ "dev" ~`#1E90FF` của
 `logo-tsudev.png`), ghi đè token màu chuẩn ở tầng repo (ví dụ `palette.css`, `tokens/extensions.<repo>.json`) - không
-sửa `.standards/`. Mọi cặp chữ/nền đạt WCAG AA. Nguồn đang chạy: `tsudev-org/tsudev` `tokens/extensions.tsudev-web.json`.
+sửa `.standards/`. Mọi cặp chữ/nền đạt WCAG AA. Nguồn đang chạy: `tsumind-org/tsumind` `tokens/extensions.tsudev-web.json`.
 
 | Vai trò (token) | Tối (mặc định) | Sáng |
 | --- | --- | --- |
@@ -231,7 +231,7 @@ sửa `.standards/`. Mọi cặp chữ/nền đạt WCAG AA. Nguồn đang chạ
 
 Ở chế độ Tối chữ trên nút xanh là **mực đen**: xanh lơ không đạt 4.5:1 dưới chữ trắng. Viền nút phụ và ô nhập là `border-control` (3:1), không phải `border-strong`.
 
-#### 4.2.1. Bảng đen tuyền + tím logo cú (chỉ TsuFiles - files.tsudev.com và kiểu "Cú đêm" của app)
+#### 4.2.1. Bảng đen tuyền + tím logo cú (chỉ TsuFiles - files.tsumind.com và kiểu "Cú đêm" của app)
 
 Lấy mẫu từ `tsufiles-mark-512.png` (19/11/2026): tím sẫm ~`#5E28B5`, tím chính ~`#8339FA`, tím sáng ~`#AA73F3`, điểm
 sáng ~`#D8B4FC`. Dùng lại bảng tím đã kiểm WCAG AA của v3.4.0 (gần trùng mẫu logo); token nền/viền/chữ như bảng xanh ở
@@ -257,7 +257,7 @@ Ngôn ngữ thiết kế (tham khảo supabase.com, không chép logo/chữ/ản
   ranh giới là khoảng trống. Xanh chỉ ở điểm nhấn; một quầng xanh lơ **tĩnh** ở đỉnh trang, không chuyển động nền.
 - Đầu trang dính, kính mờ trên cùng màu nền + một đường hairline; bên phải nút phụ + nút chính cao 32px.
 - Nút chính: nền `primary` + viền `primary-hover`, bo 6px, chữ `font-medium` 14px; nút phụ: nền bề mặt + viền
-  `border-control`. Không quầng sáng, không gradient trên nút.
+  `border-control`. Từ ADR-0033 nút chính `SHOULD` dùng gradient cùng tông của `DESIGN_SYSTEM.md` mục 5.1; nền phẳng là dự phòng.
 - Thẻ: nền bề mặt + viền hairline, bo 8px; hover đậm viền + nền một bậc; không nhấc, không quầng màu.
 - Hero canh giữa, tiêu đề `font-semibold`, một cụm chữ xanh lơ → xanh dương tĩnh; nhãn nhỏ kiểu mono chữ hoa màu liên kết.
 - Icon trong nút/ô nền đặc ăn màu chữ của nút (`currentColor`); biểu tượng app trên ô nền xanh nhạt, chênh ≥ 4.5:1.
@@ -270,7 +270,7 @@ Site có đăng nhập:
 
 - `MUST` gộp ảnh đại diện + tên tài khoản thành **một nút** mở khối liên kết gồm đúng hai mục theo thứ tự: "Hồ sơ tài
   khoản", "Đăng xuất". `MUST NOT` đặt nút "Đăng xuất" trần trên header - bấm nhầm một lần là mất phiên (lỗi thật ở
-  tsudev.com tới 13/11/2026).
+  tsumind.com tới 13/11/2026).
 - Khối dùng mẫu **disclosure**: `<button aria-expanded aria-controls="<id khối>">` + danh sách liên kết thường.
   `MUST NOT` dùng `role="menu"` - mẫu menu ứng dụng đòi điều hướng bằng phím mũi tên và đổi cách trình đọc màn hình đọc
   liên kết, sai với một khối chỉ có hai liên kết.
@@ -287,9 +287,8 @@ repo sản phẩm ở Phase TM7 - **chưa repo nào tự đổi trước phiếu
 
 - Vị trí: chân trang, trên hàng bản quyền. Nội dung: logo ngang TsuMIND (`horizontal/tsumind-logo-horizontal-240w` nền tối,
   `-light-240w` nền sáng, cao 28-32px, `<picture>` AVIF/WebP/PNG) + dòng "Thuộc hệ sinh thái TsuMIND", liên kết về trang chủ hệ sinh thái.
-- Giai đoạn chuyển tiếp ghi "TsuMIND (trước đây là TsuDEV)"; liên kết vẫn trỏ `https://tsudev.com` tới khi Phase TM10
-  bật chuyển hướng.
-- Bản quyền: `© {năm} TsuMIND` sau khi sản phẩm nhận phiếu `TM7`; trước đó giữ tên cũ `© {năm} TsuDEV`.
+- Giai đoạn chuyển tiếp ghi "TsuMIND (trước đây là TsuDEV)"; liên kết trỏ `https://tsumind.com`.
+- Bản quyền: `© {năm} TsuMIND`.
 - App desktop/di động: cùng khối ở màn Giới thiệu (About), không ở màn chính.
 - Cách viết tên, màu, cỡ tối thiểu: [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md).
 
@@ -539,12 +538,12 @@ Sản phẩm có hồ sơ công khai (`/nguoi-dung/{ten-dinh-danh}`):
 
 ## 9. Checklist nghiệm thu
 
-- [ ] Mô tả kho mã kết thúc bằng ` | tsudev.com`, có `homepage` và nhãn `tsumind`.
+- [ ] Mô tả kho mã kết thúc bằng ` | tsumind.com`, có `homepage` và nhãn `tsumind`.
 - [ ] `README.md` có dấu hiệu, câu giới thiệu chuẩn, và hạng sản phẩm A/B/C.
 - [ ] `<head>` đủ `title`, `description`, `canonical`, `theme-color`, khối
       Open Graph với `og:site_name` là `TsuMIND`.
 - [ ] Có đủ bộ tài sản nhận diện ở mục 5, sinh từ dây chuyền chính thức.
-- [ ] Chân trang có dấu hiệu, liên kết `tsudev.com`, Điều khoản, Chính sách riêng tư; hàng cuối `© TsuMIND` +
+- [ ] Chân trang có dấu hiệu, liên kết `tsumind.com`, Điều khoản, Chính sách riêng tư; hàng cuối `© TsuMIND` +
       bộ chọn Sáng / Tối / Hệ thống theo mục 4.1.
 - [ ] Website dùng bảng màu và ngôn ngữ thiết kế mục 4.2; không còn lựa chọn "Ấm".
 - [ ] Site có đăng nhập: header gộp ảnh đại diện + tên thành một nút disclosure, không có "Đăng xuất" trần (mục 4.3);

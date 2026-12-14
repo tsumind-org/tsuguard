@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi" data-che-do="he-thong" data-khung="may-tinh" data-xem="canh-nhau">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<!--
+  Khung mau giao dien TsuMIND (AGENT_PROTOCOL.md muc 6.5 diem 4a). Tep TAM, khong commit vao repo san pham.
+  Agent: sua TIEU DE + CAU HOI, moi <section class="mau"> la mot phuong an (ma A/B/C... trung nhan trong cau hoi AskUserQuestion),
+  ve man hinh mau ben trong .man bang HTML/CSS that (chu tieng Viet that, khong lorem ipsum). Mau tu chua: KHONG tai nguyen mang
+  (CDN, phong web, anh ngoai), KHONG gui du lieu. Mau cua san pham: thay khoi :root ben duoi bang gia tri tokens/products/<id>.json.
+  Dua vao Downloads + mo trinh duyet: .standards/scripts/mau-giao-dien.sh <tep.html> <chu-de>
+-->
+<title>Mẫu giao diện - Màn Đồng bộ thiết bị</title>
+<style>
+  /* Lop nen chung - gia tri tu tokens/design-tokens.json (sang/toi). San pham co ban sac rieng thi thay --primary, --radius... */
+  :root {
+    --bg-base: #EEF1F5; --bg-surface: #F8FAFC; --bg-subtle: #E9EDF2; --bg-hover: #E6EAF0;
+    --border: #D5DBE3; --border-strong: #C3CBD6; --text-primary: #0A0A0A; --text-secondary: #334155; --text-muted: #475569;
+    --primary: #0868C4; --primary-hover: #0757A3; --on-primary: #FFFFFF; --focus-ring: #0868C4;
+    --success: #15803D; --warning: #B45309; --danger: #DC2626;
+    --radius: 6px; --radius-lg: 8px;
+    --font: "Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, sans-serif;
+    color-scheme: light;
+  }
+  html[data-che-do="toi"], html[data-che-do="he-thong"][data-he-thong-toi] {
+    --bg-base: #0A0A0A; --bg-surface: #0F1114; --bg-subtle: #15181D; --bg-hover: #1C2027;
+    --border: #22272F; --border-strong: #2C323C; --text-primary: #EDEDED; --text-secondary: #B4B4B4; --text-muted: #8F8F8F;
+    --primary: #38BDF8; --primary-hover: #7DD3FC; --on-primary: #0A0A0A; --focus-ring: #38BDF8;
+    --success: #4ADE80; --warning: #FBBF24; --danger: #F87171;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); font-size: 15px; line-height: 1.55; background: var(--bg-base); color: var(--text-primary); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  /* Thanh dieu khien cua tep mau (khong thuoc giao dien de xuat) */
+  .dau { position: sticky; top: 0; z-index: 10; background: var(--bg-surface); border-bottom: 1px solid var(--border); padding: 14px 24px; }
+  .dau h1 { margin: 0 0 4px; font-size: 18px; }
+  .dau p { margin: 0; color: var(--text-secondary); max-width: 110ch; }
+  .cong-cu { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; align-items: center; }
+  .nhom { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
+  .nhom button { border: 0; background: transparent; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+  .nhom button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  .nhan-nhom { font-size: 13px; color: var(--text-muted); margin-right: 6px; }
+  .tab-mau { display: none; gap: 6px; }
+  html[data-xem="tung-mau"] .tab-mau { display: inline-flex; }
+
+  .luoi { display: grid; gap: 20px; padding: 20px 24px 40px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; }
+  html[data-xem="tung-mau"] .luoi { grid-template-columns: 1fr; max-width: 1100px; margin: 0 auto; }
+  html[data-xem="tung-mau"] .mau:not(.dang-xem) { display: none; }
+  .mau { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+  .mau > header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .ma { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  .mau h2 { margin: 0; font-size: 16px; }
+  .khuyen { font-size: 12px; font-weight: 600; color: var(--success); border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; }
+  .mo-ta { color: var(--text-secondary); margin: 6px 0 10px; font-size: 14px; }
+  .uu-nhuoc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; margin-bottom: 12px; }
+  .uu-nhuoc ul { margin: 2px 0 0; padding-left: 18px; color: var(--text-secondary); }
+
+  /* Khung thiet bi: may tinh hoac dien thoai (doi bang thanh dieu khien) */
+  .man { margin: 0 auto; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-base); overflow: hidden; }
+  html[data-khung="may-tinh"] .man { width: 100%; min-height: 420px; }
+  html[data-khung="dien-thoai"] .man { width: 360px; max-width: 100%; min-height: 640px; border-radius: 22px; }
+
+  /* ===== Thanh phan dung chung cho cac man mau (agent tuy y them/bo) ===== */
+  .ung-dung-dau { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border); font-weight: 600; }
+  .ung-dung-dau .phu { margin-left: auto; font-weight: 400; color: var(--text-muted); font-size: 13px; }
+  .noi-dung { padding: 16px; display: grid; gap: 12px; }
+  .the { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .nut { border: 1px solid var(--border-strong); background: var(--bg-surface); border-radius: var(--radius); padding: 7px 14px; cursor: pointer; }
+  .nut.chinh { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
+  .dong { display: flex; align-items: center; gap: 10px; }
+  .dong .phai { margin-left: auto; }
+  .muted { color: var(--text-muted); font-size: 13px; }
+  .cham { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; }
+  .cham.tat { background: var(--text-muted); }
+  .qr { width: 132px; height: 132px; margin: 4px auto; border-radius: 4px;
+        background: repeating-conic-gradient(var(--text-primary) 0 25%, var(--bg-surface) 0 50%) 0 0 / 22px 22px; border: 8px solid var(--bg-surface); outline: 1px solid var(--border); }
+  .so { font: 700 26px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 6px; text-align: center; }
+  .thanh { height: 6px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+  .thanh > i { display: block; height: 100%; background: var(--primary); }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+  .tabs span { flex: 1; text-align: center; padding: 10px; color: var(--text-muted); }
+  .tabs span.chon { color: var(--primary); border-bottom: 2px solid var(--primary); font-weight: 600; }
+  .buoc { display: flex; gap: 6px; justify-content: center; font-size: 12px; color: var(--text-muted); }
+  .buoc b { color: var(--primary); }
+  .vung-quet { height: 150px; border: 2px dashed var(--border-strong); border-radius: var(--radius); display: grid; place-items: center; color: var(--text-muted); }
+  .chan { text-align: center; color: var(--text-muted); font-size: 13px; padding: 0 24px 32px; }
+</style>
+</head>
+<body>
+<header class="dau">
+  <h1>Màn Đồng bộ thiết bị dùng chung (<code>tsumind_ui</code>) - chọn bố cục</h1>
+  <p>Có 5 phần: hiện mã QR, quét mã QR, so 6 chữ số, danh sách thiết bị đã ghép đôi, tiến độ đồng bộ. Xem các mẫu bên dưới rồi trả lời agent
+     bằng <strong>mã mẫu</strong> (A, B, C) hoặc tên mẫu. Có thể ghi thêm điều muốn chỉnh.</p>
+  <div class="cong-cu" role="toolbar" aria-label="Điều khiển xem mẫu">
+    <span><span class="nhan-nhom">Chế độ</span><span class="nhom" data-dat="che-do">
+      <button data-gia-tri="he-thong">Theo hệ thống</button><button data-gia-tri="sang">Sáng</button><button data-gia-tri="toi">Tối</button></span></span>
+    <span><span class="nhan-nhom">Khung</span><span class="nhom" data-dat="khung">
+      <button data-gia-tri="may-tinh">Máy tính</button><button data-gia-tri="dien-thoai">Điện thoại</button></span></span>
+    <span><span class="nhan-nhom">Xem</span><span class="nhom" data-dat="xem">
+      <button data-gia-tri="canh-nhau">Cạnh nhau</button><button data-gia-tri="tung-mau">Từng mẫu</button></span></span>
+    <span class="nhom tab-mau" id="tab-mau" aria-label="Chọn mẫu"></span>
+  </div>
+</header>
+
+<main class="luoi">
+
+  <!-- ===== Mau A ===== -->
+  <section class="mau" data-ma="A" data-ten="Danh sách + nút thêm">
+    <header><span class="ma">A</span><h2>Danh sách + nút thêm</h2><span class="khuyen">Khuyên dùng</span></header>
+    <p class="mo-ta">Màn chính là danh sách thiết bị đã ghép đôi kèm tiến độ; nút "Thêm thiết bị" mở hộp thoại hiện mã QR / quét mã, rồi so 6 chữ số.</p>
+    <div class="uu-nhuoc">
+      <div><strong>Ưu</strong><ul><li>Việc hay làm nhất (xem, đồng bộ) ở ngay màn chính</li><li>Ghép đôi chỉ làm một lần, nằm gọn trong hộp thoại</li></ul></div>
+      <div><strong>Nhược</strong><ul><li>Lần đầu (chưa có thiết bị) cần trạng thái trống rõ ràng</li></ul></div>
+    </div>
+    <div class="man">
+      <div class="ung-dung-dau">Đồng bộ thiết bị <span class="phu">Wi-Fi nội bộ</span></div>
+      <div class="noi-dung">
+        <div class="dong"><strong>Thiết bị đã ghép đôi (2)</strong><button class="nut chinh phai">+ Thêm thiết bị</button></div>
+        <div class="the"><div class="dong"><span class="cham"></span><strong>Máy tính văn phòng</strong><span class="muted phai">Đang đồng bộ 64%</span></div>
+          <div class="thanh" style="margin-top:8px"><i style="width:64%"></i></div></div>
+        <div class="the"><div class="dong"><span class="cham tat"></span><strong>Điện thoại Android</strong><span class="muted phai">Lần cuối 09:12 04/12/2026</span></div></div>
+        <div class="the" style="border-style:dashed">
+          <div class="muted">Hộp thoại "Thêm thiết bị" (mở khi bấm nút):</div>
+          <div class="qr" aria-label="Mã QR minh hoạ"></div>
+          <div class="so">482 913</div>
+          <div class="muted" style="text-align:center">Kiểm tra 6 chữ số giống trên thiết bị kia · <u>Quét mã thay vì hiện mã</u></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Mau B ===== -->
+  <section class="mau" data-ma="B" data-ten="Hai tab">
+    <header><span class="ma">B</span><h2>Hai tab</h2></header>
+    <p class="mo-ta">Tab "Thiết bị" (danh sách + tiến độ) và tab "Ghép đôi" (hiện mã QR, quét mã, so 6 chữ số) ngang hàng nhau.</p>
+    <div class="uu-nhuoc">
+      <div><strong>Ưu</strong><ul><li>Ghép đôi luôn thấy, dễ tìm</li><li>Mỗi tab một việc, ít lớp chồng</li></ul></div>
+      <div><strong>Nhược</strong><ul><li>Tab ghép đôi chiếm chỗ dù hiếm dùng</li><li>Tiến độ bị ẩn khi đang ở tab kia</li></ul></div>
+    </div>
+    <div class="man">
+      <div class="ung-dung-dau">Đồng bộ thiết bị</div>
+      <div class="tabs"><span>Thiết bị (2)</span><span class="chon">Ghép đôi</span></div>
+      <div class="noi-dung">
+        <div class="the" style="text-align:center"><strong>Hiện mã cho thiết bị kia quét</strong><div class="qr" aria-label="Mã QR minh hoạ"></div></div>
+        <div class="the"><div class="dong"><strong>Hoặc quét mã của thiết bị kia</strong><button class="nut phai">Mở máy ảnh</button></div></div>
+        <div class="the"><div class="muted">Sau khi quét, so mã:</div><div class="so">482 913</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Mau C ===== -->
+  <section class="mau" data-ma="C" data-ten="Từng bước">
+    <header><span class="ma">C</span><h2>Từng bước</h2></header>
+    <p class="mo-ta">Trình hướng dẫn 4 bước: chọn vai trò (hiện mã / quét mã) → quét → so 6 chữ số → đồng bộ. Danh sách thiết bị ở màn riêng.</p>
+    <div class="uu-nhuoc">
+      <div><strong>Ưu</strong><ul><li>Dễ nhất cho người dùng lần đầu</li><li>Mỗi màn chỉ một quyết định</li></ul></div>
+      <div><strong>Nhược</strong><ul><li>Nhiều bước, chậm với người quen dùng</li><li>Cần thêm màn quản lý thiết bị</li></ul></div>
+    </div>
+    <div class="man">
+      <div class="ung-dung-dau">Ghép đôi thiết bị <span class="phu">Bước 3/4</span></div>
+      <div class="noi-dung">
+        <div class="buoc"><span>1 Vai trò</span>›<span>2 Quét mã</span>›<b>3 So mã</b>›<span>4 Đồng bộ</span></div>
+        <div class="the" style="text-align:center">
+          <p style="margin:4px 0 10px">Hai thiết bị có hiện cùng 6 chữ số này không?</p>
+          <div class="so">482 913</div>
+        </div>
+        <div class="dong"><button class="nut">Không khớp</button><button class="nut chinh phai">Khớp, tiếp tục</button></div>
+        <div class="vung-quet">(Bước 2: vùng máy ảnh quét mã QR)</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<p class="chan">Tệp mẫu tạm do agent tạo để chủ dự án chọn giao diện - không phải sản phẩm. Không kết nối mạng, không gửi dữ liệu.</p>
+
+<script>
+  // Chi dieu khien hien thi tai cho; khong mang, khong luu tru.
+  (function () {
+    var html = document.documentElement;
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    function heThong() { if (mq.matches) html.setAttribute("data-he-thong-toi", ""); else html.removeAttribute("data-he-thong-toi"); }
+    heThong(); mq.addEventListener("change", heThong);
+
+    var mau = Array.prototype.slice.call(document.querySelectorAll(".mau"));
+    var tab = document.getElementById("tab-mau");
+    function xemMau(i) {
+      mau.forEach(function (m, j) { m.classList.toggle("dang-xem", i === j); });
+      Array.prototype.forEach.call(tab.children, function (b, j) { b.setAttribute("aria-pressed", String(i === j)); });
+    }
+    mau.forEach(function (m, i) {
+      var b = document.createElement("button");
+      b.textContent = m.dataset.ma + " " + m.dataset.ten;
+      b.addEventListener("click", function () { xemMau(i); });
+      tab.appendChild(b);
+    });
+    xemMau(0);
+
+    function dongBo(nhom) {
+      var khoa = nhom.dataset.dat;
+      Array.prototype.forEach.call(nhom.children, function (b) { b.setAttribute("aria-pressed", String(html.getAttribute("data-" + khoa) === b.dataset.giaTri)); });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-dat]"), function (nhom) {
+      nhom.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        html.setAttribute("data-" + nhom.dataset.dat, b.dataset.giaTri); dongBo(nhom);
+      });
+      dongBo(nhom);
+    });
+
+    // Phim 1..9 chuyen sang che do "Tung mau" va mo mau tuong ung.
+    document.addEventListener("keydown", function (e) {
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= mau.length) {
+        html.setAttribute("data-xem", "tung-mau");
+        dongBo(document.querySelector('[data-dat="xem"]')); xemMau(n - 1);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

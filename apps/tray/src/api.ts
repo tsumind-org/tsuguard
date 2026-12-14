@@ -5,7 +5,8 @@ export interface Api {
   alerts(limit?: number): Promise<Alert[]>;
   addGitignore(id: number): Promise<ActionResult>;
   markFalsePositive(id: number): Promise<ActionResult>;
-  openGuide(provider: string): Promise<void>;
+  /** URL trang thu hồi của nhà cung cấp (bảng cố định phía Rust). KHÔNG mở gì: phải qua modal xác nhận. */
+  guideUrl(provider: string): Promise<string>;
   consent(): Promise<ConsentState>;
   /** Bật cần `privacyVersion` của văn bản vừa hiển thị; tắt không cần. */
   setConsent(sensor: "clipboard", granted: boolean, privacyVersion?: number): Promise<ConsentState>;
@@ -21,8 +22,10 @@ export interface Api {
   cancelUpdate(): Promise<void>;
   /** Khay vừa được mở lại sau một lần cài không thành (đọc một lần). */
   updateFailedBefore(): Promise<boolean>;
-  /** "Tải thủ công" - chỉ khi người dùng bấm; phía Rust chỉ mở trang tin cậy. */
-  openUpdatePage(url: string): Promise<void>;
+  /** Kiểm danh sách trắng lối ra ngoài app (phía Rust): chuỗi đã tuần tự hoá lại + tên miền, hoặc `null` nếu bị từ chối. */
+  externalCheck(url: string): Promise<{ url: string; host: string } | null>;
+  /** Mở trình duyệt - CHỈ sau khi người dùng bấm nút chính của modal xác nhận; Rust kiểm lại danh sách trắng. */
+  openExternal(url: string): Promise<void>;
   /** Mở hộp chọn nơi lưu của hệ thống (phía Rust) rồi xuất; `null` = không mã hoá. */
   exportData(password: string | null): Promise<ExportResult>;
 }
@@ -35,7 +38,7 @@ export async function createTauriApi(): Promise<Api> {
     alerts: (limit = 100) => invoke<Alert[]>("alerts", { limit }),
     addGitignore: (id) => invoke<ActionResult>("add_gitignore", { id }),
     markFalsePositive: (id) => invoke<ActionResult>("mark_false_positive", { id }),
-    openGuide: (provider) => invoke<void>("open_guide", { provider }),
+    guideUrl: (provider) => invoke<string>("guide_url", { provider }),
     consent: () => invoke<ConsentState>("consent"),
     setConsent: (sensor, granted, privacyVersion) =>
       invoke<ConsentState>("set_consent", { sensor, granted, privacyVersion: privacyVersion ?? null }),
@@ -51,7 +54,8 @@ export async function createTauriApi(): Promise<Api> {
     },
     cancelUpdate: () => invoke<void>("update_cancel"),
     updateFailedBefore: () => invoke<boolean>("update_failed_before"),
-    openUpdatePage: (url) => invoke<void>("open_update_page", { url }),
+    externalCheck: (url) => invoke<{ url: string; host: string } | null>("external_check", { url }),
+    openExternal: (url) => invoke<void>("open_external", { url }),
     exportData: (password) => invoke<ExportResult>("export_data", { password }),
   };
 }

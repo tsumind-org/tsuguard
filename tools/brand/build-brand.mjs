@@ -370,6 +370,48 @@ function ico(pngs) {
   return Buffer.concat([head, ...pngs.map((p) => p.buf)]);
 }
 
+// BMP 24-bit không nén (NSIS/MUI2 chỉ nhận BMP cho header/sidebar). `rgb` = Buffer RGB liền hàng, trên xuống dưới.
+function bmp24(rgb, w, h) {
+  const row = Math.ceil((w * 3) / 4) * 4;
+  const head = Buffer.alloc(54);
+  head.write('BM', 0, 'ascii');
+  head.writeUInt32LE(54 + row * h, 2);
+  head.writeUInt32LE(54, 10);
+  head.writeUInt32LE(40, 14);
+  head.writeInt32LE(w, 18);
+  head.writeInt32LE(h, 22);
+  head.writeUInt16LE(1, 26);
+  head.writeUInt16LE(24, 28);
+  head.writeUInt32LE(row * h, 34);
+  head.writeInt32LE(2835, 38);
+  head.writeInt32LE(2835, 42);
+  const body = Buffer.alloc(row * h);
+  for (let y = 0; y < h; y++) {
+    const dst = (h - 1 - y) * row;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 3;
+      body[dst + x * 3] = rgb[i + 2];
+      body[dst + x * 3 + 1] = rgb[i + 1];
+      body[dst + x * 3 + 2] = rgb[i];
+    }
+  }
+  return Buffer.concat([head, body]);
+}
+
+// Ảnh bộ cài: nền + biểu tượng (không chữ - tên sản phẩm do bộ cài vẽ bằng chữ hệ thống), raster đúng cỡ đích.
+async function installerBmp(w, h, bgXml, mark, fills, { size, x, y }) {
+  const k = size / Math.max(mark.vw, mark.vh);
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${bgXml}` +
+    `<g transform="translate(${x + (size - mark.vw * k) / 2} ${y + (size - mark.vh * k) / 2}) scale(${k})">${pathsXml(mark.layers, fills)}</g></svg>`;
+  const { data } = await sharp(Buffer.from(svg), { density: 72 })
+    .flatten({ background: '#FFFFFF' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return bmp24(data, w, h);
+}
+
 // ---------- dựng toàn bộ ----------
 async function build() {
   const fit = await analyse();
@@ -458,6 +500,27 @@ async function build() {
   put(`${tauri}/128x128@2x.png`, app[256]);
   put(`${tauri}/icon.png`, app[512]);
   put(`${tauri}/icon.ico`, appIco);
+
+  // Khay hệ thống Windows: 16 px ở 100 %, 20/24/28/32/48 ở 125/150/175/200/300 % DPI (raster đúng cỡ, <= 48 làm nét nhẹ).
+  for (const s of [16, 20, 24, 28, 32, 48, 64]) put(`${tauri}/tray-${s}.png`, await rasterPng(appSvg, s));
+  put(`${tauri}/uninstall.ico`, appIco);
+  put(`${tauri}/toast-icon.png`, app[256]);
+  // Bộ cài NSIS (Tauri bundle.windows.nsis): header 150x57 nền trắng + biểu tượng bên phải; sidebar 164x314 nền chuyển sắc.
+  put(
+    `${tauri}/nsis-header.bmp`,
+    await installerBmp(150, 57, '<rect width="150" height="57" fill="#FFFFFF"/>', mark, lightFills, { size: 45, x: 99, y: 6 }),
+  );
+  put(
+    `${tauri}/nsis-sidebar.bmp`,
+    await installerBmp(
+      164,
+      314,
+      `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hex(tileMid)}"/><stop offset="1" stop-color="${hex(tileDeep)}"/></linearGradient></defs><rect width="164" height="314" fill="url(#g)"/>`,
+      mark,
+      mark.layers.map((l) => hex(l.color)),
+      { size: 108, x: 28, y: 40 },
+    ),
+  );
   put(`apps/tray/public/brand/${ID}-mark.svg`, dark);
   put(`apps/tray/public/brand/${ID}-mark-light.svg`, light);
   put('apps/tray/public/brand/favicon.svg', adapt);

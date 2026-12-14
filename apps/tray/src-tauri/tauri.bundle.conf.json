@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "../../../target/release/tsuguard.exe": "tsuguard.exe",
+      "icons/toast-icon.png": "toast-icon.png"
+    }
+  }
+}

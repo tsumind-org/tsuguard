@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "cwico",
   "name": "TsuCwico",
-  "repo": "tsudev-org/tsucwico",
+  "repo": "tsumind-org/tsucwico",
   "seed": {
     "hex": "#23B7B9",
     "source": "assets/brand/source/logo-cwico.png",
@@ -27,7 +27,11 @@
       "accent": "#045460",
       "glow": "rgba(8, 116, 133, 0.1)",
       "icon-info": "#087485",
-      "icon-nav": "#056270"
+      "icon-nav": "#056270",
+      "primary-from": "#087485",
+      "primary-to": "#02505C",
+      "primary-shadow": "rgba(8, 116, 133, 0.26)",
+      "highlight": "#045460"
     },
     "dark": {
       "text-link": "#4AC3DA",
@@ -39,7 +43,11 @@
       "accent": "#7ED9EB",
       "glow": "rgba(14, 181, 206, 0.14)",
       "icon-info": "#0EB5CE",
-      "icon-nav": "#4AC3DA"
+      "icon-nav": "#4AC3DA",
+      "primary-from": "#4EC7DD",
+      "primary-to": "#0EB5CE",
+      "primary-shadow": "rgba(14, 181, 206, 0.26)",
+      "highlight": "#7ED9EB"
     }
   }
 }

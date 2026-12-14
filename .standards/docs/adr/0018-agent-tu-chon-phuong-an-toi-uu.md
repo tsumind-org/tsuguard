@@ -59,7 +59,7 @@ Không chắc một lựa chọn có thuộc G/Q không: thuộc nếu người 
 
 1. Zero Secret Exposure; agent không tạo/xoay token nền tảng (ADR-0003); KHÔNG BAO GIỜ xoay khoá ký phát hành (D-06).
 2. Không tự sửa cấu hình quyền/hook/`CLAUDE.md` máy (`SECURITY_BASELINE` 12.9); hook hay bộ phân loại chặn ⇒ không lách.
-3. PR rơi nhóm DỪNG của `duyet-pr.py` (ADR-0014 2.3, ADR-0015) vẫn cần dòng `!` Approve của chủ dự án - đó là chữ ký kỹ thuật, không
+3. (Đã thay bởi ADR-0020, 04/12/2026: làn C tự gộp sau rà độc lập.) PR rơi nhóm DỪNG của `duyet-pr.py` (ADR-0014 2.3, ADR-0015) vẫn cần dòng `!` Approve của chủ dự án - đó là chữ ký kỹ thuật, không
    phải xin ý kiến: agent đã quyết xong nội dung, chỉ đưa dòng lệnh.
 4. Tên repo/org cũ bất khả xâm phạm; thao tác cần người (đăng nhập trình duyệt, 2FA, thanh toán).
 

@@ -41,7 +41,7 @@ remote     = github.com/tsumind-org/agent-kb  (PRIVATE)           # akb sync
 AKB_MIRROR = ${AKB_MIRROR:-/mnt/e/tsudev-sao-luu/agent-kb}      # akb mirror (rsync), bỏ qua khi ổ chưa gắn
 ```
 
-- Repo `tsudev-org/agent-kb` `MUST` giữ **Private** vĩnh viễn (chứa đường dẫn nội bộ, log). GitHub Free không có
+- Repo `tsumind-org/agent-kb` `MUST` giữ **Private** vĩnh viễn (chứa đường dẫn nội bộ, log). GitHub Free không có
   secret scanning cho repo private ⇒ cổng chặn bí mật ở máy: hook `.githooks/pre-commit` (`akb lint` L07 + gitleaks).
 - Mọi script/hướng dẫn đọc biến `AKB_ROOT`, không hard-code.
 - Khôi phục máy mới: `README.md` của repo `agent-kb`.
@@ -92,7 +92,7 @@ nhiều agent chạy song song; `akb new` sinh lại khi trùng.
 ```json
 {
   "schema_version": "1.1", "slug": "qulythuchi", "project_path": "~/projects/qulythuchi",
-  "remote": "tsudev-org/qulythuchi", "worktrees": [], "display_name": "Quly Thu Chi", "summary": "...",
+  "remote": "tsumind-org/qulythuchi", "worktrees": [], "display_name": "Quly Thu Chi", "summary": "...",
   "stack": ["flutter/dart", "cloudflare-workers"], "status": "active",
   "created_at": "2026-11-20T14:58:09+07:00", "last_updated_at": "2026-11-20T14:58:09+07:00",
   "counts": { "issues_open": 0, "issues_resolved": 0, "lessons": 0, "decisions": 0, "sessions": 0 },
@@ -198,6 +198,6 @@ Ghi file nguyên tử (tệp tạm + `rename`); thao tác chung (`_index`, git, 
 
 ## 11. Bảo mật
 
-- Kho là dữ liệu nhạy cảm cục bộ: chỉ remote private `tsudev-org/agent-kb`, không đồng bộ lên dịch vụ công khai khác.
+- Kho là dữ liệu nhạy cảm cục bộ: chỉ remote private `tsumind-org/agent-kb`, không đồng bộ lên dịch vụ công khai khác.
 - Không ghi dữ liệu thật của người dùng/công dân (đặc biệt repo UBND) - chỉ mô tả kỹ thuật.
 - L07 chạy trước mọi `reindex`/`sync`; hook `pre-commit` chặn lần nữa bằng gitleaks.

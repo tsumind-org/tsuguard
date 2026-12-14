@@ -1,4 +1,6 @@
-# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.7.0)
+# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.8.0)
+
+> **v2.8.0** (11/12/2026, bộ quy ước v13.84.0, phiếu KN-0053): mục 4.8 workflow dữ liệu định kỳ chỉ kiểm + mở issue; mẫu `templates/workflow-chi-kiem/`.
 
 > **v2.7.0** (03/12/2026, bộ quy ước v13.18.0, sự cố #239): mục 4.5 PR xếp chồng luôn đặt base `main`.
 
@@ -6,7 +8,7 @@
 > pre-push chạy test theo tệp đổi phải đối chiếu ref được đẩy với `HEAD`.
 >
 > **v2.5.0** (03/12/2026, bộ quy ước v13.8.0, ADR-0014, phiếu KN9): mục 4.5 - PR của máy chạm tệp nhạy cảm cũng tự Approve + gộp
-> (rà sâu, hậu kiểm STATE), chỉ nhóm DỪNG tối thiểu ADR-0014 2.3 chờ chủ dự án.
+> (rà sâu, hậu kiểm STATE), từ ADR-0020 (13.35.0) cả làn C (ký/updater, quyền workflow, CODEOWNERS, hook, cổng) cũng tự gộp sau rà độc lập.
 >
 > **v2.4.0** (03/12/2026, bộ quy ước v13.6.0, phiếu KN7): mục 4.5 làn A tự duyệt tệp nhạy cảm rủi ro thấp (ADR-0013); mục 4.7 khuôn
 > "CI PR <= 10 phút".
@@ -156,9 +158,9 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
   thoát 0) ⇒ agent tự làm trọn: đẩy nhánh, mở PR, chờ CI, Approve bằng `nguoi-duyet` khi đủ rào chắn ADR-0005 2.2, gộp bằng `agent`,
   tag/release/deploy theo quy trình repo - không hỏi lại chủ dự án. PR chạm tệp nhạy cảm (làn A hay B của ADR-0013) cũng tự Approve
   + gộp theo **ADR-0014**: check xanh, đọc toàn diff + rà sâu (làn B: quyền, trigger, action, ký/deploy, bí mật), kết luận ghi ở PR,
-  hậu kiểm một dòng `logs/STATE.md`. Chỉ **nhóm DỪNG tối thiểu** (ADR-0014 2.3: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
-  `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, làm yếu bảo mật chưa có ADR) chờ chủ dự án.
-  PR/deploy của tài khoản ngoài máy (`--pr` thoát 1) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
+  hậu kiểm một dòng `logs/STATE.md`. **Làn C** (ADR-0020: ký/updater, thêm/nới `permissions`/bí mật/`environment`/
+  `pull_request_target`, action bên thứ ba mới, `CODEOWNERS`/ruleset, hook, cổng) tự gộp qua `duyet-pr.py --gop` khi có thêm kết luận rà độc lập
+  của subagent opus; làm yếu bảo mật vẫn cần ADR trước. PR/deploy của tài khoản ngoài máy (`duyet-pr.py` thoát 4) ⇒ không Approve/gộp/deploy, báo chủ dự án NGAY kèm gợi ý theo mẫu 6.3.1 điểm 5.
 - **Thứ tự gộp** (v2.6.0, ADR-0014 2.4.1): repo có check ghim lượt duyệt theo head SHA + nhánh `strict` ⇒ PR cần người duyệt gộp CUỐI:
   gộp mọi PR khác → `gh pr update-branch` → CI xanh → Approve → chạy lại riêng check ghim duyệt nếu đỏ → gộp ngay, không gộp xen giữa.
 - **PR xếp chồng** (v2.7.0): nhánh làm tiếp trên nhánh của PR chưa gộp ⇒ mở PR với base **`main`** (ghi "Xếp sau #n" trong mô tả), KHÔNG
@@ -215,6 +217,20 @@ không chạm quyền/bí mật/action mới.
 5. **`format`/lint tách job song song** với build, không nối đuôi.
 6. **`concurrency: { group: <workflow>-${{ github.ref }}, cancel-in-progress: true }`** cho PR (không đặt cho workflow phát hành/deploy).
 7. `timeout-minutes` cho mọi job (mặc định 360 phút giữ runner treo); đo trước/sau bằng `gh run view --json jobs` ghi vào mô tả PR.
+
+### 4.8. Workflow dữ liệu định kỳ: CHỈ KIỂM + mở issue, không để bot commit + mở PR (`MUST`, v2.8.0 - phiếu KN-0053)
+
+Áp cho mọi job định kỳ hay thủ công có thể đổi tệp trong repo (chụp số liệu GitHub của trang bản quyền BQ1, bản kê, danh sách phụ thuộc...).
+
+1. **`MUST NOT`** để job tự commit bằng `github-actions[bot]` rồi đẩy nhánh/mở PR: commit đó không qua cổng "chỉ duyệt PR của tài khoản máy"
+   (`duyet-pr.py` trả `NGOÀI-MÁY`, ADR-0004/0005), và repo thường tắt "Allow GitHub Actions to create and approve pull requests" - PR
+   tuần nào cũng kẹt, cách duy nhất để gộp là nới cổng ⇒ hạ bảo mật.
+2. **Khuôn đúng**: job chạy lệnh `--check` chỉ đọc (mã 0 khớp, **3 lệch**, khác = lỗi mạng/API ⇒ job đỏ, KHÔNG mở issue nhầm); lệch ⇒ mở hoặc
+   cập nhật issue có nhãn riêng. Quyền job chỉ `contents: read` + `issues: write`; không token trong URL push.
+3. Agent thấy issue mở ⇒ chạy lệnh cập nhật trên máy, commit bằng danh tính máy, PR qua `duyet-pr.py`; gộp xong đóng issue.
+4. Thân issue chỉ gồm số liệu + login đã lọc (`[A-Za-z0-9-]`), không chứa tên hiển thị người khác đặt (tránh @mention hàng loạt).
+5. Chạy `workflow_dispatch` NGAY sau khi gộp workflow mới và thử cả nhánh lệch: lỗi thiết kế loại này chỉ lộ ở lần đổi dữ liệu đầu tiên.
+6. Mẫu: [`templates/workflow-chi-kiem/chi-kiem-mo-issue.yml`](../templates/workflow-chi-kiem/chi-kiem-mo-issue.yml) (gốc: lotus-share #169).
 
 ## 5. Phát hành
 

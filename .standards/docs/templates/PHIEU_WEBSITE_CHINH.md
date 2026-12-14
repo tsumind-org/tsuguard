@@ -30,7 +30,8 @@
 | --- | --- | --- | --- |
 | Windows | Có trên Windows / sắp có | | `.exe` (link Release), `winget install <id>`, `scoop install <tên>` |
 | Android | Sắp có / có | | Google Play / tệp ký |
-| Linux, macOS, iOS | Tạm dừng phát triển | - | - |
+
+Chỉ ghi nền tảng đang phát triển; KHÔNG thêm dòng Linux/macOS/iOS đã dừng (`PRODUCT_POLICY.md` 5.1 điểm 4a).
 
 ## 3. Việc cần làm trên `tsumind.com`
 

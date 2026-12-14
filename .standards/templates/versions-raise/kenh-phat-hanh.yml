@@ -1,0 +1,46 @@
+name: Kenh phat hanh
+
+# Mẫu bộ quy ước (templates/versions-raise, APP_INTEGRITY.md mục 2.1.3, KN-0050): nâng `latest` từng kênh trên bản kê phiên bản
+# tsumind.com CHỈ khi kênh đã có bản để tải. Chép nguyên vào .github/workflows/kenh-phat-hanh.yml; cấu hình nằm ở app-integrity.json
+# ("product", "channels", "version_raise"). Bù cho job nang-latest của release.yml khi lượt đó lỗi, và nâng scoop/winget khi bucket/
+# winget-pkgs có bản sau. Chạy lại bao nhiêu lần cũng an toàn (bản kê đã đủ thì bỏ qua, không gọi máy chủ).
+# Lưu ý: Release do GITHUB_TOKEN xuất bản KHÔNG kích hoạt sự kiện `release` ⇒ release.yml phải có job nang-latest riêng (mẫu cùng thư mục).
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '17 */6 * * *' # mỗi 6 giờ, phút 17 tránh giờ cao điểm
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Bản chính thức YY.M.DDNN (bỏ trống = Release mới nhất)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kenh-phat-hanh
+  cancel-in-progress: false
+
+jobs:
+  nang:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30 # 3 kênh × (3 lần thử lại × 120 giây + chờ HTTP)
+    environment: versions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nâng latest các kênh đã có bản
+        env:
+          TSU_VERSIONS_TOKEN: ${{ secrets.TSU_VERSIONS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          v="${INPUT_VERSION:-${TAG#v}}"
+          python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version "${v:-tu-release}" | tee -a "$GITHUB_STEP_SUMMARY"

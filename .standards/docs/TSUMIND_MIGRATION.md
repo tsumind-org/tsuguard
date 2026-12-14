@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản | 1.3 (bộ quy ước `v11.1.1`: mục 0.6.4 TM7U). 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
+| Phiên bản | 1.5 (bộ quy ước `v13.70.0`, KN-0049: mục 0.5.1 hàng Flutter Windows - bước chép theo nơi dữ liệu THẬT nằm). 1.4 (bộ quy ước `v13.65.0`: D-07/P5-T03 theo ADR-0029). 1.3 (bộ quy ước `v11.1.1`: mục 0.6.4 TM7U). 1.2 (bộ quy ước `v10.11.0`: mục 0.5.1 DL1). 1.1 - bộ quy ước `v10.0.0` |
 | Ngày lập | 2026-11-27 |
 | Chủ sở hữu | Nguyễn Trang Tình Sử (An Giang, Việt Nam) |
 | Phạm vi | Tên miền `tsumind.com` (Cloudflare) + chuyển đổi toàn bộ hệ sinh thái TsuDEV → TsuMIND |
@@ -14,6 +14,9 @@
 > **Cách dùng tài liệu này:** đọc hết Phần 0-3 trước khi làm bất cứ việc gì. Sau đó thực hiện Phần 4 (cấu hình tên miền) và Phần 5 (kế hoạch chuyển đổi) theo đúng thứ tự phụ thuộc. Mỗi task có mã (ví dụ `P1-T03`) để báo cáo và theo dõi.
 
 ---
+
+> **04/12/2026 (chủ dự án)**: chưa có người dùng thật nào cài sản phẩm ⇒ đổi thẳng, không cần bản cầu nối hay thời gian chạy song song.
+> `NAMING_CONVENTION.md` mục 21 thắng phần cầu nối trong tài liệu này.
 
 ## Mục lục
 
@@ -157,7 +160,7 @@ nào bắt (test chạy trên thư mục tạm); bắt được trước phát h
 
 | Nền tảng | Định danh ngầm quyết định nơi lưu | Đổi được không |
 |---|---|---|
-| Flutter Windows | `CompanyName` + `ProductName` trong `Runner.rc` (path_provider, shared_preferences, flutter_secure_storage_windows) | Được, `MUST` kèm bước chép lần chạy đầu có test (mẫu qulythuchi `legacy_dir_native.dart`) |
+| Flutter Windows | `CompanyName` + `ProductName` trong `Runner.rc` (path_provider, shared_preferences, flutter_secure_storage_windows) | Được. Đọc mã trước: app thật sự lưu ở `%APPDATA%\<CompanyName>\...` (qua path_provider...) ⇒ `MUST` kèm bước chép lần chạy đầu có test (mẫu qulythuchi `legacy_dir_native.dart`). App tự dựng đường dẫn (vd. Lotus Share `%APPDATA%\Lotus Share`) ⇒ đổi `CompanyName` không mất dữ liệu, NHƯNG dữ liệu vẫn `MUST` chép sang `%APPDATA%\TsuMIND\<Sp>` theo `INSTALL_LOCATIONS.md` mục 6 (KN-0049: "không mất dữ liệu" chưa đủ, còn phải đúng vị trí chuẩn) |
 | Flutter Linux | `APPLICATION_ID` (CMake): `~/.local/share/<id>` + libsecret `account=<id>.secureStorage` biên dịch cứng | `SHOULD` GIỮ (chuyển khoá cần mã native) |
 | macOS (sandbox) | Bundle ID ⇒ container riêng | GIỮ, trừ khi có đường khôi phục (đồng bộ/xuất-nhập `.tsubak`) |
 | Android | `applicationId` | = app mới, không chuyển dữ liệu trên máy (theo bảng trên) |
@@ -356,7 +359,7 @@ Hoàn thành Phase 0 khi chủ sở hữu xác nhận bản kiểm kê (cổng p
 | D-04 | Tên miền chính: `tsumind.com`. Tên miền `tsudev.com` giữ lại để redirect lâu dài |
 | D-05 | Chỉ dùng subdomain **một cấp** (để Universal SSL miễn phí bao phủ) |
 | D-06 | Không xoay khóa ký Ed25519 cùng thời điểm đổi tên. Dùng chiến lược liên tục khóa (key continuity), xem P7 |
-| D-07 | Không đổi tên tài nguyên nội bộ có trạng thái (D1, KV, R2, Durable Objects) nếu không có migration an toàn. Ưu tiên đổi tên hiển thị, route, domain trước |
+| D-07 | Không đổi tên tài nguyên nội bộ có trạng thái (D1, KV, R2, Durable Objects) nếu không có migration an toàn. Ưu tiên đổi tên hiển thị, route, domain trước. Đổi tên Worker/Pages/Render: theo [ADR-0029](adr/0029-doi-ten-tai-nguyen-nen-tang.md) |
 
 ### 2.2. Bảng ánh xạ tên (Naming Map)
 
@@ -670,7 +673,7 @@ Thực hiện toàn bộ **Phần A (A1-A8)**. Mã task `P1-T01` … `P1-T40`.
 |---|---|---|---|
 | P5-T01 | Với mỗi Worker/Pages: thêm **custom domain** `*.tsumind.com` song song với domain cũ | Cấu hình | Gỡ domain mới |
 | P5-T02 | Cập nhật biến môi trường/binding chứa URL, origin, issuer | PR + deploy | Hoàn nguyên |
-| P5-T03 | Với Worker cần đổi tên (nếu có ADR cho phép): quy trình `deploy bản mới → chuyển custom domain/route/cron → sao chép secrets (qua quy trình an toàn của chủ sở hữu) → kiểm thử → gỡ bản cũ ở Phase 11`. Với Durable Objects dùng **migration** chính thức, không xóa lớp | ADR + runbook | Giữ Worker cũ phục vụ |
+| P5-T03 | Với Worker cần đổi tên (ADR cho phép: [ADR-0029](adr/0029-doi-ten-tai-nguyen-nen-tang.md) mục 2.2 - sổ tay Worker/Pages/Render, kiểm kê + phiếu con mục 5): quy trình `deploy bản mới → chuyển custom domain/route/cron → đặt lại secrets từ nguồn qua tsu-kv/stdin, không đọc ra - loại được/không được xoay theo ADR-0029 mục 2.2 → kiểm thử → gỡ bản cũ ở Phase 11`. Với Durable Objects dùng **migration** chính thức, không xóa lớp | ADR + runbook | Giữ Worker cũ phục vụ |
 | P5-T04 | **R2:** thêm custom domain `cdn.tsumind.com`; giữ bucket và domain cũ; cập nhật URL tài nguyên trong ứng dụng; không đổi tên bucket (R2 không đổi tên trực tiếp, cần sao chép dữ liệu - chỉ làm nếu thật sự cần, ADR + G5) | Cấu hình | Giữ domain cũ |
 | P5-T05 | **D1/KV:** không đổi tên; cập nhật dữ liệu chứa URL cũ bằng script migration có thể đảo ngược (sao lưu trước) | Migration + bản sao lưu | Khôi phục từ bản sao lưu |
 | P5-T06 | **Cron Workers** (ví dụ `tsudev-newsroom-cron`): kiểm tra URL nguồn/đích trong code, thông báo, user-agent, nội dung bài viết chứa domain cũ | PR | Hoàn nguyên |
@@ -832,7 +835,7 @@ Mọi repo thuộc `tsumind-org` phải đạt bộ tiêu chuẩn này (agent ki
 | RK-02 | Phiên/cookie không dùng chung giữa hai domain | Trung bình | P3-T04, thông báo, đăng nhập lại có hướng dẫn | P3 |
 | RK-03 | Đổi issuer làm token cũ không hợp lệ | Cao | Chấp nhận đa issuer (P3-T03) | P3 |
 | RK-04 | Ứng dụng cũ không nhận được bản cập nhật sau đổi domain | Cao | Bản bridge (P4-T06), giữ nguồn cập nhật cũ | P4 |
-| RK-05 | Đổi tên Worker làm mất secret/Durable Object | Cao | D-07, P5-T03 | P5 |
+| RK-05 | Đổi tên Worker làm mất secret/Durable Object | Cao | D-07, P5-T03, ADR-0029 | P5 |
 | RK-06 | Tên org GitHub cũ bị chiếm | Cao | P6-T05 | P6 |
 | RK-07 | Người dùng không tin bản phát hành mới (nghi giả mạo) | Cao | Key continuity (P7-T03), kênh công bố nhiều nơi | P7 |
 | RK-08 | Người dùng winget/APT/Brew không nhận cập nhật | Cao | P8-T03, P8-T06, P8-T07 | P8 |

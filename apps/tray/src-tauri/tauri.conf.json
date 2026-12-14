@@ -42,7 +42,33 @@
     }
   },
   "bundle": {
-    "active": false,
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png"]
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "TsuMIND",
+    "copyright": "© TsuMIND",
+    "shortDescription": "Tsu Guard - chặn lộ bí mật khi làm việc với Git và AI",
+    "longDescription": "Tsu Guard chạy ngầm trên máy bạn, chặn bí mật (khoá, token, mật khẩu) trước khi lộ qua commit, đẩy mã, tệp .env hay lời nhắc gửi cho AI. Mọi dữ liệu ở lại trên thiết bị.",
+    "category": "DeveloperTool",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "startMenuFolder": "TsuMIND",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/nsis-header.bmp",
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "languages": [
+          "Vietnamese"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }

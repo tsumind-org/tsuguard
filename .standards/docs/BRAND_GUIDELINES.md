@@ -194,8 +194,8 @@ Agent không làm thay các bước pháp lý; chỉ chuẩn bị tài liệu kh
 | Android | Adaptive icon 108dp, vùng an toàn 66dp: nền `android-adaptive-background-1024.png` (Midnight Navy), trước `android-adaptive-foreground-1024.png` (cú); themed icon `android-adaptive-monochrome-1024.png`; ảnh cửa hàng `google-play-icon-512.png` |
 | iOS | 1024x1024 vuông, không trong suốt, không tự bo góc (`app-icon/tsumind-app-icon-1024.png`) |
 
-**Sản phẩm con:** giữ logo riêng ([`BRAND_ASSETS.md`](BRAND_ASSETS.md) mục 15) và bản sắc màu riêng
-(`tokens/products/<id>.json`); nối về nhà chung bằng khối "Thuộc hệ sinh thái TsuMIND"
+**Sản phẩm con:** giữ logo riêng ([`BRAND_ASSETS.md`](BRAND_ASSETS.md) mục 15) và lớp màu khai ở
+`tokens/products/<id>.json` (được trùng sản phẩm khác, ADR-0033); nối về nhà chung bằng khối "Thuộc hệ sinh thái TsuMIND"
 ([`ECOSYSTEM_IDENTITY.md`](ECOSYSTEM_IDENTITY.md) mục 4.4). Tên sản phẩm theo [`NAMING_CONVENTION.md`](NAMING_CONVENTION.md)
 mục 3.4. Khung huy hiệu chung cho icon sản phẩm con (Sổ tay mục 8) là việc thiết kế sau, cần chủ dự án duyệt từng icon.
 

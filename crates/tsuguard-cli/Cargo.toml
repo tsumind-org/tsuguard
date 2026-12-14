@@ -20,6 +20,10 @@ tsubak = { git = "https://github.com/tsumind-org/tsulink", rev = "3bfd5c5031c67f
 ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "platform-verifier", "win-system-proxy"] }
 zeroize = "1.9.2"
 
+# Windows: nhúng biểu tượng + tài nguyên phiên bản vào tsuguard.exe (build.rs; PLAN PB3).
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
 [lints]
 workspace = true
 

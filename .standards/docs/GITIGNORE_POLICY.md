@@ -6,7 +6,7 @@
 ## 1. Nguồn chân lý
 
 Bản chuẩn nằm tại `templates/gitignore/base.gitignore` của repo
-`tsudev-standards`. Mọi repo con `MUST` chứa **toàn bộ** nội dung bản chuẩn.
+`tsumind-standards`. Mọi repo con `MUST` chứa **toàn bộ** nội dung bản chuẩn.
 
 - **Được phép THÊM** dòng cho nhu cầu riêng của repo.
 - **KHÔNG được phép XÓA BỚT** dòng nào của bản chuẩn. Muốn bỏ một dòng thì phải

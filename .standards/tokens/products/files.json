@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "files",
   "name": "TsuFiles",
-  "repo": "tsudev-org/tsufiles",
+  "repo": "tsumind-org/tsufiles",
   "seed": {
     "hex": "#8339FA",
     "source": "assets/brand/source/tsufiles-1.webp",
@@ -29,7 +29,11 @@
       "accent": "#5E28B5",
       "glow": "rgba(124, 58, 237, 0.1)",
       "icon-info": "#6D28D9",
-      "icon-nav": "#5B21B6"
+      "icon-nav": "#5B21B6",
+      "primary-from": "#7C3AED",
+      "primary-to": "#5B21B6",
+      "primary-shadow": "rgba(124, 58, 237, 0.26)",
+      "highlight": "#5E28B5"
     },
     "dark": {
       "text-link": "#C4A1FF",
@@ -41,7 +45,11 @@
       "accent": "#D8B4FC",
       "glow": "rgba(169, 112, 255, 0.16)",
       "icon-info": "#C4A1FF",
-      "icon-nav": "#D8B4FC"
+      "icon-nav": "#D8B4FC",
+      "primary-from": "#BB8CFF",
+      "primary-to": "#A970FF",
+      "primary-shadow": "rgba(169, 112, 255, 0.26)",
+      "highlight": "#D8B4FC"
     }
   }
 }

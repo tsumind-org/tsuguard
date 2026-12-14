@@ -20,6 +20,7 @@ tauri-plugin-dialog = "2.8"
 tauri-plugin-opener = "2.7"
 tsuguard-agent = { path = "../../../crates/tsuguard-agent" }
 tsuguard-core = { path = "../../../crates/tsuguard-core" }
+url = "2"
 zeroize = "1.9"
 
 # Windows: đọc ngôn ngữ hệ thống + chế độ tương phản cao từ registry bằng API an toàn (không `unsafe` trong khay).

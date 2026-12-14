@@ -8,6 +8,7 @@ import {
   formatDateTime,
   severityOf,
 } from "./format";
+import { AboutDialog, SUPPORT_URL, SupportDialog, useExternalLink } from "./External";
 import { ExportDialog, LockModal } from "./Gate";
 import type { Alert, ConsentState, GateState, Status } from "./types";
 
@@ -200,15 +201,32 @@ export function App({ api }: { api: Api }) {
     [api, notify, refresh],
   );
 
+  const external = useExternalLink(
+    api,
+    useCallback((text: string) => notify("danger", text), [notify]),
+  );
+  const askExternal = external.ask;
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+
   const openGuide = useCallback(
     async (provider: string) => {
       try {
-        await api.openGuide(provider);
+        const url = await api.guideUrl(provider);
+        if (!(await askExternal("trang thu hồi khoá", url))) notify("danger", "Liên kết không nằm trong danh sách được phép.");
       } catch (error) {
         notify("danger", errorText(error));
       }
     },
-    [api, notify],
+    [api, askExternal, notify],
+  );
+  const openFromLock = useCallback(
+    (dich: string, url: string) => {
+      void askExternal(dich, url).then((ok) => {
+        if (!ok) notify("danger", "Liên kết không nằm trong danh sách được phép.");
+      });
+    },
+    [askExternal, notify],
   );
 
   return (
@@ -235,6 +253,9 @@ export function App({ api }: { api: Api }) {
           </label>
           <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>
             Làm mới
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setAboutOpen(true)}>
+            Giới thiệu
           </button>
         </div>
       </header>
@@ -386,7 +407,25 @@ export function App({ api }: { api: Api }) {
         <ExportDialog api={api} lang="vi" windows={gate?.windows ?? false} onClose={() => setExportOpen(false)} />
       )}
 
-      {gate?.gate === "update_required" && gate.lock && <LockModal gate={gate} lock={gate.lock} api={api} />}
+      {gate?.gate === "update_required" && gate.lock && <LockModal gate={gate} lock={gate.lock} api={api} onExternal={openFromLock} />}
+
+      {aboutOpen && (
+        <AboutDialog
+          onClose={() => setAboutOpen(false)}
+          onSupport={() => setSupportOpen(true)}
+        />
+      )}
+      {supportOpen && (
+        <SupportDialog
+          onClose={() => setSupportOpen(false)}
+          onOpenPage={() => {
+            void askExternal("trang ủng hộ", SUPPORT_URL).then((ok) => {
+              if (!ok) notify("danger", "Liên kết không nằm trong danh sách được phép.");
+            });
+          }}
+        />
+      )}
+      {external.node}
 
       <div className="toasts" role="status" aria-live="polite">
         {notices.map((n) => (

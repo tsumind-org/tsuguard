@@ -116,4 +116,7 @@ Trạng thái: `chưa` / `đang soạn` / `đã nộp <ngày>` / `đạt <mức>
 | `tsudisk` | 16949 | passing |
 | `tsusync` | 16955 | passing |
 | `sound-db` | 16974 | passing |
+| `homebrew-tap` | 17470 | passing |
+| `linux-packages` | 17474 | passing (04/12/2026) |
+| `scoop-bucket` | 17475 | passing (04/12/2026) |
 | `tsumind-standards` | 17429 | passing (03/12/2026, `docs/certification/openssf-best-practices.md`) |

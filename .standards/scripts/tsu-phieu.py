@@ -196,8 +196,15 @@ def so_lon_nhat_quet(loai: str) -> int:
     return best
 
 
-def cap_so(so: So, loai: str) -> str:
-    best = 0
+def so_lon_nhat_git(root: Path, loai: str) -> int:
+    """LO-0019: tệp phiếu chỉ nằm ở nhánh khác (chưa có trong cây làm việc) - quét tên tệp `logs/handover` trên MỌI ref của repo nhận."""
+    rx = re.compile(rf"(?<![A-Za-z0-9]){re.escape(loai)}-(\d{{4,}})(?![0-9])")
+    out = git(root, "log", "--all", "--format=", "--name-only", "--", "logs/handover")
+    return max((int(m.group(1)) for d in out.splitlines() for m in rx.finditer(os.path.basename(d))), default=0)
+
+
+def cap_so(so: So, loai: str, root: Path | None = None) -> str:
+    best = so_lon_nhat_git(root, loai) if root else 0
     for r in so.dong():
         m = MA_RE.match(r["ma"]) if r["kieu"] in ("cap", "bidanh") else None
         if m and m.group("loai") == loai and m.group("so").isdigit():
@@ -303,13 +310,13 @@ def lenh_moi(a: argparse.Namespace) -> int:
     ngay = dt.date.today().strftime("%Y%m%d")
     if a.xem_truoc:
         with So() as so:
-            ma = cap_so(so, loai)
+            ma = cap_so(so, loai, root)
         print(ma)
         print(f"{root}/logs/handover/{ngay}_{ma}_{a.chu_de}.md")
         print("XEM TRƯỚC - chưa ghi sổ; mã có thể đổi nếu phiên khác cấp trước.", file=sys.stderr)
         return 0
     with So() as so:
-        ma = cap_so(so, loai)
+        ma = cap_so(so, loai, root)
         ten = f"{ngay}_{ma}_{a.chu_de}.md"
         so.ghi(kieu="cap", ma=ma, ngay=dt.date.today().isoformat(), repo=ten_repo(root),
                duong_dan=f"logs/handover/{ten}", chu_de=a.chu_de)
@@ -317,7 +324,8 @@ def lenh_moi(a: argparse.Namespace) -> int:
             so.ghi(kieu="cap", ma=f"{ma}.{c}", ngay=dt.date.today().isoformat(), repo=c,
                    duong_dan=f"logs/handover/{ngay}_{ma}.{c}_{a.chu_de}.md", chu_de=a.chu_de, ghi_chu=f"con của {ma}")
     print(ma)
-    print(f"logs/handover/{ten}")
+    # In đường dẫn tuyệt đối (như --xem-truoc): bên gọi chạy ở repo khác không ghi nhầm vào thư mục hiện tại (HD-0090).
+    print(thu_muc_phieu(root) / ten)
     for c in con:
         print(f"{c}: logs/handover/{ngay}_{ma}.{c}_{a.chu_de}.md")
     if not a.tao:
@@ -388,7 +396,7 @@ def lenh_chinh_thuc(a: argparse.Namespace) -> int:
         loi(f"chủ đề '{cd}': " + "; ".join(ly_do))
     ngay = dt.date.today().strftime("%Y%m%d")
     with So() as so:
-        ma = cap_so(so, loai) + (f".{con}" if con else "")
+        ma = cap_so(so, loai, root) + (f".{con}" if con else "")
         moi = f.with_name(f"{ngay}_{ma}_{cd}.md")
         so.ghi(kieu="cap", ma=ma, ngay=dt.date.today().isoformat(), repo=ten_repo(root),
                duong_dan=str(moi.relative_to(root)), chu_de=cd)
@@ -400,9 +408,37 @@ def lenh_chinh_thuc(a: argparse.Namespace) -> int:
     return 0
 
 
+def bi_danh_trung(a: argparse.Namespace, root: Path, cu: str, loai: str) -> int:
+    """LO-0019: mã khuôn mới bị trùng trong một repo ⇒ phiếu ĐẾN SAU (`--sua <tệp>`) nhận mã mới: đổi tên tệp, dòng **Mã phiếu**,
+    thêm dòng ghi chú, ghi sổ `bidanh`. Phiếu đến trước (thường đã ĐÓNG, đã được tham chiếu) giữ mã."""
+    if not a.sua:
+        loi(f"mã khuôn mới trùng: chỉ rõ tệp phiếu ĐẾN SAU bằng --sua <tệp> (tệp đó đổi mã; phiếu đến trước giữ {cu})")
+    f = Path(a.sua).resolve()
+    if not f.is_file() or f"_{cu}_" not in f.name or f.parent != thu_muc_phieu(root).resolve():
+        loi(f"--sua phải là tệp `*_{cu}_*.md` trong {thu_muc_phieu(root)}")
+    if sum(1 for p in cac_phieu(root) if f"_{cu}_" in p.name) < 2:
+        loi(f"{cu} không trùng trong {thu_muc_phieu(root)} - không cần đổi mã")
+    with So() as so:
+        ma = cap_so(so, loai, root)
+        moi = f.with_name(f.name.replace(f"_{cu}_", f"_{ma}_", 1))
+        so.ghi(kieu="bidanh", ma=ma, ngay=dt.date.today().isoformat(), repo=ten_repo(root),
+               duong_dan=str(moi.relative_to(root.resolve())), ghi_chu=f"thay {cu} (trùng)")
+    txt = dat_dong_ma(f.read_text(encoding="utf-8"), ma)
+    lines = txt.splitlines(keepends=True)
+    i = 1 if lines and lines[0].startswith("#") else 0
+    lines.insert(i, f"\n> **Mã mới (ADR-0017, LO-0019)**: {ma} - thay mã trùng `{cu}`; gọi phiếu này bằng {ma}.\n")
+    f.write_text("".join(lines), encoding="utf-8")
+    doi_ten(root.resolve(), f, moi)
+    print(f"{cu} ⇒ {ma}: {moi.name}")
+    return 0
+
+
 def lenh_bi_danh(a: argparse.Namespace) -> int:
     root = goc_repo(a.repo)
     cu = a.ma_cu
+    m_moi = MA_RE.match(cu)
+    if m_moi and m_moi.group("so").isdigit() and not m_moi.group("con"):
+        return bi_danh_trung(a, root, cu, m_moi.group("loai"))
     if not re.fullmatch(r"[A-Za-z0-9]+(?:@\d{8})?", cu):
         loi("mã cũ phải dạng khuôn cũ, vd. LO1 hoặc LO1@20261203 (kèm ngày khi trùng)")
     loai = (a.loai or re.sub(r"\d.*$", "", cu)).upper()
@@ -413,7 +449,7 @@ def lenh_bi_danh(a: argparse.Namespace) -> int:
             if r["kieu"] == "bidanh" and r["ghi_chu"] == f"thay {cu}" and r["repo"] == ten_repo(root):
                 print(f"{cu} đã có bí danh {r['ma']}")
                 return 0
-        ma = cap_so(so, loai)
+        ma = cap_so(so, loai, root)
         so.ghi(kieu="bidanh", ma=ma, ngay=dt.date.today().isoformat(), repo=ten_repo(root),
                duong_dan=a.sua or "", ghi_chu=f"thay {cu}")
     if a.sua:

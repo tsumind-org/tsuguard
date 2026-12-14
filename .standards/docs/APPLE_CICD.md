@@ -7,9 +7,9 @@
 | Mục | Giá trị |
 | :-- | :-- |
 | **Phiên bản** | 1.1.0 - bộ quy ước v6.3.0 (25/11/2026): thêm mục 3.1 giai đoạn chuyển tiếp tới khi có Apple Developer Program (dự kiến 02/2027) |
-| **Hợp nhất từ** | (1) "Quy trình chuẩn hoá Cloud CI/CD Apple cho AI Agent" v2.0; (2) `TSUDEV_Apple_CICD_SOP_v3.md` v3.0; (3) "Đặc tả triển khai đa nền tảng Apple miễn phí & mã nguồn mở" v3.0 - đối chiếu với bộ quy ước **tsudev-standards v6.1.0** và mã thật trong `~/projects/*` |
+| **Hợp nhất từ** | (1) "Quy trình chuẩn hoá Cloud CI/CD Apple cho AI Agent" v2.0; (2) `TSUDEV_Apple_CICD_SOP_v3.md` v3.0; (3) "Đặc tả triển khai đa nền tảng Apple miễn phí & mã nguồn mở" v3.0 - đối chiếu với bộ quy ước **tsumind-standards v6.1.0** và mã thật trong `~/projects/*` |
 | **Thay thế** | Ba tài liệu trên (không đưa vào repo). Khác nhau ⇒ theo tài liệu này (lý do ở mục 2) |
-| **Tệp đi kèm** | `scripts/apple/setup_apple_signing.sh`, `scripts/apple/apple-apps.tsv`, `templates/apple/apple-testflight.yml` (tệp gọi), `templates/apple/apple-ios-testflight.reusable.yml` (bản sao để đọc; bản chạy ở `tsudev-org/.github`) |
+| **Tệp đi kèm** | `scripts/apple/setup_apple_signing.sh`, `scripts/apple/apple-apps.tsv`, `templates/apple/apple-testflight.yml` (tệp gọi), `templates/apple/apple-ios-testflight.reusable.yml` (bản sao để đọc; bản chạy ở `tsumind-org/.github`) |
 | **Đối tượng** | Lập trình viên và agent (Claude Code...) chạy trên Ubuntu/WSL2 của máy Windows; **không cần Mac** |
 | **Đích** | Mã ở `~/projects/<repo>` → GitHub → GitHub Actions macOS → ký "Apple Distribution" → **TestFlight / App Store Connect**; macOS → Developer ID + công chứng (notarize) |
 | **Đã kiểm chứng** | Mục 17: script chạy thật với máy chủ App Store Connect giả lập (JWT ES256, cấp chứng chỉ, `.p12`), YAML + `bash -n` mọi khối lệnh, logic phiên bản. **Chưa chạy trên tài khoản Apple thật** ⇒ Pilot (mục 10, Phase 3) là cổng bắt buộc |
@@ -36,7 +36,7 @@ Phụ lục A (website/PWA trên Safari) · B (Codemagic, Xcode Cloud) · C (l�
 | R2 | Kho khoá `~/.config/tsudev/keys/apple/` (chmod 700) nằm **ngoài** mọi repo git; script tự chặn nếu nằm trong `~/projects`. |
 | R3 | Không `git push --force`; không xoá nhánh/nhãn/secret; không **thu hồi (revoke)** chứng chỉ hay khoá API nếu chủ dự án chưa nói rõ. |
 | R4 | **Ghim** mọi thứ: Xcode theo phiên bản ổn định (`Xcode_26.6`, không "mới nhất", chặn beta/RC); Flutter theo nhãn + commit; GitHub Action theo **SHA đầy đủ** (`SECURITY_BASELINE`). Cấm `macos-latest`, `@v4`, `subosito/flutter-action` kênh `stable`. |
-| R5 | Bundle ID = `applicationId` Android = `com.tsudev.<ma>` (phần mở rộng: `com.tsudev.<ma>.<Ten>`), **không bao giờ đổi** sau lần nộp đầu (`STORE_SUBMISSION` 1.1). Không đoán: lấy từ `project.pbxproj`, chủ dự án xác nhận. |
+| R5 | Bundle ID = `applicationId` Android = `com.tsumind.<ma>` (phần mở rộng: `com.tsumind.<ma>.<Ten>`), **không bao giờ đổi** sau lần nộp đầu (`STORE_SUBMISSION` 1.1). Không đoán: lấy từ `project.pbxproj`, chủ dự án xác nhận. |
 | R6 | iOS chỉ phân phối qua **App Store / TestFlight**. `MUST NOT` đăng `.ipa` lên Release, AltStore/SideStore source, dịch vụ "ký IPA", chứng chỉ doanh nghiệp, ad-hoc cho người khác (`DISTRIBUTION_TRUST` 1.4, `PRODUCT_POLICY` 2.1). |
 | R7 | Hàng loạt luôn theo `--dry-run` → **Pilot 1 repo** → đợt ≤ 3 repo. |
 | R8 | Repo đang có phiên Claude khác (`ListAgents`) ⇒ **không sửa hộ**: viết phiếu vào `logs/handover/` của repo đó + `SendMessage`. Không đụng repo UBND/xanuicam, b4djl1h-cmdb, mieubathuong. Không tạo/đổi tên repo thành tên cũ bị cấm trong `~/.claude/CLAUDE.md`. |
@@ -55,7 +55,7 @@ Phụ lục A (website/PWA trên Safari) · B (Codemagic, Xcode Cloud) · C (l�
 | # | Tài liệu cũ nói | Vấn đề | Quyết định trong 4.0.0 |
 | :-: | :-- | :-- | :-- |
 | X1 | (3) "Tier 1": `.ipa` không ký + kho AltStore/SideStore `apps.json` cho cộng đồng | Trái `DISTRIBUTION_TRUST` 1.4 + `PRODUCT_POLICY` 2.1 (cấm phân phối IPA ngoài App Store); bản ký Apple ID miễn phí hết hạn 7 ngày, tối đa 3 app, không có quyền đặc biệt (multicast) | **Bỏ.** `.ipa` không ký chỉ là artifact CI 14 ngày để chủ dự án tự ký cho máy mình (đã có ở `apple.yml`) |
-| X2 | (3) Bundle ID `com.tsudev.<category>.<slug>` | Khác ID đang dùng (`com.tsudev.qulythuchi`...) và quy tắc "trùng applicationId, không đổi" | **Bỏ.** Giữ `com.tsudev.<ma>` (R5) |
+| X2 | (3) Bundle ID `com.tsumind.<category>.<slug>` | Khác ID đang dùng (`com.tsumind.qulythuchi`...) và quy tắc "trùng applicationId, không đổi" | **Bỏ.** Giữ `com.tsumind.<ma>` (R5) |
 | X3 | (1)(2) Secret `APP_STORE_CONNECT_*`, `CERTIFICATE_*`, `APPLE_TEAM_ID` secret | Hệ đã có tên khác, đang dùng ở `lotus-share` (`tools/day-khoa-apple.sh`, `release-lotus.yml`) | **Giữ tên của hệ**: secret `APPLE_DIST_P12_BASE64`, `APPLE_DEVID_P12_BASE64`, `APPLE_P12_PASSWORD`, `APPLE_ASC_KEY_P8_BASE64`; biến `APPLE_TEAM_ID` (repo), `APPLE_ASC_KEY_ID`, `APPLE_ASC_ISSUER_ID` (environment) |
 | X4 | (1)(3) `macos-latest` + `ls Xcode*.app \| sort -V \| tail -1` | Có thể chọn Xcode 27 **beta** ⇒ App Store Connect từ chối | `runs-on: macos-26` + `Xcode_26.6` ghim, chặn beta/RC, kiểm Xcode ≥ 26 |
 | X5 | (1) Action theo nhãn `@v4`, `subosito/flutter-action` `stable` | Trái `SECURITY_BASELINE` (ghim SHA); Flutter trôi phiên bản giữa máy và CI | Ghim SHA; Flutter `git clone` nhãn + kiểm commit như `apple.yml` hiện có |
@@ -111,17 +111,17 @@ cấm IPA/AltStore/dịch vụ ký ⇒ kênh chính cho iPhone/iPad là **bản 
 
 `MUST` trong giai đoạn này:
 
-1. Mỗi app có `ios/` có **bản web** dùng được trên Safari iOS, tên miền `*.tsudev.com` của sản phẩm (đường dẫn `/app/`
+1. Mỗi app có `ios/` có **bản web** dùng được trên Safari iOS, tên miền `*.tsumind.com` của sản phẩm (đường dẫn `/app/`
    như qulythuchi, tsuscan), theo Phụ lục A: `manifest.webmanifest`/`manifest.json` có `display: "standalone"`,
    `apple-touch-icon` 180×180 nền đặc, `theme-color` sáng/tối, safe-area, service worker cho tài nguyên tĩnh, CSP giữ nguyên.
-2. Trang tải của sản phẩm và README có mục **"iPhone / iPad"**: nút mở bản web + 3 bước "Thêm vào Màn hình chính" (vi/en),
+2. Trang tải của sản phẩm và README có mục **"iPhone / iPad"**: nút mở bản web + 3 bước "Thêm vào Màn hình chính" (tiếng Việt, ADR-0021),
    ghi rõ "bản trên App Store sẽ có sau". `MUST NOT` hứa ngày cụ thể, `MUST NOT` đăng `.ipa`.
 3. Chỉ khai tính năng **chạy thật trên Safari**; tính năng không có trên web (xem bảng dưới) ghi rõ "chưa có trên
    iPhone/iPad bản web". Kiểm trên Safari iOS thật hoặc BrowserStack/LambdaTest gói miễn phí trước khi ghi ✅.
-4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và (Pro) đồng bộ - không coi IndexedDB là nơi
+4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và đồng bộ trực tiếp - không coi IndexedDB là nơi
    lưu duy nhất (Safari có thể xoá dữ liệu trang ít dùng).
-5. TsuMIND Pro trên bản web: mua tại `tsudev.com/pro?app=<ma>` (`PRODUCT_POLICY` 3.7, 0.6 phiếu PRO3) - bản web không
-   thuộc App Store nên không dùng StoreKit; khi có app iOS gốc thì dùng StoreKit `com.tsudev.pro.nam` như mục 9.
+5. Không mua bán (ADR-0030, bỏ TsuMIND Pro từ bộ quy ước v13.73.0): bản web chỉ có nút Ủng hộ theo `PRODUCT_POLICY` 3.7; app iOS gốc
+   không có nút Ủng hộ (mục 3 điểm 4) và không StoreKit.
 6. Phần repo của AP2 (PrivacyInfo, khai mã hoá, `apple.yml` không ký, tệp gọi `apple-testflight.yml` với
    `team-id-pin: ''`) **vẫn làm** - không tốn tiền (repo công khai, runner macOS miễn phí) và để tới 02/2027 chỉ còn H1-H9.
 
@@ -146,11 +146,11 @@ trang tải thêm nút App Store.
 
 | Repo | App | Bundle ID (+ phần mở rộng) | Công khai | iOS target | Quyền / ghi chú | Workflow Apple hiện có | Việc theo chuẩn này |
 | :-- | :-- | :-- | :-: | :-: | :-- | :-- | :-- |
-| `tsudev-org/lotus-share` | `app` | `com.tsudev.lotusshare` (+`.ShareExtension`) | ✅ | 15.0 | multicast (Apple duyệt), App Groups; `ITSAppUsesNonExemptEncryption=false` | `apple.yml` + job `ios` trong `release-lotus.yml` | Xin multicast; xác minh lại khai mã hoá (AP1 bài học 8: rustls/WebRTC ⇒ có thể là **Có**); chuyển job `ios` sang workflow dùng chung (mục 8.6) |
-| `tsudev-org/qulythuchi` | `apps/app` | `com.tsudev.qulythuchi` (+`.QuickWidget`) | ✅ | 15.5 | libsodium ⇒ khai mã hoá **Có** (CI đã chặn `false`) nhưng Info.plist **chưa có khoá** | `apple.yml` | Thêm `ITSAppUsesNonExemptEncryption=true` + hồ sơ tuân thủ; IAP `com.tsudev.pro.nam` |
-| `tsudev-org/sound-db` | `apps/app` | `com.tsudev.sounddb` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; khai `false` nhưng dùng `ring` | không | PrivacyInfo + `apple.yml` + xác minh khai mã hoá |
-| `tsudev-org/tsuscan` | `apps/app` | `com.tsudev.tsuscan` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; E2EE nhưng khai `false` | `app-platforms.yml` | PrivacyInfo + xác minh khai mã hoá |
-| `tsudev-tsudev/app-la-ban` | `app` | `com.tsudev.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá**; repo còn ở tài khoản cá nhân | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
+| `tsumind-org/lotus-share` | `app` | `com.tsumind.lotusshare` (+`.ShareExtension`) | ✅ | 15.0 | multicast (Apple duyệt), App Groups; `ITSAppUsesNonExemptEncryption=false` | `apple.yml` + job `ios` trong `release-lotus.yml` | Xin multicast; xác minh lại khai mã hoá (AP1 bài học 8: rustls/WebRTC ⇒ có thể là **Có**); chuyển job `ios` sang workflow dùng chung (mục 8.6) |
+| `tsumind-org/qulythuchi` | `apps/app` | `com.tsumind.qulythuchi` (+`.QuickWidget`) | ✅ | 15.5 | libsodium ⇒ khai mã hoá **Có** (CI đã chặn `false`) nhưng Info.plist **chưa có khoá** | `apple.yml` | Thêm `ITSAppUsesNonExemptEncryption=true` + hồ sơ tuân thủ |
+| `tsumind-org/sound-db` | `apps/app` | `com.tsumind.sounddb` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; khai `false` nhưng dùng `ring` | không | PrivacyInfo + `apple.yml` + xác minh khai mã hoá |
+| `tsumind-org/tsuscan` | `apps/app` | `com.tsumind.tsuscan` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; E2EE nhưng khai `false` | `app-platforms.yml` | PrivacyInfo + xác minh khai mã hoá |
+| `tsumind-tsudev/app-la-ban` | `app` | `com.tsumind.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá**; repo còn ở tài khoản cá nhân | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
 | `tsumind-ui-flutter` | thư viện | - | ✅ | - | - | - | Không cần TestFlight |
 | tsufiles, tsuswico, tsucwico, tsucontact, tsutramon, tsudisk, tsugamelabs/* | desktop/web | - | - | - | Không có `ios/` | - | Không làm iOS; macOS (nếu có) dùng mục 8.5 |
 
@@ -161,13 +161,13 @@ trang tải thêm nút App Store.
 ## 5. KIẾN TRÚC ĐÍCH
 
 ```text
- Ubuntu/WSL2 (~/projects)                    GitHub (tsudev-org, repo công khai = phút macOS miễn phí)
+ Ubuntu/WSL2 (~/projects)                    GitHub (tsumind-org, repo công khai = phút macOS miễn phí)
  ┌──────────────────────────┐   git push    ┌──────────────────────────────────────────────────────────────┐
  │ mã app (Flutter + Rust)  │ ─────────────▶│ L1 apple.yml  (PR/push/tuần): dựng KHÔNG ký, Simulator iPhone │
  │ setup_apple_signing.sh   │               │    + iPad 13", kiểm tĩnh, .ipa không ký (artifact 14 ngày)    │
  │  ├ OpenSSL: khoá + CSR   │  gh api/secret│ L2 apple-testflight.yml (nhãn v* | push main nếu bật):        │
  │  ├ ASC API: cấp chứng chỉ│ ─────────────▶│    environment `apple` → workflow dùng chung                  │
- │  └ đặt secret/variable   │               │    tsudev-org/.github/apple-ios-testflight.yml@SHA            │
+ │  └ đặt secret/variable   │               │    tsumind-org/.github/apple-ios-testflight.yml@SHA            │
  │ kho khoá ngoài repo (700)│               │    → ký Apple Distribution → upload → TestFlight              │
  └──────────────────────────┘               │ L3 release (nhãn v*): macOS Developer ID + notarize → Release  │
           ▲  builds <bundle>                └───────────────────────────────┬──────────────────────────────┘
@@ -192,7 +192,7 @@ trang tải thêm nút App Store.
 | **H6** | Quyết định **khai mã hoá** từng app | Bảng 9.3. Ghi vào `docs/store/IDENTITY.md`. |
 | **H7** | Xin **quyền đặc biệt** | lotus-share: multicast (developer.apple.com/contact/request/networking-multicast). Liệt kê quyền khác nếu có. |
 | **H8** | **Developer ID** cho macOS (nếu phát hành DMG) | Chạy `csr-devid`, tải CSR lên developer.apple.com → Certificates → Developer ID Application (G2 Sub-CA), tải `.cer`, chạy `import-devid`. |
-| **H9** | Thoả thuận **Paid Apps** + thuế + ngân hàng ở App Store Connect | Cần trước khi bán IAP `com.tsudev.pro.nam` / `ung_ho_*`; không cần cho TestFlight. |
+| **H9** | Thoả thuận **Paid Apps** + thuế + ngân hàng ở App Store Connect | Không cần (ADR-0030: không IAP, không bán gì); chỉ thoả thuận Free Apps. |
 
 **Kết quả agent phải có trước Phase 2:** đường dẫn `.p8`, Key ID, Issuer ID, danh sách app đã có App Record, câu trả lời H6/H7 từng app.
 
@@ -258,11 +258,11 @@ $S doctor                                                          # công cụ,
 $S init --key-id "$KEY_ID" --issuer-id "$ISSUER_ID" --p8 ~/Downloads/AuthKey_"$KEY_ID".p8
 $S cert-dist                                                       # Apple Distribution -> .p12 (1 lần / năm)
 $S backup --to /mnt/e/tsudev-sao-luu/apple && rm ~/Downloads/AuthKey_*.p8
-$S register-bundles --repos tsudev-org/sound-db                    # rồi 👤 tạo App Record (H3)
-$S push --dry-run --repos tsudev-org/sound-db
-$S push --repos tsudev-org/sound-db
-$S verify --repos tsudev-org/sound-db                              # SECRETS=OK VARS=OK APP_RECORD=OK
-$S builds com.tsudev.sounddb                                       # sau khi CI chạy
+$S register-bundles --repos tsumind-org/sound-db                    # rồi 👤 tạo App Record (H3)
+$S push --dry-run --repos tsumind-org/sound-db
+$S push --repos tsumind-org/sound-db
+$S verify --repos tsumind-org/sound-db                              # SECRETS=OK VARS=OK APP_RECORD=OK
+$S builds com.tsumind.sounddb                                       # sau khi CI chạy
 $S status                                                          # hạn chứng chỉ
 ```
 
@@ -274,9 +274,9 @@ $S status                                                          # hạn chứ
 
 Sao sang repo còn thiếu theo phiếu AP1 mục 1: dựng iOS **không ký**, Simulator iPhone + iPad 13" ngôn ngữ `vi`, kiểm "còn chạy" **và** không có dấu hiệu lỗi khởi động, ảnh chụp làm bằng chứng, kiểm tĩnh Info.plist/entitlements/PrivacyInfo. Đổi khi sao: `runs-on: macos-26`, chọn `Xcode_26.6` ghim (thay đoạn `ls | sort -V`).
 
-### 8.2. L2 - workflow dùng chung `tsudev-org/.github/.github/workflows/apple-ios-testflight.yml`
+### 8.2. L2 - workflow dùng chung `tsumind-org/.github/.github/workflows/apple-ios-testflight.yml`
 
-Bản chạy nằm ở `tsudev-org/.github` (PR `tsudev-org/.github#6`, `#7`; commit `179e7710c115adce84430655b0dfa916cb04a846`); bản sao để đọc: `templates/apple/apple-ios-testflight.reusable.yml`.
+Bản chạy nằm ở `tsumind-org/.github` (PR `tsumind-org/.github#6`, `#7`; commit `179e7710c115adce84430655b0dfa916cb04a846`); bản sao để đọc: `templates/apple/apple-ios-testflight.reusable.yml`.
 Các bước: kiểm Team ID ghim = `vars.APPLE_TEAM_ID` → chọn `Xcode_<xcode-version>` (chặn beta/RC, ≥ 26) → Flutter
 ghim nhãn + commit → `rustup target add aarch64-apple-ios` nếu có Rust → kiểm tĩnh (Info.plist, PrivacyInfo, khai
 mã hoá có mặt, deployment target trong [15.0, 16.0], bundle id) → tính phiên bản (8.4) → keychain tạm + `.p8` →
@@ -284,13 +284,13 @@ mã hoá có mặt, deployment target trong [15.0, 16.0], bundle id) → tính p
 TeamIdentifier, PrivacyInfo trong gói, arm64, phần mở rộng) → ExportOptions sinh lúc chạy → `-exportArchive`
 `destination=upload` → log khi lỗi → dọn keychain + khoá `if: always()`.
 
-Đổi workflow dùng chung (Xcode mới, bước mới) ⇒ PR ở `tsudev-org/.github` + cập nhật bản sao ở đây + từng repo đổi SHA
+Đổi workflow dùng chung (Xcode mới, bước mới) ⇒ PR ở `tsumind-org/.github` + cập nhật bản sao ở đây + từng repo đổi SHA
 (Dependabot `github-actions` tự mở PR).
 
 ### 8.3. L2 - tệp gọi trong từng repo `.github/workflows/apple-testflight.yml`
 
 Chép `templates/apple/apple-testflight.yml`, sửa khối `with:` theo `apple-apps.tsv` và `paths:` theo thư mục app.
-`uses:` ghim SHA của commit đã gộp ở `tsudev-org/.github` (ghi ở phiếu AP2). `team-id-pin: ''` cho tới khi có
+`uses:` ghim SHA của commit đã gộp ở `tsumind-org/.github` (ghi ở phiếu AP2). `team-id-pin: ''` cho tới khi có
 Apple Developer Program - tệp gọi vẫn được gộp trước, job tự bỏ qua.
 
 ### 8.4. Phiên bản và số build (khớp `VERSIONING.md`)
@@ -310,8 +310,8 @@ Apple Developer Program - tệp gọi vẫn được gộp trước, job tự b�
 ### 8.6. Chuyển đổi lotus-share (phiên repo đó làm - R8)
 
 1. Thêm `environment: apple` cho job macOS trong `release-lotus.yml` (bí mật chuyển từ repo sang environment).
-2. Thay job `ios` trong `release-lotus.yml` bằng tệp gọi `apple-testflight.yml` (app-dir `app`, extension `com.tsudev.lotusshare.ShareExtension`, `flutter-version` 3.47.9) - tránh tải lên hai lần.
-3. `tools/day-khoa-apple.sh` ⇒ dùng `setup_apple_signing.sh push --repos tsudev-org/lotus-share` (cùng tên bí mật, thêm environment).
+2. Thay job `ios` trong `release-lotus.yml` bằng tệp gọi `apple-testflight.yml` (app-dir `app`, extension `com.tsumind.lotusshare.ShareExtension`, `flutter-version` 3.47.9) - tránh tải lên hai lần.
+3. `tools/day-khoa-apple.sh` ⇒ dùng `setup_apple_signing.sh push --repos tsumind-org/lotus-share` (cùng tên bí mật, thêm environment).
 
 ---
 
@@ -342,11 +342,11 @@ Khoá **phải có mặt** (workflow chặn nếu thiếu) để TestFlight khô
 ### 9.4. Danh sách kiểm (App Review hay từ chối)
 
 - `PrivacyInfo.xcprivacy` có trong `.app`, khai đủ "required reason API" theo mã thật (UserDefaults `CA92.1` gần như mọi app Flutter).
-- Chuỗi xin quyền (`NS*UsageDescription`) cho MỌI API nhạy cảm, tiếng Anh ở `Info.plist` + tiếng Việt ở `vi.lproj/InfoPlist.strings`.
+- Chuỗi xin quyền (`NS*UsageDescription`) cho MỌI API nhạy cảm, tiếng Việt (ADR-0021): `CFBundleDevelopmentRegion` = `vi`, chuỗi ở `Info.plist`/`vi.lproj/InfoPlist.strings`.
 - Biểu tượng 1024×1024 **không** kênh alpha; tên hiển thị = `IDENTITY.md`.
 - Không `aps-environment` nếu không dùng push; quyền đặc biệt đã được duyệt (H7).
-- **Thanh toán Pro trong bản iOS:** chỉ qua **StoreKit** - Non-Renewing Subscription `com.tsudev.pro.nam`, ủng hộ `ung_ho_*` (`STORE_SUBMISSION` 4.1); màn mua theo `PRODUCT_POLICY` 3.7.3 (`ProPurchaseSheet` trong `tsumind_ui` v0.6.0). Bản App Store `MUST NOT` dẫn ra thanh toán web.
-- Đăng nhập: tài khoản tsudev.com (OIDC) là tài khoản của chính hệ; nếu app thêm đăng nhập bằng dịch vụ bên thứ ba (Google...) ⇒ xem Hướng dẫn 4.8 (Sign in with Apple hoặc lựa chọn tương đương).
+- **Không mua hàng trong app** (ADR-0030): không StoreKit, không sản phẩm IAP; bản App Store không có nút/liên kết Ủng hộ (`PRODUCT_POLICY` mục 3 điểm 4).
+- Đăng nhập: tài khoản tsumind.com (OIDC) là tài khoản của chính hệ; nếu app thêm đăng nhập bằng dịch vụ bên thứ ba (Google...) ⇒ xem Hướng dẫn 4.8 (Sign in with Apple hoặc lựa chọn tương đương).
 - **Xoá tài khoản ngay trong app** (Hướng dẫn 5.1.1(v)) - hệ đã có "xoá có xác minh".
 - Thông tin cho người duyệt: tài khoản thử, mô tả quyền đặc biệt, `docs/store/app-store.md`.
 - Ảnh: iPhone 6,9" và iPad 13" (2064×2752 hoặc 2048×2732) - lấy từ `apple.yml`.
@@ -368,17 +368,17 @@ Khoá **phải có mặt** (workflow chặn nếu thiếu) để TestFlight khô
 **Phase 3 - Pilot (1 repo).** Đề xuất **sound-db** (không phần mở rộng, không quyền đặc biệt). Lotus-share để sau khi multicast được duyệt (AP1 mục 4.3 gợi ý lotus trước - đổi vì chờ duyệt multicast lâu; 👤 có thể chọn khác).
 
 ```bash
-S=~/projects/tsudev-standards/tsudev-standards/scripts/apple/setup_apple_signing.sh; R=tsudev-org/sound-db
+S=~/projects/tsudev-standards/tsudev-standards/scripts/apple/setup_apple_signing.sh; R=tsumind-org/sound-db
 # (a) mục 9 cho repo (PrivacyInfo, khai mã hoá) - PR riêng, CI apple.yml xanh
 $S register-bundles --repos $R            # 👤 tạo App Record nếu chưa có
 $S push --repos $R && $S verify --repos $R
-# (b) workflow dùng chung đã có ở tsudev-org/.github (mục 8.2) - lấy SHA ghi ở phiếu AP2
+# (b) workflow dùng chung đã có ở tsumind-org/.github (mục 8.2) - lấy SHA ghi ở phiếu AP2
 # (c) PR ở repo: apple-testflight.yml (mục 8.3) với team-id-pin = Team ID, SHA ở (b)
 # (d) chạy tay và theo dõi
 gh workflow run apple-testflight.yml -R $R --ref main
 RUN=$(gh run list -R $R --workflow apple-testflight.yml --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run watch "$RUN" -R $R --exit-status --interval 30 || gh run view "$RUN" -R $R --log-failed | tail -n 200
-$S builds com.tsudev.sounddb             # chờ 5-30 phút tới VALID
+$S builds com.tsumind.sounddb             # chờ 5-30 phút tới VALID
 ```
 
 *Cổng Pilot (đủ cả 3):* (1) run `success`; (2) `builds` có bản `VALID`; (3) **👤 cài từ TestFlight trên iPhone 8 và mở được app**.
@@ -409,7 +409,7 @@ Lấy log: `gh run view <id> --log-failed | tail -n 200` hoặc artifact `xcodeb
 | HTTP 401 khi `init` | Individual Key, sai ID, đồng hồ WSL2 lệch | H2; `sudo hwclock -s`; `doctor` |
 | Cấp chứng chỉ lỗi | Khoá không phải Admin; đủ số chứng chỉ | Khoá Admin; 👤 thu hồi cái không dùng (R3) |
 | `vars.APPLE_TEAM_ID khác Team ID ghim` | Đổi tài khoản hoặc bị tráo | **STOP** |
-| `No profiles for 'com.tsudev.x'` | Chưa đăng ký bundle, quyền đặc biệt chưa duyệt | `register-bundles`; H7 |
+| `No profiles for 'com.tsumind.x'` | Chưa đăng ký bundle, quyền đặc biệt chưa duyệt | `register-bundles`; H7 |
 | Upload: không tìm thấy app | Chưa có App Record | H3 |
 | `bundle version must be higher` / ITMS-90062 | Trùng số build / phiên bản ≤ bản đã duyệt | `gh variable set APPLE_BUILD_OFFSET --body <lớn hơn> -R <repo>`; nhãn mới `NN` lớn hơn |
 | `ITMS-90725` / SDK không được nhận | Xcode < 26 | `xcode-version` ổn định mới hơn (mục 14) |
@@ -477,7 +477,7 @@ Mẫu báo cáo: `| Repo | Bundle | Secrets | App Record | apple.yml | TestFligh
    `AGENTS.md`, `00-INDEX.md`.
 2. `VERSIONING.md`: `NN = 99` dành cho bản TestFlight liên tục; số build bản liên tục = `run_number + offset`.
 3. Vai trò khoá API = **Admin** (Team Key) - thay câu "App Manager" ở hướng dẫn cũ (phiếu AP1 mục 2.3).
-4. `tsudev-org/.github`: `apple-ios-testflight.yml`.
+4. `tsumind-org/.github`: `apple-ios-testflight.yml`.
 5. v6.3.0: mục 3.1 giai đoạn chuyển tiếp (PWA cho iPhone/iPad, DMG ad-hoc cho Mac) tới khi có H1; phiếu `20261125-AP3`.
 
 ---
@@ -501,7 +501,7 @@ Mẫu báo cáo: `| Repo | Bundle | Secrets | App Record | apple.yml | TestFligh
 
 ## PHỤ LỤC A - WEBSITE / PWA TRÊN SAFARI (iPhone, iPad, Mac)
 
-Cho website TsuMIND (`*.tsudev.com`) và bản web của app. Trước H1 đây là **kênh chính cho iPhone/iPad** (mục 3.1); sau H1 chạy song song app gốc. Không lách App Store:
+Cho website TsuMIND (`*.tsumind.com`) và bản web của app. Trước H1 đây là **kênh chính cho iPhone/iPad** (mục 3.1); sau H1 chạy song song app gốc. Không lách App Store:
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -526,10 +526,10 @@ Cho website TsuMIND (`*.tsudev.com`) và bản web của app. Trước H1 đây 
 
 ```bash
 S=~/projects/tsudev-standards/tsudev-standards/scripts/apple/setup_apple_signing.sh
-R=tsudev-org/sound-db; MA=sounddb; RUN=1234567890                    # thay theo repo / lần chạy
+R=tsumind-org/sound-db; MA=sounddb; RUN=1234567890                    # thay theo repo / lần chạy
 $S doctor; $S status
 $S push --dry-run; $S verify
-$S builds "com.tsudev.$MA"
+$S builds "com.tsumind.$MA"
 gh run list -R "$R" --workflow apple-testflight.yml --limit 5
 gh run view "$RUN" -R "$R" --log-failed | tail -n 200
 gh run rerun "$RUN" -R "$R" --failed
@@ -541,4 +541,4 @@ gh variable set APPLE_TESTFLIGHT_ON_PUSH --body true -R "$R"
 - Apple - SDK minimum requirements (Xcode 26 / SDK 26 từ 28/04/2026): https://developer.apple.com/news/upcoming-requirements/?id=04282026a
 - runner-images `macos-26` (Xcode 26.6 mặc định, Xcode 27 bản xem trước): https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md
 - GitHub - secret cấp org không tới repo riêng tư trên gói Free: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets
-- Trong hệ: phiếu `logs/handover/20261119-AP1_*`, `20261125-AP2_*`, `lotus-share/docs/vi/APPLE-IOS-MACOS.md`, `tsudev-standards` `DISTRIBUTION_TRUST.md`, `STORE_SUBMISSION.md`, `VERSIONING.md`, `SECURITY_BASELINE.md`, `PRODUCT_POLICY.md` 2.1, 3.7.
+- Trong hệ: phiếu `logs/handover/20261119-AP1_*`, `20261125-AP2_*`, `lotus-share/docs/vi/APPLE-IOS-MACOS.md`, `tsumind-standards` `DISTRIBUTION_TRUST.md`, `STORE_SUBMISSION.md`, `VERSIONING.md`, `SECURITY_BASELINE.md`, `PRODUCT_POLICY.md` 2.1, 3.7.

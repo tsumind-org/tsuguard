@@ -148,7 +148,7 @@ export function createMockApi(options: MockOptions = {}): Api {
     alerts: () => Promise.resolve(alerts.map((a) => ({ ...a }))),
     addGitignore: (id) => resolve(id, "gitignored"),
     markFalsePositive: (id) => resolve(id, "false_positive"),
-    openGuide: () => Promise.resolve(),
+    guideUrl: () => Promise.resolve("https://github.com/settings/tokens"),
     consent: () => Promise.resolve(structuredClone(consent)),
     setConsent: (sensor, granted, privacyVersion) => {
       if (sensor !== "clipboard") return Promise.reject(`cảm biến không cần đồng ý: ${sensor}`);
@@ -172,7 +172,21 @@ export function createMockApi(options: MockOptions = {}): Api {
     onUpdateProgress: () => Promise.resolve(() => {}),
     cancelUpdate: () => Promise.resolve(),
     updateFailedBefore: () => Promise.resolve(false),
-    openUpdatePage: () => Promise.resolve(),
+    externalCheck: (url) => {
+      // Mô phỏng tối thiểu danh sách trắng của Rust (bản thật + bảng ca đầy đủ ở src-tauri/src/external.rs).
+      try {
+        const u = new URL(url);
+        const ok =
+          u.protocol === "https:" &&
+          (u.hostname === "tsumind.com" ||
+            u.hostname.endsWith(".tsumind.com") ||
+            (u.hostname === "github.com" && (u.pathname.startsWith("/tsumind-org/") || u.pathname === "/settings/tokens")));
+        return Promise.resolve(ok ? { url: u.href, host: u.hostname } : null);
+      } catch {
+        return Promise.resolve(null);
+      }
+    },
+    openExternal: () => Promise.resolve(),
     exportData: (password) =>
       Promise.resolve({
         out: "C:\\Users\\dev\\Documents\\tsuguard-du-lieu.tsubak",

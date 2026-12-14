@@ -1,17 +1,33 @@
 {
   "v": 1,
   "product": "tsuguard",
-  "channels": ["github", "winget", "scoop"],
-  "platforms": ["windows"],
+  "channels": [
+    "github",
+    "winget",
+    "scoop"
+  ],
+  "platforms": [
+    "windows"
+  ],
   "update_gate": {
     "since": "0.1.0",
     "test": "apps/tray/src-tauri/src/update_gate.rs",
     "badge": {
       "icons": "apps/tray/src-tauri/badges",
       "test": "apps/tray/src-tauri/src/update_gate.rs"
-    }
+    },
+    "silent_test": "crates/tsuguard-cli/src/update_cmd.rs"
   },
   "legacy_mechanism": null,
   "install_scope": "per-user",
-  "silent_update": true
+  "silent_update": true,
+  "version_raise": {
+    "environment": "versions",
+    "workflow": ".github/workflows/kenh-phat-hanh.yml",
+    "winget": "tsumind.TsuGuard",
+    "scoop": {
+      "manifest": "tsuguard",
+      "asset": "tsuguard_{version}_windows-x64-setup.exe"
+    }
+  }
 }

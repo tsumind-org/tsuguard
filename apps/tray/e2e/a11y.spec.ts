@@ -34,6 +34,24 @@ for (const theme of ["light", "dark"] as const) {
       await expect(trigger).toBeFocused();
     });
 
+    test("Giới thiệu, Ủng hộ và xác nhận mở ra ngoài đạt WCAG; Esc = Huỷ, trả focus", async ({ page }) => {
+      await page.goto("/");
+      const about = page.getByRole("button", { name: "Giới thiệu" });
+      await about.click();
+      await audit(page);
+      await page.getByRole("button", { name: /Ủng hộ/ }).click();
+      await expect(page.getByRole("dialog", { name: "Ủng hộ tính năng mới" })).toBeVisible();
+      await audit(page);
+      await page.getByRole("button", { name: "Mở trang ủng hộ" }).click();
+      const confirm = page.getByRole("alertdialog", { name: "Mở trang ủng hộ trên tsumind.com?" });
+      await expect(confirm).toBeVisible();
+      await expect(confirm.getByRole("button", { name: "Huỷ" })).toBeFocused();
+      await audit(page);
+      await page.keyboard.press("Escape");
+      await expect(confirm).toBeHidden();
+      await expect(page.getByRole("button", { name: "Mở trang ủng hộ" })).toBeFocused();
+    });
+
     test("màn hình đồng ý clipboard đạt WCAG, bắt buộc tick trước khi bật", async ({ page }) => {
       await page.goto("/");
       const panel = page.getByRole("region", { name: "Quyền riêng tư" });

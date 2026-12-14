@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "contact",
   "name": "TsuContact",
-  "repo": "tsudev-org/tsucontact",
+  "repo": "tsumind-org/tsucontact",
   "seed": {
     "hex": "#73DBCD",
     "source": "assets/brand/source/logo-contact.png",
@@ -27,7 +27,11 @@
       "accent": "#8A235E",
       "glow": "rgba(171, 67, 123, 0.1)",
       "icon-info": "#AB437B",
-      "icon-nav": "#973069"
+      "icon-nav": "#973069",
+      "primary-from": "#AB437B",
+      "primary-to": "#841C58",
+      "primary-shadow": "rgba(171, 67, 123, 0.26)",
+      "highlight": "#8A235E"
     },
     "dark": {
       "text-link": "#F999C8",
@@ -39,7 +43,11 @@
       "accent": "#FFB7D8",
       "glow": "rgba(241, 130, 186, 0.14)",
       "icon-info": "#F182BA",
-      "icon-nav": "#F999C8"
+      "icon-nav": "#F999C8",
+      "primary-from": "#FD9CCB",
+      "primary-to": "#F182BA",
+      "primary-shadow": "rgba(241, 130, 186, 0.26)",
+      "highlight": "#FFB7D8"
     }
   }
 }

@@ -79,3 +79,6 @@ vẫn chờ chủ dự án.
 - OAuth "GitHub CLI" của `nguyentrangtinhsu` có thể còn hiệu lực trên GitHub dù đã đăng xuất ở máy ⇒ chủ dự án thu hồi ở
   Settings → Applications.
 - Theo dõi: `kiem-tai-khoan-may.sh` báo tài khoản lạ ⇒ dừng tự gộp, báo chủ dự án (có thể là dấu hiệu máy bị chiếm).
+- **Bổ sung 10/12/2026** ([ADR-0032](0032-tac-gia-commit-la-chu-du-an.md), XD-0048): tác giả commit của máy là noreply của
+  `nguyentrangtinhsu` (đóng góp về chủ dự án); `tsumind-tsudev` vẫn là tài khoản `agent`, KHÔNG xoá; trước khi xoá bất kỳ tài khoản nào
+  trong danh sách phải đủ danh mục ADR-0032 mục 2.3.

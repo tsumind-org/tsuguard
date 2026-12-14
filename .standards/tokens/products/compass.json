@@ -27,7 +27,11 @@
       "accent": "#813601",
       "glow": "rgba(174, 76, 5, 0.1)",
       "icon-info": "#AE4C05",
-      "icon-nav": "#943F03"
+      "icon-nav": "#943F03",
+      "primary-from": "#AE4C05",
+      "primary-to": "#7B3301",
+      "primary-shadow": "rgba(174, 76, 5, 0.26)",
+      "highlight": "#813601"
     },
     "dark": {
       "text-link": "#FF9F6F",
@@ -39,7 +43,11 @@
       "accent": "#FEBD9D",
       "glow": "rgba(255, 132, 63, 0.14)",
       "icon-info": "#FF843F",
-      "icon-nav": "#FF9F6F"
+      "icon-nav": "#FF9F6F",
+      "primary-from": "#FEA477",
+      "primary-to": "#FF843F",
+      "primary-shadow": "rgba(255, 132, 63, 0.26)",
+      "highlight": "#FEBD9D"
     }
   }
 }

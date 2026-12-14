@@ -82,7 +82,7 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 
 - Test lõi `update::*` (18), CLI `update_cmd` (3); clippy `-D warnings` Linux + `x86_64-pc-windows-msvc`; test Windows gốc
   (`scripts/test-windows.sh tsuguard_core tsuguard`).
-- Chạy thật: Linux và Windows gốc `update check` tải bản kê thật từ tsumind.com, chữ ký `tsu-versions-2026` qua; Windows
+- Chạy thật: Linux và Windows gốc `update check` tải bản kê thật từ tsumind.com, chữ ký `tsu-versions-2026` qua (khoá này đã gỡ ở HD-0200, 11/12/2026); Windows
   dùng kho chứng chỉ hệ điều hành. Sửa một byte bản đệm ⇒ bỏ bản kê.
 
 ## 6. Còn lại (PLAN)

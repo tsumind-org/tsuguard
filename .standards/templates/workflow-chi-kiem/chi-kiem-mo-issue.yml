@@ -1,0 +1,64 @@
+# Mẫu "workflow dữ liệu định kỳ CHỈ KIỂM + mở issue" (bộ quy ước GIT_WORKFLOW.md mục 4.8, phiếu KN-0053).
+# Chép vào `.github/workflows/<ten>.yml`, đổi các chỗ có chú thích `ĐỔI`. Job KHÔNG ghi repo: lệch thì mở (hoặc cập nhật)
+# issue; agent chạy lệnh cập nhật trên máy rồi mở PR bằng danh tính máy (`duyet-pr.py`, ADR-0004/0005).
+name: Kiểm dữ liệu định kỳ (mẫu)   # ĐỔI
+
+on:
+  schedule:
+    - cron: "53 2 * * 1"   # ĐỔI: 09:53 thứ Hai (giờ Việt Nam)
+  workflow_dispatch:       # MUST: chạy thử ngay sau khi gộp workflow
+
+permissions: {}
+
+concurrency:
+  group: chi-kiem-mau      # ĐỔI
+  cancel-in-progress: false
+
+jobs:
+  kiem:
+    name: Kiểm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read       # KHÔNG contents: write, KHÔNG pull-requests: write
+      issues: write
+    timeout-minutes: 15
+    steps:
+      # ĐỔI: ghim SHA đầy đủ của action đang dùng ở repo (không dùng thẻ trôi).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Chạy lệnh kiểm (mã 0 khớp, 3 lệch, khác = lỗi)
+        id: kiem
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ma=0
+          ./scripts/kiem-du-lieu.sh --check > "$RUNNER_TEMP/kiem.txt" 2>&1 || ma=$?   # ĐỔI: lệnh chỉ đọc của repo
+          cat "$RUNNER_TEMP/kiem.txt"
+          case "$ma" in
+            0) echo "lech=0" >> "$GITHUB_OUTPUT" ;;
+            3) echo "lech=1" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Không kiểm được (mã $ma) - lỗi mạng/API, không mở issue."; exit "$ma" ;;
+          esac
+      - name: Lệch ⇒ mở hoặc cập nhật issue
+        if: steps.kiem.outputs.lech == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NHAN: du-lieu-dinh-ky                       # ĐỔI: nhãn issue (tạo trước)
+          TIEU_DE: "Dữ liệu định kỳ đã lệch"          # ĐỔI
+        run: |
+          {
+            echo "Workflow thấy dữ liệu lệch (lần chạy ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo
+            echo "Cập nhật trên máy bằng lệnh của repo (ĐỔI), rồi mở PR. PR gộp xong thì đóng issue này."
+            echo
+            echo '```'
+            head -20 "$RUNNER_TEMP/kiem.txt"          # chỉ số liệu/login đã lọc, không tên hiển thị người khác đặt
+            echo '```'
+          } > "$RUNNER_TEMP/than.md"
+          so=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label "$NHAN" --json number --jq '.[0].number // empty')
+          if [ -n "$so" ]; then
+            gh issue comment "$so" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/than.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TIEU_DE" --label "$NHAN" --body-file "$RUNNER_TEMP/than.md"
+          fi

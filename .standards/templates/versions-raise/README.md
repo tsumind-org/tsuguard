@@ -1,0 +1,37 @@
+# Mẫu CI nâng bản kê phiên bản (`versions-raise`)
+
+Chuẩn: [`docs/APP_INTEGRITY.md`](../../docs/APP_INTEGRITY.md) mục 2.1.2-2.1.3 (phiếu KN-0050). Gốc đã chạy thật: tsudisk
+`release.yml` (job `nang-latest`) + `kenh-phat-hanh.yml` + `raise-latest.mjs`.
+
+| Tệp | Dùng thế nào |
+| --- | --- |
+| `kenh-phat-hanh.yml` | Chép nguyên vào `.github/workflows/kenh-phat-hanh.yml` (không cần sửa: cấu hình đọc từ `app-integrity.json`) |
+| `nang-latest.job.yml` | Dán job vào cuối `release.yml`; đổi `needs` thành job XUẤT BẢN Release và nguồn `VERSION`/`prerelease` |
+| `.standards/scripts/nang-ban-ke.py` | Script dùng chung (đồng bộ từ bộ quy ước) - KHÔNG chép vào repo |
+| `scripts/dat-versions-env.sh` của bộ quy ước | Phiên điều phối thiết lập Environment `versions` + secret một lần mỗi repo |
+
+## Các bước cho một repo
+
+1. `app-integrity.json` thêm khối (bỏ `winget`/`scoop` khi `channels` không có kênh đó; `repo` chỉ khi khác repo chạy workflow):
+
+   ```json
+   "version_raise": {
+     "environment": "versions",
+     "workflow": ".github/workflows/kenh-phat-hanh.yml",
+     "winget": "tsumind.TsuDisk",
+     "scoop": { "manifest": "tsudisk", "asset": "tsudisk_{version}_windows-x64-portable.exe" }
+   }
+   ```
+
+2. Chép `kenh-phat-hanh.yml`, dán job `nang-latest` vào `release.yml`. Release tạo ở dạng nháp ⇒ `needs` là job xuất bản.
+3. Phiên điều phối: `tsu-kv chay <bo> -- <bộ quy ước>/scripts/dat-versions-env.sh tsumind-org/<repo>` rồi `... --kiem tsumind-org/<repo>` ĐẠT.
+4. Thử không ghi: `python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version tu-release --dry-run` (cần `GITHUB_REPOSITORY`
+   hoặc `version_raise.repo`).
+5. `./scripts/check-standards.sh` mục 5e ĐẠT dòng `version_raise`.
+
+## Ghi nhớ
+
+- `url` gửi máy chủ `MUST` chứa số bản (`releases/tag/v<V>`); `releases/latest` bị từ chối.
+- Release xuất bản bằng `GITHUB_TOKEN` không kích hoạt `on: release` ⇒ cần job `nang-latest` trong `release.yml`; `kenh-phat-hanh.yml` lo
+  phần bù và kênh đến sau (Scoop, winget).
+- Kênh cửa hàng (`play`, `msstore`): script bỏ qua; pipeline của kênh tự xác nhận đã duyệt rồi gọi API nâng.

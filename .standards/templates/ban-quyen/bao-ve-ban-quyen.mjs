@@ -2,8 +2,9 @@
 /**
  * Cổng "Bảo vệ bản quyền" - mọi thay đổi chạm tới quyền sở hữu của chủ dự án (giấy phép, NOTICE,
  * nhãn hiệu, logo, mô tả sở hữu, kênh ủng hộ, script cài) hoặc XOÁ một dòng thông báo bản quyền
- * ở BẤT KỲ tệp nào đều phải được chủ sở hữu PHÊ DUYỆT trên GitHub, bằng tài khoản mà không
- * phiên Agent AI nào dùng (`config/ban-quyen.json` > `nguoi_duyet`).
+ * ở BẤT KỲ tệp nào đều phải được PHÊ DUYỆT trên GitHub bởi tài khoản người duyệt
+ * (`config/ban-quyen.json` > `nguoi_duyet`). Agent chỉ Approve thay qua `duyet-pr.py` (ADR-0023 + ADR-0024 bộ
+ * quy ước): PR chạm giấy phép, dòng bản quyền, chính cổng, kênh ủng hộ đi làn C, bắt buộc `--da-ra` + `--ra-doc-lap`.
  *
  * Bản chuẩn: tsumind-standards `templates/ban-quyen/` (ADR-0001 của bộ quy ước). Repo con chép nguyên
  * văn vào `scripts/`; cấu hình riêng của repo chỉ nằm ở `config/ban-quyen.json`.
@@ -252,7 +253,8 @@ async function main() {
   console.error(
     `\nKHÔNG ĐẠT: cần chủ sở hữu (${cfg.nguoi_duyet.join(', ')}) PHÊ DUYỆT PR này trên commit ${pr.head.sha.slice(0, 7)}.\n` +
       'Agent AI / lập trình viên: KHÔNG tự xoá hay đổi thông báo bản quyền, giấy phép, nhãn hiệu, mô tả sở hữu - hỏi chủ dự án.\n' +
-      'Agent: ghi PR này vào hàng đợi phê duyệt (scripts/hang-doi-phe-duyet.sh của bộ quy ước), KHÔNG tự Approve.\n' +
+      'Agent: KHÔNG Approve bằng lệnh gh trần. Chỉ qua duyet-pr.py (ADR-0023 + ADR-0024): PR chạm giấy phép, dòng bản quyền,\n' +
+      'cổng, kênh ủng hộ đi làn C, bắt buộc --da-ra + --ra-doc-lap (rà độc lập opus).\n' +
       'Chủ sở hữu: duyệt PR (Approve) rồi gắn nhãn bất kỳ hoặc bấm "Re-run" để cổng chạy lại.'
   );
   process.exit(1);

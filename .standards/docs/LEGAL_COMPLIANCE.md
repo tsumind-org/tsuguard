@@ -71,7 +71,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
 
 | Nghĩa vụ | Điều khoản | Hành động TsuMIND | Mẫu |
 | --- | --- | --- | --- |
-| Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến** phải **được xác nhận thông báo trước khi vận hành** | V5 Điều 23 khoản 1 | Website bán gói Pro trực tiếp (quyết định chủ dự án 28/11/2026) thuộc diện; xem mục 5 | `ECOMMERCE_NOTICE.md` |
+| Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến** phải **được xác nhận thông báo trước khi vận hành** | V5 Điều 23 khoản 1 | Website từng bán gói Pro (28/11/2026); **gỡ Pro 10/12/2026 (ADR-0030)**, chỉ còn nhận ủng hộ không đổi lấy gì - còn thuộc diện hay không: [OWNER] xác minh; xem mục 5 | `ECOMMERCE_NOTICE.md` |
 | Hồ sơ: **Tờ khai Mẫu số 01 Phụ lục II** + giấy phép (nếu ngành có điều kiện); **UBND cấp tỉnh xác nhận**; quy trình theo Mục 1 Phụ lục I | V5 Điều 24 | [OWNER] khai và nộp | `ECOMMERCE_NOTICE.md` |
 | **Đổi tên miền hoặc tên ứng dụng: sửa đổi thông báo trong 20 ngày làm việc**; đổi người chịu trách nhiệm, giấy tờ đăng ký, điều kiện giao dịch cũng vậy; **đổi mã số thuế** thì chấm dứt thông báo | V5 Điều 23 khoản 3, 4 | Việc **TM10** khi chuyển `tsudev.com` sang `tsumind.com`: lập lịch ngay khi đổi | `BRAND_TRANSITION_NOTICE.md` |
 | Nền tảng đã thông báo trước 01/07/2026 tiếp tục hoạt động đến hết **30/06/2027**; trong thời gian này làm thủ tục sửa đổi theo NĐ 248 | V5 Điều 53 | Nếu `tsudev.com` đã có xác nhận cũ: sửa đổi trước 30/06/2027 (**[OWNER] cho biết đã có hay chưa**) | - |
@@ -90,14 +90,14 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
 ## 5. Áp dụng cho TsuMIND (chủ sở hữu là cá nhân)
 
 **Dữ kiện (chủ dự án xác nhận 28/11/2026):** chủ sở hữu là **cá nhân, chưa đăng ký kinh doanh**, có cộng đồng lập trình viên
-đóng góp; hệ sinh thái có chức năng **mua gói Pro** (để ủng hộ phát triển) mà người dùng tự chọn.
+đóng góp; hệ sinh thái **không bán gì** từ 10/12/2026 (ADR-0030, gỡ gói Pro), chỉ nhận ủng hộ tự nguyện trên `tsumind.com/ung-ho`.
 
 | Vấn đề | Kết luận làm việc | Việc [OWNER] |
 | --- | --- | --- |
 | Miễn/ân hạn đánh giá tác động (V1 Điều 38 khoản 2, 3) | Điều 38 chỉ nêu **doanh nghiệp nhỏ, khởi nghiệp, hộ kinh doanh, doanh nghiệp siêu nhỏ**. **Cá nhân không đăng ký kinh doanh không nằm trong danh sách miễn**, nên `MUST` coi là phải lập hồ sơ cho tới khi có ý kiến chính thức khác. Đây là điểm cần luật sư/Bộ Công an xác nhận (người đọc luật có thể suy ra khác) | Xin ý kiến bằng văn bản; quyết định có nộp Mẫu 02a/02b không |
 | Nhân sự bảo vệ DLCN (Điều 33 khoản 2) | Chủ dự án tự đảm nhiệm là khả thi **nếu** đáp ứng V2 Điều 13 khoản 2 (cao đẳng, 02 năm, đã đào tạo); phải chỉ định bằng văn bản | Quyết định người đảm nhiệm, đào tạo, ký thoả thuận bảo mật |
 | Mức xử lý dữ liệu | Chính sách sản phẩm: **dữ liệu chỉ ở thiết bị** (`PRODUCT_POLICY.md`), không đồng bộ đám mây. Dữ liệu cá nhân phát sinh chủ yếu ở cổng tài khoản (`id.`), thanh toán, nhật ký an ninh. Phạm vi nhỏ nhưng **không loại trừ** nghĩa vụ | Liệt kê trong `DPIA_DOSSIER.md` mục 3 |
-| Thông báo Bộ Công Thương (V5 Điều 23) | Có bán Pro qua web ⇒ coi là nền tảng kinh doanh trực tiếp có đặt hàng trực tuyến. Điều kiện chủ thể cá nhân: bài học DK2 (AKB `tsudev#LES-20261124-2353-23b4`) cho thấy cá nhân có MST vẫn nộp được qua `dichvucong.moit.gov.vn`; đó là kinh nghiệm theo NĐ cũ, **cần xác minh** theo V5. Nếu thanh toán diễn ra hoàn toàn trong cửa hàng ứng dụng (Apple/Google), website chỉ giới thiệu: nghĩa vụ nhẹ hơn, vẫn công bố chủ sở hữu | Xác nhận kênh bán; khai thông báo; cân nhắc **đăng ký hộ kinh doanh hoặc doanh nghiệp** trước khi mở rộng |
+| Thông báo Bộ Công Thương (V5 Điều 23) | Từng bán Pro qua web ⇒ đã coi là nền tảng kinh doanh trực tiếp có đặt hàng trực tuyến. Gỡ Pro (ADR-0030) ⇒ website không còn bán hàng hoá/dịch vụ; giữ, sửa đổi hay chấm dứt thông báo là việc [OWNER] xác minh với Sở Công Thương. Điều kiện chủ thể cá nhân: bài học DK2 (AKB `tsudev#LES-20261124-2353-23b4`) cho thấy cá nhân có MST vẫn nộp được qua `dichvucong.moit.gov.vn`; đó là kinh nghiệm theo NĐ cũ, **cần xác minh** theo V5. | Quyết giữ/sửa đổi/chấm dứt thông báo; cân nhắc **đăng ký hộ kinh doanh hoặc doanh nghiệp** trước khi mở rộng |
 | Cộng đồng đóng góp | Người đóng góp là chủ thể dữ liệu (tên, email trong lịch sử git, issue, PR). Cần giấy phép/CLA và đoạn thông báo DLCN cho người đóng góp | Chọn CLA hoặc DCO; ghi vào `CONTRIBUTING` của từng repo (việc TM7) |
 | Chuyển dữ liệu ra nước ngoài | Hạ tầng Cloudflare, Resend, GitHub nằm ngoài Việt Nam: cần Mẫu 09 nếu có dữ liệu cá nhân của người dùng Việt Nam đi qua | Chốt danh sách nhà cung cấp ở TM4 |
 
@@ -112,7 +112,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
    ghi nhật ký; không tự trả lời ngoài thẩm quyền, báo chủ dự án ngay.
 5. **Đổi tên miền/tên ứng dụng (TM10):** sửa đổi thông báo TMĐT trong 20 ngày làm việc; cập nhật chính sách, chân trang, hồ sơ
    đánh giá tác động nếu hạ tầng đổi; cập nhật cửa hàng ứng dụng.
-6. **Quảng cáo, thông báo làm phiền:** vẫn theo `PRODUCT_POLICY.md` (không quảng cáo, không modal mời Pro).
+6. **Quảng cáo, thông báo làm phiền:** vẫn theo `PRODUCT_POLICY.md` (không quảng cáo, không bán gì, không modal mời ủng hộ).
 
 ## 7. Việc chủ dự án `[OWNER]`
 

@@ -1,6 +1,6 @@
 # ADR-0015: Agent tự Approve PR của máy qua công cụ rào chắn tất định `duyet-pr.py`
 
-- **Trạng thái**: Chấp nhận (03/12/2026)
+- **Trạng thái**: Chấp nhận (03/12/2026); mục 2 điểm 4 (thoát 3) đã thay bởi ADR-0020 (04/12/2026): làn C + `--gop`
 - **Người quyết định**: chủ dự án (ủy quyền trực tiếp 03/12/2026); phiên điều phối soạn công cụ + rào chắn
 - **Bổ sung**: ADR-0014 mục 2.4 (lớp quyền Claude Code), ADR-0011 mục 2.2 (ai duyệt), ADR-0005 mục 2.2
 - **Liên quan**: `SECURITY_BASELINE.md` 12.9, `AGENT_PROTOCOL.md` 6.3.1 điểm 4a, `scripts/agent-hooks/duyet-pr.py`, `templates/claude-permissions.json`

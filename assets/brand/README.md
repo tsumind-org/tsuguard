@@ -50,12 +50,22 @@ Chạy lại ra đúng từng byte (CI `--check` bắt lệch, thiếu, thừa).
 
 Dây chuyền cũng ghi thẳng vào app khay (thư mục do nó sở hữu, `--check` canh):
 
-- `apps/tray/src-tauri/icons/` - icon cửa sổ, khay, `.exe` (Tauri). `icon.icns` đã gỡ: macOS tạm dừng (ADR-0009).
+- `apps/tray/src-tauri/icons/` - icon cửa sổ, `.exe` (Tauri), khay `tray-{16,20,24,28,32,48,64}.png` (100-300 % DPI), `toast-icon.png`, `uninstall.ico`, ảnh bộ cài `nsis-header.bmp` (150x57) + `nsis-sidebar.bmp` (164x314). `icon.icns` đã gỡ: macOS tạm dừng (ADR-0009).
 - `apps/tray/public/brand/` - logo header (`tsuguard-mark{,-light}.svg`, CSS chọn theo `data-theme`) + `favicon.svg`.
+
+## Ngoại lệ của cổng `check-logo-nen.py` (CI, job `brand`)
+
+| Mẫu `--bo-qua` | Lý do |
+| --- | --- |
+| `assets/brand/app/*` | Icon hệ điều hành (ô nền đặc sinh từ logo trong suốt, cỡ 16-1024 theo yêu cầu `.ico`/khay), BRAND_ASSETS 15.1 điểm 1 |
+| `assets/brand/source/*` | Ảnh gốc do chủ dự án giao (bằng chứng, có nền + chữ), không dùng trực tiếp ở giao diện |
+| `website/public/brand/tsumind-logo-*` | Logo hệ sinh thái TsuMIND của khối "nhà làm" (mục 15.5), chép nguyên từ bộ quy ước, không thuộc sản phẩm này |
+
+`apps/tray/src-tauri/icons/` (icon khay `tray-16..64`, `toast-icon.png`, ảnh bộ cài `nsis-*.bmp`, `uninstall.ico`) là tệp hệ
+điều hành/bộ cài, không quét (cùng loại với `assets/brand/app/`); vẫn do dây chuyền sinh và `--check` canh.
 
 ## Còn thiếu (làm cùng website, BRAND_ASSETS mục 12.1)
 
 - `og-image.png` 1200x630: cần chữ tên + tagline dạng path SVG (không phụ thuộc phông máy build) - làm khi dựng
   website `guard.tsumind.com`.
-- Ảnh mở đầu bộ cài: làm cùng bộ cài Windows (P4b/P7).
 - Khối "nhà làm" (logo TsuMIND, mục 15.5) giữ logo hệ sinh thái, không thay bằng logo này.

@@ -12,3 +12,9 @@ tsu-phieu.py
 check-phieu.sh
 kiem-quyen-claude.py
 kiem-lien-tuc-khoa.py
+mau-giao-dien.sh
+nang-ban-ke.py
+check-logo-nen.py
+check-nen-tang-dung.py
+check-install-update.sh
+kiem-lan-a.py

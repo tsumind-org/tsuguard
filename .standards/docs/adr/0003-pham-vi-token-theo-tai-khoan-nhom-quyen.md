@@ -57,8 +57,9 @@ production rời máy agent - nơi bề mặt tấn công lớn nhất.
 ### 4.1. Tầng 0 - Production deploy qua CI (đích chuẩn)
 
 - Deploy production chạy trong GitHub Actions khi merge `main`, `environment: production` (protection rules, chỉ nhánh `main`).
-- Secret ở **Environment secret `production` của TỪNG repo**. Repo có dữ liệu cá nhân production thêm **required reviewer là chủ
-  dự án**. `MUST NOT` dùng org secret dùng chung cho token ghi.
+- Secret ở **Environment secret `production` của TỪNG repo**. Repo có dữ liệu cá nhân production thêm **required reviewer** cho
+  Environment (từ ADR-0022: agent duyệt hộ qua công cụ rào chắn `duyet-moi-truong.py`; chủ dự án muốn tự duyệt thì bật
+  `prevent_self_review` + chỉ mình là người duyệt). `MUST NOT` dùng org secret dùng chung cho token ghi.
 - Token CI **tách khỏi** token máy agent: cùng nhóm quyền, khác token (lộ một bên không kéo theo bên kia).
 - Action ghim SHA (`SECURITY_BASELINE.md` mục 5); OIDC/thông tin xác thực ngắn hạn ở nền tảng nào hỗ trợ.
 - Thứ tự triển khai: repo có dữ liệu cá nhân production trước (qulythuchi, repo đồng bộ/Pro), rồi web tĩnh/Pages.
@@ -85,6 +86,13 @@ Một trong ba điều kiện:
 
 Tệp tầng 2 giữ tên `~/.config/tsumind/<repo>-<nền tảng>.env` và ghi lý do (điều kiện nào) trong phiếu/`AGENTS.md` của repo.
 
+**Zone/tài khoản khách do agent dự án vận hành** (bổ sung 05/12/2026, phiếu XD-0012, chủ dự án chọn): với dự án theo điều kiện 2 mà chủ
+dự án đã ủy quyền agent dự án tự vận hành hạ tầng nền tảng của khách, agent của repo khách ĐƯỢC dùng nhóm ghi DNS/Redirect/WAF/ruleset
+của **đúng tài khoản/zone khách đó** - ngoại lệ của dòng "chỉ phiên điều phối" ở mục 4.2, vì bên vận hành zone khách là agent dự án.
+Điều kiện: token chỉ phạm vi zone/account khách, ghi <= 30 ngày, chỉ đọc <= 90 ngày; nạp qua kho riêng của khách (ADR-0007 mục 3
+điểm 9), không qua token hay kho TsuMIND; script mặc định xem trước, `--ap-dung` mới ghi. Hiện áp cho: `xanuicam/ubnd` (zone
+`xanuicam.vn`). Một repo khách cần nhiều nhóm quyền thì tên bó mở rộng thành `<repo>-<nền tảng>-<nhóm>` (vd. `ubnd-cloudflare-ten-mien`). Nhóm ghi hạ tầng nhạy của tài khoản TsuMIND vẫn chỉ phiên điều phối dùng.
+
 ### 4.4. Tầng 3 - Chỉ đọc/kiểm tra
 
 Token chỉ đọc riêng cho `--kiem`, giám sát, kiểm kê; được dùng rộng hơn; hạn <= 90 ngày.
@@ -95,7 +103,7 @@ Token chỉ đọc riêng cho `--kiem`, giám sát, kiểm kê; được dùng r
 - Ghim `account_id`/`project_ref` trong repo; script deploy chạy `--kiem` chỉ đọc trước khi ghi, báo lỗi nếu tài khoản của token
   khác giá trị ghim.
 - GitHub: `GH_TOKEN=$(gh auth token --user <tk>) <lệnh>` theo từng lệnh.
-- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR.
+- Zero Secret Exposure `SECURITY_BASELINE.md` 12.1-12.3 không đổi. Agent không tự tạo/xoay token nền tảng - chủ dự án tạo theo ADR. **Sửa bởi ADR-0019 (04/12/2026)**: agent tự xoay nhóm A/B; câu này chỉ còn áp cho bước cần đăng nhập web (nhóm C). **Sửa bởi ADR-0031 (10/12/2026)**: nền tảng có token gốc trong kho thì agent tự tạo/sửa/xoay/thu hồi token con và tài nguyên; chủ dự án chỉ tạo/gia hạn token gốc.
 
 ### 4.6. Ngoài phạm vi
 

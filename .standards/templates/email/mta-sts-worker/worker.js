@@ -1,5 +1,5 @@
 // MTA-STS policy (RFC 8461) cho tên miền nhận thư qua Cloudflare Email Routing.
-// Chuẩn: tsudev-standards docs/EMAIL.md mục 5. Đổi MODE testing -> enforce sau khi
+// Chuẩn: tsumind-standards docs/EMAIL.md mục 5. Đổi MODE testing -> enforce sau khi
 // báo cáo TLS-RPT sạch >= 14 ngày, đồng thời TĂNG `id` trong TXT _mta-sts.
 const MODE = 'testing';
 const MAX_AGE = 604800; // 7 ngày; enforce nên đặt 1209600-31557600

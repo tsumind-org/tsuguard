@@ -24,7 +24,7 @@ yêu cầu hoàn thiện trong 30 ngày.
 | --- | --- | --- | --- | --- | --- |
 | Đăng nhập cổng `id.` | Xác thực | email, tên, ảnh, mã nhà cung cấp | đồng ý/hợp đồng | [OWNER] | [OWNER] |
 | Cập nhật, chứng thực ứng dụng | An toàn bản phát hành | IP, phiên bản, thiết bị | lợi ích hợp pháp | [OWNER] | [OWNER] |
-| Thanh toán gói Pro | Giao dịch | mã đơn, gói, trạng thái | hợp đồng | [OWNER] | theo luật kế toán |
+| Ủng hộ tự nguyện (tsumind.com) | Giao dịch | nội dung chuyển khoản, số tiền | [OWNER] | [OWNER] | theo luật kế toán |
 | Hỗ trợ | Trả lời yêu cầu | nội dung thư | đồng ý | [OWNER] | [OWNER] |
 | Nhật ký an ninh | Phát hiện lạm dụng | IP, thời điểm, hành động | nghĩa vụ pháp lý | [OWNER] | [OWNER] |
 

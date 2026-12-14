@@ -14,15 +14,15 @@
 | Mục | Giá trị |
 | :-- | :-- |
 | **Phiên bản** | 1.0.0 - bộ quy ước v7.2.0 (26/11/2026) |
-| **Cài đặt tham chiếu** | `tsudev-org/tsudev` ADR-0005, phiếu `20261126-CP1` (mỗi phiên một phase) |
+| **Cài đặt tham chiếu** | `tsumind-org/tsumind` ADR-0005, phiếu `20261126-CP1` (mỗi phiên một phase) |
 | **Học từ** | hệ thống `ubnd` (xanuicam.vn): SSO ở `id.`, Cloudflare Access trước `quantri.` + lớp kiểm JWT thứ hai ở backend, khoá origin bằng chữ ký biên, cảnh báo an ninh thời gian thực, nhật ký kiểm toán chuỗi băm |
 | **Chi phí** | 0 đồng: Cloudflare Workers + Zero Trust Free (≤ 50 người dùng), Render, Neon theo `FREE_TIER_STACK.md` |
 
 ## Mục lục
 
 1. Ba vùng và bản đồ tên miền
-2. Cổng xác thực tập trung `id.tsudev.com`
-3. Trạm điều hành `console.tsudev.com` - bảy lớp khoá
+2. Cổng xác thực tập trung `id.tsumind.com`
+3. Trạm điều hành `console.tsumind.com` - bảy lớp khoá
 4. Website công khai: chỉ đọc
 5. Hợp đồng cho website/dịch vụ sản phẩm
 6. Khoá origin, bí mật, nhật ký, cảnh báo
@@ -34,24 +34,24 @@
 
 | Vùng | Tên miền | Ai vào | Được làm gì |
 | --- | --- | --- | --- |
-| **Công khai** | `tsudev.com`, `www.` (chuyển hướng), website sản phẩm | mọi người | ĐỌC nội dung đã công bố, tải bản phát hành, gọi API công khai đã liệt kê (bản kê phiên bản, JWKS, `/api/me/*`, `/api/rp/*` có xác thực riêng) |
-| **Xác thực** | `id.tsudev.com` | mọi người có tài khoản | đăng nhập, đăng ký, 2FA, passkey, khôi phục, đồng ý OIDC, bảo mật tài khoản của CHÍNH MÌNH |
-| **Điều hành** | `console.tsudev.com` | chỉ người trong danh sách Access + vai trò từ DB | mọi thao tác ghi lên dữ liệu/tài nguyên dùng chung: dự án, bản phát hành, bản kê phiên bản, tài khoản, thanh toán, bài viết/tài liệu, cấu hình website sản phẩm, nhật ký an ninh |
+| **Công khai** | `tsumind.com`, `www.` (chuyển hướng), website sản phẩm | mọi người | ĐỌC nội dung đã công bố, tải bản phát hành, gọi API công khai đã liệt kê (bản kê phiên bản, JWKS, `/api/me/*`, `/api/rp/*` có xác thực riêng) |
+| **Xác thực** | `id.tsumind.com` | mọi người có tài khoản | đăng nhập, đăng ký, 2FA, passkey, khôi phục, đồng ý OIDC, bảo mật tài khoản của CHÍNH MÌNH |
+| **Điều hành** | `console.tsumind.com` | chỉ người trong danh sách Access + vai trò từ DB | mọi thao tác ghi lên dữ liệu/tài nguyên dùng chung: dự án, bản phát hành, bản kê phiên bản, tài khoản, thanh toán, bài viết/tài liệu, cấu hình website sản phẩm, nhật ký an ninh |
 
 - `MUST NOT` đặt trang hay route quản trị ở vùng công khai. `/admin/*` cũ trên `tsudev.com` chỉ còn chuyển hướng 308 sang
   `console.` cho tới khi tắt hẳn.
 - Mỗi vùng là **một Worker riêng, một bản dựng riêng**: mã quản trị không có trong bundle công khai (cổng kiểm quét
   bundle, mục 9). Lộ mã nguồn bundle công khai không lộ được bề mặt quản trị.
-- Tên miền mới chỉ dưới `tsudev.com`; `MUST NOT` mở thêm vùng điều hành thứ hai (`admin.`, `quantri.`...) ở website
+- Tên miền mới chỉ dưới `tsumind.com`; `MUST NOT` mở thêm vùng điều hành thứ hai (`admin.`, `quantri.`...) ở website
   sản phẩm - website sản phẩm được điều hành TỪ `console.` theo mục 5.
 
-## 2. Cổng xác thực tập trung `id.tsudev.com`
+## 2. Cổng xác thực tập trung `id.tsumind.com`
 
-1. **Issuer OIDC KHÔNG đổi**: `https://tsudev.com/oidc` bất biến như tên repo cũ (app đã cài ghim issuer, `iss` trong
-   token, JWKS). `id.` chỉ là nơi đặt **giao diện tương tác** (đăng nhập, đồng ý) và trang bảo mật tài khoản. Đổi issuer
-   chỉ được làm bằng một phiếu riêng có giai đoạn chấp nhận hai issuer và danh sách app đã cập nhật.
-2. **Passkey**: `rpId` giữ `tsudev.com` - passkey đã đăng ký dùng được ở `id.` (tên miền con của rpId). `MUST NOT` đổi
-   rpId thành `id.tsudev.com` (mọi passkey cũ thành vô dụng).
+1. **Issuer OIDC**: client mới dùng `https://tsumind.com/oidc`; `https://tsudev.com/oidc` vẫn phục vụ tới TM11 cho app đã cài (ghim
+   issuer, `iss` trong token, JWKS). `id.` chỉ là nơi đặt **giao diện tương tác** (đăng nhập, đồng ý) và trang bảo mật tài khoản. Tắt issuer
+   cũ chỉ bằng một phiếu riêng, khi mọi app đã cập nhật.
+2. **Passkey**: `rpId` của passkey cũ giữ `tsudev.com` (`/.well-known/webauthn` khai cả hai tên miền) - passkey đã đăng ký dùng được ở `id.` (tên miền con của rpId). `MUST NOT` đổi
+   rpId thành tên miền con `id.` (mọi passkey cũ thành vô dụng).
 3. **Cookie**: cookie phiên của cổng `MUST` có tiền tố `__Host-` (không `Domain`, `Secure`, `Path=/`), `HttpOnly`,
    `SameSite=Lax`. Cookie dùng chung nhiều vùng (nếu buộc phải có) chỉ mang mã phiên mờ, không mang vai trò.
 4. **Luật riêng của cổng**: CSP nonce, không script/phông/ảnh bên thứ ba, `frame-ancestors 'none'`, Trusted Types
@@ -59,11 +59,11 @@
    Giới hạn tần suất theo tài khoản + IP (`CF-Connecting-IP`), lưu bền; Turnstile khi có dấu hiệu dò; thông báo đăng
    nhập lạ (thiết bị/quốc gia mới) theo `AUTH_AND_ACCOUNT.md`.
 5. **Mật khẩu chỉ ở máy chủ có Argon2id** (dịch vụ danh tính); Worker của `id.` chỉ là BFF, không đọc băm mật khẩu.
-6. **Một cổng cho cả hệ** ([`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) mục 2.1): website `*.tsudev.com` không có trang
+6. **Một cổng cho cả hệ** ([`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) mục 2.1): website `*.tsumind.com` không có trang
    đăng nhập riêng, app cài đặt không có ô nhập tài khoản hay nút/SDK nhà cung cấp; mọi sản phẩm dùng OIDC + PKCE qua
    trình duyệt hệ thống. Giao diện đăng nhập chỉ sửa ở một nơi.
 
-## 3. Trạm điều hành `console.tsudev.com` - bảy lớp khoá
+## 3. Trạm điều hành `console.tsumind.com` - bảy lớp khoá
 
 Mỗi lớp độc lập; vượt được một lớp không cho gì cả.
 
@@ -143,7 +143,7 @@ Website sản phẩm (trang giới thiệu, tài liệu, máy chủ API riêng) 
 - [ ] Thao tác nguy hiểm không step-up ⇒ 401/403; có step-up ⇒ ghi nhật ký kèm lý do.
 - [ ] Chuỗi băm nhật ký kiểm toán: sửa/xoá một dòng ⇒ trigger chặn; kiểm toàn vẹn chạy theo lịch.
 - [ ] Không sản phẩm nào ngoài cổng có trang/ô đăng nhập (phiếu `RA_SOAT_DANG_NHAP` mỗi repo đã đóng).
-- [ ] `id.`: issuer vẫn `https://tsudev.com/oidc`; passkey cũ đăng nhập được; cookie `__Host-`; CSP + Trusted Types; Observatory A+.
+- [ ] `id.`: hai issuer (`tsumind.com/oidc`, `tsudev.com/oidc`) đều chạy tới TM11; passkey cũ đăng nhập được; cookie `__Host-`; CSP + Trusted Types; Observatory A+.
 - [ ] Backend gọi thẳng (không qua Worker) ⇒ bị đếm (`ghi`) / 403 (`chan`).
 - [ ] Website sản phẩm: có `site.json`, không có trang quản trị, nhận lệnh ký đúng và từ chối lệnh ký sai/hết hạn/phát lại.
 - [ ] Thư diễn tập tới được hộp thư chủ dự án < 2 phút.

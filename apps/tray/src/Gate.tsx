@@ -175,7 +175,18 @@ function statusText(run: Run, t: (typeof TEXT)[keyof typeof TEXT]): string {
 }
 
 /** Modal khoá. Chỉ dựng khi `gate.lock` có (cổng `update_required`). */
-export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText; api: Api }) {
+export function LockModal({
+  gate,
+  lock,
+  api,
+  onExternal,
+}: {
+  gate: GateState;
+  lock: LockText;
+  api: Api;
+  /** Lối ra ngoài app: App hiện modal xác nhận rồi mới mở (UNG_HO_VA_MO_NGOAI_APP.md mục 3). */
+  onExternal: (dich: string, url: string) => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
@@ -303,7 +314,7 @@ export function LockModal({ gate, lock, api }: { gate: GateState; lock: LockText
               </button>
             )}
             {run.kind === "error" && (
-              <button type="button" className="btn btn-secondary" onClick={() => void api.openUpdatePage(run.url)}>
+              <button type="button" className="btn btn-secondary" onClick={() => onExternal("trang tải về", run.url)}>
                 {t.manual}
               </button>
             )}

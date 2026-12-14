@@ -187,6 +187,11 @@ pub fn for_rule(rule: &str) -> Option<Guide> {
         .map(|(_, guide)| *guide)
 }
 
+/// Mọi hướng dẫn (khay đối chiếu danh sách trắng lối ra ngoài app với bảng này).
+pub fn all() -> impl Iterator<Item = Guide> {
+    GUIDES.iter().map(|(_, guide)| *guide)
+}
+
 /// URL của nhà cung cấp `id` - chỉ từ bảng cố định.
 pub fn url_for(id: &str) -> Option<&'static str> {
     GUIDES

@@ -93,3 +93,6 @@ lạ) ⇒ thống kê + báo chủ dự án (`node scripts/hang-doi-phe-duyet.mj
 - Việc `[OWNER]` của ADR-0004 "thu hồi OAuth GitHub CLI của `nguyentrangtinhsu`" **hết hiệu lực** (tài khoản nay dùng có chủ đích
   trên máy). Chủ dự án `SHOULD` giữ 2FA và xem định kỳ Settings → Security log của tài khoản đó.
 - Đảo lại (đăng xuất người duyệt) chỉ cần: `gh auth logout --user nguyentrangtinhsu` + đổi vai trò trong danh sách; không cần sửa script.
+- **Bổ sung 10/12/2026** ([ADR-0032](0032-tac-gia-commit-la-chu-du-an.md), XD-0048): email noreply của `nguyentrangtinhsu` là tác
+  giả commit do máy tạo; tài khoản vẫn KHÔNG BAO GIỜ active, vẫn chỉ Approve. GitHub không chặn tác giả commit tự duyệt (chỉ chặn tác giả
+  PR và người đẩy cuối) nên rào chắn ADR-0011 giữ nguyên.
