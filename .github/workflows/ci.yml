@@ -98,6 +98,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=moderate
       - run: npm run build
+      # Nguồn apt Microsoft cài sẵn trên runner hay trả 403 làm hỏng `--with-deps` (AKB ISS-20261214-1711-a116); Playwright không cần nó.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: npx playwright install --with-deps chromium
       - run: npm run check:a11y
       - run: npm run check:theme
@@ -125,6 +127,8 @@ jobs:
       - run: npm audit --audit-level=moderate
       - name: Bộ chọn Sáng / Tối / Hệ thống + tương phản điều hướng tĩnh (DESIGN_SYSTEM 1.1, HD-0209)
         run: python3 -I ../../.standards/scripts/check-giao-dien-app.py src
+      # Nguồn apt Microsoft cài sẵn trên runner hay trả 403 làm hỏng `--with-deps` (AKB ISS-20261214-1711-a116); Playwright không cần nó.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: npx playwright install --with-deps chromium
       - name: e2e (axe WCAG + tương phản điều hướng đo thật Sáng/Tối, API giả)
         run: npm run e2e
@@ -174,7 +178,7 @@ jobs:
           "$RUNNER_TEMP/pil/bin/pip" install --quiet "pillow==13.0.0"
           "$RUNNER_TEMP/pil/bin/python" -I .standards/scripts/check-logo-nen.py assets/brand website/public apps/tray/public \
             --css website/src --css apps/tray/src \
-            --bo-qua 'assets/brand/app/*' --bo-qua 'assets/brand/source/*' --bo-qua 'website/public/brand/tsumind-logo-*'
+            --bo-qua 'assets/brand/app/*' --bo-qua 'assets/brand/source/*' --bo-qua 'website/public/brand/tsumind-logo-*' --bo-qua 'website/public/anh/*'
 
   windows-can:
     name: Có cần chạy Windows?

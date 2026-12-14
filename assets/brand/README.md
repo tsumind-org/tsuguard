@@ -60,6 +60,7 @@ Dây chuyền cũng ghi thẳng vào app khay (thư mục do nó sở hữu, `--
 | `assets/brand/app/*` | Icon hệ điều hành (ô nền đặc sinh từ logo trong suốt, cỡ 16-1024 theo yêu cầu `.ico`/khay), BRAND_ASSETS 15.1 điểm 1 |
 | `assets/brand/source/*` | Ảnh gốc do chủ dự án giao (bằng chứng, có nền + chữ), không dùng trực tiếp ở giao diện |
 | `website/public/brand/tsumind-logo-*` | Logo hệ sinh thái TsuMIND của khối "nhà làm" (mục 15.5), chép nguyên từ bộ quy ước, không thuộc sản phẩm này |
+| `website/public/anh/*` | Ảnh chụp màn hình cửa sổ khay (PB5, `npm --prefix website run chup-khay`), không phải logo: nền đặc là nền thật của giao diện |
 
 `apps/tray/src-tauri/icons/` (icon khay `tray-16..64`, `toast-icon.png`, ảnh bộ cài `nsis-*.bmp`, `uninstall.ico`) là tệp hệ
 điều hành/bộ cài, không quét (cùng loại với `assets/brand/app/`); vẫn do dây chuyền sinh và `--check` canh.
