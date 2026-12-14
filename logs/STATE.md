@@ -19,7 +19,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 
 | # | Việc | Nhóm | Rủi ro nếu để | Lệnh / cách làm |
 | --- | --- | --- | --- | --- |
-| 0 | Tạo ruleset `main-protection` cho repo Public (hook chặn agent ghi ruleset; tệp soạn sẵn `~/.local/share/tsuguard-ops/ruleset-main.json`: chặn xoá/force-push `main`, PR 1 duyệt, 7 check bắt buộc) | DỪNG (ADR-0014 2.3 điểm 4) | `main` Public không có bảo vệ nền tảng | `! GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input ~/.local/share/tsuguard-ops/ruleset-main.json` |
+| ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
 | 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
 | 3 | Token Cloudflare tầng 0 cho deploy `guard.tsumind.com` (sau XK3, ADR-0010) | C | Website chưa lên mạng | Tạo token CI theo ADR-0003 bộ quy ước |

@@ -17,7 +17,7 @@ Chuyển Public. Kiểm trước: `gitleaks git` toàn lịch sử (118 commit) 
 
 - Secret scanning + push protection: bật. (Mẫu không theo nhà cung cấp + kiểm hiệu lực cần gói trả phí ⇒ không bật.)
 - CodeQL default setup (bộ `extended`): bật. Báo lỗ hổng riêng (private vulnerability reporting): bật.
-- Ruleset `main-protection` (chặn xoá/force-push, PR 1 duyệt, check bắt buộc): hook chặn agent ghi ruleset (ADR-0014 bộ quy ước 2.3) ⇒ 👤 chủ dự án tạo.
+- Ruleset `main-protection` (chặn xoá/force-push, PR 1 duyệt, 7 check bắt buộc, không bypass): chủ dự án tạo 14/12/2026 (id 29462651) - hook chặn agent ghi ruleset (ADR-0014 bộ quy ước 2.3).
 
 ## 4. Hệ quả
 
