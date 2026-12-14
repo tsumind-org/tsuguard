@@ -104,11 +104,13 @@ export function mockGate(badge: "warning" | "critical" | null, lang: "vi" | "en"
 export interface MockOptions {
   gate?: "warning" | "critical" | null;
   lang?: "vi" | "en";
+  /** Trạng thái danh sách để kiểm thiết kế (PB4): đang tải mãi, daemon lỗi, hoặc chưa có cảnh báo nào. */
+  state?: "loading" | "error" | "empty" | null;
 }
 
 export function createMockApi(options: MockOptions = {}): Api {
   const gate = mockGate(options.gate ?? null, options.lang ?? "vi");
-  const alerts = mockAlerts();
+  const alerts = options.state === "empty" ? [] : mockAlerts();
   const status: Status = {
     version: "0.1.0",
     pid: 4242,
@@ -143,9 +145,16 @@ export function createMockApi(options: MockOptions = {}): Api {
       },
     });
   };
+  const load = <T,>(value: () => T): Promise<T> =>
+    options.state === "loading"
+      ? new Promise<T>(() => {})
+      : options.state === "error"
+        ? Promise.reject("không kết nối được daemon (socket không tồn tại)")
+        : Promise.resolve(value());
   return {
-    status: () => Promise.resolve(status),
-    alerts: () => Promise.resolve(alerts.map((a) => ({ ...a }))),
+    status: () => load(() => status),
+    alerts: () => load(() => alerts.map((a) => ({ ...a }))),
+    setWindowTheme: () => Promise.resolve(),
     addGitignore: (id) => resolve(id, "gitignored"),
     markFalsePositive: (id) => resolve(id, "false_positive"),
     guideUrl: () => Promise.resolve("https://github.com/settings/tokens"),

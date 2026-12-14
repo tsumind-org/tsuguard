@@ -93,6 +93,8 @@ export function App({ api }: { api: Api }) {
 
   useEffect(() => {
     applyTheme(theme);
+    // Thanh tiêu đề gốc của Windows theo cùng lựa chọn ("Hệ thống" ⇒ để Windows quyết). Lỗi chỉ ảnh hưởng thẩm mỹ.
+    api.setWindowTheme(theme === "system" ? null : theme).catch(() => {});
     try {
       localStorage.setItem(THEME_KEY, theme);
     } catch {
@@ -103,7 +105,7 @@ export function App({ api }: { api: Api }) {
     const onChange = () => applyTheme("system");
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, [theme]);
+  }, [api, theme]);
 
   const notify = useCallback((tone: Notice["tone"], text: string) => {
     noticeId.current += 1;
@@ -274,9 +276,9 @@ export function App({ api }: { api: Api }) {
 
         <DataPanel onExport={() => setExportOpen(true)} />
 
-        {loadError && (
+        {loadError && alerts.length > 0 && (
           <div className="banner banner-danger" role="alert">
-            <strong>Không đọc được dữ liệu từ daemon.</strong> {loadError}
+            <strong>Không làm mới được từ daemon - đang hiện dữ liệu lần đọc trước.</strong> {loadError}
           </div>
         )}
 
@@ -313,11 +315,21 @@ export function App({ api }: { api: Api }) {
 
         <section id="alert-panel" role="tabpanel" aria-labelledby={`tab-${filter}`} className="panel">
           {!loaded ? (
-            <p className="empty">Đang tải…</p>
+            <LoadingState />
+          ) : loadError && alerts.length === 0 ? (
+            <StateBlock tone="danger" icon="error" title="Không đọc được dữ liệu từ daemon" role="alert">
+              <p>{loadError}</p>
+              <p>
+                Cổng Git và hook vẫn chạy độc lập với cửa sổ này. Kiểm daemon bằng <code>tsuguard daemon status</code> rồi thử lại.
+              </p>
+              <button type="button" className="btn btn-primary" onClick={() => void refresh()}>
+                Thử lại
+              </button>
+            </StateBlock>
           ) : shown.length === 0 ? (
-            <p className="empty">
-              {filter === "open" ? "Không có cảnh báo nào đang mở. Máy đang an toàn theo các cảm biến đã bật." : "Không có cảnh báo."}
-            </p>
+            <StateBlock tone="success" icon="shield" title={EMPTY[filter].title}>
+              <p>{EMPTY[filter].body}</p>
+            </StateBlock>
           ) : (
             <ul className="alert-list" aria-label="Danh sách cảnh báo">
               {shown.map((alert) => (
@@ -434,6 +446,79 @@ export function App({ api }: { api: Api }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+const EMPTY: Record<Filter, { title: string; body: string }> = {
+  open: {
+    title: "Không có cảnh báo nào đang mở",
+    body: "Máy đang an toàn theo các cảm biến đã bật. Cảnh báo mới sẽ hiện ở đây và trong thông báo của Windows.",
+  },
+  resolved: {
+    title: "Chưa xử lý cảnh báo nào",
+    body: "Cảnh báo bạn thêm vào .gitignore hoặc đánh dấu dương tính giả sẽ chuyển sang đây.",
+  },
+  all: {
+    title: "Chưa có cảnh báo nào",
+    body: "Tsu Guard chưa thấy bí mật nào có nguy cơ lộ trên máy này.",
+  },
+};
+
+/** Khung chờ: giữ đúng nhịp bố cục danh sách để nội dung không nhảy khi dữ liệu về. */
+function LoadingState() {
+  return (
+    <div className="state-loading" aria-busy="true">
+      <p className="sr-only" role="status">
+        Đang tải cảnh báo…
+      </p>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="skeleton-row" aria-hidden="true">
+          <span className="skeleton skeleton-title" />
+          <span className="skeleton skeleton-line" />
+          <span className="skeleton skeleton-line skeleton-short" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StateBlock({
+  tone,
+  icon,
+  title,
+  role,
+  children,
+}: {
+  tone: "success" | "danger";
+  icon: "shield" | "error";
+  title: string;
+  role?: "alert";
+  children: ReactNode;
+}) {
+  return (
+    <div className={`state state-${tone}`} role={role}>
+      <svg className="state-icon" viewBox="0 0 24 24" width={40} height={40} aria-hidden="true" focusable="false">
+        {icon === "shield" ? (
+          <>
+            <path
+              d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M12 7.5v5.5M12 16.2v.3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </>
+        )}
+      </svg>
+      <h2 className="state-title">{title}</h2>
+      <div className="state-body">{children}</div>
     </div>
   );
 }

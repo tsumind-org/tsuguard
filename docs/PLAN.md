@@ -818,8 +818,14 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       nền đặc khi tương phản cao hoặc tắt trong suốt (`forced-colors`); bố cục tối giản; chạy lại ảnh vàng Playwright
       Xong 11/12/2026: nút chính `--button-gradient` + bóng, kính mờ ở `.topbar`/`.modal`, nền đặc khi `forced-colors`/`prefers-contrast`/
       `prefers-reduced-transparency`; e2e axe 22/22 (khay chưa có ảnh vàng so điểm ảnh - ảnh nghiệm thu thật ở PB7)
-- [ ] Biểu tượng + tiêu đề cửa sổ, Sáng/Tối theo Windows; trạng thái rỗng, đang tải, lỗi đều có thiết kế; DPI 100-200% không vỡ
+- [x] Biểu tượng + tiêu đề cửa sổ, Sáng/Tối theo Windows; trạng thái rỗng, đang tải, lỗi đều có thiết kế; DPI 100-200% không vỡ
       chữ/icon; axe WCAG 2.2 AA 0 lỗi
+      Xong 14/12/2026: tiêu đề "Tsu Guard" + icon cửa sổ = `default_window_icon` (icon.ico, đã thấy ở PB3); "Hệ thống" theo
+      `prefers-color-scheme` của WebView2 (= Windows), chọn Sáng/Tối đổi cả thanh tiêu đề gốc (`setTheme`, quyền
+      `core:window:allow-set-theme`, THREAT_MODEL T-W1); danh sách có khung chờ `aria-busy`, khối lỗi (tiêu đề + giải thích + "Thử lại",
+      không còn hiện kèm "không có cảnh báo"), khối rỗng riêng cho từng bộ lọc; e2e `trang-thai-dpi.spec.ts`: DPI 100/150/200% ở
+      640x480 + 960x680 không cuộn ngang/chồng/tràn, logo SVG 28x28; axe nâng lên `wcag22aa` ở mọi spec: e2e 36/36, Vitest 32/32.
+      Ảnh thật trên Windows (thanh tiêu đề Sáng/Tối, DPI) ⇒ PB7
 - [x] Danh sách nền tảng là MỘT mảng trong mã (chỉ `windows`); gỡ chuỗi/thẻ/modal/nút của Linux, macOS, iOS ở Giới thiệu, Cài đặt,
       modal cập nhật; GIỮ `paused: true` trong bản kê và Release đã phát hành (HD-0184)
 - [x] Gỡ Pro nếu còn dấu vết (`git grep -iE "tsulic|pro_until|TsuBadge|ProPurchase|billing|tsumind\.com/pro"` trống); nút Ủng hộ chỉ ở Cài
