@@ -10,6 +10,7 @@ máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầ
 
 ## Chờ chủ dự án
 
+> 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
 > 14/12/2026 (ADR-0016): repo đã **Public**; secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật. 👤 Tạo ruleset `main-protection` (hook chặn agent): `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input <tệp JSON mẫu theo tsufiles, 7 check CI>`. PR #55 đã chạy lại CI.
 
@@ -18,13 +19,15 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 
 | # | Việc | Nhóm | Rủi ro nếu để | Lệnh / cách làm |
 | --- | --- | --- | --- | --- |
+| 0 | Tạo ruleset `main-protection` cho repo Public (hook chặn agent ghi ruleset; tệp soạn sẵn `~/.local/share/tsuguard-ops/ruleset-main.json`: chặn xoá/force-push `main`, PR 1 duyệt, 7 check bắt buộc) | DỪNG (ADR-0014 2.3 điểm 4) | `main` Public không có bảo vệ nền tảng | `! GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input ~/.local/share/tsuguard-ops/ruleset-main.json` |
 | 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
 | 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
 | 3 | Token Cloudflare tầng 0 cho deploy `guard.tsumind.com` (sau XK3, ADR-0010) | C | Website chưa lên mạng | Tạo token CI theo ADR-0003 bộ quy ước |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
-| 7 | Xác nhận ADR-0013 mục 2.4: bản cũ chỉ bị khoá GIAO DIỆN, cổng Git/hook/daemon vẫn bảo vệ | quyết định | Hiểu sai hành vi updater lúc phát hành | Đọc ADR-0013 2.4, ghi đồng ý/không vào đây |
+| ~~7~~ | ~~Xác nhận ADR-0013 mục 2.4~~ - **chốt 14/12/2026** (chủ dự án ủy quyền agent chọn): GIỮ 2.4 - bản cũ chỉ khoá GIAO DIỆN khay, cổng Git/hook/daemon vẫn bảo vệ; lệch có chủ đích với APP_INTEGRITY 2.2 "dừng dịch vụ nền" vì với công cụ bảo mật, tắt lớp bảo vệ khi chưa cập nhật làm người dùng kém an toàn hơn (ADR-0013 mục 2.4.3) | - | - | - |
+| ~~12~~ | ~~`docs/INCIDENT-RUNBOOK.md` khi repo Public~~ - **chốt 14/12/2026** (agent theo ủy quyền): GIỮ trong repo. Không chứa bí mật; IOC (băm, IP máy chủ proxy, tên task) có ích cho người khác; lịch sử git đã công khai nên gỡ khỏi HEAD không thu hồi được, còn viết lại lịch sử thì bị cấm | - | - | - |
 | ~~10~~ | ~~PR chuyển `tmp` của S5 sang `cache_dir()`~~ - agent tự duyệt theo ADR-0024 (phiếu HD-0047), làm 10/12/2026 | - | - | - |
 | ~~11~~ | ~~Đồng ý `allow-git` tsulink (PR #43)~~ - **xong 04/12/2026** (chủ dự án đồng ý, đã gộp) | - | - | - |
 | ~~9~~ | ~~Dọn nhánh đã gộp~~ - **xong 03/12/2026** (chủ dự án chạy lệnh xoá nhánh remote + cục bộ) | - | - | - |
