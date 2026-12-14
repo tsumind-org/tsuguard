@@ -59,6 +59,12 @@ pre {
 .thuong-hieu { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text-primary); text-decoration: none; font-weight: 600; font-size: 1.05rem; }
 .thuong-hieu:hover { color: var(--text-primary); }
 .thuong-hieu img { width: 2.5rem; height: 2.5rem; }
+[data-theme="dark"] .thuong-hieu__sang, [data-theme="light"] .thuong-hieu__toi { display: none; }
+/* Ảnh chụp cửa sổ khay ở mục tải về (PB5). */
+.anh-khay { margin: 2rem 0 0; }
+.anh-khay img { display: block; width: 100%; max-width: 960px; height: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.anh-khay figcaption { margin-top: 0.75rem; color: var(--text-secondary); font-size: 0.95rem; }
+[data-theme="dark"] .anh-khay__sang, [data-theme="light"] .anh-khay__toi { display: none; }
 .thuong-hieu--nho { font-size: 1rem; }
 .thuong-hieu--nho img { width: 1.75rem; height: 1.75rem; }
 .menu { display: flex; gap: 0.15rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
