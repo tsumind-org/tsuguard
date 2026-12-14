@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Phụ trợ đo mạng cho `scripts/do-mang.sh` (Phase PE, ADR-0008 bộ quy ước). Chỉ thư viện chuẩn, chỉ nghe 127.0.0.1/::.
+"""Phụ trợ đo mạng cho `scripts/do-mang.sh` (Phase PE, ADR-0008 bộ quy ước). Chỉ thư viện chuẩn. `proxy` chỉ nghe
+127.0.0.1; `bay` nghe mọi địa chỉ nhưng CHỈ chạy trong namespace mạng riêng chỉ có `lo` (tự kiểm, xem `chi_co_lo`).
 
   bay  CỔNG_TỆP NHẬT_KÝ        Bẫy trong namespace mạng riêng: UDP 53 (ghi tên được hỏi, trả REFUSED) + TCP 80/443
                                (ghi đích, đóng). Mọi IP đã được định tuyến về `lo` nên địa chỉ nào cũng rơi vào đây.
@@ -34,7 +35,20 @@ def ten_dns(goi):
     return ".".join(phan) or "?"
 
 
+def chi_co_lo():
+    """True khi namespace mạng hiện tại chỉ có giao diện `lo` (như trong `unshare -rn` của do-mang.sh)."""
+    # if_nameindex() hỏi đúng namespace hiện tại (/sys/class/net thì không: unshare -rn không gắn lại /sys).
+    try:
+        return [ten for _, ten in socket.if_nameindex()] == ["lo"]
+    except OSError:
+        return False
+
+
 def bay(cong_tep, log):
+    # Nghe 0.0.0.0/:: là chủ ý: trong namespace riêng mọi IP định tuyến về `lo`. Ngoài namespace đó sẽ mở cổng
+    # 53/80/443 ra mạng thật ⇒ từ chối.
+    if not chi_co_lo():
+        sys.exit("bay: chỉ chạy trong namespace mạng riêng chỉ có lo (scripts/do-mang.sh linux)")
     socks = []
     for fam, addr in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET6, "::")):
         u = socket.socket(fam, socket.SOCK_DGRAM)

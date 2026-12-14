@@ -117,7 +117,7 @@ describe("khay Tsu Guard", () => {
     expect(open).not.toHaveBeenCalled();
     expect(within(dialog).getByRole("button", { name: "Huỷ" })).toHaveFocus();
     expect(within(dialog).getByText("github.com", { selector: "strong" })).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleDescription(/https:\/\/github\.com\/settings\/tokens/);
+    expect(dialog).toHaveAccessibleDescription(expect.stringContaining("https://github.com/settings/tokens"));
     // (c) bấm nút chính ⇒ mở đúng một lần với chuỗi đã tuần tự hoá lại.
     await user.click(within(dialog).getByRole("button", { name: "Mở trang thu hồi khoá" }));
     expect(open).toHaveBeenCalledTimes(1);

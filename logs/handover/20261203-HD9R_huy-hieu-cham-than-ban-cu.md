@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261203-HD9R (`HD` - quy tắc mới áp mọi repo sản phẩm, phiếu gốc `20261203-HD9` ở bộ quy ước)
 - **Từ**: tsumind-standards (phiên điều phối) - **Đến**: tsuguard
 - **Thời điểm**: 03/12/2026
-- **Trạng thái**: ĐANG XỬ LÝ (PK3 xong 03/12/2026; còn `app-integrity.json` ở P7, huy hiệu trong app ở PK4)
+- **Trạng thái**: HOÀN THÀNH (14/12/2026)
 - **Ưu tiên / hạn**: vừa - TRƯỚC bản phát hành kế tiếp có cổng phiên bản (cổng 5e báo LƯU Ý khi thiếu `update_gate.badge`)
 - **AKB**: không
 
@@ -57,3 +57,4 @@ Chủ dự án chốt 03/12/2026 (qua tsuguard): app chưa lên bản mới nh�
 - **Ghi chú cho phiên gửi**: (1) mâu thuẫn nhỏ 2.6 "bản kê hết hạn ⇒ không huy hiệu" với khoá dính (ADR-0013 tsuguard 2.4): tsuguard
   chọn huy hiệu ⇔ cổng khoá. (2) Tauri `set_overlay_icon` không nhận chuỗi mô tả ⇒ nhãn trợ năng của overlay nằm ở tiêu đề cửa sổ;
   nếu bộ quy ước muốn bắt buộc chuỗi mô tả thì cần ngoại lệ cho app Tauri.
+- 14/12/2026 - tsuguard (rà phiếu cũ): PK3 + PK4 xong (bộ huy hiệu chung `apps/tray/src-tauri/badges`, overlay thanh tác vụ, `k` từ `recent`, test 4 ca trong lõi + `update_gate.rs`); `app-integrity.json` `update_gate.badge` = {icons, test}; bộ quy ước 13.92.0. ĐÓNG.

@@ -4,7 +4,7 @@
 - **Loại**: HD (đổi hợp đồng dùng chung)
 - **Từ**: `tsumind-org/tsumind-standards` (phiên điều phối) - **Đến**: `tsumind-org/tsuguard`
 - **Thời điểm**: 10/12/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐANG XỬ LÝ (14/12/2026 - Phase PB: PB1-PB5 xong; PB6 job `nang-latest` ⇒ P7; PB7 còn ảnh Windows)
 - **Ưu tiên / hạn**: vừa - lần phát hành kế có sửa giao diện
 - **Phiếu liên quan**: HD-0136, [ADR-0033](https://github.com/tsumind-org/tsumind-standards/blob/main/docs/adr/0033-mau-duoc-trung-chuan-app-chung.md)
 
@@ -41,3 +41,4 @@ tối giản có bóng mềm, kính nhẹ và nút gradient dịu. Giữa hai ap
 - **Đã làm**:
 - **Ngày**:
 - **Ghi chú cho phiên gửi**:
+- 14/12/2026 - tsuguard (rà phiếu cũ): Phase PB trong `docs/PLAN.md`: PB1-PB5 xong (PR #55, #57, #60, #61), PB7 mục Website xong (PR #69). Còn ảnh Windows PB7 (👤 màn hình, đổi DPI cần đăng xuất) ⇒ đóng cùng lúc khi PB7 xong.

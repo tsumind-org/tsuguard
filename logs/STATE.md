@@ -253,6 +253,15 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 ## Đang thực hiện
 
+- 14/12/2026 (khuya) - **Rà 20 phiếu cũ** trong `logs/handover/`: ĐÓNG 10 (AV1 ⇒ mục P7, QR1, UI2 - đo CLS 0-0,042, 02, GH1, 06,
+  HD9R, DP-0003, HD-0047 - sửa `AGENTS.md` B.5 theo ADR-0024); ĐANG XỬ LÝ 10 (TM7 + HD-0007 + HD-0018 ⇒ **Phase TM** mới trong PLAN; HD-0029
+  ⇒ P7; 7 phiếu PB ⇒ đóng khi PB7 xong). GH1: **secret scanning 16 → 0** (khoá mẫu công khai trong allowlist gitleaks v8.30.1, trùng từng
+  byte - `false_positive`); **CodeQL 5 → 0** (sửa regex test + chốt namespace `do-mang-helper.py`; 2 FFI `winacl` dương tính giả, 2 Python
+  `used in tests`). Chạy lại `scripts/do-mang.sh linux` sau chốt namespace: **0 gói IP mọi lệnh** (đạt mục chính) nhưng báo KHÔNG ĐẠT vì
+  mã thoát lệch: lượt có mạng interop WSL lỗi lúc máy tải ~20 (`history` 2, `schtasks` lỗi); lượt máy bay `posture` thấy 115 task Windows
+  "mới" (nghi trong namespace không đọc được mốc vừa `--accept-baseline`) ⇒ **cần điều tra + đo lại khi máy rảnh** trước khi P7.
+  Việc kế (chọn một): việc đo lại trên, Phase TM (không chặn) hoặc PB7 ảnh Windows (👤).
+
 - 14/12/2026 (tối) - PR #67 (thay #52/#62, phụ thuộc khay) và **PR #69** đã gộp: PB7 ảnh favicon trên tab (`npm run chup-favicon-tab`,
   chưa ổn định khi máy tải cao - ghi ở PLAN) + sửa test e2e chập chờn (axe `finishRun` treo ⇒ `setLegacyMode(true)`, helper
   `apps/tray/e2e/axe.ts`; AKB ISS-20261214-2136-5b1f). Việc kế của PB: ảnh Windows PB7 (👤 màn hình) rồi đóng 7 phiếu HD.

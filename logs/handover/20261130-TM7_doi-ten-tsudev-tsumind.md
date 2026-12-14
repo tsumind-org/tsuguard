@@ -3,7 +3,7 @@
 - **Mã phiếu**: 20261130-TM7-tsuguard
 - **Từ**: phiên điều phối `tsudev-standards` (lane B `TM-B-phieu-repo`, phiếu gốc `20261130-TM7R`) - **Đến**: phiên agent của repo `tsuguard`
 - **Thời điểm**: 02:41 30/11/2026
-- **Trạng thái**: MỞ
+- **Trạng thái**: ĐANG XỬ LÝ (14/12/2026 - còn lại ở Phase TM trong `docs/PLAN.md` (lập 14/12/2026))
 - **Phiên bản phiếu**: 3 (30/11/2026, theo D-14..D-18; thay bản 1-2 cùng ngày)
 - **Nhánh git**: tự tạo `chore/tm7-doi-ten-tsumind` từ `main` (một PR riêng, không trộn tính năng)
 
@@ -144,3 +144,7 @@ repo `tsudev` → `tsumind`, `tsudev-standards` → `tsumind-standards`, `tsudev
 - [ ] Nâng bộ quy ước: `./scripts/sync-standards.sh --ref v10.7.0` (mặc định mới `tsumind-org/tsumind-standards`).
 - [ ] Tên repo cũ BẤT KHẢ XÂM PHẠM (`~/.claude/CLAUDE.md`); KHÔNG tạo lại.
 - [ ] Xong: ghi mục 7, PR xanh. Bước 5 (tạo org trống `tsudev-org`) chỉ làm khi mọi repo về 0 dòng.
+
+## Kết quả rà 14/12/2026
+
+- 14/12/2026 - tsuguard (rà phiếu cũ): B11 đã xong (remote + repo `tsumind-org/tsuguard`, bộ quy ước 13.92.0). Còn: `check-naming` chặt báo 221 dòng, README/SECURITY còn TsuDEV ⇒ Phase TM trong `docs/PLAN.md` (lập 14/12/2026) (gộp với HD-0007).
