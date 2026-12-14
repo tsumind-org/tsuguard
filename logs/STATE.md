@@ -10,6 +10,8 @@ máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầ
 
 ## Chờ chủ dự án
 
+> 14/12/2026 (ADR-0016): repo đã **Public**; secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật. 👤 Tạo ruleset `main-protection` (hook chặn agent): `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input <tệp JSON mẫu theo tsufiles, 7 check CI>`. PR #55 đã chạy lại CI.
+
 Danh sách duyệt theo lô (ADR-0014 mục 2.6 bộ quy ước v13.8.0): chỉ nhóm DỪNG (2.3) và nhóm C (2.5). Việc khác agent tự làm, kể cả PR
 chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực hiện"). Phiên điều phối gom mục này khi chủ dự án hỏi.
 
