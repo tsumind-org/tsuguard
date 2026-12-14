@@ -2,8 +2,10 @@
  * Phase PK4 (ADR-0015 mục 2.3-2.4, APP_INTEGRITY 2.2 + I6): modal khoá "Cần cập nhật ứng dụng" và hộp "Xuất dữ liệu".
  *
  * - Văn bản modal khoá do phần Rust soạn (`tsuguard_core::update::lock_text_in`) - ở đây CHỈ hiển thị nguyên văn.
- * - Modal khoá: toàn màn, `role="alertdialog"`, không đóng được (Esc, bấm nền, `closedby="none"`; bị đóng bằng cách khác
- *   ⇒ mở lại ngay), bẫy focus, đúng hai nút.
+ * - Modal khoá: phủ toàn bộ cửa sổ CỦA Tsu Guard (không phải toàn màn hình), `role="alertdialog"`; trong cửa sổ không gỡ được
+ *   modal (Esc, bấm nền, `closedby="none"`; bị đóng bằng cách khác ⇒ mở lại ngay), bẫy focus, đúng hai nút. Cửa sổ vẫn thu nhỏ,
+ *   chuyển sang app khác, X/Alt+F4 đóng vào khay được; không luôn-trên-cùng (APP_INTEGRITY 2.2 v2.8.0, HD-0205; test
+ *   `cua_so_modal_khoa_khong_che_phan_mem_khac`).
  * - Xuất dữ liệu: mật khẩu nhập hai lần ở đây; nơi lưu chọn bằng hộp của HỆ THỐNG mở từ phía Rust (WebView không truyền
  *   đường dẫn); mật khẩu chuyển cho CLI qua stdin và bị xoá khỏi trạng thái giao diện ngay khi gửi.
  */

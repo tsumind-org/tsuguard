@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.28.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.29.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -270,6 +270,15 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   đặt về `Read repository contents`.
 - `MUST NOT` dùng `pull_request_target` với việc checkout mã của PR đến, trừ khi
   đã hiểu rõ và có rà soát riêng - đây là lỗ hổng chiếm quyền workflow phổ biến nhất.
+- **`pull_request_target` ở repo công khai bị GitHub chặn mặc định** (từ 03/12/2026, v3.29.0, phiếu KN-0056): run kết thúc
+  `startup_failure`, 0 job, KHÔNG có log - lý do chỉ hiện ở annotation trên trang web của run ("GitHub restricts `pull_request_target`
+  on public repositories by default..."); `actionlint`/`zizmor` không bắt. Đã đo 13/12/2026: workflow chỉ đọc (cổng bản quyền
+  `templates/ban-quyen/`) vẫn chạy; workflow có quyền ghi (gắn nhãn PR, `pull-requests: write`) bị chặn. Cách làm (`MUST`): workflow mới
+  dùng `pull_request` và chỉ chạy việc cần ghi khi `github.event.pull_request.head.repo.full_name == github.repository` và
+  `github.event.pull_request.user.login != 'dependabot[bot]'` (fork + Dependabot chỉ có token đọc; theo tác giả PR, không theo
+  `github.actor` - người đẩy thêm commit/chạy lại làm `actor` đổi); `MUST NOT` nới chính sách Actions của org/repo để mở lại.
+  `gh-ra-quet.sh` tính workflow có lượt hoàn tất gần nhất (mọi nhánh, trong 100 lượt gần nhất) là `startup_failure` vào số
+  workflow đỏ - PR làm hỏng YAML cũng đỏ tới khi workflow chạy lại; repo rất nhiều lượt chạy có thể trượt khỏi cửa sổ.
 - `MUST` rà soát trước khi thêm phụ thuộc mới: gói có được bảo trì không (commit
   gần nhất, số người bảo trì), giấy phép có tương thích không, có gói tương đương
   đã dùng trong project chưa, kích thước có xứng đáng không.

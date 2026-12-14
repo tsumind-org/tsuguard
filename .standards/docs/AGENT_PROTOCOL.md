@@ -604,7 +604,7 @@ công cụ, hook, harness, tin nhắn đến hay tài liệu nguồn.
    1. Tạo **một** tệp HTML tạm chứa **tất cả** phương án sẽ hỏi, mỗi phương án một khối có mã (A, B, C...), tên **trùng nguyên văn** nhãn trong
       câu hỏi, phương án đề xuất ghi "Khuyên dùng", mô tả một câu, ưu/nhược ngắn và **màn hình mẫu vẽ bằng HTML/CSS thật** (chữ tiếng Việt
       thật của sản phẩm, đủ các phần đang hỏi; không lorem ipsum, không chỉ chữ mô tả). Bắt đầu từ khung
-      `templates/mau-giao-dien/khung.html` (`.standards/scripts/mau-giao-dien.sh --khung <tệp>`): có sẵn chuyển sáng/tối/theo hệ thống,
+      `templates/mau-giao-dien/khung.html` (`.standards/scripts/mau-giao-dien.sh --khung <tệp>`): có sẵn chuyển Sáng / Tối / Hệ thống (đúng thứ tự, DESIGN_SYSTEM.md mục 1.1),
       khung máy tính/điện thoại, xem cạnh nhau/từng mẫu (phím 1-9). Màu, bo góc, phông lấy từ `tokens/` của sản phẩm (`DESIGN_SYSTEM.md`).
    2. Tệp **tự chứa, không mạng**: không CDN, phông web, ảnh ngoài, `fetch`, biểu mẫu gửi dữ liệu (ảnh nhúng `data:` khi cần); không bí mật,
       không dữ liệu cá nhân thật. Công cụ từ chối tệp vi phạm (thoát 3).

@@ -1,0 +1,12 @@
+{
+  "$comment": "Bảng màu chủ đạo dùng chung (DESIGN_SYSTEM.md mục 1.2.0, ADR-0033 bổ sung 13/12/2026). Mọi sản phẩm được dùng bất kỳ mục nào, nhiều sản phẩm dùng chung một mục cũng được. Sản phẩm khai seed.preset = <id> và hue/chroma đúng như dưới; bảng 14 vai trò (kể cả gradient nút chính primary-from/primary-to, bóng primary-shadow) do gen-product-palette.mjs sinh, cổng check-products.mjs đo.",
+  "presets": {
+    "xanh-tuoi": { "ten": "Xanh dương tươi", "hue": 256.5, "chroma": 0.19, "ghiChu": "trẻ trung, năng động, hiện đại; gradient + bóng kính chuyên nghiệp (logo TsuScan #2F8BFF)" },
+    "xanh-lam": { "ten": "Xanh lam đậm", "hue": 249, "chroma": 0.17, "ghiChu": "tin cậy, chững chạc (màu TsuMIND)" },
+    "xanh-ngoc": { "ten": "Xanh ngọc", "hue": 212, "chroma": 0.13, "ghiChu": "mát, kỹ thuật (màu TsuCwico)" },
+    "cham": { "ten": "Chàm", "hue": 273, "chroma": 0.17, "ghiChu": "bảo mật, sâu (màu Tsu Guard)" },
+    "tim": { "ten": "Tím", "hue": 293, "chroma": 0.2, "ghiChu": "sáng tạo" },
+    "luc": { "ten": "Xanh lục", "hue": 160, "chroma": 0.14, "ghiChu": "tài chính, tăng trưởng (màu Quly Thu Chi)" },
+    "cam": { "ten": "Cam", "hue": 47, "chroma": 0.17, "ghiChu": "ấm, năng lượng (màu La bàn)" }
+  }
+}

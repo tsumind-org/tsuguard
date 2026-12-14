@@ -246,9 +246,9 @@ export function App({ api }: { api: Api }) {
           <label className="theme">
             <span>Giao diện</span>
             <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-              <option value="system">Hệ thống</option>
               <option value="light">Sáng</option>
               <option value="dark">Tối</option>
+              <option value="system">Hệ thống</option>
             </select>
           </label>
           <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>

@@ -322,20 +322,20 @@
 
 /* TsuScan - tsumind-org/tsuscan | bố cục so-sanh | bo góc mem | hoạ tiết tia-quet | font mã Chivo Mono */
 :root[data-product="scan"] {
-  --text-link: #3F5B69;
-  --primary: #506C7A;
-  --primary-hover: #3F5B69;
-  --primary-active: #2F4B58;
+  --text-link: #0356B0;
+  --primary: #0166D0;
+  --primary-hover: #0356B0;
+  --primary-active: #014692;
   --on-primary: #FFFFFF;
-  --focus-ring: #506C7A;
-  --accent: #34505D;
-  --glow: rgba(80, 108, 122, 0.1);
-  --icon-info: #506C7A;
-  --icon-nav: #3F5B69;
-  --primary-from: #506C7A;
-  --primary-to: #2F4B58;
-  --primary-shadow: rgba(80, 108, 122, 0.26);
-  --highlight: #34505D;
+  --focus-ring: #0166D0;
+  --accent: #004A9A;
+  --glow: rgba(1, 102, 208, 0.1);
+  --icon-info: #0166D0;
+  --icon-nav: #0356B0;
+  --primary-from: #0166D0;
+  --primary-to: #014692;
+  --primary-shadow: rgba(1, 102, 208, 0.26);
+  --highlight: #004A9A;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -344,20 +344,20 @@
   --font-mono: 'Chivo Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
 }
 :root[data-product="scan"][data-theme="dark"] {
-  --text-link: #9FB9C6;
-  --primary: #8CAAB9;
-  --primary-hover: #A2BCC9;
-  --primary-active: #7794A3;
+  --text-link: #85B8FF;
+  --primary: #67A8FF;
+  --primary-hover: #8BBBFF;
+  --primary-active: #398FFE;
   --on-primary: #0A0A0A;
-  --focus-ring: #8CAAB9;
-  --accent: #B9CEDA;
-  --glow: rgba(140, 170, 185, 0.14);
-  --icon-info: #8CAAB9;
-  --icon-nav: #9FB9C6;
-  --primary-from: #A2BCC9;
-  --primary-to: #8CAAB9;
-  --primary-shadow: rgba(140, 170, 185, 0.26);
-  --highlight: #B9CEDA;
+  --focus-ring: #67A8FF;
+  --accent: #AACDFE;
+  --glow: rgba(103, 168, 255, 0.14);
+  --icon-info: #67A8FF;
+  --icon-nav: #85B8FF;
+  --primary-from: #8BBBFF;
+  --primary-to: #67A8FF;
+  --primary-shadow: rgba(103, 168, 255, 0.26);
+  --highlight: #AACDFE;
 }
 
 /* Sound Db - tsumind-org/sound-db | bố cục do-luong | bo góc chuan | hoạ tiết song-am | font mã Chivo Mono */
@@ -402,20 +402,20 @@
 
 /* TsuSwico - tsumind-org/tsuswico | bố cục cong-cu | bo góc sac | hoạ tiết mach-in | font mã Chivo Mono */
 :root[data-product="swico"] {
-  --text-link: #7E4D00;
-  --primary: #955C04;
-  --primary-hover: #7E4D00;
-  --primary-active: #683E02;
+  --text-link: #0057A5;
+  --primary: #0268C2;
+  --primary-hover: #0057A5;
+  --primary-active: #024788;
   --on-primary: #FFFFFF;
-  --focus-ring: #955C04;
-  --accent: #6F4302;
-  --glow: rgba(149, 92, 4, 0.1);
-  --icon-info: #955C04;
-  --icon-nav: #7E4D00;
-  --primary-from: #955C04;
-  --primary-to: #683E02;
-  --primary-shadow: rgba(149, 92, 4, 0.26);
-  --highlight: #6F4302;
+  --focus-ring: #0268C2;
+  --accent: #024D91;
+  --glow: rgba(2, 104, 194, 0.1);
+  --icon-info: #0268C2;
+  --icon-nav: #0057A5;
+  --primary-from: #0268C2;
+  --primary-to: #024788;
+  --primary-shadow: rgba(2, 104, 194, 0.26);
+  --highlight: #024D91;
   --radius-sm: 2px;
   --radius-md: 3px;
   --radius-lg: 4px;
@@ -424,20 +424,20 @@
   --font-mono: 'Chivo Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
 }
 :root[data-product="swico"][data-theme="dark"] {
-  --text-link: #EDA756;
-  --primary: #E49324;
-  --primary-hover: #F0AA59;
-  --primary-active: #CB7E04;
+  --text-link: #7DB8FE;
+  --primary: #5CA8FE;
+  --primary-hover: #83BBFE;
+  --primary-active: #3590F3;
   --on-primary: #0A0A0A;
-  --focus-ring: #E49324;
-  --accent: #FCC181;
-  --glow: rgba(228, 147, 36, 0.14);
-  --icon-info: #E49324;
-  --icon-nav: #EDA756;
-  --primary-from: #F0AA59;
-  --primary-to: #E49324;
-  --primary-shadow: rgba(228, 147, 36, 0.26);
-  --highlight: #FCC181;
+  --focus-ring: #5CA8FE;
+  --accent: #A6CEFF;
+  --glow: rgba(92, 168, 254, 0.14);
+  --icon-info: #5CA8FE;
+  --icon-nav: #7DB8FE;
+  --primary-from: #83BBFE;
+  --primary-to: #5CA8FE;
+  --primary-shadow: rgba(92, 168, 254, 0.26);
+  --highlight: #A6CEFF;
 }
 
 /* Tsu Tmy LINK - TsuTmyLINK/tsutmylink | bố cục tai-lieu | bo góc chuan | hoạ tiết song-cheo | font mã Chivo Mono */

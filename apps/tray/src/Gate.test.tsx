@@ -63,7 +63,7 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("cổng khoá ⇒ modal toàn màn, nội dung nguyên văn, đúng hai nút, focus ở nút chính", async () => {
+  it("cổng khoá ⇒ modal phủ cửa sổ sản phẩm, nội dung nguyên văn, đúng hai nút, focus ở nút chính", async () => {
     setup(createMockApi({ gate: "warning" }));
     const dialog = await screen.findByRole("alertdialog");
     const lock = mockGate("warning", "vi").lock;
@@ -83,7 +83,7 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Update now", "Export data"]);
   });
 
-  it("không đóng được: Esc bị chặn, bị đóng thì mở lại; Tab bị bẫy trong modal", async () => {
+  it("trong cửa sổ không gỡ được modal: Esc bị chặn, bị đóng thì mở lại; Tab bị bẫy trong modal", async () => {
     const { user } = setup(createMockApi({ gate: "warning" }));
     const dialog = await screen.findByRole("alertdialog");
     const cancel = new Event("cancel", { cancelable: true });

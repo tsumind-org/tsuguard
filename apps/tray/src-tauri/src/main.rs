@@ -144,6 +144,8 @@ fn external_check(url: String) -> Option<Value> {
             let head: String = url
                 .split(['/', '?', '#'])
                 .take(3)
+                // Bỏ `user:pass@` khỏi phần miền: log cục bộ không bao giờ mang thông tin đăng nhập trong URL.
+                .map(|part| part.rsplit_once('@').map_or(part, |(_, host)| host))
                 .collect::<Vec<_>>()
                 .join("/")
                 .chars()

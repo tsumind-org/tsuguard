@@ -1,7 +1,10 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.1.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.2.0
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung) và `tokens/products/<id>.json` (lớp bản sắc).
+> **v5.2.0** (13/12/2026, bộ quy ước v13.90.0, phiếu XD-0061, chủ dự án): **chọn màu chủ đạo bất kỳ, không tránh trùng** + bảng màu
+> dùng chung `tokens/color-presets.json` (mục 1.2.0, có "xanh dương tươi" gradient bóng kính); tương phản biểu tượng/menu với nền thật
+> và thứ tự bộ chọn **Sáng / Tối / Hệ thống** thành cổng `check-giao-dien-app.py` (mục 1.1); TsuScan đổi sang `xanh-tuoi`.
 > **v5.1.0** (10/12/2026, bộ quy ước v13.77.0, [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md), chủ dự án): màu **được trùng** giữa
 > các sản phẩm, chỉ bố cục website phải khác (mục 1.2); một chuẩn giao diện cho mọi app - kính nhẹ, nút gradient dịu (mục 5.1).
 > **v5.0.0** (10/12/2026, bộ quy ước v13.73.0, ADR-0030): bỏ chủ đề Pro (mục 1.3).
@@ -72,16 +75,53 @@ tương tác** (viền nút phụ, viền ô nhập): chính nó nói cho ngư�
   độ phủ - không trộn. Flutter `NavigationBar`: đặt **cả** `indicatorColor` và `iconTheme` theo `WidgetState.selected`,
   `MUST NOT` để mặc định Material 3 suy từ `seedColor` khi đã ghi đè một nửa. Mỗi repo có giao diện `MUST` có test
   ảnh vàng (golden) hoặc test đo tương phản cho thanh điều hướng ở 2 chế độ.
+- **Tương phản biểu tượng/menu với nền - BẮT BUỘC TUYỆT ĐỐI, có cổng (từ v5.2.0, XD-0061, chủ dự án 13/12/2026).** Mọi biểu
+  tượng, icon, mục menu, nhãn tab, chip, nút phân đoạn `MUST` tương phản với **nền thật ngay sau nó** (biểu tượng ≥ 3:1, chữ
+  ≥ 4.5:1) ở mọi trạng thái và cả Sáng/Tối; `MUST NOT` trùng hoặc gần màu nền. Lỗi đã lặp ba lần dù quy tắc có sẵn (Sound Db, Quly
+  Thu Chi 24/11 → TsuScan 13/12) ⇒ repo có app/website `MUST` chạy trong CI:
+  - cổng tĩnh `python3 -I .standards/scripts/check-giao-dien-app.py <mã giao diện> <tệp chuỗi>`: Flutter `NavigationBarThemeData`
+    có `indicatorColor` mà thiếu `iconTheme`, `NavigationRailThemeData`/`NavigationRail` thiếu `selectedIconTheme`, `NavigationBar(...)`
+    tự đặt `indicatorColor` (phải đặt ở theme kèm `iconTheme`), `TabBar`/`TabBarTheme(Data)` có `indicator:` (viên) mà thiếu `labelColor`,
+    Android `BottomNavigationView`/`NavigationRailView` có `itemActiveIndicatorStyle` mà thiếu `itemIconTint` ⇒ LỖI;
+  - test đo thật ở cả hai chế độ: Flutter chép `templates/app-ui/flutter/tuong_phan_dieu_huong_test.dart`, web/desktop web chép
+    `templates/app-ui/web/tuong-phan-dieu-huong.spec.ts` (Playwright) - đo biểu tượng đang chọn/chưa chọn với nền thật phía sau.
+- **Bộ chọn chế độ giao diện (từ v5.2.0, XD-0061).** Mọi sản phẩm hiện đúng ba lựa chọn theo **thứ tự Sáng / Tối / Hệ thống**, nhãn đúng
+  chữ **"Hệ thống"** (không "Theo hệ thống", "Mặc định hệ thống"), mặc định vẫn là Hệ thống. Flutter `MUST NOT` dựng bộ chọn từ
+  `ThemeMode.values` (thứ tự enum là system, light, dark). Cổng `check-giao-dien-app.py` dò bộ ba nhãn, danh sách `ThemeMode` và khoá
+  chuỗi `*theme*system*` lệch.
 - **Cổng canh:** `node scripts/check-contrast.mjs` (lớp nền) và `node scripts/check-products.mjs` (lớp bản sắc) chạy
   trong CI của repo trung tâm và chặn merge khi có cặp trượt. Quy tắc không có cổng canh chỉ là câu chữ - bảng token
   v1.0.0 từng vi phạm chính mục này ở `text-muted` suốt ba chế độ mà không ai phát hiện.
 - `text-muted` chỉ dùng cho thông tin phụ không thiết yếu, nhưng vẫn là **chữ thường**
   nên ngưỡng là 4.5:1, không phải 3:1.
-- Ba lựa chọn Sáng / Tối / Hệ thống, mặc định **Hệ thống** (từ v3.8.0); "Hệ thống" đi theo hệ điều hành (`prefers-color-scheme`, Qt `QStyleHints.colorScheme()`, Android `AppCompatDelegate`...) và đổi ngay khi hệ điều hành đổi. Người dùng chọn thì **lưu lại lựa chọn** (localStorage/config file).
+- Ba lựa chọn Sáng / Tối / Hệ thống (đúng thứ tự và nhãn này - v5.2.0), mặc định **Hệ thống** (từ v3.8.0); "Hệ thống" đi theo hệ điều hành (`prefers-color-scheme`, Qt `QStyleHints.colorScheme()`, Android `AppCompatDelegate`...) và đổi ngay khi hệ điều hành đổi. Người dùng chọn thì **lưu lại lựa chọn** (localStorage/config file).
 - Không dùng trắng tuyệt đối `#FFFFFF` làm `bg-base` và không dùng đen tuyệt đối `#000000` ở bất kỳ chế độ nào (giảm chói/mỏi mắt).
 - Màu trạng thái không đứng một mình: luôn kèm icon hoặc chữ (hỗ trợ người mù màu). Màu trạng thái **không** đổi theo sản phẩm - "lỗi" phải đỏ ở mọi nơi.
 
 ### 1.2. Lớp bản sắc sản phẩm (`tokens/products/<id>.json`)
+
+#### 1.2.0. Màu chủ đạo: chọn bất kỳ, không tránh trùng (ADR-0033, bổ sung v5.2.0 - chủ dự án 13/12/2026)
+
+- Mọi lập trình viên/agent **được chọn bất kỳ màu chủ đạo nào** hợp sản phẩm (theo logo, người dùng, hoặc chủ dự án chọn) cho phần mềm,
+  tool, app, website. **Không cần và `MUST NOT` mất công tránh trùng** sản phẩm khác: một màu (vd. xanh dương tươi trẻ trung, năng động,
+  hiện đại) dùng cho nhiều sản phẩm cùng lúc là đúng quy ước. Sản phẩm phân biệt nhau bằng logo, tên, nội dung và bố cục website, không bằng màu.
+- Gradient nút chính, bóng mềm, kính mờ (mục 5.1) tự có cho **mọi** màu: `gen-product-palette.mjs` sinh `primary-from`/`primary-to`/
+  `primary-shadow`/`glow` từ `hue` + `chroma` và cổng `check-products.mjs` đo tương phản - không ai phải tự pha.
+- **Bảng màu dùng chung** `tokens/color-presets.json`: các màu đã kiểm sẵn (dùng ngay, không cần thử độ sáng). Dùng: trong
+  `tokens/products/<id>.json` đặt `seed.preset` = id bảng và `hue`/`chroma` đúng bảng, rồi `node scripts/gen-product-palette.mjs <id>`.
+  Thêm màu dùng chung mới = thêm một mục vào tệp (cổng kiểm đo mục đó đạt WCAG và cách `danger`).
+
+  | Id | Màu | Hue | Chroma | Hợp với | Nút chính Tối / Sáng |
+  | --- | --- | --- | --- | --- | --- |
+  | `xanh-tuoi` | Xanh dương tươi | 256.5 | 0.19 | trẻ trung, năng động, hiện đại (TsuScan) | `#67A8FF` / `#0166D0` |
+  | `xanh-lam` | Xanh lam đậm | 249 | 0.17 | tin cậy, chững chạc (TsuMIND) | `#4DAAFF` / `#046CB6` |
+  | `xanh-ngoc` | Xanh ngọc | 212 | 0.13 | mát, kỹ thuật (TsuCwico) | `#0EB5CE` / `#087485` |
+  | `cham` | Chàm | 273 | 0.17 | bảo mật, sâu (Tsu Guard) | `#8BA0FE` / `#4E5ECC` |
+  | `tim` | Tím | 293 | 0.2 | sáng tạo | `#AE95FE` / `#774CD5` |
+  | `luc` | Xanh lục | 160 | 0.14 | tài chính, tăng trưởng (Quly Thu Chi) | `#39BA81` / `#05794F` |
+  | `cam` | Cam | 47 | 0.17 | ấm, năng lượng (La bàn) | `#FF843F` / `#AE4C05` |
+
+- Giới hạn duy nhất còn lại (an toàn, không phải chống trùng): cách `danger` ≥ 15° (nút chính không giống nút Xoá), `chroma` ≥ 0.04, đạt WCAG.
 
 Mỗi sản phẩm có giao diện (website, app desktop, app di động) `MUST` có đúng một tệp `tokens/products/<id>.json` ở
 repo này, theo lược đồ `tokens/products/product.schema.json`. Màu, bo góc, font, hoạ tiết **được trùng** sản phẩm khác
@@ -107,7 +147,7 @@ chủ dự án đã chốt tay (lớp cũ `tsudev` - `ECOSYSTEM_IDENTITY.md` m�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `contact` | TsuContact | 350 | `#F182BA` / `#AB437B` | cong-cu | tron | the-xep | Nunito | JetBrains Mono |
 | `compass` | La bàn | 47 | `#FF843F` / `#AE4C05` | do-luong | tron | vong-dong-tam | Montserrat | Chivo Mono |
-| `swico` | TsuSwico | 68 | `#E49324` / `#955C04` | cong-cu | sac | mach-in | Space Grotesk | Chivo Mono |
+| `swico` | TsuSwico | 253.5 | `#5CA8FE` / `#0268C2` | cong-cu | sac | mach-in | Space Grotesk | Chivo Mono |
 | `trafficmonitor` | TsuTramon | 105 | `#B3A90F` / `#716A04` | trinh-dien | mem | duong-bieu-do | JetBrains Mono | JetBrains Mono |
 | `sounddb` | Sound Db | 130 | `#7DB530` / `#4B7403` | do-luong | chuan | song-am | Space Grotesk | Chivo Mono |
 | `qulythuchi` | Quly Thu Chi | 160 | `#39BA81` / `#05794F` | bang-dieu-khien | mem | cot-tang-truong | Be Vietnam Pro | JetBrains Mono |
@@ -117,16 +157,17 @@ chủ dự án đã chốt tay (lớp cũ `tsudev` - `ECOSYSTEM_IDENTITY.md` m�
 | `tsumind` | TsuMIND (tsumind.com) | 249 | `#4DAAFF` / `#046CB6` | cong | chuan | quang-sang | Exo 2 | Chivo Mono |
 | `guard` | Tsu Guard | 273 | `#8BA0FE` / `#4E5ECC` | cong-cu | sac | cham-luoi | Be Vietnam Pro | Chivo Mono |
 | `files` | TsuFiles | 293 | `#A970FF` / `#7C3AED` | cong-cu | mem | quy-dao | Lexend | Chivo Mono |
-| `scan` | TsuScan | 230 | `#8CAAB9` / `#506C7A` | so-sanh | mem | tia-quet | Lexend | Chivo Mono |
+| `scan` | TsuScan | 256.5 | `#67A8FF` / `#0166D0` | so-sanh | mem | tia-quet | Lexend | Chivo Mono |
 | `tmylink` | Tsu Tmy LINK | 262 | `#4785FF` / `#0148CB` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
 Lý do chọn sắc độ **trước ADR-0033**, khi màu còn phải cách nhau (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
-TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuMIND), TsuSwico (logo đơn sắc), La bàn (vòng xanh hoàng gia cách xanh lớp cũ `tsudev` 10°
+TsuTramon (id `trafficmonitor`, dùng chung logo cú TsuMIND), TsuSwico (logo đơn sắc trắng-xám than, vàng hổ phách; từ 12/12/2026 logo cú xanh dương `#046FCE` ⇒ gieo lại xanh, hue 253,5, XD-0058), La bàn (vòng xanh hoàng gia cách xanh lớp cũ `tsudev` 10°
 ở chế độ Sáng - lấy cam của kim la bàn), Lotus Share (trước 21/11/2026 dùng chung `#A970FF` với TsuFiles - lấy tím ngả
 hồng của cánh sen), Tsu Guard (ô nền logo xanh lam 249,5° trùng TsuMIND - lệch về chàm 273°, khoảng trống
 duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), TsuScan (logo xanh điện
-`#2F8BFF` trùng vùng TsuMIND; quét toàn vòng chỉ còn xanh thép C 0.04 hoặc đồng thau trầm - chủ dự án chọn xanh thép 08/12/2026).
+`#2F8BFF` trùng vùng TsuMIND; quét toàn vòng chỉ còn xanh thép C 0.04 hoặc đồng thau trầm - chủ dự án chọn xanh thép 08/12/2026; từ
+13/12/2026 chủ dự án yêu cầu xanh dương tươi ⇒ bảng dùng chung `xanh-tuoi`, XD-0061).
 
 **Chọn màu cho sản phẩm mới (ADR-0033).** Lấy màu hợp logo và người dùng của sản phẩm, trùng sản phẩm khác cũng được; luật cách sắc độ và
 "vòng trầm" của ADR-0016 đã bỏ. Còn giữ **sàn độ bão hoà 0.04**: thấp hơn thì nút chính trông như nút vô hiệu, cổng kiểm từ chối.
