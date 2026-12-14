@@ -48,7 +48,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [ ] **Phase PB** - nhận diện + giao diện chuyên nghiệp (PLAN "Phase PB", gom 7 phiếu HD-0072/0084/0105/0126/0141/0162/0184). Cập nhật 14/12/2026:
       PB1-PB4 xong (PB4 PR #60 đã gộp: trạng thái tải/lỗi/rỗng, thanh tiêu đề theo Sáng/Tối, test DPI 100-200%, axe wcag22aa). PB5 PR #61
       (logo đầu trang trong suốt, ảnh khay thật `npm run chup-khay`, dây chuyền canh favicon/manifest website); còn ảnh trang bộ cài NSIS ⇒ PB7.
-      PB6 còn job `nang-latest` ⇒ P7 (chưa có `release.yml`). PB7: ảnh website đã có (`docs/anh-nghiem-thu/website/`); phần Windows
+      PB6 còn job `nang-latest` ⇒ P7 (chưa có `release.yml`). PB7: mục Website XONG 14/12/2026 (đầu trang + favicon trên tab Edge thật, PR #69); phần Windows
       (trang bộ cài, Start menu, thanh tác vụ/Alt+Tab, khay 100/150/200% DPI, toast, "Cài đặt ⇒ Ứng dụng", Explorer, cửa sổ Sáng/Tối, favicon
       trên tab) cần thao tác trên màn hình Windows của chủ dự án (đổi DPI cần đăng xuất) ⇒ 👤 hoặc phiên có quyền điều khiển desktop.
 - [x] **Phase P4a** - khay Tauri bản Linux/WSLg (chỉ build debug) - xong 02/12/2026
@@ -252,6 +252,10 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | PD (commit mã, PR #10) | 2e08a93 | 02/12/2026 |
 
 ## Đang thực hiện
+
+- 14/12/2026 (tối) - PR #67 (thay #52/#62, phụ thuộc khay) và **PR #69** đã gộp: PB7 ảnh favicon trên tab (`npm run chup-favicon-tab`,
+  chưa ổn định khi máy tải cao - ghi ở PLAN) + sửa test e2e chập chờn (axe `finishRun` treo ⇒ `setLegacyMode(true)`, helper
+  `apps/tray/e2e/axe.ts`; AKB ISS-20261214-2136-5b1f). Việc kế của PB: ảnh Windows PB7 (👤 màn hình) rồi đóng 7 phiếu HD.
 
 - 14/12/2026 - **Dọn PR Dependabot**: #45 (actions, làn C, rà độc lập opus ĐẠT) đã gộp; #53 ⇒ thay bằng **#63** (đã gộp): nhóm cargo-minor
   + rustls 0.23.49 đánh dấu `ring::default_provider` lỗi thời ⇒ giữ `ring` có lý do (ADR-0013 mục 4.1, `#[expect(deprecated)]`); #47 ⇒
