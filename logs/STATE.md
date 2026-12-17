@@ -3,6 +3,9 @@
 > Agent đọc file này ở đầu mỗi phiên và cập nhật ở cuối mỗi phiên. Quy trình: `.standards/docs/AGENT_PROTOCOL.md`.
 > Checklist chi tiết: `docs/PLAN.md` phần "Checklist theo Phase".
 
+> **Gắn cloud (ADR-0034, CL5 bộ quy ước)** - 18/12/2026: `kiem-dieu-kien-cloud.py` đạt mọi mục trừ cấu hình Claude của repo (PR này thêm)
+> và quyền Claude GitHub App (chưa cài). Có phát hành sau này ⇒ phải có ruleset thẻ + App phát hành riêng trước (mục T1). Chưa có cloud task nào.
+
 ## ⛔ Chặn đầu
 
 ADR-0002 gỡ MỘT PHẦN bởi ADR-0010 (02/12/2026): repo Private + push qua PR + CI được phép; khoá ký, build phát hành trên
