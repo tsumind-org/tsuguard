@@ -29,7 +29,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
 | 15 | Sau lần cài lại Windows 22/12/2026: thay khoá lịch sử và xem lại mốc tư thế trên máy | C (mốc bảo mật) | Lịch sử quét chưa ghi tiếp | `tsuguard history rekey --confirm-lost-key`, `tsuguard posture` (agent bị lớp kiểm quyền chặn, chủ dự án chạy) |
 | 16 | Dựng lại môi trường máy: Git >= 2.54 và `tsuguard install --git` | C (`sudo`) | - | `docs/vi/PHAT-TRIEN.md` |
-| 14b | P-1b: đọc lại mã viết trên máy cũ trước lần cài lại 29/11/2026 (ưu tiên `build.rs`, `Cargo.toml`, script) - ADR-0017 mục 3 | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
+| 14b | P-1b: agent đã đọc lại mã viết trên máy cũ (24/12/2026, không thấy gì lạ, bằng chứng ở PLAN Phase P-1b). Chủ dự án xác nhận chấp nhận kết quả | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
 | 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
@@ -256,6 +256,12 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 | PD (commit mã, PR #10) | 2e08a93 | 02/12/2026 |
 
 ## Đang thực hiện
+
+- 24/12/2026 - **Đã gộp #85, #86, #87, #88, #89** (đồng bộ 13.128.0; Phase TM: AGPL, gỡ GitHub/ủng hộ, chỉ tiếng Việt; walkdir 3.1.1 +
+  rusqlite 0.44; P7: mô tả gói 2.7.1 + `release.yml`; công cụ website). CI nay chạy cả test khay và cài/gỡ ngầm bộ cài thử trên Windows.
+  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. Việc agent còn làm được: đo lại `scripts/do-mang.sh linux` khi máy rảnh (Phase PE). Phần còn lại của PLAN chờ hàng 1, 3, 14b, 15, 16 và ảnh Windows PB7 (👤 màn hình),
+  đo chế độ máy bay PE (👤). **Bước tiếp**: có secret Cloudflare ⇒ chạy "Website deploy", đo LCP, gửi phiếu `WEB`; có khoá updater ⇒ ghim
+  `data/updater/jwks.json` + `keys::RELEASE`, đặt phiên bản, đẩy thẻ. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
 
 - 14/12/2026 (khuya) - **Rà 20 phiếu cũ** trong `logs/handover/`: ĐÓNG 10 (AV1 ⇒ mục P7, QR1, UI2 - đo CLS 0-0,042, 02, GH1, 06,
   HD9R, DP-0003, HD-0047 - sửa `AGENTS.md` B.5 theo ADR-0024); ĐANG XỬ LÝ 10 (TM7 + HD-0007 + HD-0018 ⇒ **Phase TM** mới trong PLAN; HD-0029

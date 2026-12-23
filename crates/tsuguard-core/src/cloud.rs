@@ -60,6 +60,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ordinary_entries_are_not_cloud_only() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+        let entries: Vec<_> = walkdir::WalkDir::new(dir).into_iter().flatten().collect();
+        assert!(entries.len() > 1);
+        assert!(!entries.iter().any(entry_is_cloud_only));
+    }
+
+    #[test]
     fn placeholder_attributes() {
         // Thuộc tính thật của một .zip trong `CrossDevice\<điện thoại>\` (Phone Link), đo 03/12/2026: 4199969.
         assert!(attrs_cloud_only(0x0040_1621));

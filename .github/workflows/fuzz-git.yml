@@ -1,0 +1,85 @@
+# Fuzz ngắn các bộ đọc dữ liệu không tin cậy + ma trận Git x trình quản lý hook (PLAN Phase P-1b).
+# Tách khỏi ci.yml vì cần nightly và lâu hơn: chạy hằng tuần, chạy tay, và khi PR chạm đúng phần liên quan.
+name: Fuzz và ma trận Git
+
+on:
+  pull_request:
+    paths:
+      - fuzz/**
+      - crates/tsuguard-core/src/archive.rs
+      - crates/tsuguard-core/src/config.rs
+      - crates/tsuguard-core/src/history.rs
+      - crates/tsuguard-core/src/keyfile.rs
+      - crates/tsuguard-core/src/rules/**
+      - crates/tsuguard-core/src/scan/**
+      - crates/tsuguard-agent/src/ipc.rs
+      - spikes/p0-3-git-hooks/**
+      - scripts/build-test-git.sh
+      - .github/workflows/fuzz-git.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '23 20 * * 6' # 03:23 Chủ nhật giờ Việt Nam
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-git-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzz ngắn (60 giây mỗi target)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUST_NIGHTLY: nightly-2026-12-22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: nightly-2026-12-22
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: fuzz }
+      - run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - run: cargo "+$RUST_NIGHTLY" fuzz build -O
+      # Bốn target một lượt: runner có 4 nhân, mỗi target được dùng tới 2 GB.
+      - run: TARGETS="scan_bytes rules_toml parse_patch ipc_request" fuzz/run.sh 60
+      - run: TARGETS="history_line repo_config key_header archive_list" fuzz/run.sh 60
+      - run: TARGETS="tsubak_open tsubak_inner tsubak_payload" fuzz/run.sh 60
+      - name: Log khi có lỗi (đầu vào do fuzzer tự sinh, không có dữ liệu thật)
+        if: failure()
+        run: tail -n 60 fuzz/logs/*.log
+
+  git:
+    name: Git ${{ matrix.git }} + ${{ matrix.hook }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        git: ['2.54.0', '2.56.1']
+        hook: [husky, lefthook]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: testgit
+        with:
+          path: ~/.local/opt/git-${{ matrix.git }}
+          key: testgit-${{ runner.os }}-${{ matrix.git }}-${{ hashFiles('scripts/build-test-git.sh') }}
+      - if: steps.testgit.outputs.cache-hit != 'true'
+        env:
+          BAN: ${{ matrix.git }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libz-dev
+          scripts/build-test-git.sh "$BAN"
+      - env:
+          BAN: ${{ matrix.git }}
+          HOOK: ${{ matrix.hook }}
+        run: spikes/p0-3-git-hooks/run.sh "$HOME/.local/opt/git-$BAN/bin/git" "$RUNNER_TEMP/p03" "$HOOK"

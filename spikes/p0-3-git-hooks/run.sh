@@ -147,3 +147,4 @@ commit c10
 check "10 sau gỡ: chỉ còn $MGR_NAME" "$([ "$(order)" = "$MGR_NAME" ] && echo 0 || echo 1)" "thứ tự: $(order)"
 
 echo "=== $("$GIT" --version) + $MGR_NAME: $pass PASS, $fail FAIL"
+[ "$fail" = 0 ] && [ "$pass" -gt 0 ]

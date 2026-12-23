@@ -161,7 +161,7 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
   (Tauri), AUMID Windows (P4b) chốt trước bản đầu, không đổi sau.
 - **Trước khi mở lại nền tảng dừng**: `docs/THREAT_MODEL.md` rà cho nền tảng đó (Linux: D-Bus, `systemd --user`, socket;
   macOS: `SMAppService`, TCC).
-- **CI**: job Linux (test, clippy, fuzz ngắn) + Windows (build/test, P4b); KHÔNG job `macos-*` (cổng 5g), không job đóng gói Linux.
+- **CI**: job Linux (test, clippy; fuzz ngắn hằng tuần ở `fuzz-git.yml`) + Windows (build/test, P4b); KHÔNG job `macos-*` (cổng 5g), không job đóng gói Linux.
 
 ## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
 
