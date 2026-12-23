@@ -11,6 +11,8 @@
 Phiếu XK3 đóng 17/12/2026 ⇒ điều kiện chặn của ADR-0010 đã hết (ADR-0017): CI được deploy website và dựng bản phát hành. Vẫn cấm agent
 sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
+> Dọn build (24/12/2026): ~2,3 GB (`target/debug`, bản dựng khay và phần sinh lại được).
+
 ## Chờ chủ dự án
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
@@ -27,8 +29,10 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | 1 | Khoá ký phát hành: tạo khoá updater của Tsu Guard trên thiết bị sạch, nạp vào Environment phát hành, đưa phần công khai để ghim (`keys::RELEASE`) . TRƯỚC khi nạp khoá: tạo Environment `release` (người duyệt là chủ dự án, chỉ thẻ `v*`) và ruleset thẻ `v*` (cấm sửa, xoá) - hook không cho agent làm | C (khoá ký) | Chặn bản phát hành đầu (P7) | `docs/adr/0013-*.md` mục 5-7 |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
-| 15 | Sau lần cài lại Windows 22/12/2026: thay khoá lịch sử và xem lại mốc tư thế trên máy | C (mốc bảo mật) | Lịch sử quét chưa ghi tiếp | `tsuguard history rekey --confirm-lost-key`, `tsuguard posture` (agent bị lớp kiểm quyền chặn, chủ dự án chạy) |
-| 16 | Dựng lại môi trường máy: Git >= 2.54 và `tsuguard install --git` | C (`sudo`) | - | `docs/vi/PHAT-TRIEN.md` |
+| ~~15~~ | ~~Thay khoá lịch sử và xem lại mốc tư thế sau lần cài lại Windows 22/12/2026~~ - **xong 24/12/2026** (chủ dự án giao, agent chạy): `history rekey` giữ khoá và lịch sử cũ, chuỗi toàn vẹn; chủ dự án xác nhận 8 mục lệch, `posture --accept-baseline`, quét lại sạch | - | - | - |
+| ~~16~~ | ~~Git >= 2.54 và `tsuguard install --git`~~ - **xong 24/12/2026**: Git 2.56.1; bản phát triển cài vào `~/.cargo/bin/tsuguard` (`cargo install --debug --locked --path crates/tsuguard-cli`, để đường dẫn không phụ thuộc `target/` và chỗ đặt repo). Thử bằng secret giả: hook pre-push chặn khi đích là repo công khai, cảnh báo khi commit và khi đẩy tới đường dẫn trên máy | - | - | - |
+| ~~17~~ | ~~Cấu hình người dùng còn khai repo này là Private dù đã Public (ADR-0016), nên đẩy secret mức cao chỉ bị cảnh báo~~ - **xong 24/12/2026**: `.tsuguard.toml` của repo khai `public` (ADR-0007 mục 4, repo chỉ siết), pre-push đã chặn | - | - | - |
+| 18 | Cài lại hook Claude Code của Tsu Guard (mất khỏi `settings.json`, nhật ký cài đặt vẫn ghi là có) | C (tệp quyền) | Lớp S2 không chạy trên máy | `~/.cargo/bin/tsuguard install --claude` |
 | 14b | P-1b: agent đã đọc lại mã viết trên máy cũ (24/12/2026, không thấy gì lạ, bằng chứng ở PLAN Phase P-1b). Chủ dự án xác nhận chấp nhận kết quả | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
 | 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |

@@ -3,3 +3,8 @@
 [scan]
 # Bộ luật chứa mẫu regex/tiền tố trông như secret theo định nghĩa.
 exclude = ['''^rules/[^/]+\.toml$''']
+# Repo này công khai (ADR-0016): khai tại đây để cổng pre-push luôn chặn như public,
+# kể cả khi cấu hình người dùng trên máy còn khai private (ADR-0007 mục 3-4, repo chỉ siết).
+[[policy.destination]]
+pattern = "github.com/tsumind-org/tsuguard"
+visibility = "public"
