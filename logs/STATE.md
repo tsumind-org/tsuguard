@@ -32,8 +32,8 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~15~~ | ~~Thay khoá lịch sử và xem lại mốc tư thế sau lần cài lại Windows 22/12/2026~~ - **xong 24/12/2026** (chủ dự án giao, agent chạy): `history rekey` giữ khoá và lịch sử cũ, chuỗi toàn vẹn; chủ dự án xác nhận 8 mục lệch, `posture --accept-baseline`, quét lại sạch | - | - | - |
 | ~~16~~ | ~~Git >= 2.54 và `tsuguard install --git`~~ - **xong 24/12/2026**: Git 2.56.1; bản phát triển cài vào `~/.cargo/bin/tsuguard` (`cargo install --debug --locked --path crates/tsuguard-cli`, để đường dẫn không phụ thuộc `target/` và chỗ đặt repo). Thử bằng secret giả: hook pre-push chặn khi đích là repo công khai, cảnh báo khi commit và khi đẩy tới đường dẫn trên máy | - | - | - |
 | ~~17~~ | ~~Cấu hình người dùng còn khai repo này là Private dù đã Public (ADR-0016), nên đẩy secret mức cao chỉ bị cảnh báo~~ - **xong 24/12/2026**: `.tsuguard.toml` của repo khai `public` (ADR-0007 mục 4, repo chỉ siết), pre-push đã chặn | - | - | - |
-| 18 | Cài lại hook Claude Code của Tsu Guard (mất khỏi `settings.json`, nhật ký cài đặt vẫn ghi là có) | C (tệp quyền) | Lớp S2 không chạy trên máy | `~/.cargo/bin/tsuguard install --claude` |
-| 14b | P-1b: agent đã đọc lại mã viết trên máy cũ (24/12/2026, không thấy gì lạ, bằng chứng ở PLAN Phase P-1b). Chủ dự án xác nhận chấp nhận kết quả | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
+| ~~18~~ | ~~Cài lại hook Claude Code của Tsu Guard~~ - **xong 24/12/2026** (chủ dự án chạy); gọi trực tiếp với secret giả: chặn prompt và lệnh `curl` gửi ra ngoài, nội dung sạch qua | - | - | - |
+| ~~14b~~ | ~~P-1b: xác nhận kết quả đọc lại mã viết trên máy cũ~~ - **xong 24/12/2026**: chủ dự án chấp nhận, Phase P-1b đóng | - | - | - |
 | 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
@@ -201,7 +201,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
 
 - [ ] P-1 phần còn lại (⇒ "Chờ chủ dự án" #1): runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
-- [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
+- [x] P-1b chuyển mã sang máy sạch - xong 24/12/2026 (ADR-0016, ADR-0017; chi tiết PLAN Phase P-1b)
 - [ ] P4b build Windows MSVC + khay Windows; PW website `guard.tsumind.com`; P7 đóng gói, ký số (macOS = GĐ3)
 
 - [x] Đồng bộ bộ quy ước: lên thẳng v11.1.0 ngày 02/12/2026 (phiếu NN1). `check-standards.sh` đạt (1 lưu ý ở
