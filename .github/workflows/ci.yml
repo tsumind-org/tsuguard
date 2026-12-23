@@ -102,6 +102,10 @@ jobs:
         with: { tool: 'cargo-audit,cargo-deny' }
       - run: cargo audit
       - run: cargo deny check
+      - name: Khay - lỗ hổng, giấy phép và nguồn phụ thuộc
+        run: |
+          cargo audit --file apps/tray/src-tauri/Cargo.lock
+          cargo deny --manifest-path apps/tray/src-tauri/Cargo.toml check --config deny.toml licenses bans sources
 
   website:
     name: Website (build, check-dist, a11y, giao diện)

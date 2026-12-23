@@ -21,8 +21,8 @@ pub const VERSIONS: &[PinnedKey] = &[(
     ],
 )];
 
-/// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi khoá được sinh trên máy
-/// sạch (P7, sau phiếu XK3 - ADR-0010 cấm sinh khoá ký trên máy hiện tại). Rỗng ⇒ `update install` từ chối tải gói.
+/// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi chủ dự án sinh khoá trên máy
+/// sạch (P7; việc của chủ dự án, ADR-0017). Rỗng ⇒ `update install` từ chối tải gói.
 pub const RELEASE: &[PinnedKey] = &[];
 
 /// Khoá ứng với `kid`, nếu được ghim.

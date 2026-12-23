@@ -113,8 +113,9 @@ const quet = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isD
   const sec = readFileSync(join(dist, '.well-known/security.txt'), 'utf8');
   if (!sec.includes(`Canonical: ${SITE}/.well-known/security.txt`) || !sec.includes(`Policy: ${SITE}/`)) loi.push(`security.txt: Canonical/Policy không trỏ ${SITE}`);
   if (!/^Contact: mailto:security@tsumind\.com$/m.test(sec) || /^Contact: (?!mailto:)/m.test(sec)) loi.push('security.txt: Contact chỉ là mailto:security@tsumind.com (HD-0220)');
+  const KHO_CUA_HE = ['github.com', 'tsu'].join('/'); // tiền tố chung của các tài khoản GitHub trong hệ
   for (const f of quet(dist).filter((f) => /\.(html|txt|xml|webmanifest)$/.test(f))) {
-    if (/github\.com\/tsu/i.test(readFileSync(f, 'utf8'))) loi.push(`${f.slice(dist.length)}: dẫn tới GitHub của hệ (PRODUCT_POLICY 3.10)`);
+    if (readFileSync(f, 'utf8').toLowerCase().includes(KHO_CUA_HE)) loi.push(`${f.slice(dist.length)}: dẫn tới GitHub của hệ (PRODUCT_POLICY 3.10)`);
   }
   if (!readFileSync(join(dist, 'sitemap.xml'), 'utf8').includes(`<loc>${SITE}/</loc>`)) loi.push(`sitemap.xml: không trỏ ${SITE}`);
   const wr = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../wrangler.jsonc'), 'utf8');
