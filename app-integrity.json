@@ -16,7 +16,13 @@
       "icons": "apps/tray/src-tauri/badges",
       "test": "apps/tray/src-tauri/src/update_gate.rs"
     },
-    "silent_test": "crates/tsuguard-cli/src/update_cmd.rs"
+    "silent_test": "crates/tsuguard-cli/src/update_cmd.rs",
+    "unofficial_test": {
+      "na": "Bản Windows chưa ký Authenticode nên chưa có chữ ký cục bộ để so; làm cùng Phase P7 (ký số)"
+    },
+    "relaunch": {
+      "test": "crates/tsuguard-cli/src/update_cmd.rs"
+    }
   },
   "legacy_mechanism": null,
   "install_scope": "per-user",

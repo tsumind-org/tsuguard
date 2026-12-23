@@ -7,7 +7,7 @@
 pub type PinnedKey = (&'static str, [u8; 32]);
 
 /// Khoá ký bản kê phiên bản chung của hệ (`APP_INTEGRITY.md` 2.1). Là `x` của
-/// `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (đọc 03/12/2026, trùng tsucwico ghim từ 27/11);
+/// `versions-jwks.json` cạnh bản kê (`MANIFEST_URL`; đọc 03/12/2026, trùng tsucwico ghim từ 27/11);
 /// `data/versions/jwks.json` là bản sao tệp đó, test đỏ khi hai nơi lệch nhau.
 ///
 /// Xoay khoá (phiếu HD-0029 + HD-0200, XK-0001 của tsumind): `tsu-versions-2026` nằm trên máy trước 29/11/2026 nên coi như đã lộ; tsumind.com

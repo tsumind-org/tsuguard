@@ -1,0 +1,11 @@
+# Miễn trừ của cổng check-naming.sh (GNU grep BRE, khớp "<tệp>:<số dòng>:"). Chỉ lịch sử và dữ liệu ghim.
+# Lịch sử bàn giao, quyết định, kế hoạch đã làm: giữ nguyên văn.
+^logs/
+^docs/adr/
+^docs/PLAN.md:
+^docs/INCIDENT-RUNBOOK.md:
+# Tệp chép nguyên từ bộ quy ước (sync-standards.sh --check đối chiếu).
+^scripts/check-standards.sh:
+^scripts/sync-standards.sh:
+# Mẫu thử .tsubak và NOTICE chép nguyên từ tsulink: đổi là hỏng đối chiếu.
+^testdata/tsubak/

@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Nghiệm thu Phase P2 (PLAN mục 6): husky THẬT của bản sao `tsudev` vẫn chạy cùng cổng Tsu Guard; R1-kiểu (khoá riêng)
+# Nghiệm thu Phase P2 (PLAN mục 6): husky THẬT của bản sao `tsumind` vẫn chạy cùng cổng Tsu Guard; R1-kiểu (khoá riêng)
 # bị chặn ở pre-push sang remote giả lập public; gỡ cài đặt trả gitconfig đúng từng byte.
 #
 # An toàn (ADR-0002): mọi thứ trong thư mục tạm; GIT_CONFIG_GLOBAL/HOME/TSUGUARD_HOME tạm; remote là repo bare cục bộ;
-# KHÔNG push đi đâu, KHÔNG sửa repo tsudev gốc (clone nông qua file://, node_modules chỉ symlink để đọc).
+# KHÔNG push đi đâu, KHÔNG sửa repo tsumind gốc (clone nông qua file://, node_modules chỉ symlink để đọc).
 #
-# Dùng: scripts/p2-acceptance.sh [thư-mục-chứa-git>=2.54] [đường-dẫn-tsudev]
+# Dùng: scripts/p2-acceptance.sh [thư-mục-chứa-git>=2.54] [đường-dẫn-tsumind]
 set -uo pipefail
 
 GIT_DIR_BIN=${1:-$HOME/.local/opt/git-2.56.1/bin}
-TSUDEV=${2:-$HOME/projects/tsudev}
+REPO_HUSKY=${2:-$HOME/projects/tsumind}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 TG="$REPO/target/debug/tsuguard"
 
 (cd "$REPO" && cargo build -q -p tsuguard) || { echo "build lỗi"; exit 2; }
 [ -x "$GIT_DIR_BIN/git" ] || { echo "thiếu Git ≥ 2.54 ở $GIT_DIR_BIN"; exit 2; }
-[ -d "$TSUDEV/.husky/_" ] || { echo "thiếu $TSUDEV/.husky/_ (husky chưa cài trong tsudev)"; exit 2; }
+[ -d "$REPO_HUSKY/.husky/_" ] || { echo "thiếu $REPO_HUSKY/.husky/_ (husky chưa cài trong tsumind)"; exit 2; }
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/tsuguard-p2-XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
@@ -33,10 +33,10 @@ check() { # check <tên> <0=đạt> <chi tiết>
 }
 
 git --version
-git clone -q --depth 1 "file://$TSUDEV" "$WORK/tsudev" || exit 2
-cd "$WORK/tsudev" || exit 2
-cp -r "$TSUDEV/.husky/_" .husky/_
-ln -s "$TSUDEV/node_modules" node_modules
+git clone -q --depth 1 "file://$REPO_HUSKY" "$WORK/tsumind" || exit 2
+cd "$WORK/tsumind" || exit 2
+cp -r "$REPO_HUSKY/.husky/_" .husky/_
+ln -s "$REPO_HUSKY/node_modules" node_modules
 git config core.hooksPath .husky/_
 # Đánh dấu husky đã chạy (chỉ trong bản sao; không add tệp này).
 printf '\necho husky-pre-commit >> "$(git rev-parse --git-dir)/p2.log"\n' >>.husky/pre-commit
@@ -58,10 +58,10 @@ git add p2-sach.md
 git commit -qm "p2 sạch" 2>"$WORK/c1.err"
 rc=$?
 check "3 commit sạch qua được (husky lint-staged + tsuguard)" "$rc" "$(tail -3 "$WORK/c1.err")"
-check "4 husky pre-commit của tsudev vẫn chạy" "$(grep -q husky-pre-commit .git/p2.log; echo $?)" "không thấy dấu husky"
+check "4 husky pre-commit của tsumind vẫn chạy" "$(grep -q husky-pre-commit .git/p2.log; echo $?)" "không thấy dấu husky"
 
 mkdir -p keys && echo "khoá giả - không phải khoá thật" >keys/id_ed25519
-git add -f keys/id_ed25519  # .gitignore của tsudev chặn sẵn; giả lập lỡ ép thêm
+git add -f keys/id_ed25519  # .gitignore của tsumind chặn sẵn; giả lập lỡ ép thêm
 git commit -qm "lỡ thêm khoá" 2>"$WORK/c2.err"
 rc=$?
 check "5 pre-commit chỉ cảnh báo (fail-open), commit vẫn tạo" "$rc" ""
@@ -78,8 +78,8 @@ cmp -s "$GIT_CONFIG_GLOBAL" "$WORK/gitconfig.before"
 check "10 gỡ cài đặt: gitconfig đúng từng byte" $? "$(diff "$WORK/gitconfig.before" "$GIT_CONFIG_GLOBAL")"
 git hook list pre-commit >"$WORK/list2.txt" 2>&1
 check "11 sau gỡ chỉ còn hook của husky" "$(! grep -q tsuguard "$WORK/list2.txt"; echo $?)" ""
-[ -z "$(git -C "$TSUDEV" status --porcelain -- .husky)" ]
-check "12 repo tsudev gốc không bị đụng (.husky sạch)" $? ""
+[ -z "$(git -C "$REPO_HUSKY" status --porcelain -- .husky)" ]
+check "12 repo tsumind gốc không bị đụng (.husky sạch)" $? ""
 
 echo "Tổng: $pass PASS, $fail FAIL"
 [ "$fail" = 0 ]

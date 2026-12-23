@@ -1,10 +1,10 @@
 // Giao diện của guard.tsumind.com, cùng hợp đồng với tsumind.com (phiếu logs/handover/20261110-05 mục 3):
-// localStorage "tsudev-theme" = light|dark|system; giá trị cũ "warm" đọc thành "light"; không có/không đọc được -> "system" (PRODUCT_POLICY mục 1.2).
+// localStorage "tsumind-theme" = light|dark|system; giá trị cũ "warm" đọc thành "light"; không có/không đọc được -> "system" (PRODUCT_POLICY mục 1.2).
 // Nạp CHẶN trong <head>, sau <meta name="theme-color"> và trước stylesheet (không defer/async/module): đặt data-theme
 // và màu thanh địa chỉ trước khung hình đầu, không nháy màu. Tệp tĩnh cùng nguồn nên CSP chỉ cần script-src 'self'.
 (function () {
   'use strict';
-  var KHOA = 'tsudev-theme';
+  var KHOA = 'tsumind-theme';
   var LUA_CHON = ['light', 'dark', 'system'];
   var MAC_DINH = 'system';
   var NEN = { light: '#eef1f5', dark: '#0a0a0a' };   // --bg-base của .standards/tokens/tokens.css (lớp nền chung)
@@ -82,21 +82,4 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ganNut);
   else ganNut();
-
-  // Nút "Chép" ở trang Ủng hộ (components/KhoiUngHo.astro): gắn ở đây vì theme.js là script DUY NHẤT của site.
-  function ganNutChep() {
-    Array.prototype.slice.call(document.querySelectorAll('[data-chep]')).forEach(function (n) {
-      n.addEventListener('click', function () {
-        var chu = n.querySelector('[aria-live]');
-        if (!navigator.clipboard) return;   // không có clipboard: giá trị vẫn hiện để chép tay
-        navigator.clipboard.writeText(n.getAttribute('data-chep') || '').then(function () {
-          if (!chu) return;
-          chu.textContent = 'Đã chép';
-          setTimeout(function () { chu.textContent = 'Chép'; }, 1800);
-        }, function () {});
-      });
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ganNutChep);
-  else ganNutChep();
 })();

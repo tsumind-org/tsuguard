@@ -1,9 +1,8 @@
-//! Lối ra ngoài app (UNG_HO_VA_MO_NGOAI_APP.md mục 3-4, HD-0105): danh sách trắng GHIM TRONG MÃ, kiểm chuỗi gốc rồi
+//! Lối ra ngoài app (MO_NGOAI_APP.md mục 3-4, HD-0105, HD-0248): danh sách trắng GHIM TRONG MÃ, kiểm chuỗi gốc rồi
 //! phân tích, mở đúng chuỗi đã tuần tự hoá lại. Giao diện chỉ gọi lệnh `open_external`; không có quyền `opener` rộng.
 //!
 //! Đích hợp lệ (chỉ `https`, không thông tin đăng nhập, cổng 443, không IDN):
 //! - `tsumind.com` và `*.tsumind.com` (so theo nhãn, không so chuỗi con);
-//! - `github.com` đường dẫn bắt đầu `/tsumind-org/`;
 //! - trang thu hồi khoá của nhà cung cấp, ghim từng cặp máy chủ + đường dẫn ([`PROVIDER_PAGES`]) - khớp đúng bảng
 //!   `tsuguard_agent::revoke` (có test đối chiếu để hai bảng không lệch nhau).
 
@@ -79,7 +78,6 @@ pub fn check(raw: &str) -> Option<String> {
     }
     let path = url.path();
     let ok = host_is_tsumind(host)
-        || (host == "github.com" && path.starts_with("/tsumind-org/"))
         || PROVIDER_PAGES
             .iter()
             .any(|(h, p)| *h == host && path_under(path, p));
@@ -112,13 +110,11 @@ mod tests {
     #[test]
     fn bang_ca_danh_sach_trang_qua() {
         for u in [
-            "https://tsumind.com/ung-ho?app=tsuguard",
+            "https://tsumind.com/hop-tac/x?a=1",
             "HTTPS://TSUMIND.COM/",
             "https://files.tsumind.com/",
             "https://tsumind.com:443/",
             "https://tsumind.com/a%20b",
-            "https://github.com/tsumind-org/tsuguard",
-            "https://github.com/tsumind-org/tsuguard/releases/latest",
         ] {
             assert!(check(u).is_some(), "phải qua: {u}");
         }
@@ -137,8 +133,13 @@ mod tests {
             "https://tsumind.com./",
             "https://tsumind.com\\@evil.vn/",
             "https://%74sumind.com/",
+            // GHLINK-MAY: ca test chứng minh GitHub của hệ KHÔNG nằm trong danh sách trắng (ADR-0036)
+            "https://github.com/tsumind-org/tsuguard",
+            // GHLINK-MAY: như trên, trang Release cũng không được mở (ADR-0036)
+            "https://github.com/tsumind-org/tsuguard/releases/latest",
             "https://github.com/khac/tsuguard",
             "https://github.com/tsumind-orgx/a",
+            // GHLINK-MAY: ca test đường dẫn đi ngược thư mục phải trượt
             "https://github.com/tsumind-org/../khac/x",
             "https://github.com.evil.vn/tsumind-org/",
             "https://xn--tsumnd-x.com/",
@@ -184,7 +185,7 @@ mod tests {
     }
 
     #[test]
-    fn trang_tai_thu_cong_va_trang_phat_hanh_qua() {
-        assert!(check(tsuguard_core::update::RELEASES_URL).is_some());
+    fn trang_tai_thu_cong_qua() {
+        assert!(check(tsuguard_core::update::DOWNLOAD_PAGE).is_some());
     }
 }

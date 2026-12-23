@@ -58,7 +58,8 @@ const KNOWN_SECRET_FILES: &[&str] = &[
 ];
 /// Thư mục chứa bí mật phải là 700 (Windows: chỉ chủ sở hữu theo ACL).
 #[cfg(unix)]
-const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", ".config/tsumind", ".config/tsudev"];
+// TMNC-EXCEPTION: thư mục cấu hình cũ có thể còn bí mật ⇒ vẫn phải kiểm
+const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", ".config/tsumind", ".config/tsudev"]; // TMNC-EXCEPTION: như trên
 #[cfg(windows)]
 const SECRET_DIRS: &[&str] = &[".ssh", ".gnupg", "AppData/Roaming/gnupg"];
 
@@ -1050,6 +1051,7 @@ mod tests {
         let lines = "url./srv/mirror/.insteadof https://github.com/\nurl.git@github.com:.insteadof https://github.com/\nurl.https://a.example/.pushinsteadof /local/x\n";
         assert_eq!(
             local_rewrites(lines),
+            // GHLINK-MAY: dữ liệu test cấu hình insteadOf của Git
             vec![("/srv/mirror/".to_owned(), "https://github.com/".to_owned())]
         );
         assert!(local_rewrites("rác\nurl..insteadof\n").is_empty());

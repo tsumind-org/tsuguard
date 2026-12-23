@@ -1,7 +1,7 @@
 /**
  * Phase PK4 (ADR-0015 mục 2.3-2.4, APP_INTEGRITY 2.2 + I6): modal khoá "Cần cập nhật ứng dụng" và hộp "Xuất dữ liệu".
  *
- * - Văn bản modal khoá do phần Rust soạn (`tsuguard_core::update::lock_text_in`) - ở đây CHỈ hiển thị nguyên văn.
+ * - Văn bản modal khoá do phần Rust soạn (`tsuguard_core::update::lock_text_of`) - ở đây CHỈ hiển thị nguyên văn.
  * - Modal khoá: phủ toàn bộ cửa sổ CỦA Tsu Guard (không phải toàn màn hình), `role="alertdialog"`; trong cửa sổ không gỡ được
  *   modal (Esc, bấm nền, `closedby="none"`; bị đóng bằng cách khác ⇒ mở lại ngay), bẫy focus, đúng hai nút. Cửa sổ vẫn thu nhỏ,
  *   chuyển sang app khác, X/Alt+F4 đóng vào khay được; không luôn-trên-cùng (APP_INTEGRITY 2.2 v2.8.0, HD-0205; test
@@ -14,102 +14,53 @@ import type { Api } from "./api";
 import { errorText } from "./api";
 import type { ExportResult, GateState, LockText, UpdateErrorKind, UpdateProgress } from "./types";
 
-type Lang = "vi" | "en";
-
 /** Độ dài tối thiểu của mật khẩu xuất dữ liệu (CLI kiểm lại, theo ký tự sau NFKC). */
 export const MIN_PASSWORD = 10;
 
 const TEXT = {
-  vi: {
-    verifying: "Đang kiểm chữ ký gói…",
-    downloading: "Đang tải bản mới…",
-    verified: "Gói hợp lệ. Đang chuẩn bị cài…",
-    installing: "Đang cài bản mới. Tsu Guard sẽ tự mở lại sau ít giây.",
-    current: "Bạn đã dùng bản mới nhất.",
-    updateCancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
-    cancelUpdate: "Huỷ",
-    retry: "Thử lại",
-    manual: "Tải thủ công",
-    progressLabel: "Tiến trình tải bản mới",
-    size: (done: string, total: string) => `${done} / ${total} MB`,
-    errors: {
-      network: "Không kết nối được tới máy chủ cập nhật. Kiểm tra mạng rồi thử lại.",
-      signature: "Gói tải về không có chữ ký hợp lệ của Tsu Guard nên đã bị bỏ.",
-      version: "Gói tải về không mới hơn bản đang dùng nên đã bị bỏ.",
-      integrity: "Tệp tải về bị hỏng hoặc không khớp bản đã ký nên đã bị bỏ.",
-      disk: "Không ghi được tệp cập nhật (ổ đầy hoặc tệp đang bị khoá).",
-      cancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
-      unavailable: "Bản này chưa tự cập nhật được. Hãy tải bản mới thủ công.",
-      unsupported: "Bản này không tự cập nhật được. Hãy tải bản mới thủ công.",
-      install: "Cài bản mới chưa thành công. Bản đang dùng vẫn chạy bình thường.",
-    } satisfies Record<UpdateErrorKind, string>,
-    exportTitle: "Xuất dữ liệu",
-    exportIntro:
-      "Tsu Guard ghi lịch sử phát hiện (đã che, không có giá trị secret), cảnh báo, đồng ý, cấu hình và chính sách vào một tệp .tsubak. Bạn chọn nơi lưu ở bước sau.",
-    windowsNote:
-      "Khay Windows xuất dữ liệu phía Windows. Dữ liệu của Tsu Guard trong WSL xuất riêng bằng lệnh tsuguard export chạy trong WSL.",
-    encrypt: "Mã hoá bằng mật khẩu (khuyên dùng)",
-    plainWarning:
-      "Tệp sẽ KHÔNG được mã hoá: ai có tệp đều đọc được lịch sử phát hiện và cấu hình của bạn. Chỉ chọn khi bạn tự giữ tệp ở nơi an toàn.",
-    password: "Mật khẩu",
-    passwordHint: `Ít nhất ${MIN_PASSWORD} ký tự. Mất mật khẩu thì không mở được tệp.`,
-    confirm: "Nhập lại mật khẩu",
-    tooShort: `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`,
-    mismatch: "Hai lần nhập mật khẩu không khớp.",
-    submit: "Chọn nơi lưu và xuất…",
-    busy: "Đang xuất…",
-    cancel: "Huỷ",
-    close: "Đóng",
-    cancelled: "Bạn đã huỷ chọn nơi lưu - chưa ghi tệp nào.",
-    done: (r: Extract<ExportResult, { out: string }>) =>
-      `Đã xuất ${r.files.length} tệp (${r.bytes.toLocaleString("vi-VN")} byte${r.encrypted ? ", đã mã hoá" : ", KHÔNG mã hoá"}) ra ${r.out}.`,
-    error: (e: string) => `Không xuất được: ${e}`,
-  },
-  en: {
-    verifying: "Checking the package signature…",
-    downloading: "Downloading the new version…",
-    verified: "Package verified. Preparing to install…",
-    installing: "Installing the new version. Tsu Guard will reopen in a few seconds.",
-    current: "You are on the latest version.",
-    updateCancelled: "Update cancelled. Nothing was changed.",
-    cancelUpdate: "Cancel",
-    retry: "Try again",
-    manual: "Download manually",
-    progressLabel: "New version download progress",
-    size: (done: string, total: string) => `${done} / ${total} MB`,
-    errors: {
-      network: "Could not reach the update server. Check your connection and try again.",
-      signature: "The downloaded package has no valid Tsu Guard signature and was discarded.",
-      version: "The downloaded package is not newer than this version and was discarded.",
-      integrity: "The downloaded file is damaged or does not match the signed one and was discarded.",
-      disk: "Could not write the update file (disk full or file locked).",
-      cancelled: "Update cancelled. Nothing was changed.",
-      unavailable: "This build cannot update itself yet. Please download the new version manually.",
-      unsupported: "This build cannot update itself. Please download the new version manually.",
-      install: "Installing the new version did not succeed. The current version still works.",
-    } satisfies Record<UpdateErrorKind, string>,
-    exportTitle: "Export data",
-    exportIntro:
-      "Tsu Guard writes its detection history (masked, no secret values), alerts, consents, configuration and policies into one .tsubak file. You choose where to save it next.",
-    windowsNote:
-      "The Windows tray exports the Windows-side data. Tsu Guard data inside WSL is exported separately with tsuguard export run in WSL.",
-    encrypt: "Encrypt with a password (recommended)",
-    plainWarning:
-      "The file will NOT be encrypted: anyone with the file can read your detection history and configuration. Only choose this if you keep the file somewhere safe.",
-    password: "Password",
-    passwordHint: `At least ${MIN_PASSWORD} characters. Without the password the file cannot be opened.`,
-    confirm: "Repeat password",
-    tooShort: `The password needs at least ${MIN_PASSWORD} characters.`,
-    mismatch: "The two passwords do not match.",
-    submit: "Choose location and export…",
-    busy: "Exporting…",
-    cancel: "Cancel",
-    close: "Close",
-    cancelled: "You cancelled choosing a location - nothing was written.",
-    done: (r: Extract<ExportResult, { out: string }>) =>
-      `Exported ${r.files.length} files (${r.bytes.toLocaleString("en-US")} bytes${r.encrypted ? ", encrypted" : ", NOT encrypted"}) to ${r.out}.`,
-    error: (e: string) => `Export failed: ${e}`,
-  },
+  verifying: "Đang kiểm chữ ký gói…",
+  downloading: "Đang tải bản mới…",
+  verified: "Gói hợp lệ. Đang chuẩn bị cài…",
+  installing: "Đang cài bản mới. Tsu Guard sẽ tự mở lại sau ít giây.",
+  current: "Bạn đã dùng bản mới nhất.",
+  updateCancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
+  cancelUpdate: "Huỷ",
+  retry: "Thử lại",
+  manual: "Tải thủ công",
+  progressLabel: "Tiến trình tải bản mới",
+  size: (done: string, total: string) => `${done} / ${total} MB`,
+  errors: {
+    network: "Không kết nối được tới máy chủ cập nhật. Kiểm tra mạng rồi thử lại.",
+    signature: "Gói tải về không có chữ ký hợp lệ của Tsu Guard nên đã bị bỏ.",
+    version: "Gói tải về không mới hơn bản đang dùng nên đã bị bỏ.",
+    integrity: "Tệp tải về bị hỏng hoặc không khớp bản đã ký nên đã bị bỏ.",
+    disk: "Không ghi được tệp cập nhật (ổ đầy hoặc tệp đang bị khoá).",
+    cancelled: "Đã huỷ cập nhật. Chưa có gì thay đổi.",
+    unavailable: "Bản này chưa tự cập nhật được. Hãy tải bản mới thủ công.",
+    unsupported: "Bản này không tự cập nhật được. Hãy tải bản mới thủ công.",
+    install: "Cài bản mới chưa thành công. Bản đang dùng vẫn chạy bình thường.",
+  } satisfies Record<UpdateErrorKind, string>,
+  exportTitle: "Xuất dữ liệu",
+  exportIntro:
+    "Tsu Guard ghi lịch sử phát hiện (đã che, không có giá trị secret), cảnh báo, đồng ý, cấu hình và chính sách vào một tệp .tsubak. Bạn chọn nơi lưu ở bước sau.",
+  windowsNote:
+    "Khay Windows xuất dữ liệu phía Windows. Dữ liệu của Tsu Guard trong WSL xuất riêng bằng lệnh tsuguard export chạy trong WSL.",
+  encrypt: "Mã hoá bằng mật khẩu (khuyên dùng)",
+  plainWarning:
+    "Tệp sẽ KHÔNG được mã hoá: ai có tệp đều đọc được lịch sử phát hiện và cấu hình của bạn. Chỉ chọn khi bạn tự giữ tệp ở nơi an toàn.",
+  password: "Mật khẩu",
+  passwordHint: `Ít nhất ${MIN_PASSWORD} ký tự. Mất mật khẩu thì không mở được tệp.`,
+  confirm: "Nhập lại mật khẩu",
+  tooShort: `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.`,
+  mismatch: "Hai lần nhập mật khẩu không khớp.",
+  submit: "Chọn nơi lưu và xuất…",
+  busy: "Đang xuất…",
+  cancel: "Huỷ",
+  close: "Đóng",
+  cancelled: "Bạn đã huỷ chọn nơi lưu - chưa ghi tệp nào.",
+  done: (r: Extract<ExportResult, { out: string }>) =>
+    `Đã xuất ${r.files.length} tệp (${r.bytes.toLocaleString("vi-VN")} byte${r.encrypted ? ", đã mã hoá" : ", KHÔNG mã hoá"}) ra ${r.out}.`,
+  error: (e: string) => `Không xuất được: ${e}`,
 } as const;
 
 /** Số ký tự như CLI đếm (sau chuẩn hoá NFKC, theo điểm mã). */
@@ -147,7 +98,8 @@ function openModal(dialog: HTMLDialogElement) {
   else dialog.setAttribute("open", "");
 }
 
-const RELEASES = "https://github.com/tsumind-org/tsuguard/releases/latest";
+/** Trang tải thủ công = `DOWNLOAD_PAGE` của lõi Rust. */
+const DOWNLOAD_PAGE = "https://guard.tsumind.com/";
 
 /** Trạng thái "Cập nhật ngay" trong modal (APP_INTEGRITY 2.7: mọi bước ở ngay trong modal, không mở cửa sổ khác). */
 type Run =
@@ -161,7 +113,7 @@ function mb(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1);
 }
 
-function statusText(run: Run, t: (typeof TEXT)[keyof typeof TEXT]): string {
+function statusText(run: Run, t: typeof TEXT): string {
   switch (run.kind) {
     case "idle":
       return "";
@@ -186,7 +138,7 @@ export function LockModal({
   gate: GateState;
   lock: LockText;
   api: Api;
-  /** Lối ra ngoài app: App hiện modal xác nhận rồi mới mở (UNG_HO_VA_MO_NGOAI_APP.md mục 3). */
+  /** Lối ra ngoài app: App hiện modal xác nhận rồi mới mở (MO_NGOAI_APP.md mục 3). */
   onExternal: (dich: string, url: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -198,7 +150,7 @@ export function LockModal({
   const busy = run.kind === "running" || run.kind === "handoff";
   const [exportOpen, setExportOpen] = useState(false);
   const exportWasOpen = useRef(false);
-  const t = TEXT[gate.lang];
+  const t = TEXT;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -224,7 +176,7 @@ export function LockModal({
     let live = true;
     void api.updateFailedBefore().then(
       (failed) => {
-        if (live && failed) setRun({ kind: "error", errorKind: "install", url: gate.url ?? RELEASES });
+        if (live && failed) setRun({ kind: "error", errorKind: "install", url: gate.url ?? DOWNLOAD_PAGE });
       },
       () => {},
     );
@@ -250,7 +202,7 @@ export function LockModal({
       else if (result.kind === "cancelled") setRun({ kind: "note", text: t.updateCancelled });
       else setRun({ kind: "error", errorKind: result.kind, url: result.manual_url });
     } catch {
-      setRun({ kind: "error", errorKind: "network", url: gate.url ?? RELEASES });
+      setRun({ kind: "error", errorKind: "network", url: gate.url ?? DOWNLOAD_PAGE });
     } finally {
       stop?.();
     }
@@ -272,7 +224,6 @@ export function LockModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        lang={gate.lang}
         // Không có cách đóng nào: Esc/yêu cầu đóng bị bỏ; nếu trình duyệt vẫn đóng (chống lạm dụng của CloseWatcher) ⇒ mở lại.
         {...{ closedby: "none" }}
         onCancel={(e) => e.preventDefault()}
@@ -332,7 +283,6 @@ export function LockModal({
       {exportOpen && (
         <ExportDialog
           api={api}
-          lang={gate.lang}
           windows={gate.windows}
           onClose={() => setExportOpen(false)}
         />
@@ -346,12 +296,10 @@ type Phase = { kind: "form" } | { kind: "busy" } | { kind: "done"; text: string;
 /** Hộp "Xuất dữ liệu" (dùng ở modal khoá và ở mục Dữ liệu của cửa sổ chính). Esc/Huỷ đóng được - đây không phải khoá. */
 export function ExportDialog({
   api,
-  lang,
   windows,
   onClose,
 }: {
   api: Api;
-  lang: Lang;
   windows: boolean;
   onClose: () => void;
 }) {
@@ -362,7 +310,7 @@ export function ExportDialog({
   const pwHintId = useId();
   const confirmId = useId();
   const errorId = useId();
-  const t = TEXT[lang];
+  const t = TEXT;
   const [encrypt, setEncrypt] = useState(true);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -416,7 +364,6 @@ export function ExportDialog({
       ref={ref}
       className="modal"
       aria-labelledby={titleId}
-      lang={lang}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();

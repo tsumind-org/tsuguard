@@ -1,6 +1,6 @@
 # ADR-0010: Gỡ MỘT PHẦN ADR-0002 - repo Private + push + CI được phép; khoá ký, build phát hành, Public vẫn cấm
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN (thay một phần ADR-0002)
+- **Trạng thái**: ĐÃ CHẤP NHẬN (thay một phần ADR-0002); điều kiện chặn hết từ 17/12/2026, xem ADR-0017
 - **Ngày**: 02/12/2026
 - **Người quyết định**: phiên điều phối `tsumind-standards` theo ủy quyền của chủ dự án (phiếu
   `logs/handover/20261202-TG1_rekey-dpapi-va-go-mot-phan-adr-0002.md`)

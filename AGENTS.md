@@ -23,15 +23,13 @@ trước. Bản quy ước đang dùng: [`.standards-version`](.standards-versio
 
 ## Phần B - Riêng của repo này
 
-### B.0. ⛔ Chặn đầu (ADR-0002, gỡ một phần bởi ADR-0010), đọc trước mọi việc
+### B.0. ⛔ Giới hạn còn hiệu lực (ADR-0002, ADR-0010, ADR-0017), đọc trước mọi việc
 
-Windows đã cài lại 29/11/2026 (posture 0 IOC) nhưng giai đoạn B (xoay bí mật từ thiết bị sạch) CHƯA xong (phiếu XK3 của
-tsumind-standards). ADR-0010 (02/12/2026):
+Windows đã cài lại 29/11/2026 (posture 0 IOC), phiếu XK3 của tsumind-standards đóng 17/12/2026 nên điều kiện chặn của ADR-0010 đã hết:
 
-- Được: repo **Public** `tsumind-org/tsuguard` (từ 14/12/2026, chủ dự án quyết - ADR-0016), push qua PR, CI trên GitHub Actions.
+- Được: repo **Public** `tsumind-org/tsuguard` (ADR-0016), push qua PR, CI, deploy website và dựng bản phát hành **qua CI**.
   Ruleset `main-protection` (id 29462651): không bypass, PR 1 duyệt (qua `duyet-pr.py`), 7 check CI bắt buộc, chặn xoá/force-push.
-- `MUST NOT` (tới khi XK3 đóng): sinh/đặt khoá ký; build bản phát hành trên máy; gắn token nền tảng
-  khác GitHub cho repo này.
+- `MUST NOT`: agent sinh, đặt hay xoay khoá ký phát hành (việc của chủ dự án); build bản phát hành trên máy; để token nền tảng trong repo.
 - Đầu phiên kiểm: `/mnt/c/Windows/System32/tasklist.exe | grep -i infatica`,
   `/mnt/c/Windows/System32/schtasks.exe /query /tn '\infatica'` và `cargo run -q -p tsuguard -- posture` (mốc 0). Có IOC ⇒
   dừng, báo chủ dự án, làm theo ADR-0010 mục 5.
@@ -46,7 +44,7 @@ tsumind-standards). ADR-0010 (02/12/2026):
   mọi đường mạng mới ⇒ ADR + khai `network-egress.json`
 - **Website sản phẩm** (`PRODUCT_POLICY.md` 5.1): `guard.tsumind.com`; bố cục khai ở `docs/ARCHITECTURE.md` mục 7
 - **Mức phân loại dữ liệu cao nhất**: D3 (nhìn thấy secret người dùng lúc quét; không bao giờ lưu bản gốc)
-- **Người liên hệ khi có sự cố**: chủ dự án (TsuDEV)
+- **Người liên hệ khi có sự cố**: chủ dự án (TsuMIND)
 
 ### B.2. Chạy trong 5 phút
 
@@ -68,7 +66,7 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
-| Chưa có `CHANGELOG.md`, `SECURITY.md` liên hệ thật | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
+| Chưa có `CHANGELOG.md` | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 

@@ -51,7 +51,7 @@ function kiemTra(tep, html) {
   }
   // Em-dash/en-dash trong phần chữ do trang này viết. Nhật ký thay đổi và văn bản giấy phép sao
   // nguyên văn nên được bỏ qua.
-  if (!/^\/(privacy|bao-mat)\//.test(ten)) {
+  if (!/^\/(privacy|security)\//.test(ten)) {
     const chu = html.replace(/<pre[\s\S]*?<\/pre>/g, '').replace(/<[^>]+>/g, ' ');
     if (/[\u2013\u2014]/.test(chu)) loi.push(`${ten}: có em-dash/en-dash trong chữ hiển thị`);
   }
@@ -106,16 +106,20 @@ const quet = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isD
     if (/#a970ff|#7c3aed/i.test(s)) loi.push(`${f.slice(nguon.length)}: còn mã tím cũ dùng chung với TsuFiles`);
   }
 }
-// Tệp tĩnh không đọc được ten-mien.json: đối chiếu ở đây. wrangler.jsonc routes phải khai ĐỦ host mới + host cũ - deploy
+// Tệp tĩnh không đọc được ten-mien.json: đối chiếu ở đây. wrangler.jsonc routes phải khai ĐỦ host - deploy
 // đồng bộ ĐÈ custom domain, host không khai bị GỠ (AKB tsumind-infra#LES-20261201-0910-9f92).
 {
   if (!readFileSync(join(dist, 'robots.txt'), 'utf8').includes(`Sitemap: ${SITE}/sitemap.xml`)) loi.push(`robots.txt: Sitemap không trỏ ${SITE}`);
   const sec = readFileSync(join(dist, '.well-known/security.txt'), 'utf8');
   if (!sec.includes(`Canonical: ${SITE}/.well-known/security.txt`) || !sec.includes(`Policy: ${SITE}/`)) loi.push(`security.txt: Canonical/Policy không trỏ ${SITE}`);
+  if (!/^Contact: mailto:security@tsumind\.com$/m.test(sec) || /^Contact: (?!mailto:)/m.test(sec)) loi.push('security.txt: Contact chỉ là mailto:security@tsumind.com (HD-0220)');
+  for (const f of quet(dist).filter((f) => /\.(html|txt|xml|webmanifest)$/.test(f))) {
+    if (/github\.com\/tsu/i.test(readFileSync(f, 'utf8'))) loi.push(`${f.slice(dist.length)}: dẫn tới GitHub của hệ (PRODUCT_POLICY 3.10)`);
+  }
   if (!readFileSync(join(dist, 'sitemap.xml'), 'utf8').includes(`<loc>${SITE}/</loc>`)) loi.push(`sitemap.xml: không trỏ ${SITE}`);
   const wr = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../wrangler.jsonc'), 'utf8');
   const routes = [...wr.matchAll(/"pattern":\s*"([^"]+)",\s*"custom_domain":\s*true/g)].map((m) => m[1]).sort();
-  const can = [TEN_MIEN.trangSanPham, TEN_MIEN.trangSanPhamCu].map((u) => new URL(u).host).sort();
+  const can = [TEN_MIEN.trangSanPham].map((u) => new URL(u).host).sort();
   if (JSON.stringify(routes) !== JSON.stringify(can)) loi.push(`wrangler.jsonc routes ${routes.join(', ')} khác ten-mien.json ${can.join(', ')}`);
 }
 for (const l of loi) console.error('[check-dist] LỖI', l);

@@ -1,101 +1,92 @@
 /**
  * PK4 (ADR-0015 mục 2.3-2.4, APP_INTEGRITY 2.2): modal khoá + hộp xuất dữ liệu với "bản kê giả" của API giả
- * (`?gate=warning|critical&lang=en`). Không daemon, không mạng.
+ * (`?gate=warning|critical`). Không daemon, không mạng.
  */
 import { expect, test } from "@playwright/test";
 import { audit } from "./axe";
 
 
 const TEXT = {
-  vi: {
-    title: "Cần cập nhật ứng dụng",
-    body: "Đã có phiên bản 26.12.2801. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản 26.12.0101 không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.",
-    buttons: ["Cập nhật ngay", "Xuất dữ liệu"],
-  },
-  en: {
-    title: "Update required",
-    body: "Version 26.12.2801 is available. To keep you and the system safe, version 26.12.0101 can no longer be used. Please update to the latest version.",
-    buttons: ["Update now", "Export data"],
-  },
+  title: "Cần cập nhật ứng dụng",
+  body: "Đã có phiên bản 26.12.2801. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản 26.12.0101 không còn được sử dụng. Vui lòng cập nhật lên phiên bản mới nhất.",
+  buttons: ["Cập nhật ngay", "Xuất dữ liệu"],
 } as const;
 
 for (const theme of ["light", "dark"] as const) {
-  for (const lang of ["vi", "en"] as const) {
-    test.describe(`modal khoá ${lang} - ${theme === "light" ? "Sáng" : "Tối"}`, () => {
-      test.use({ colorScheme: theme });
+  test.describe(`modal khoá - ${theme === "light" ? "Sáng" : "Tối"}`, () => {
+    test.use({ colorScheme: theme });
 
-      test("toàn màn, nguyên văn, hai nút, không đóng được, bẫy focus, WCAG", async ({ page }) => {
-        const t = TEXT[lang];
-        await page.goto(`/?gate=critical&lang=${lang}`);
-        const lock = page.getByRole("alertdialog", { name: t.title });
-        await expect(lock).toBeVisible();
-        await expect(lock).toHaveAttribute("aria-modal", "true");
-        await expect(lock.locator(".lock-body")).toHaveText(t.body);
-        await expect(lock.getByRole("button")).toHaveText([...t.buttons]);
-        await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
+    test("toàn màn, nguyên văn, hai nút, không đóng được, bẫy focus, WCAG", async ({ page }) => {
+      const t = TEXT;
+      await page.goto(`/?gate=critical`);
+      const lock = page.getByRole("alertdialog", { name: t.title });
+      await expect(lock).toBeVisible();
+      await expect(lock).toHaveAttribute("aria-modal", "true");
+      await expect(lock.locator(".lock-body")).toHaveText(t.body);
+      await expect(lock.getByRole("button")).toHaveText([...t.buttons]);
+      await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
 
-        // Phủ kín khung nhìn.
-        const box = await lock.boundingBox();
-        const view = page.viewportSize();
-        expect(box && view && Math.round(box.width) >= view.width && Math.round(box.height) >= view.height).toBe(true);
+      // Phủ kín khung nhìn.
+      const box = await lock.boundingBox();
+      const view = page.viewportSize();
+      expect(box && view && Math.round(box.width) >= view.width && Math.round(box.height) >= view.height).toBe(true);
 
-        // Esc (hai lần - CloseWatcher) và bấm góc màn hình: vẫn khoá.
-        await page.keyboard.press("Escape");
-        await page.keyboard.press("Escape");
-        await page.mouse.click(4, 4);
-        await expect(lock).toBeVisible();
+      // Esc (hai lần - CloseWatcher) và bấm góc màn hình: vẫn khoá.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.mouse.click(4, 4);
+      await expect(lock).toBeVisible();
 
-        // Tab chỉ đi vòng giữa hai nút (bấm vùng trống làm focus về chính hộp ⇒ Tab về nút đầu).
+      // Tab chỉ đi vòng giữa hai nút (bấm vùng trống làm focus về chính hộp ⇒ Tab về nút đầu).
+      await page.keyboard.press("Tab");
+      await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
+      for (const expected of [t.buttons[1], t.buttons[0], t.buttons[1]]) {
         await page.keyboard.press("Tab");
-        await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
-        for (const expected of [t.buttons[1], t.buttons[0], t.buttons[1]]) {
-          await page.keyboard.press("Tab");
-          await expect(lock.getByRole("button", { name: expected })).toBeFocused();
-        }
-        await page.keyboard.press("Shift+Tab");
-        await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
+        await expect(lock.getByRole("button", { name: expected })).toBeFocused();
+      }
+      await page.keyboard.press("Shift+Tab");
+      await expect(lock.getByRole("button", { name: t.buttons[0] })).toBeFocused();
 
-        // Phần còn lại của cửa sổ không bấm được (inert).
-        const reachable = await page.evaluate(() => {
-          const btn = [...document.querySelectorAll<HTMLButtonElement>(".topbar button")][0];
-          btn?.focus();
-          const box = btn?.getBoundingClientRect();
-          const hit = box ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
-          return { focused: document.activeElement === btn, hit: hit === btn };
-        });
-        expect(reachable).toEqual({ focused: false, hit: false });
-        await audit(page);
+      // Phần còn lại của cửa sổ không bấm được (inert).
+      const reachable = await page.evaluate(() => {
+        const btn = [...document.querySelectorAll<HTMLButtonElement>(".topbar button")][0];
+        btn?.focus();
+        const box = btn?.getBoundingClientRect();
+        const hit = box ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
+        return { focused: document.activeElement === btn, hit: hit === btn };
       });
-
-      test("hộp xuất dữ liệu trên modal khoá đạt WCAG (lỗi, bỏ mã hoá, kết quả)", async ({ page }) => {
-        const t = TEXT[lang];
-        await page.goto(`/?gate=warning&lang=${lang}`);
-        const lock = page.getByRole("alertdialog");
-        await lock.getByRole("button", { name: t.buttons[1] }).click();
-        const dialog = page.getByRole("dialog", { name: t.buttons[1] });
-        await expect(dialog).toBeVisible();
-        await audit(page);
-
-        const submit = dialog.getByRole("button", { name: lang === "vi" ? "Chọn nơi lưu và xuất…" : "Choose location and export…" });
-        await submit.click();
-        await expect(dialog.getByRole("alert")).toBeVisible();
-        await audit(page);
-
-        await dialog.getByRole("checkbox").uncheck();
-        await expect(dialog.getByRole("alert")).toContainText(lang === "vi" ? "KHÔNG được mã hoá" : "NOT be encrypted");
-        await audit(page);
-
-        await submit.click();
-        await expect(dialog.getByRole("status")).toContainText(lang === "vi" ? "Đã xuất 3 tệp" : "Exported 3 files");
-        await audit(page);
-
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden();
-        await expect(lock.getByRole("button", { name: t.buttons[1] })).toBeFocused();
-        await expect(lock).toBeVisible();
-      });
+      expect(reachable).toEqual({ focused: false, hit: false });
+      await audit(page);
     });
-  }
+
+    test("hộp xuất dữ liệu trên modal khoá đạt WCAG (lỗi, bỏ mã hoá, kết quả)", async ({ page }) => {
+      const t = TEXT;
+      await page.goto(`/?gate=warning`);
+      const lock = page.getByRole("alertdialog");
+      await lock.getByRole("button", { name: t.buttons[1] }).click();
+      const dialog = page.getByRole("dialog", { name: t.buttons[1] });
+      await expect(dialog).toBeVisible();
+      await audit(page);
+
+      const submit = dialog.getByRole("button", { name: "Chọn nơi lưu và xuất…" });
+      await submit.click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await audit(page);
+
+      await dialog.getByRole("checkbox").uncheck();
+      await expect(dialog.getByRole("alert")).toContainText("KHÔNG được mã hoá");
+      await audit(page);
+
+      await submit.click();
+      await expect(dialog.getByRole("status")).toContainText("Đã xuất 3 tệp");
+      await audit(page);
+
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(lock.getByRole("button", { name: t.buttons[1] })).toBeFocused();
+      await expect(lock).toBeVisible();
+    });
+  });
 }
 
 test("tương phản cao (forced-colors) + khổ hẹp 360 px: modal khoá không tràn, WCAG", async ({ page }) => {

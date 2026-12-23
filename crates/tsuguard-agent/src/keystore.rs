@@ -39,7 +39,7 @@ try {
     $line = [Console]::In.ReadLine()
     $parts = $line.Split(' ')
     $data = [Convert]::FromBase64String($parts[1])
-    $entropy = [Text.Encoding]::UTF8.GetBytes('TsuDEV.TsuGuard.history-key.v1')
+    $entropy = [Text.Encoding]::UTF8.GetBytes('TsuDEV.TsuGuard.history-key.v1') # TMNC-EXCEPTION
     $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
     if ($parts[0] -eq 'protect') {
         $out = [Security.Cryptography.ProtectedData]::Protect($data, $entropy, $scope)
@@ -271,7 +271,7 @@ pub fn rekey_lost(
             Err(e) => format!("{message}; KHÔNG trả lại được {}: {e}", old_blob.display()),
         }
     };
-    let store = open(data_dir, config_dir, Some(ps), windows_anchor).map_err(&restore)?;
+    let store = open(data_dir, config_dir, Some(ps), windows_anchor).map_err(restore)?;
     match tsuguard_core::history::rekey(history_path, now, &store.auth(), reason) {
         Ok(outcome) => Ok(RekeyReport {
             outcome,

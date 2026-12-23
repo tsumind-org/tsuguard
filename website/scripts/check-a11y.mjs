@@ -1,5 +1,5 @@
 // Kiểm tra khả năng truy cập (ACCESSIBILITY.md của TsuMIND) bằng axe-core: mọi trang trong dist/ ở cả 2 chế độ màu
-// (Sáng, Tối - chọn qua localStorage "tsudev-theme" như người dùng bấm nút);
+// (Sáng, Tối - chọn qua localStorage "tsumind-theme" như người dùng bấm nút);
 // quy tắc WCAG 2.0/2.1/2.2 mức A và AA. Trang được phục vụ kèm CSP của production; lỗi CSP/console cũng tính là lỗi.
 // Chạy sau `npm run build`: `npm run check:a11y` (CI: website.yml). Cần Chromium của Playwright:
 // `npx playwright install --with-deps chromium`.
@@ -25,7 +25,7 @@ async function kiem(page, nhan) {
 
 for (const cheDo of CHE_DO) {
   const context = await browser.newContext();
-  await context.addInitScript((c) => { try { localStorage.setItem('tsudev-theme', c); } catch { /* trang lỗi */ } }, cheDo);
+  await context.addInitScript((c) => { try { localStorage.setItem('tsumind-theme', c); } catch { /* trang lỗi */ } }, cheDo);
   for (const path of list) {
     const page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error' && !/404 \(Not Found\)/.test(m.text())) { total++; console.error(`[a11y] LỖI console ${cheDo} ${path}: ${m.text()}`); } });

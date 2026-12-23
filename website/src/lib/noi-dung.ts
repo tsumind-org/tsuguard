@@ -17,7 +17,7 @@ export const TRANG_HE_SINH_THAI: string = TEN_MIEN.heSinhThai;
 /** Tệp .md của repo -> đường dẫn trên website. Liên kết tới tệp khác của repo (repo còn Private) hiện thành chữ thường. */
 const TRANG_MD: Record<string, string> = {
   'PRIVACY.md': '/privacy/',
-  'SECURITY.md': '/bao-mat/',
+  'SECURITY.md': '/security/',
 };
 
 const marked = new Marked({

@@ -6,10 +6,10 @@
 > **Gắn cloud (ADR-0034, CL5 bộ quy ước)** - 18/12/2026: `kiem-dieu-kien-cloud.py` đạt mọi mục trừ cấu hình Claude của repo (PR này thêm)
 > và quyền Claude GitHub App (chưa cài). Có phát hành sau này ⇒ phải có ruleset thẻ + App phát hành riêng trước (mục T1). Chưa có cloud task nào.
 
-## ⛔ Chặn đầu
+## ⛔ Giới hạn còn hiệu lực
 
-ADR-0002 gỡ MỘT PHẦN bởi ADR-0010 (02/12/2026): repo Private + push qua PR + CI được phép; khoá ký, build phát hành trên
-máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
+Phiếu XK3 đóng 17/12/2026 ⇒ điều kiện chặn của ADR-0010 đã hết (ADR-0017): CI được deploy website và dựng bản phát hành. Vẫn cấm agent
+sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
 ## Chờ chủ dự án
 
@@ -25,9 +25,9 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~13~~ | ~~Posture lệch mốc 8 mục (OneDrive, Edge, EdgeWebView, TsuFiles)~~ - **xong 14/12/2026**: chủ dự án chạy `tsuguard posture --accept-baseline` sau khi agent kiểm chữ ký (7/8 Microsoft hợp lệ, `TsuFiles.exe` chưa ký); posture sạch, 8 mục đã hết | - | - | - |
 | ~~14~~ | ~~PR Dependabot #52/#62 bị xếp MAJOR~~ - **xong 14/12/2026** (chủ dự án yêu cầu PR nâng cấp riêng): **#67** đã gộp (devDeps khay + Cargo.lock khay; gói kéo theo đổi major chỉ ở công cụ test: bcp-47 3, bcp-47-match 3, @oxc-project/types 0.161, r-efi 7), đóng #52/#62 | - | - | - |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
-| 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
+| 1 | Khoá ký phát hành: tạo khoá updater của Tsu Guard trên thiết bị sạch, nạp vào Environment phát hành, đưa phần công khai để ghim (`keys::RELEASE`) | C (khoá ký) | Chặn bản phát hành đầu (P7) | `docs/adr/0013-*.md` mục 5-7 |
 | 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
-| 3 | Token Cloudflare tầng 0 cho deploy `guard.tsumind.com` (sau XK3, ADR-0010) | C | Website chưa lên mạng | Tạo token CI theo ADR-0003 bộ quy ước |
+| 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |

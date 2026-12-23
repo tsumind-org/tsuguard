@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
 **Phiên bản văn bản: 6** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, 10/12/2026 chuyển thư mục tạm S5 sang bộ đệm; không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, 10/12/2026 chuyển thư mục tạm S5 sang bộ đệm, 23/12/2026 đổi đích "Tải thủ công" sang guard.tsumind.com; không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -84,7 +84,7 @@ Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không 
   `tsuguard update install` ("Cập nhật ngay") tải gói đã ký từ GitHub Releases, không gửi gì ngoài yêu cầu GET tệp, rồi cài
   ngầm trên máy; bản cài bằng Scoop thì Scoop tự cập nhật (`scoop update tsuguard`). Không có kết quả quét, đường dẫn, tên repo
   hay lịch sử nào rời máy. Chỉ hai nút mở trình duyệt, và chỉ khi bạn bấm: "hướng dẫn thu hồi" (trang của nhà cung cấp như
-  GitHub, AWS...) và "Tải thủ công" khi cập nhật không thành (trang Release của Tsu Guard).
+  GitHub, AWS...) và "Tải thủ công" khi cập nhật không thành (trang tải trên guard.tsumind.com).
 - Khay chạy nền **không có trình duyệt nhúng** (ADR-0014). Cửa sổ Tsu Guard chỉ được tạo khi bạn bấm "Mở Tsu Guard" và bị
   huỷ khi bạn đóng. Trong lúc cửa sổ mở, thành phần WebView2 của Windows (không phải mã Tsu Guard) có thể tự giữ một kết
   nối tới Microsoft; trang của Tsu Guard bị CSP chặn mọi kết nối mạng nên kết nối đó không mang dữ liệu Tsu Guard nào. Muốn

@@ -8,8 +8,8 @@ import { MIN_PASSWORD, passwordLength } from "./Gate";
 import { createMockApi, mockGate } from "./mockApi";
 import type { UpdateProgress, UpdateResult } from "./types";
 
-/** Bảng nguyên văn APP_INTEGRITY 2.2 của bộ quy ước (cùng nguồn mà test Rust `lock_text_in` đối chiếu). */
-function standardRow(label: string): [string, string] {
+/** Bảng nguyên văn APP_INTEGRITY 2.2 của bộ quy ước (cùng nguồn mà test Rust `lock_text_of` đối chiếu). */
+function standardRow(label: string): string {
   const doc = readFileSync(resolve(__dirname, "../../../.standards/docs/APP_INTEGRITY.md"), "utf8");
   const section = doc.slice(doc.indexOf("### 2.2."), doc.indexOf("### 2.3."));
   const line = section
@@ -21,8 +21,7 @@ function standardRow(label: string): [string, string] {
     .replace(/^\||\|$/g, "")
     .split("|")
     .map((c) => c.trim());
-  const sub = (s: string) => s.replaceAll("{mới}", "26.12.1501").replaceAll("{cũ}", "26.12.0101");
-  return [sub(cells[1] ?? ""), sub(cells[2] ?? "")];
+  return (cells[1] ?? "").replaceAll("{mới}", "26.12.1501").replaceAll("{cũ}", "26.12.0101");
 }
 
 function setup(api: Api) {
@@ -42,18 +41,15 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     };
   });
 
-  it("bản kê giả của giao diện khớp nguyên văn bảng APP_INTEGRITY 2.2 (vi + en)", () => {
-    const vi = mockGate("warning", "vi").lock;
-    const en = mockGate("warning", "en").lock;
+  it("bản kê giả của giao diện khớp nguyên văn bảng APP_INTEGRITY 2.2", () => {
+    const lock = mockGate("warning").lock;
     for (const [label, key] of [
       ["Tiêu đề", "title"],
       ["Thân", "body"],
       ["Nút chính", "update_now"],
       ["Nút phụ", "export"],
     ] as const) {
-      const [wantVi, wantEn] = standardRow(label);
-      expect(vi?.[key]).toBe(wantVi);
-      expect(en?.[key]).toBe(wantEn);
+      expect(lock?.[key]).toBe(standardRow(label));
     }
   });
 
@@ -66,21 +62,13 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
   it("cổng khoá ⇒ modal phủ cửa sổ sản phẩm, nội dung nguyên văn, đúng hai nút, focus ở nút chính", async () => {
     setup(createMockApi({ gate: "warning" }));
     const dialog = await screen.findByRole("alertdialog");
-    const lock = mockGate("warning", "vi").lock;
+    const lock = mockGate("warning").lock;
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("lang", "vi");
     expect(dialog).toHaveAccessibleName(lock?.title ?? "");
     expect(dialog).toHaveAccessibleDescription(lock?.body ?? "");
     const buttons = within(dialog).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["Cập nhật ngay", "Xuất dữ liệu"]);
     await waitFor(() => expect(buttons[0]).toHaveFocus());
-  });
-
-  it("tiếng Anh theo ngôn ngữ hệ thống", async () => {
-    setup(createMockApi({ gate: "critical", lang: "en" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Update required" });
-    expect(dialog).toHaveAccessibleDescription(mockGate("critical", "en").lock?.body ?? "");
-    expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Update now", "Export data"]);
   });
 
   it("trong cửa sổ không gỡ được modal: Esc bị chặn, bị đóng thì mở lại; Tab bị bẫy trong modal", async () => {
@@ -116,11 +104,11 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     expect(retry).toHaveFocus();
     await user.click(within(dialog).getByRole("button", { name: "Tải thủ công" }));
     // Tải thủ công cũng qua modal xác nhận: chưa mở cho tới khi bấm nút chính.
-    const confirm = await screen.findByRole("alertdialog", { name: "Mở trang tải về trên github.com?" });
+    const confirm = await screen.findByRole("alertdialog", { name: "Mở trang tải về trên guard.tsumind.com?" });
     expect(open).not.toHaveBeenCalled();
     await user.click(within(confirm).getByRole("button", { name: "Mở trang tải về" }));
     expect(open).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledWith("https://github.com/tsumind-org/tsuguard/releases/latest");
+    expect(open).toHaveBeenCalledWith("https://guard.tsumind.com/");
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: /Mở trang tải về/ })).not.toBeInTheDocument());
     await user.click(retry);
     expect(spy).toHaveBeenCalledTimes(2);
@@ -138,7 +126,7 @@ describe("PK4: modal khoá + xuất dữ liệu", () => {
     });
     vi.spyOn(api, "updateNow").mockImplementation(() => new Promise((resolve) => (finish = resolve)));
     const cancel = vi.spyOn(api, "cancelUpdate").mockImplementation(() => {
-      finish({ mode: "error", kind: "cancelled", manual_url: "https://github.com/tsumind-org/tsuguard/releases/latest" });
+      finish({ mode: "error", kind: "cancelled", manual_url: "https://guard.tsumind.com/" });
       return Promise.resolve();
     });
     const { user } = setup(api);

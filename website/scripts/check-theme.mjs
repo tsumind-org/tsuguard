@@ -25,7 +25,7 @@ async function trang(context, theoDoi = true) {
 const trangThai = (page) => page.evaluate(() => ({
   theme: document.documentElement.dataset.theme,
   chon: document.documentElement.dataset.themeChon,
-  luu: (() => { try { return localStorage.getItem('tsudev-theme'); } catch { return 'LOI'; } })(),
+  luu: (() => { try { return localStorage.getItem('tsumind-theme'); } catch { return 'LOI'; } })(),
   mau: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
   nen: getComputedStyle(document.body).backgroundColor,
   checked: [...document.querySelectorAll('[data-chon-giao-dien]')].filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.chonGiaoDien),
@@ -91,7 +91,7 @@ for (const scheme of ['light', 'dark']) {
 // 4. Giá trị cũ "warm" -> Sáng; giá trị lạ -> Hệ thống (máy tối => Tối)
 for (const [cu, mongDoi, chon] of [['warm', 'light', 'light'], ['"><img src=x>', 'dark', 'system']]) {
   const ctx = await browser.newContext({ colorScheme: 'dark' });
-  await ctx.addInitScript((v) => localStorage.setItem('tsudev-theme', v), cu);
+  await ctx.addInitScript((v) => localStorage.setItem('tsumind-theme', v), cu);
   const page = await trang(ctx);
   await page.goto(base + '/');
   const s = await trangThai(page);

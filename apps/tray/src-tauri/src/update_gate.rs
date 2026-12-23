@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tsuguard_core::update::{Badge, Lang, RELEASES_URL, is_trusted_page, lock_text_in};
+use tsuguard_core::update::{Badge, DOWNLOAD_PAGE, is_trusted_page, lock_text_of};
 
 /// Mở cửa sổ mà lần kiểm cuối đã cũ hơn mức này ⇒ kiểm lại (APP_INTEGRITY 2.2).
 pub const RECHECK_ON_OPEN: Duration = Duration::from_secs(30 * 60);
@@ -58,16 +58,16 @@ impl GateState {
         }
     }
 
-    /// URL được mở cho "Cập nhật ngay" khi không tự cài được: chỉ trang tin cậy (`is_trusted_page`, chặt hơn
-    /// `is_update_url` - đúng repo `tsumind-org/tsuguard`), còn lại trang Release cố định.
+    /// URL được mở cho "Tải thủ công" khi không tự cài được: chỉ trang tin cậy trên miền TsuMIND (`is_trusted_page`), còn
+    /// lại trang tải cố định `DOWNLOAD_PAGE`.
     pub fn update_page(&self) -> &str {
         self.url
             .as_deref()
             .filter(|u| is_trusted_page(u))
-            .unwrap_or(RELEASES_URL)
+            .unwrap_or(DOWNLOAD_PAGE)
     }
 
-    pub fn to_json(&self, lang: Lang) -> Value {
+    pub fn to_json(&self) -> Value {
         json!({
             "gate": self.gate,
             "version": self.version,
@@ -75,24 +75,22 @@ impl GateState {
             "url": self.url.as_ref().map(|_| self.update_page()),
             "behind": self.behind,
             "badge": self.badge.map(Badge::as_str),
-            "label": self.badge.map(|b| b.label(lang)),
-            "lang": match lang { Lang::Vi => "vi", Lang::En => "en" },
+            "label": self.badge.map(|b| b.label()),
             "sticky": self.sticky,
             "error": self.error,
-            "lock": self.lock_json(lang),
+            "lock": self.lock_json(),
             // Khay Windows chỉ xuất được dữ liệu phía Windows; dữ liệu daemon trong WSL xuất bằng CLI trong WSL (ADR-0015 2.4).
             "windows": cfg!(windows),
         })
     }
 
-    /// Văn bản modal khoá NGUYÊN VĂN từ `tsuguard_core::update::lock_text_in` - giao diện chỉ hiển thị, không tự soạn.
+    /// Văn bản modal khoá NGUYÊN VĂN từ `tsuguard_core::update::lock_text_of` - giao diện chỉ hiển thị, không tự soạn.
     /// Chỉ có khi cổng là `update_required`.
-    fn lock_json(&self, lang: Lang) -> Value {
+    fn lock_json(&self) -> Value {
         if self.gate != "update_required" {
             return Value::Null;
         }
-        let t = lock_text_in(
-            lang,
+        let t = lock_text_of(
             self.version.as_deref().unwrap_or(env!("CARGO_PKG_VERSION")),
             self.latest.as_deref().unwrap_or("?"),
         );
@@ -336,7 +334,7 @@ const ERROR_KINDS: [&str; 8] = [
 ];
 
 /// Đọc một dòng của CLI. Dòng lạ ⇒ `None` (bỏ qua). `kind` lạ ⇒ `network` (một câu chung); trang tải thủ công chỉ nhận
-/// trang tin cậy (`is_trusted_page`), còn lại trang Release cố định. Chi tiết lỗi của CLI KHÔNG đưa lên giao diện.
+/// trang tin cậy (`is_trusted_page`), còn lại `DOWNLOAD_PAGE`. Chi tiết lỗi của CLI KHÔNG đưa lên giao diện.
 pub fn parse_install_line(line: &str) -> Option<InstallEvent> {
     let v: Value = serde_json::from_str(line.trim()).ok()?;
     match v.get("event")?.as_str()? {
@@ -361,7 +359,7 @@ pub fn parse_install_line(line: &str) -> Option<InstallEvent> {
                 .get("manual_url")
                 .and_then(Value::as_str)
                 .filter(|u| is_trusted_page(u))
-                .unwrap_or(RELEASES_URL);
+                .unwrap_or(DOWNLOAD_PAGE);
             Some(InstallEvent::Error {
                 kind: kind.to_owned(),
                 manual_url: url.to_owned(),
@@ -528,12 +526,7 @@ pub fn parse_export_output(stdout: &str) -> Option<Value> {
 }
 
 /// Tên tệp gợi ý cho hộp chọn nơi lưu.
-pub fn default_export_name(lang: Lang) -> &'static str {
-    match lang {
-        Lang::Vi => "tsuguard-du-lieu.tsubak",
-        Lang::En => "tsuguard-data.tsubak",
-    }
-}
+pub const EXPORT_NAME: &str = "tsuguard-du-lieu.tsubak";
 
 /// Người dùng gõ tên không đuôi trong hộp chọn nơi lưu ⇒ thêm `.tsubak` (hộp đã hỏi ghi đè cho tên họ gõ, không cho
 /// tên đã thêm đuôi ⇒ trùng tệp có sẵn thì từ chối thay vì ghi đè lặng lẽ).
@@ -548,27 +541,6 @@ pub fn with_tsubak_ext(path: PathBuf) -> (PathBuf, bool) {
         let mut s = path.into_os_string();
         s.push(".tsubak");
         (PathBuf::from(s), true)
-    }
-}
-
-/// Ngôn ngữ hệ thống cho văn bản bắt buộc (nhãn huy hiệu, modal).
-pub fn system_lang() -> Lang {
-    #[cfg(windows)]
-    {
-        use winreg::RegKey;
-        use winreg::enums::HKEY_CURRENT_USER;
-        let tag: Option<String> = RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey(r"Control Panel\International")
-            .and_then(|k| k.get_value("LocaleName"))
-            .ok();
-        Lang::from_tag(tag.as_deref())
-    }
-    #[cfg(not(windows))]
-    {
-        let tag = ["LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
-        Lang::from_tag(tag.as_deref())
     }
 }
 
@@ -719,7 +691,7 @@ mod tests {
     #[test]
     fn doc_json_cli_bon_ca_huy_hieu() {
         let s = parse_check_output(
-            r#"{"version":"26.12.0101","gate":"update_required","latest":"26.12.1501","url":"https://github.com/tsumind-org/tsuguard/releases/latest","behind":1,"badge":"warning","sticky":false,"error":null}"#,
+            r#"{"version":"26.12.0101","gate":"update_required","latest":"26.12.1501","url":"https://guard.tsumind.com/","behind":1,"badge":"warning","sticky":false,"error":null}"#,
         );
         let s = s.unwrap_or_else(|| GateState::unknown("x", None));
         assert_eq!((s.badge, s.behind), (Some(Badge::Warning), Some(1)));
@@ -756,15 +728,17 @@ mod tests {
     #[test]
     fn trang_cap_nhat_chi_trang_tin_cay() {
         let mut s = GateState::unknown("update_required", None);
-        s.url = Some("https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501".into());
-        assert!(s.update_page().ends_with("/tag/v26.12.1501"));
+        s.url = Some("https://guard.tsumind.com/changelog/".into());
+        assert_eq!(s.update_page(), "https://guard.tsumind.com/changelog/");
         for bad in [
+            // GHLINK-MAY: ca test chứng minh trang GitHub của hệ KHÔNG được mở (HD-0248)
+            "https://github.com/tsumind-org/tsuguard/releases/latest",
             "https://github.com/evil/tsuguard/releases",
             "http://tsumind.com/",
             "javascript:alert(1)",
         ] {
             s.url = Some(bad.into());
-            assert_eq!(s.update_page(), RELEASES_URL, "{bad}");
+            assert_eq!(s.update_page(), DOWNLOAD_PAGE, "{bad}");
         }
     }
 
@@ -856,31 +830,29 @@ mod tests {
         Ok(())
     }
 
-    /// Modal khoá hiển thị NGUYÊN VĂN `lock_text_in` (APP_INTEGRITY 2.2) - cả vi lẫn en; chỉ khi cổng khoá.
+    /// Modal khoá hiển thị NGUYÊN VĂN `lock_text_of` (APP_INTEGRITY 2.2); chỉ khi cổng khoá.
     #[test]
     fn json_cong_mang_van_ban_khoa_nguyen_van() {
         let s = parse_check_output(
             r#"{"version":"26.12.0101","gate":"update_required","latest":"26.12.1501","behind":1,"badge":"warning"}"#,
         )
         .unwrap_or_else(|| GateState::unknown("x", None));
-        for lang in [Lang::Vi, Lang::En] {
-            let want = lock_text_in(lang, "26.12.0101", "26.12.1501");
-            let j = s.to_json(lang);
-            assert_eq!(j["lock"]["title"], want.title);
-            assert_eq!(j["lock"]["body"], want.body.as_str());
-            assert_eq!(j["lock"]["update_now"], want.update_now);
-            assert_eq!(j["lock"]["export"], want.export);
-            // Đúng hai nút: không trường nút nào khác.
-            assert_eq!(j["lock"].as_object().map(|o| o.len()), Some(4));
-        }
+        let want = lock_text_of("26.12.0101", "26.12.1501");
+        let j = s.to_json();
+        assert_eq!(j["lock"]["title"], want.title);
+        assert_eq!(j["lock"]["body"], want.body.as_str());
+        assert_eq!(j["lock"]["update_now"], want.update_now);
+        assert_eq!(j["lock"]["export"], want.export);
+        // Đúng hai nút: không trường nút nào khác.
+        assert_eq!(j["lock"].as_object().map(|o| o.len()), Some(4));
         for line in [
             r#"{"gate":"current","latest":"26.12.1501"}"#,
             r#"{"gate":"unknown"}"#,
         ] {
             let s = parse_check_output(line).unwrap_or_else(|| GateState::unknown("x", None));
-            assert!(s.to_json(Lang::Vi)["lock"].is_null(), "{line}");
+            assert!(s.to_json()["lock"].is_null(), "{line}");
         }
-        assert!(GateState::unknown("no_cli", None).to_json(Lang::En)["lock"].is_null());
+        assert!(GateState::unknown("no_cli", None).to_json()["lock"].is_null());
     }
 
     /// Nghiệm thu Phase PK: "bản cũ thấy yêu cầu cập nhật" - khay đọc MẪU CHUNG mà test CLI (`update_cmd.rs`
@@ -903,24 +875,22 @@ mod tests {
         ] {
             let s = doc(ten);
             assert_eq!((s.badge, s.behind), (Some(badge), Some(behind)), "{ten}");
-            for lang in [Lang::Vi, Lang::En] {
-                let want = lock_text_in(lang, "26.12.0101", "26.12.1501");
-                let j = s.to_json(lang);
-                assert_eq!(j["lock"]["title"], want.title, "{ten}");
-                assert_eq!(j["lock"]["body"], want.body.as_str(), "{ten}");
-                assert_eq!(j["lock"]["update_now"], want.update_now, "{ten}");
-                assert_eq!(j["lock"]["export"], want.export, "{ten}");
-                assert_eq!(
-                    j["lock"].as_object().map(|o| o.len()),
-                    Some(4),
-                    "{ten}: đúng hai nút"
-                );
-            }
+            let want = lock_text_of("26.12.0101", "26.12.1501");
+            let j = s.to_json();
+            assert_eq!(j["lock"]["title"], want.title, "{ten}");
+            assert_eq!(j["lock"]["body"], want.body.as_str(), "{ten}");
+            assert_eq!(j["lock"]["update_now"], want.update_now, "{ten}");
+            assert_eq!(j["lock"]["export"], want.export, "{ten}");
+            assert_eq!(
+                j["lock"].as_object().map(|o| o.len()),
+                Some(4),
+                "{ten}: đúng hai nút"
+            );
         }
         for ten in ["moi-nhat", "khong-ro"] {
             let s = doc(ten);
             assert_eq!((s.badge, s.behind), (None, None), "{ten}");
-            assert!(s.to_json(Lang::Vi)["lock"].is_null(), "{ten}: không khoá");
+            assert!(s.to_json()["lock"].is_null(), "{ten}: không khoá");
         }
     }
 
@@ -945,8 +915,7 @@ mod tests {
             lines.get(5).and_then(|l| parse_install_line(l)),
             Some(InstallEvent::Error {
                 kind: "integrity".into(),
-                manual_url: "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501"
-                    .into()
+                manual_url: DOWNLOAD_PAGE.into()
             })
         );
         assert_eq!(
@@ -964,7 +933,7 @@ mod tests {
     }
 
     #[test]
-    fn su_kien_la_bi_bo_trang_la_ve_release() {
+    fn su_kien_la_bi_bo_trang_la_ve_trang_tai() {
         assert_eq!(parse_install_line("rác"), None);
         assert_eq!(
             parse_install_line(r#"{"event":"progress","stage":"xoa-o-dia"}"#),
@@ -976,7 +945,7 @@ mod tests {
             ),
             Some(InstallEvent::Error {
                 kind: "network".into(),
-                manual_url: RELEASES_URL.into()
+                manual_url: DOWNLOAD_PAGE.into()
             })
         );
         // Chi tiết lỗi của CLI không lên giao diện.
@@ -1021,7 +990,7 @@ mod tests {
         let (p, added) = with_tsubak_ext(PathBuf::from("/tmp/a.zip"));
         assert_eq!((p, added), (PathBuf::from("/tmp/a.zip.tsubak"), true));
         // Tên gợi ý chỉ là tên (chưa có thư mục) ⇒ chưa phải nơi lưu hợp lệ.
-        assert!(!valid_export_path(default_export_name(Lang::Vi)));
+        assert!(!valid_export_path(EXPORT_NAME));
     }
 
     /// APP_INTEGRITY 2.2 (v2.8.0, HD-0202/HD-0205): modal khoá chỉ khoá vùng giao diện của Tsu Guard. Cửa sổ chứa modal phải là

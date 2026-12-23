@@ -11,7 +11,8 @@ targets = ["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl", "x86_64-pc-w
 yanked = "deny"
 
 [licenses]
-# Giấy phép tương thích MIT của sản phẩm. KHÔNG có GPL/AGPL (AGENTS.md B.5: không nhúng TruffleHog).
+# Phụ thuộc phải tương thích AGPL-3.0-only của sản phẩm (ADR-0017). Mã AGPL/GPL của bên thứ ba vẫn không nhận
+# (AGENTS.md B.5: không nhúng TruffleHog); riêng crate của chính repo khai ở `exceptions`.
 allow = [
     "MIT",
     "Apache-2.0",
@@ -19,15 +20,21 @@ allow = [
     "Unlicense",
     # foldhash (qua indexmap/hashbrown) - serde_json preserve_order giữ thứ tự khoá settings.json của người dùng (P2).
     "Zlib",
-    # notify (S4 theo dõi tệp, P3) - CC0 là miền công cộng, tương thích MIT.
+    # notify (S4 theo dõi tệp, P3) - CC0 là miền công cộng, tương thích AGPL-3.0.
     "CC0-1.0",
     # inotify, inotify-sys (qua notify) - ISC tương đương MIT.
     "ISC",
-    # subtle (so sánh thời gian hằng, qua rustls - updater ADR-0013) - BSD-3-Clause tương thích MIT.
+    # subtle (so sánh thời gian hằng, qua rustls - updater ADR-0013) - BSD-3-Clause tương thích AGPL-3.0.
     "BSD-3-Clause",
 ]
-# Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích MIT (BSD/ISC/Zlib thường được).
+# Chỉ liệt kê giấy phép đang dùng; thêm mới phải xét tương thích AGPL-3.0 (BSD/ISC/Zlib thường được).
 confidence-threshold = 0.9
+exceptions = [
+    { crate = "tsuguard", allow = ["AGPL-3.0-only"] },
+    { crate = "tsuguard-agent", allow = ["AGPL-3.0-only"] },
+    { crate = "tsuguard-core", allow = ["AGPL-3.0-only"] },
+    { crate = "tsuguard-winacl", allow = ["AGPL-3.0-only"] },
+]
 
 [bans]
 multiple-versions = "warn"

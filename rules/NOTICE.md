@@ -35,4 +35,4 @@ SOFTWARE.
 
 ## `tsuguard.toml`
 
-Luật riêng của Tsu Guard (MIT, như sản phẩm), cùng cú pháp gitleaks cộng thêm trường mở rộng `tsuguard*`.
+Luật riêng của Tsu Guard (AGPL-3.0-only, như sản phẩm), cùng cú pháp gitleaks cộng thêm trường mở rộng `tsuguard*`.

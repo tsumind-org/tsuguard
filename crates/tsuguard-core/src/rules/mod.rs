@@ -685,10 +685,7 @@ mod tests {
         };
         assert_eq!(ids("lh/Default/Cookies"), ["tsuguard-browser-profile"]);
         assert_eq!(ids("app/release.jks"), ["tsuguard-keystore-file"]);
-        assert_eq!(
-            ids("backup/tsudev-truoc-drop.sql"),
-            ["tsuguard-db-dump-file"]
-        );
+        assert_eq!(ids("backup/csdl-truoc-drop.sql"), ["tsuguard-db-dump-file"]);
         assert!(ids("src/main.rs").is_empty());
         assert!(
             e.scan("node_modules/x/a.js", b"password = \"Zx9!kq2Lm#pw8Rt\"")

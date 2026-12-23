@@ -2,7 +2,7 @@
 name = "tsuguard-tray"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-only"
 rust-version = "1.89"
 publish = false
 description = "Tsu Guard: ứng dụng khay (Tauri 2) - chỉ đọc/ghi qua IPC của daemon"

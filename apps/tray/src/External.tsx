@@ -3,8 +3,6 @@ import type { Api } from "./api";
 import { errorText } from "./api";
 import { trapTab } from "./Gate";
 
-/** Kênh ủng hộ công bố duy nhất tại tsumind.com (UNG_HO_VA_MO_NGOAI_APP.md mục 2); không kèm tham số nào khác. */
-export const SUPPORT_URL = "https://tsumind.com/ung-ho?app=tsuguard";
 const PRODUCT = "Tsu Guard";
 
 /**
@@ -165,33 +163,8 @@ export function useExternalLink(api: Api, onError: (text: string) => void) {
   return { ask, node };
 }
 
-/** "Ủng hộ tính năng mới" (nguyên văn mục 2): không số tài khoản, không mã QR, không số tiền gợi ý, không đếm ngược. */
-export function SupportDialog({ onClose, onOpenPage }: { onClose: () => void; onOpenPage: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  return (
-    <Dialog title="Ủng hộ tính năng mới" initialFocus={closeRef} onCancel={onClose}>
-      <div className="modal-body">
-        <p>{PRODUCT} được tác giả xây dựng từ nhu cầu thực tế hằng ngày và phát hành miễn phí, không quảng cáo, không thu thập dữ liệu.</p>
-        <p>
-          Nếu {PRODUCT} có ích với bạn, khoản ủng hộ giúp tác giả có thêm thời gian phát triển tính năng mới cho {PRODUCT}. Ủng hộ là tự
-          nguyện và không mở khoá gì thêm: mọi tính năng vẫn miễn phí cho tất cả mọi người.
-        </p>
-        <p>Kênh ủng hộ được công bố duy nhất tại tsumind.com.</p>
-      </div>
-      <footer className="modal-foot">
-        <button type="button" className="btn btn-secondary" ref={closeRef} onClick={onClose}>
-          Đóng
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onOpenPage}>
-          Mở trang ủng hộ
-        </button>
-      </footer>
-    </Dialog>
-  );
-}
-
-/** Màn "Giới thiệu": mô tả ngắn + nút Ủng hộ (chỉ ở đây và Cài đặt - không bật tự động, không chấm đỏ). */
-export function AboutDialog({ onClose, onSupport }: { onClose: () => void; onSupport: () => void }) {
+/** Màn "Giới thiệu": mô tả ngắn, không có lời kêu gọi nào (PRODUCT_POLICY 3.7). */
+export function AboutDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog title={`Giới thiệu ${PRODUCT}`} initialFocus={closeRef} onCancel={onClose}>
@@ -206,9 +179,6 @@ export function AboutDialog({ onClose, onSupport }: { onClose: () => void; onSup
       <footer className="modal-foot">
         <button type="button" className="btn btn-secondary" ref={closeRef} onClick={onClose}>
           Đóng
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onSupport}>
-          <span aria-hidden="true">♡ </span>Ủng hộ
         </button>
       </footer>
     </Dialog>

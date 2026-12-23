@@ -257,7 +257,7 @@ fn r5_database_dumps() {
         dump.push_str(&format!("{i}\t{}@example.invalid\n", rng.pick(ALNUM, 8)));
     }
     dump.push_str("\\.\n\nCOPY public.orders (id) FROM stdin;\n1\n\\.\n");
-    t.write("backup/tsudev-truoc-drop.sql", &dump);
+    t.write("backup/csdl-truoc-drop.sql", &dump);
     t.write("data/prod.dump", b"PGDMP\x01\x0e\0binary");
     t.write("schema.sql", "CREATE TABLE users (id int);\n");
     let r = scanner(Config::default()).scan_dir(&t.0);
@@ -268,7 +268,7 @@ fn r5_database_dumps() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        at("backup/tsudev-truoc-drop.sql"),
+        at("backup/csdl-truoc-drop.sql"),
         ["tsuguard-db-dump-file", "tsuguard-sql-dump"]
     );
     assert_eq!(at("data/prod.dump"), ["tsuguard-db-dump-file"]);

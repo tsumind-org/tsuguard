@@ -5,7 +5,7 @@ import { App } from "./App";
 import { createTauriApi, type Api } from "./api";
 import type { MockOptions } from "./mockApi";
 
-/** Chỉ bản thử (mock): `?gate=warning|critical&lang=en` dựng "bản kê giả", `?state=loading|error|empty` dựng trạng thái danh sách cho Playwright. */
+/** Chỉ bản thử (mock): `?gate=warning|critical` dựng "bản kê giả", `?state=loading|error|empty` dựng trạng thái danh sách cho Playwright. */
 function mockOptions(): MockOptions {
   const q = new URLSearchParams(location.search);
   const gate = q.get("gate");
@@ -13,7 +13,6 @@ function mockOptions(): MockOptions {
   return {
     state: state === "loading" || state === "error" || state === "empty" ? state : null,
     gate: gate === "warning" ? "warning" : gate === "critical" ? "critical" : null,
-    lang: q.get("lang") === "en" ? ("en" as const) : ("vi" as const),
   };
 }
 

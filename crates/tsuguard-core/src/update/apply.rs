@@ -249,6 +249,7 @@ mod tests {
     use std::collections::HashMap;
     use std::sync::atomic::AtomicUsize;
 
+    // GHLINK-MAY: gốc tải gói cập nhật dùng trong test (E2)
     const BASE: &str = "https://github.com/tsumind-org/tsuguard/releases/download/v26.12.0201";
     const NAME: &str = "tsuguard_26.12.0201_windows-x64-setup.exe";
 
