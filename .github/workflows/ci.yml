@@ -60,6 +60,8 @@ jobs:
         run: NAMING_LEGACY=full NAMING_STRICT=1 bash .standards/scripts/check-naming.sh
       - name: Đường dẫn trang tiếng Anh (HD-0245)
         run: python3 -I .standards/scripts/check-url-terms.py --trang website/src/pages
+      - name: Công cụ đóng gói (ký mô tả gói, phiên bản)
+        run: python3 -I packaging/test_packaging.py
 
   rust:
     name: Rust lõi (fmt, clippy, test)

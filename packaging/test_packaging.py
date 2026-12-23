@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Test công cụ đóng gói: `python3 -I packaging/test_packaging.py`. Khoá sinh tại chỗ, chỉ trong bộ nhớ, dùng cho test."""
+import base64
+import importlib.util
+import json
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+DAY = pathlib.Path(__file__).resolve().parent
+
+
+def nap(ten):
+    spec = importlib.util.spec_from_file_location(ten, DAY / f"{ten}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+mo_ta_goi = nap("mo_ta_goi")
+dat_phien_ban = nap("dat_phien_ban")
+
+
+def khoa():
+    return subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519"], stdout=subprocess.PIPE, check=True).stdout
+
+
+class MoTaGoi(unittest.TestCase):
+    def test_ky_dung_khuon_va_tu_choi_khoa_chua_ghim(self):
+        with tempfile.TemporaryDirectory() as t:
+            dist = pathlib.Path(t)
+            (dist / "tsuguard_26.12.2401_windows-x64-setup.exe").write_bytes(b"bo-cai-gia-NOT-REAL")
+            body = mo_ta_goi.mo_ta("26.12.2401", dist)
+        d = json.loads(body)
+        self.assertEqual(list(d), ["v", "product", "platform", "arch", "version", "asset", "size", "sha256"])
+        self.assertEqual((d["platform"], d["arch"], d["size"]), ("windows", "x64", 19))
+        k = khoa()
+        ghim = {"keys": [{"crv": "Ed25519", "kid": "thu", "x": mo_ta_goi.b64u(mo_ta_goi.cong_khai(k))}]}
+        h, giua, sig = mo_ta_goi.ky(body, k, ghim).decode().strip().split(".")
+        self.assertEqual(giua, "")
+        self.assertEqual(json.loads(base64.urlsafe_b64decode(h + "==")), {"alg": "EdDSA", "kid": "thu"})
+        self.assertEqual(len(base64.urlsafe_b64decode(sig + "==")), 64)
+        with self.assertRaises(mo_ta_goi.Loi):
+            mo_ta_goi.ky(body, khoa(), ghim)
+
+    def test_thieu_goi_hoac_phien_ban_sai(self):
+        with tempfile.TemporaryDirectory() as t:
+            for v in ("26.12.2401", "26.12.2401-beta.1", "../26.12.2401"):
+                with self.assertRaises(mo_ta_goi.Loi):
+                    mo_ta_goi.mo_ta(v, pathlib.Path(t))
+
+
+class PhienBan(unittest.TestCase):
+    def test_semver_bo_so_0_dau(self):
+        self.assertEqual(dat_phien_ban.semver("26.12.0401"), "26.12.401")
+        self.assertEqual(dat_phien_ban.semver("27.1.3102"), "27.1.3102")
+        for sai in ("26.12.2400", "26.13.0101", "26.1.3201", "0.1.0", "v26.12.2401"):
+            with self.assertRaises(SystemExit):
+                dat_phien_ban.semver(sai)
+
+    def test_moi_noi_khai_cung_mot_phien_ban(self):
+        import re
+        ban = {t: re.search(m, (dat_phien_ban.ROOT / t).read_text(encoding="utf-8"))[2] for t, m in dat_phien_ban.NOI.items()}
+        self.assertEqual(len(set(ban.values())), 1, ban)
+
+
+if __name__ == "__main__":
+    unittest.main()

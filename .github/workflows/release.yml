@@ -1,0 +1,168 @@
+name: Phát hành
+
+# Thẻ vYY.M.DDNN ⇒ dựng ELF WSL + bộ cài Windows ⇒ ký mô tả gói (Environment `release`) ⇒ Release NHÁP ⇒ quét VirusTotal.
+# Chủ dự án công bố bản nháp; sự kiện đó gọi kenh-phat-hanh.yml nâng `latest` của bản kê. ADR-0013, ADR-0017, APP_INTEGRITY 2.7.1.
+# Thiếu khoá hoặc khoá chưa ghim trong mã ⇒ job `ky` dừng, KHÔNG có Release.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phat-hanh
+  cancel-in-progress: false
+
+jobs:
+  phien-ban:
+    name: Phiên bản từ thẻ
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: v
+        name: Thẻ đúng khuôn, nằm trên main, khớp mọi nơi khai phiên bản
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME#v}"
+          python3 -I packaging/dat_phien_ban.py --kiem "$v"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Thẻ không nằm trên main"; exit 1; }
+          grep -qF "## $v" CHANGELOG.md || { echo "::error::CHANGELOG.md chưa có mục $v"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  elf-wsl:
+    name: Dựng ELF musl tĩnh cho WSL (ADR-0011)
+    needs: phien-ban
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - run: cargo build --release --locked -p tsuguard --target x86_64-unknown-linux-musl
+      - name: ELF phải tĩnh và chạy được
+        run: |
+          set -euo pipefail
+          mkdir wsl
+          cp target/x86_64-unknown-linux-musl/release/tsuguard wsl/tsuguard
+          file wsl/tsuguard
+          if readelf -l wsl/tsuguard | grep -q INTERP; then echo "::error::ELF còn cần trình nạp động"; exit 1; fi
+          ./wsl/tsuguard --version
+          (cd wsl && sha256sum tsuguard > SHA256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: elf-wsl, path: wsl/, if-no-files-found: error, retention-days: 1 }
+
+  windows:
+    name: Dựng bộ cài Windows
+    needs: [phien-ban, elf-wsl]
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      V: ${{ needs.phien-ban.outputs.v }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: elf-wsl, path: wsl }
+      # Không dùng bộ đệm giữa các lượt: bản phát hành chỉ dựng từ mã của thẻ.
+      - name: Dựng CLI, giấy phép bên thứ ba, khay và bộ cài NSIS
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p tsuguard
+          (cd apps/tray && npm ci --ignore-scripts)
+          python -I packaging/giay_phep_ben_thu_ba.py THIRD-PARTY-NOTICES.txt
+          (cd apps/tray && npm run tauri -- build --bundles nsis --no-sign --config src-tauri/tauri.release.conf.json)
+          mkdir dist
+          mapfile -t exe < <(ls apps/tray/src-tauri/target/release/bundle/nsis/*-setup.exe)
+          [ "${#exe[@]}" = 1 ] || { echo "::error::Cần đúng một bộ cài, thấy ${#exe[@]}"; exit 1; }
+          cp "${exe[0]}" "dist/tsuguard_${V}_windows-x64-setup.exe"
+      - name: Cài ngầm rồi gỡ trên runner (không UAC, đủ tệp)
+        run: |
+          set -euo pipefail
+          "./dist/tsuguard_${V}_windows-x64-setup.exe" /S
+          goc="$(cygpath "$LOCALAPPDATA")/Tsu Guard"
+          for f in tsuguard.exe wsl/tsuguard wsl/SHA256 LICENSE.txt NOTICE.txt THIRD-PARTY-NOTICES.txt uninstall.exe; do
+            [ -f "$goc/$f" ] || { echo "::error::Bộ cài thiếu $f"; ls -R "$goc" || true; exit 1; }
+          done
+          "$goc/tsuguard.exe" --version
+          "$goc/uninstall.exe" /S
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: bo-cai, path: dist/*.exe, if-no-files-found: error, retention-days: 3 }
+
+  # Khoá updater chỉ lộ cho job này: Environment `release` chỉ nhận thẻ v*, người duyệt là chủ dự án. Job không chạy mã bên thứ ba nào
+  # ngoài action tải/đẩy tệp.
+  ky:
+    name: Ký mô tả gói (chờ duyệt)
+    needs: [phien-ban, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    env:
+      V: ${{ needs.phien-ban.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: bo-cai, path: dist }
+      - name: Sinh và ký mô tả gói (APP_INTEGRITY 2.7.1)
+        env:
+          TSUGUARD_UPDATER_KEY: ${{ secrets.TSUGUARD_UPDATER_KEY }}
+        run: python3 -I packaging/mo_ta_goi.py --version "$V" --dist dist --out mo-ta
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: mo-ta, path: mo-ta/, if-no-files-found: error, retention-days: 3 }
+
+  nhap:
+    name: SHA256SUMS, chứng thực, Release nháp
+    needs: [phien-ban, ky]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: write, id-token: write, attestations: write }
+    env:
+      V: ${{ needs.phien-ban.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: bo-cai, path: dist }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: mo-ta, path: dist }
+      - name: SHA256SUMS và ghi chú phát hành (mục của bản này trong CHANGELOG.md)
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          awk -v m="## $V" 'index($0, m) == 1 {f = 1; next} /^## / {f = 0} f' CHANGELOG.md > ghi-chu.md
+          [ -s ghi-chu.md ] || { echo "::error::Mục $V trong CHANGELOG.md trống"; exit 1; }
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: 'dist/*' }
+      - name: Tạo Release NHÁP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Tsu Guard $V" --notes-file ghi-chu.md
+
+  # Quét bản nháp trước khi công bố (DISTRIBUTION_TRUST mục 3, phiếu AV1). Bản luôn ở dạng nháp: chủ dự án công bố khi kết quả sạch.
+  virustotal:
+    needs: nhap
+    permissions:
+      contents: write
+    uses: tsumind-org/.github/.github/workflows/virustotal.yml@8a393ebd89349300637c8c57e89c12492b174e4d # main 18/11/2026
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}

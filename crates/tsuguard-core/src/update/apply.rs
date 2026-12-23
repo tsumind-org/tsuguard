@@ -1,9 +1,9 @@
-//! Cập nhật một chạm (`APP_INTEGRITY.md` 2.7, Phase DP-0003): tải `release.json` + chữ ký ⇒ kiểm (khoá phát hành ghim,
+//! Cập nhật một chạm (`APP_INTEGRITY.md` 2.7, Phase DP-0003): tải mô tả gói + chữ ký ⇒ kiểm (khoá phát hành ghim,
 //! đúng `latest`, MỚI HƠN bản đang chạy) ⇒ tải bộ cài có tiến trình + huỷ được ⇒ đúng cỡ + SHA-256 đã ký ⇒ chỉ khi đó mới
 //! trả đường dẫn bộ cài cho bước cài ngầm. Thuần: mạng qua [`Fetch`], không tự chạy gì - CLI (`update_cmd.rs`) nối mạng
 //! thật (E2, ADR-0013) và chạy bộ cài `/S`.
 //!
-//! Thứ tự kiểm: chữ ký + phiên bản nằm trong `release.json` đã ký nên được kiểm TRƯỚC khi tải gói (không tải thứ chưa
+//! Thứ tự kiểm: chữ ký + phiên bản nằm trong mô tả gói đã ký nên được kiểm TRƯỚC khi tải gói (không tải thứ chưa
 //! được ký cho phép); SHA-256 + cỡ của gói kiểm khi tải xong. Cả ba phải đạt trước khi có bất cứ thứ gì được chạy.
 //! Sai bước nào ⇒ dừng, xoá thư mục tải của lần này (không sót tệp tạm), bản đang chạy không bị chạm tới.
 
@@ -39,7 +39,7 @@ pub struct Plan<'a> {
 /// Mốc tiến trình cho giao diện.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
-    /// Đang tải + kiểm `release.json`.
+    /// Đang tải + kiểm mô tả gói.
     Verifying,
     /// Đã tải `done` / `total` byte.
     Downloading { done: u64, total: u64 },
@@ -158,16 +158,14 @@ fn run(
 ) -> Result<Ready, ApplyError> {
     progress(Step::Verifying);
     let net = |e: String| ApplyError::new(ErrorKind::Network, e);
+    let descriptor = format!("{}/{}", plan.base, release::descriptor_name(plan.latest));
     let rel = fetch
-        .bytes(
-            &format!("{}/release.json", plan.base),
-            release::MAX_RELEASE_JSON_BYTES as u64,
-        )
+        .bytes(&descriptor, release::MAX_RELEASE_JSON_BYTES as u64)
         .map_err(net)?;
     check_cancel(cancel)?;
     let sig = fetch
         .bytes(
-            &format!("{}/release.json.sig", plan.base),
+            &format!("{descriptor}.sig"),
             super::jws::MAX_SIGNATURE_BYTES as u64,
         )
         .map_err(net)?;
@@ -252,6 +250,7 @@ mod tests {
     // GHLINK-MAY: gốc tải gói cập nhật dùng trong test (E2)
     const BASE: &str = "https://github.com/tsumind-org/tsuguard/releases/download/v26.12.0201";
     const NAME: &str = "tsuguard_26.12.0201_windows-x64-setup.exe";
+    const DESCRIPTOR: &str = "tsuguard_26.12.0201_update-windows-x64.json";
 
     fn ver(s: &str) -> AppVersion {
         AppVersion::from_manifest(s).unwrap_or_else(|| panic!("phiên bản {s}"))
@@ -309,19 +308,19 @@ mod tests {
         }
     }
 
-    /// Gói phát hành `version` với bộ cài `served`; `declared` = bộ cài mà release.json khai (SHA-256 + cỡ).
+    /// Gói phát hành `version` với bộ cài `served`; `declared` = bộ cài mà mô tả gói khai (SHA-256 + cỡ).
     fn server(version: &str, declared: &[u8], served: Vec<u8>, sig: Option<Vec<u8>>) -> Mem {
         let name = format!("tsuguard_{version}_windows-x64-setup.exe");
         let rel = format!(
-            r#"{{"v":1,"product":"tsuguard","version":"{version}","platform":"windows","files":[{{"name":"{name}","sha256":"{}","size":{}}}]}}"#,
-            hex(declared),
-            declared.len()
+            r#"{{"v":1,"product":"tsuguard","platform":"windows","arch":"x64","version":"{version}","asset":"{name}","size":{},"sha256":"{}"}}"#,
+            declared.len(),
+            hex(declared)
         )
         .into_bytes();
         let sig = sig.unwrap_or_else(|| sign_ok(&rel).unwrap_or_default());
         let mut files = HashMap::new();
-        files.insert(format!("{BASE}/release.json.sig"), sig);
-        files.insert(format!("{BASE}/release.json"), rel);
+        files.insert(format!("{BASE}/{DESCRIPTOR}.sig"), sig);
+        files.insert(format!("{BASE}/{DESCRIPTOR}"), rel);
         files.insert(format!("{BASE}/{name}"), served);
         Mem { files, streams: 0 }
     }
@@ -445,7 +444,7 @@ mod tests {
         let probe = server("26.12.0201", &data, data.clone(), None);
         let rel = probe
             .files
-            .get(&format!("{BASE}/release.json"))
+            .get(&format!("{BASE}/{DESCRIPTOR}"))
             .cloned()
             .unwrap_or_default();
         let wrong = sign(8, r#"{"alg":"EdDSA","kid":"test-only-NOT-REAL"}"#, &rel)?;
