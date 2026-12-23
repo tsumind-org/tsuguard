@@ -48,7 +48,7 @@ fn disk_usage(dir: &Path, cap: u64) -> (u64, bool) {
         .filter_map(|e| e.metadata().ok())
     {
         #[cfg(unix)]
-        let size = std::os::unix::fs::MetadataExt::blocks(&meta) * 512;
+        let size = walkdir::os::unix::MetadataExt::blocks(&meta) * 512;
         #[cfg(not(unix))]
         let size = meta.len();
         total += size;

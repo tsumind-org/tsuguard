@@ -1,7 +1,7 @@
 //! Tệp/thư mục "chỉ có trên đám mây" (OneDrive Files On-Demand, Phone Link `CrossDevice`, HSM): mở hoặc đọc chúng làm
 //! Windows TẢI VỀ qua mạng (có khi hàng trăm MB từ điện thoại). Tsu Guard không gây lưu lượng mạng (ADR-0008 bộ quy ước)
 //! ⇒ bộ quét chỉ xét theo siêu dữ liệu và bỏ qua nội dung. Lấy siêu dữ liệu (`symlink_metadata`, dữ liệu của
-//! `FindNextFileW` mà `walkdir` giữ sẵn) không kích hoạt tải về.
+//! liệt kê thư mục mà `walkdir` giữ sẵn) không kích hoạt tải về.
 
 use std::fs::Metadata;
 use std::path::Path;
@@ -29,6 +29,23 @@ pub fn is_cloud_only(meta: &Metadata) -> bool {
     #[cfg(not(windows))]
     {
         let _ = meta;
+        false
+    }
+}
+
+/// Như [`is_cloud_only`] cho mục `walkdir` đang duyệt: `walkdir` 3 có kiểu `Metadata` riêng, trên Windows lấy từ dữ liệu
+/// liệt kê thư mục (không mở mục đó).
+pub fn entry_is_cloud_only(entry: &walkdir::DirEntry) -> bool {
+    #[cfg(windows)]
+    {
+        use walkdir::os::windows::MetadataExt;
+        entry
+            .metadata()
+            .is_ok_and(|m| attrs_cloud_only(m.file_attributes()))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = entry;
         false
     }
 }
