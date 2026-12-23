@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Tsu Guard - ứng dụng khay (Tauri 2 + React)",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22"
   },

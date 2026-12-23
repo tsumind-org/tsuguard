@@ -165,7 +165,7 @@ pre {
   .the--lon, .the--rong { grid-column: auto; }
 }
 
-/* Trang Ủng hộ (chép từ tsufiles): thẻ kênh, ảnh QR luôn trên nền trắng để máy quét đọc được ở chế độ Tối */
+/* Logo hệ sinh thái ở chân trang */
 .he-sinh-thai { display: inline-flex; border-radius: var(--radius-sm, 6px); }
 .he-sinh-thai img { height: 2rem; width: auto; display: block; }
 [data-theme="dark"] .he-sinh-thai__sang, [data-theme="light"] .he-sinh-thai__toi { display: none; }

@@ -7,7 +7,7 @@
 pub type PinnedKey = (&'static str, [u8; 32]);
 
 /// Khoá ký bản kê phiên bản chung của hệ (`APP_INTEGRITY.md` 2.1). Là `x` của
-/// `https://tsumind.com/.well-known/tsudev/versions-jwks.json` (đọc 03/12/2026, trùng tsucwico ghim từ 27/11);
+/// `versions-jwks.json` cạnh bản kê (`MANIFEST_URL`; đọc 03/12/2026, trùng tsucwico ghim từ 27/11);
 /// `data/versions/jwks.json` là bản sao tệp đó, test đỏ khi hai nơi lệch nhau.
 ///
 /// Xoay khoá (phiếu HD-0029 + HD-0200, XK-0001 của tsumind): `tsu-versions-2026` nằm trên máy trước 29/11/2026 nên coi như đã lộ; tsumind.com
@@ -21,8 +21,8 @@ pub const VERSIONS: &[PinnedKey] = &[(
     ],
 )];
 
-/// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi khoá được sinh trên máy
-/// sạch (P7, sau phiếu XK3 - ADR-0010 cấm sinh khoá ký trên máy hiện tại). Rỗng ⇒ `update install` từ chối tải gói.
+/// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi chủ dự án sinh khoá trên máy
+/// sạch (P7; việc của chủ dự án, ADR-0017). Rỗng ⇒ `update install` từ chối tải gói.
 pub const RELEASE: &[PinnedKey] = &[];
 
 /// Khoá ứng với `kid`, nếu được ghim.

@@ -1,82 +1,49 @@
-# Chính sách bảo mật - hệ sinh thái tsudev
-
-> Áp dụng cho repo này và MỌI repo trong hệ sinh thái tsudev (https://tsudev.com).
-> Yêu cầu kỹ thuật chi tiết: [`docs/SECURITY_BASELINE.md`](docs/SECURITY_BASELINE.md).
+# Chính sách bảo mật - Tsu Guard
 
 ## 1. Phạm vi
 
-Repo `tsuguard` chứa mã nguồn Tsu Guard (công cụ phát hiện secret chạy cục bộ). Repo
-**không chứa** secret hay dữ liệu cá nhân; dữ liệu test chỉ là secret giả. Nếu bạn
-tìm thấy bất kỳ secret nào trong repo này, đó là **sự cố**: báo ngay theo mục 3.
+Chính sách này áp dụng cho Tsu Guard: phần mềm trên Windows (kể cả phần chạy trong WSL) và website `guard.tsumind.com`. Mã nguồn không chứa
+bí mật hay dữ liệu cá nhân; dữ liệu kiểm thử chỉ là bí mật giả. Nếu bạn tìm thấy một bí mật thật, đó là sự cố: báo ngay theo mục 3.
 
 ## 2. Phiên bản được hỗ trợ
 
-| Phiên bản bộ quy ước | Trạng thái | Nhận cập nhật bảo mật |
-| --- | --- | --- |
-| `2.x` | Đang dùng | Có |
-| `1.x` | Ngừng hỗ trợ từ 24/08/2026 | Không - hãy nâng cấp theo [`docs/SYNC.md`](docs/SYNC.md) |
+Chỉ bản phát hành mới nhất nhận bản vá bảo mật. Hiện sản phẩm chưa có bản phát hành.
 
 ## 3. Báo cáo lỗ hổng
 
-**KHÔNG mở Issue công khai cho lỗ hổng bảo mật.**
+**Không báo lỗ hổng ở nơi công khai.** Gửi thư riêng tới <security@tsumind.com>, tiêu đề bắt đầu bằng `[SECURITY] Tsu Guard`.
 
-1. Ưu tiên: dùng **GitHub Private Vulnerability Reporting** tại tab `Security` ->
-   `Report a vulnerability` của repo liên quan. Kênh này riêng tư và miễn phí.
-2. Nếu không dùng được kênh trên: gửi thư tới địa chỉ liên hệ công bố tại
-   https://tsudev.com, tiêu đề bắt đầu bằng `[SECURITY]`.
-
-Trong báo cáo xin ghi rõ: thành phần bị ảnh hưởng, phiên bản, bước tái hiện, tác
-động đánh giá được, và (nếu có) bản vá đề xuất. **Không đính kèm secret thật** -
-hãy che bớt (redact) trước khi gửi.
+Xin ghi rõ: thành phần bị ảnh hưởng, phiên bản, các bước tái hiện, tác động, và bản vá đề xuất nếu có. **Không gửi kèm bí mật thật**: hãy
+che bớt trước khi gửi.
 
 ## 4. Cam kết phản hồi
 
 | Mốc | Thời hạn |
 | --- | --- |
 | Xác nhận đã nhận báo cáo | 72 giờ |
-| Đánh giá sơ bộ + phân mức độ | 7 ngày |
-| Bản vá cho lỗ hổng Nghiêm trọng/Cao | 14 ngày |
-| Bản vá cho lỗ hổng Trung bình/Thấp | 60 ngày |
+| Đánh giá sơ bộ và phân mức độ | 7 ngày |
+| Bản vá cho lỗ hổng Nghiêm trọng, Cao | 14 ngày |
+| Bản vá cho lỗ hổng Trung bình, Thấp | 60 ngày |
 | Công bố (sau khi đã có bản vá) | Thống nhất với người báo cáo |
 
 ## 5. Phân mức độ
 
-Dùng **CVSS v3.1**. Quy đổi:
+Theo điểm CVSS v3.1.
 
-| Mức | Điểm CVSS | Ví dụ |
+| Mức | Điểm | Ví dụ với Tsu Guard |
 | --- | --- | --- |
-| Nghiêm trọng | 9.0 - 10.0 | Thực thi mã từ xa, rò rỉ secret của hệ thống |
-| Cao | 7.0 - 8.9 | Vượt quyền, SQL injection, XSS lưu trữ |
-| Trung bình | 4.0 - 6.9 | XSS phản xạ, CSRF, rò rỉ thông tin có giới hạn |
-| Thấp | 0.1 - 3.9 | Thiếu header bảo mật, lộ phiên bản thành phần |
+| Nghiêm trọng | 9.0 - 10.0 | Thực thi mã từ xa, cài được gói cập nhật không có chữ ký hợp lệ |
+| Cao | 7.0 - 8.9 | Lộ giá trị bí mật mà Tsu Guard đã quét, vượt quyền trên máy |
+| Trung bình | 4.0 - 6.9 | Bỏ qua được cổng chặn, sửa lịch sử phát hiện mà không bị báo |
+| Thấp | 0.1 - 3.9 | Lộ thông tin phiên bản, thông báo sai không ảnh hưởng an toàn |
 
 ## 6. Phạm vi được thử nghiệm
 
-**Được phép**: đọc mã nguồn, phân tích tĩnh, thử nghiệm trên bản sao cục bộ của
-chính bạn.
+**Được phép**: đọc mã, phân tích tĩnh, thử nghiệm trên bản sao và máy của chính bạn.
 
-**Không được phép**: tấn công từ chối dịch vụ, gửi thư rác, tấn công kỹ nghệ xã
-hội nhân sự tsudev, thử nghiệm trên hệ thống đang phục vụ người dùng thật, truy
-cập hay làm rò rỉ dữ liệu của người khác.
+**Không được phép**: tấn công từ chối dịch vụ, gửi thư rác, lừa đảo nhân sự TsuMIND, thử nghiệm trên hệ thống đang phục vụ người dùng khác,
+truy cập hoặc làm lộ dữ liệu của người khác.
 
-## 7. Sự cố lộ secret
+## 7. Biện pháp đang áp dụng
 
-Một secret đã bị commit = **secret đã lộ**, kể cả khi commit bị xóa ngay sau đó.
-Quy trình xử lý bắt buộc theo đúng thứ tự tại
-[`docs/SECURITY_BASELINE.md`](docs/SECURITY_BASELINE.md) mục 9. Tóm tắt:
-
-1. **Thu hồi/đổi khóa ngay** ở nhà cung cấp. Đây là bước đầu tiên, không phải
-   bước xóa lịch sử git.
-2. Rà soát nhật ký truy cập xem khóa đã bị dùng chưa.
-3. Xóa khỏi lịch sử git (`git filter-repo`), buộc mọi bản sao clone lại.
-4. Ghi sự cố vào `logs/STATE.md` của repo đó và báo cáo theo mục 3.
-
-## 8. Công cụ bảo mật đang bật cho repo này
-
-| Công cụ | Vai trò | Chi phí |
-| --- | --- | --- |
-| GitHub Secret Scanning + Push Protection | Chặn secret ngay khi push | 0 đồng (repo Public) |
-| GitHub Dependabot | Cảnh báo và vá phụ thuộc | 0 đồng |
-| GitHub CodeQL | Phân tích tĩnh tìm lỗ hổng | 0 đồng (repo Public) |
-| gitleaks | Quét secret ở diễn biến PR và lịch sử | 0 đồng (mã nguồn mở) |
-| `scripts/check-standards.sh` | Cổng kiểm quy ước chạy cục bộ và trên CI | 0 đồng |
+Mỗi thay đổi đều qua quét bí mật, phân tích tĩnh, kiểm lỗ hổng phụ thuộc và kiểm thử tự động trước khi được nhận.

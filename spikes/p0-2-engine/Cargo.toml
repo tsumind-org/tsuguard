@@ -3,7 +3,7 @@ name = "spike-engine-b"
 version = "0.0.0"
 edition = "2024"
 publish = false
-license = "MIT"
+license = "AGPL-3.0-only"
 description = "Spike P0-2: engine B = regex + aho-corasick + bộ luật TOML gitleaks (KHÔNG vào workspace chính)"
 
 # Workspace riêng: tách khỏi workspace gốc của tsuguard.

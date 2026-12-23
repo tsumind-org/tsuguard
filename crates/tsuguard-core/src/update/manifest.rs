@@ -187,7 +187,7 @@ mod tests {
         let b = body(
             NOW - 10,
             NOW + 3600,
-            r#"{"khac":{"channels":7},"tsuguard":{"channels":{"github":{"latest":"26.12.0101","url":"https://github.com/tsumind-org/tsuguard/releases/latest","platforms":{"windows":{"latest":"26.12.0102"},"macos":{"latest":"26.11.0101","paused":true}}}}}}"#,
+            r#"{"khac":{"channels":7},"tsuguard":{"channels":{"github":{"latest":"26.12.0101","url":"https://guard.tsumind.com/","platforms":{"windows":{"latest":"26.12.0102"},"macos":{"latest":"26.11.0101","paused":true}}}}}}"#,
         );
         let m = verify(&b, &sign_ok(&b)?, "tsuguard", NOW, None, &k).map_err(|e| e.to_string())?;
         let gh = m.channel("github").ok_or("thiếu github")?;

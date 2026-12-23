@@ -18,4 +18,9 @@ cargo run -q -p tsuguard -- agent status     # hỏi daemon đang chạy; `agent
 - Mô hình mối đe doạ: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
 - Quyết định: [`docs/adr/`](docs/adr/)
 
-Một sản phẩm của hệ sinh thái [TsuDEV](https://tsudev.com).
+Một sản phẩm của hệ sinh thái [TsuMIND](https://tsumind.com).
+
+## Giấy phép
+
+Copyright (c) 2026 TsuMIND. Phát hành theo `AGPL-3.0-only`: xem [`LICENSE`](LICENSE) và [`NOTICE`](NOTICE). Tên và logo TsuMIND, Tsu Guard
+không nằm trong giấy phép này.

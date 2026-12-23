@@ -1,4 +1,4 @@
-# Luật riêng Tsu Guard (MIT). Cú pháp gitleaks + trường mở rộng:
+# Luật riêng Tsu Guard (AGPL-3.0-only). Cú pháp gitleaks + trường mở rộng:
 #   tsuguardKind        credential | private-key | signing-key | database-uri | database-dump | browser-profile |
 #                       keystore | personal-path
 #   tsuguardConfidence  high | medium | low   (độ tin cậy gốc, lớp kiểm hình thức có thể nâng/hạ)

@@ -35,7 +35,7 @@ Hình trạng B (`PROJECT_STRUCTURE.md` mục 2), Cargo workspace như `tsucwico
 | `tsubak` (phụ thuộc, không phải crate của repo) | Khuôn sao lưu `.tsubak` bản 1 (xuất dữ liệu, ADR-0015) - crate `tsubak` của tsulink (Apache-2.0, Public), ghim `rev` commit thẻ `v0.11.0` ở `crates/tsuguard-cli/Cargo.toml` (phiếu KN-0005; thay bản chép `crates/tsuguard-tsubak` của PK1). Không mạng (CI tsulink kiểm bằng `cargo tree`). Vector chạy lại phía Tsu Guard: `crates/tsuguard-cli/tests/tsubak_vector.rs` + `testdata/tsubak/`; đối chiếu với tsulink đang phát triển: `scripts/doi-chieu-tsubak.sh` | PK1 → KN-0005 |
 | `crates/tsuguard-winacl` | Chỉ Windows: đọc DACL cho S7 - crate DUY NHẤT có `unsafe` (FFI `windows-sys`, ADR-0012) | P4b |
 | `app/src-tauri`, `ui/` | Ứng dụng khay | P4 |
-| `rules/` | Quy tắc TsuDEV riêng (TOML) | P1 |
+| `rules/` | Quy tắc riêng của Tsu Guard (TOML) | P1 |
 | `testdata/regression/` | R1-R7 với secret **giả** cùng hình dạng | P1 |
 | `testdata/hostile/` | Repo thù địch: symlink ra ngoài, tên tệp điều khiển, tệp khổng lồ, cấu hình tắt quy tắc | P1 |
 
@@ -165,8 +165,8 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 
 ## 7. Website sản phẩm (`PRODUCT_POLICY.md` v4.0.0 mục 5.1, phiếu NN1)
 
-- **Host**: `guard.tsumind.com` (tên cũ `guard.tsudev.com` chỉ 301; một nguồn `ten-mien.json`). Mã ở `website/` (dựng 03/12/2026,
-  Phase PW); CHƯA deploy - chờ XK3 đóng (ADR-0010) rồi token tầng 0 của chủ dự án.
+- **Host**: `guard.tsumind.com` (một nguồn `ten-mien.json`). Mã ở `website/` (dựng 03/12/2026,
+  Phase PW); CHƯA deploy - workflow `website-deploy.yml` chờ secret Cloudflare tầng 0 của chủ dự án (phiếu XD-0091).
 - **Kiểu hero**: **bản chạy thử tương tác** - một terminal mô phỏng (dữ liệu giả, chạy hoàn toàn trong trình duyệt,
   không gửi gì đi) cho người xem gõ `git push` và thấy Tsu Guard chặn kèm thông báo; có ảnh tĩnh thay thế khi tắt JS /
   `prefers-reduced-motion`. Không dùng kiểu "ảnh lớn" hay "thiết bị đặt nghiêng".
@@ -181,7 +181,7 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
   `tools/brand/build-brand.mjs`, `assets/brand/README.md`); chỉ còn thiếu `og-image.png` - làm cùng website.
 - **Kỹ thuật** (điểm 5): Astro tĩnh trên Cloudflare Pages; LCP ≤ 2,5 s, JS ≤ 170 KB (terminal mô phỏng là đảo Astro
   duy nhất); CSP không `unsafe-inline` cho script, HSTS, `nosniff`, `frame-ancestors 'none'`, `Permissions-Policy` tối
-  thiểu; `canonical`, `/og.png`, `sitemap.xml`, `hreflang` vi/en, JSON-LD `SoftwareApplication`; WCAG theo
+  thiểu; `canonical`, `/og.png`, `sitemap.xml`, JSON-LD `SoftwareApplication`; WCAG theo
   `ACCESSIBILITY.md`; không SDK theo dõi.
 
 ## 8. Vị trí cài đặt và dữ liệu (`INSTALL_LOCATIONS.md` v1.0.0, phiếu DP-0003, 04/12/2026)

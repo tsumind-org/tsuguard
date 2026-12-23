@@ -56,6 +56,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Bản sao .standards khớp nhãn đang ghim
         run: ./scripts/sync-standards.sh --check
+      - name: Tên TsuMIND, chế độ chặt (HD-0018, miễn trừ ở allowlist-legacy.txt)
+        run: NAMING_LEGACY=full NAMING_STRICT=1 bash .standards/scripts/check-naming.sh
+      - name: Đường dẫn trang tiếng Anh (HD-0245)
+        run: python3 -I .standards/scripts/check-url-terms.py --trang website/src/pages
 
   rust:
     name: Rust lõi (fmt, clippy, test)
@@ -98,6 +102,10 @@ jobs:
         with: { tool: 'cargo-audit,cargo-deny' }
       - run: cargo audit
       - run: cargo deny check
+      - name: Khay - lỗ hổng, giấy phép và nguồn phụ thuộc
+        run: |
+          cargo audit --file apps/tray/src-tauri/Cargo.lock
+          cargo deny --manifest-path apps/tray/src-tauri/Cargo.toml --config deny.toml check licenses bans sources
 
   website:
     name: Website (build, check-dist, a11y, giao diện)

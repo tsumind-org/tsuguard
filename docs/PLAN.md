@@ -122,7 +122,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
     ro: Vectorscan có build được trên Windows MSVC/ARM64 không, và kích thước file nhị phân.
   - Phương án B: engine tự viết bằng `regex` + `aho-corasick`, đọc bộ quy tắc TOML của **Betterleaks** (MIT, do tác
     giả gốc của gitleaks duy trì, tương thích `.gitleaks.toml`). Đơn giản, đa nền tảng chắc chắn.
-  - **Không nhúng TruffleHog** (AGPL-3.0, không hợp với giấy phép MIT của sản phẩm).
+  - **Không nhúng TruffleHog** (quyết định cũ theo giấy phép MIT; giữ nguyên sau khi sản phẩm chuyển AGPL-3.0, ADR-0017).
   - Xác minh secret còn sống (gọi API nhà cung cấp) là phần cộng thêm có điều kiện, tắt mặc định.
 - **Lưu trữ**: SQLite (`rusqlite`, đóng gói kèm). Kho khóa: `keyring` (Windows Credential Manager, macOS Keychain,
   Secret Service).
@@ -137,7 +137,7 @@ Những gì thật sự đã xảy ra trên máy này, và mỗi cái là một 
   rõ ràng và tắt được. Có `PRIVACY.md` mô tả chính xác máy lưu gì. Nghị định hướng dẫn và xử phạt (một nguồn nhắc
   NĐ 330/2026/NĐ-CP, chưa đối chiếu nguyên văn): **cần chuyên gia pháp lý xác nhận trước khi phát hành**, đây không
   phải tư vấn pháp lý.
-- **Microsoft**: ký Authenticode miễn phí qua SignPath Foundation (cần giấy phép OSI, nên dùng MIT); winget theo
+- **Microsoft**: ký Authenticode miễn phí qua SignPath Foundation (cần giấy phép OSI; AGPL-3.0 đạt); winget theo
   `PACKAGING.md`; không hành vi giống mã độc (không tự ẩn, không tắt antivirus, có gỡ cài đặt sạch).
 - **Apple**: thông báo và login item trên macOS cần app bundle đã ký và notarize, mà điều đó đòi Apple Developer
   Program (trả phí hằng năm). **Mâu thuẫn với ràng buộc 0 đồng** nên phải đi quy trình ngoại lệ tại
@@ -644,10 +644,10 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
 - [~] Kỹ thuật điểm 5: CSP `default-src 'none'` + `script-src 'self'` (không inline), HSTS, `nosniff`, `frame-ancestors 'none'`,
       `Permissions-Policy` (`public/_headers`); `canonical`, `og:*`, `sitemap.xml`, `robots.txt`, JSON-LD `SoftwareApplication`;
       axe WCAG 2.2 AA 6 trang × sáng/tối 0 lỗi; bộ chọn giao diện 0 lỗi; JS 9,4 KB ≤ 170 KB; cổng `check-dist` chặn JS gọi mạng;
-      không theo dõi. CHƯA: đo LCP bằng Lighthouse trên bản deploy thật; `hreflang` en (chưa có bản tiếng Anh)
-- [ ] Deploy (Workers Static Assets, `website/wrangler.jsonc` đã khai routes `guard.tsumind.com` + `guard.tsudev.com`): **chặn** -
-      ADR-0010 cấm gắn token nền tảng khác GitHub tới khi XK3 đóng; sau đó 👤 cấp token tầng 0 (CI, ADR-0003 bộ quy ước), ghim
-      `account_id`, rồi phiếu `WEB` cho website chính khi ra mắt
+      không theo dõi. CHƯA: đo LCP bằng Lighthouse trên bản deploy thật
+- [ ] Deploy (Workers Static Assets): `.github/workflows/website-deploy.yml` đã có (23/12/2026), `account_id` đã ghim, XK3 đã đóng nên
+      hết lệnh cấm (ADR-0017). Còn 👤 nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production`; sau đó workflow tự deploy và kiểm
+      trang, rồi đo LCP và gửi phiếu `WEB` cho website chính
 - [x] CI: job `website` (npm ci, audit, build + `check-dist`, axe, giao diện)
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
@@ -883,16 +883,19 @@ clippy, axe + Vitest/Playwright xanh; ảnh chụp PB7 cho thấy biểu tượn
 Rà phiếu 14/12/2026: `NAMING_LEGACY=full NAMING_STRICT=1 .standards/scripts/check-naming.sh` báo **221 dòng** (chế độ mặc định đạt);
 khay còn modal khoá vi/en, website còn `hreflang`. Một ngữ cảnh riêng; PR riêng cho từng nhóm (đổi tên / i18n).
 
-- [ ] Phân loại 221 dòng: (a) đổi - README, SECURITY.md, AGENTS.md, ARCHITECTURE/PLAN (chữ hiển thị), `.gitignore` đầu tệp, khoá
+- [x] Phân loại 221 dòng: (a) đổi - README, SECURITY.md, AGENTS.md, ARCHITECTURE/PLAN (chữ hiển thị), `.gitignore` đầu tệp, khoá
       `localStorage` `tsudev-theme` của website (theo lớp nền chung - hỏi website chính trước khi đổi); (b) GIỮ + `TMNC-EXCEPTION`/
       `allowlist-legacy.txt` - entropy DPAPI `TsuDEV.TsuGuard.history-key.v1` (`keystore.rs`, đổi = mất khoá lịch sử), đường dẫn máy chủ
       `/.well-known/tsudev/` (E1, ADR-0013), phát hiện thư mục cũ `.config/tsudev` (`audit.rs`), tên tệp mẫu trong test, URL chuyển hướng
       cũ `guard.tsudev.com`; (c) lịch sử - INCIDENT-RUNBOOK, ADR, `logs/` (ngoài phạm vi cổng)
-- [ ] `SECURITY.md` + README: chủ thể TsuMIND, liên hệ `tsumind.com`; 5 dòng `tsudev-org/` còn lại ⇒ `tsumind-org/`
-- [ ] Cổng `NAMING_LEGACY=full NAMING_STRICT=1 check-naming.sh` thoát 0 rồi bật trong CI (job `rust` hoặc bước cổng chuẩn)
-- [ ] HD-0018: khay chỉ một bộ chuỗi `vi` - modal khoá bỏ nhánh `en` (`Gate.tsx`, `mockApi.ts`, `types.ts`, lõi `lock_text_in`; test so
+- [x] `SECURITY.md` + README: chủ thể TsuMIND, liên hệ `tsumind.com`; 5 dòng `tsudev-org/` còn lại ⇒ `tsumind-org/`
+- [x] Cổng `NAMING_LEGACY=full NAMING_STRICT=1 check-naming.sh` thoát 0 rồi bật trong CI (job `rust` hoặc bước cổng chuẩn)
+- [x] HD-0018: khay chỉ một bộ chuỗi `vi` - modal khoá bỏ nhánh `en` (`Gate.tsx`, `mockApi.ts`, `types.ts`, lõi `lock_text_in`; test so
       bảng nguyên văn chỉ giữ `vi`), `?lang=en` của bản thử bỏ; website gỡ `hreflang`; README/ghi chú phát hành chỉ tiếng Việt
-- [ ] Test (cargo test, Vitest, Playwright, check-standards) xanh; đóng phiếu HD-0007, TM7, HD-0018 (điền "Kết quả")
+- [x] Test (cargo test, Vitest, Playwright, check-standards) xanh trong CI của PR #86; đóng phiếu HD-0007, TM7, HD-0018 (điền "Kết quả")
+
+Xong 23/12/2026 cùng HD-0248/0251 (ADR-0017): AGPL-3.0-only, gỡ GitHub của hệ và lời ủng hộ khỏi bề mặt người dùng, trang website đổi sang
+`/security/`, `/changelog/`. Khoá giao diện của website là `tsumind-theme` (trang chưa từng chạy nên không cần đọc khoá cũ).
 
 Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website không còn chuỗi EN; khoá ký/updater/entropy DPAPI không đổi
 (`git diff` các tệp khoá rỗng).

@@ -23,7 +23,7 @@ const nam = new Date().getFullYear();
 const menu = [
   { href: '/#vong-doi', ten: 'Cách hoạt động' },
   { href: '/privacy/', ten: 'Quyền riêng tư' },
-  { href: '/bao-mat/', ten: 'Bảo mật' },
+  { href: '/security/', ten: 'Bảo mật' },
 ];
 // Ba lựa chọn như tsumind.com (phiếu 20261110-05 mục 3); public/theme.js đọc data-chon-giao-dien.
 const cheDo = [
@@ -59,7 +59,6 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
     {demo && <script is:inline defer src="/demo.js"></script>}
     <link rel="preload" href="/fonts/be-vietnam-pro-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="canonical" href={url}>
-    <link rel="alternate" hreflang="vi" href={url}>
     <meta property="og:site_name" content="TsuMIND">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="vi_VN">
@@ -123,10 +122,10 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
           </nav>
           <nav aria-label="Tsu Guard">
             <ul class="chan-trang__lien-ket">
-              <li><a href="/nhat-ky/">Nhật ký phiên bản</a></li>
+              <li><a href="/changelog/">Nhật ký phiên bản</a></li>
               <li><a href="/privacy/">Quyền riêng tư</a></li>
               <li><a href="/terms/">Điều khoản sử dụng</a></li>
-              <li><a href="/bao-mat/">Bảo mật và báo lỗ hổng</a></li>
+              <li><a href="/security/">Bảo mật và báo lỗ hổng</a></li>
             </ul>
           </nav>
         </div>

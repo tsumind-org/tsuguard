@@ -194,7 +194,7 @@ fn r5_dumps_and_secret_permissions_and_gitignore_gaps() {
     let home = Tmp::new("r5");
     let h = &home.0;
     let dump = home.write(
-        "backup/tsudev-truoc-drop.sql",
+        "backup/csdl-truoc-drop.sql",
         "-- PostgreSQL database dump\nCOPY public.users (id) FROM stdin;\n1\n",
         0o644,
     );

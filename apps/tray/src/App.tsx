@@ -8,7 +8,7 @@ import {
   formatDateTime,
   severityOf,
 } from "./format";
-import { AboutDialog, SUPPORT_URL, SupportDialog, useExternalLink } from "./External";
+import { AboutDialog, useExternalLink } from "./External";
 import { ExportDialog, LockModal } from "./Gate";
 import type { Alert, ConsentState, GateState, Status } from "./types";
 
@@ -209,7 +209,6 @@ export function App({ api }: { api: Api }) {
   );
   const askExternal = external.ask;
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
 
   const openGuide = useCallback(
     async (provider: string) => {
@@ -416,27 +415,12 @@ export function App({ api }: { api: Api }) {
       )}
 
       {exportOpen && !gate?.lock && (
-        <ExportDialog api={api} lang="vi" windows={gate?.windows ?? false} onClose={() => setExportOpen(false)} />
+        <ExportDialog api={api} windows={gate?.windows ?? false} onClose={() => setExportOpen(false)} />
       )}
 
       {gate?.gate === "update_required" && gate.lock && <LockModal gate={gate} lock={gate.lock} api={api} onExternal={openFromLock} />}
 
-      {aboutOpen && (
-        <AboutDialog
-          onClose={() => setAboutOpen(false)}
-          onSupport={() => setSupportOpen(true)}
-        />
-      )}
-      {supportOpen && (
-        <SupportDialog
-          onClose={() => setSupportOpen(false)}
-          onOpenPage={() => {
-            void askExternal("trang ủng hộ", SUPPORT_URL).then((ok) => {
-              if (!ok) notify("danger", "Liên kết không nằm trong danh sách được phép.");
-            });
-          }}
-        />
-      )}
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
       {external.node}
 
       <div className="toasts" role="status" aria-live="polite">

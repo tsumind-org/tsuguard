@@ -6,10 +6,10 @@
 > **Gắn cloud (ADR-0034, CL5 bộ quy ước)** - 18/12/2026: `kiem-dieu-kien-cloud.py` đạt mọi mục trừ cấu hình Claude của repo (PR này thêm)
 > và quyền Claude GitHub App (chưa cài). Có phát hành sau này ⇒ phải có ruleset thẻ + App phát hành riêng trước (mục T1). Chưa có cloud task nào.
 
-## ⛔ Chặn đầu
+## ⛔ Giới hạn còn hiệu lực
 
-ADR-0002 gỡ MỘT PHẦN bởi ADR-0010 (02/12/2026): repo Private + push qua PR + CI được phép; khoá ký, build phát hành trên
-máy, Public vẫn cấm tới khi phiếu XK3 (tsumind-standards) đóng. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
+Phiếu XK3 đóng 17/12/2026 ⇒ điều kiện chặn của ADR-0010 đã hết (ADR-0017): CI được deploy website và dựng bản phát hành. Vẫn cấm agent
+sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
 ## Chờ chủ dự án
 
@@ -25,9 +25,12 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~13~~ | ~~Posture lệch mốc 8 mục (OneDrive, Edge, EdgeWebView, TsuFiles)~~ - **xong 14/12/2026**: chủ dự án chạy `tsuguard posture --accept-baseline` sau khi agent kiểm chữ ký (7/8 Microsoft hợp lệ, `TsuFiles.exe` chưa ký); posture sạch, 8 mục đã hết | - | - | - |
 | ~~14~~ | ~~PR Dependabot #52/#62 bị xếp MAJOR~~ - **xong 14/12/2026** (chủ dự án yêu cầu PR nâng cấp riêng): **#67** đã gộp (devDeps khay + Cargo.lock khay; gói kéo theo đổi major chỉ ở công cụ test: bcp-47 3, bcp-47-match 3, @oxc-project/types 0.161, r-efi 7), đóng #52/#62 | - | - | - |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
-| 1 | XK3 + P-1 còn lại: xoay bí mật từ thiết bị sạch, khoá ký mới (mở khoá Public, build phát hành, P7) | C | Chặn P7/PW deploy; bí mật cũ trước 29/11 còn trên ổ WSL | Theo phiếu XK3 tsumind-standards, `docs/INCIDENT-RUNBOOK.md` |
-| 2 | Bí mật dạng rõ trên ổ `E:` (kho khoá `.jks` + mật khẩu của quansu, PEM app-la-ban, `.env` trong `~/ubnd-luu-tru/kiosk.zip`) | C (khoá ký) | Lộ khoá ký nếu ổ bị đọc | Phiếu XK ở `quansu-xanuicam`, `app-la-ban` (chi tiết ở hàng đợi dưới) |
-| 3 | Token Cloudflare tầng 0 cho deploy `guard.tsumind.com` (sau XK3, ADR-0010) | C | Website chưa lên mạng | Tạo token CI theo ADR-0003 bộ quy ước |
+| 1 | Khoá ký phát hành: tạo khoá updater của Tsu Guard trên thiết bị sạch, nạp vào Environment phát hành, đưa phần công khai để ghim (`keys::RELEASE`) | C (khoá ký) | Chặn bản phát hành đầu (P7) | `docs/adr/0013-*.md` mục 5-7 |
+| 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
+| 15 | Sau lần cài lại Windows 22/12/2026: thay khoá lịch sử và xem lại mốc tư thế trên máy | C (mốc bảo mật) | Lịch sử quét chưa ghi tiếp | `tsuguard history rekey`, `tsuguard posture` (agent bị lớp kiểm quyền chặn, chủ dự án chạy) |
+| 16 | Dựng lại môi trường máy: Git >= 2.54 và `tsuguard install --git` | C (`sudo`) | - | README, mục cài đặt |
+| 14b | P-1b: đọc lại mã viết trên máy cũ trước lần cài lại 29/11/2026 (ưu tiên `build.rs`, `Cargo.toml`, script) - ADR-0017 mục 3 | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
+| 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
@@ -206,10 +209,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 - [x] Bản WSL phân phối bằng kênh nào? ⇒ **ADR-0011** (02/12/2026, agent theo ủy quyền toàn phần): ELF musl đi kèm gói Windows đã ký,
       `tsuguard.exe wsl install` đặt vào WSL; KHÔNG asset/gói Linux riêng
 
-- [ ] (⇒ "Chờ chủ dự án" #2) **Bí mật dạng rõ trên ổ `E:` (Tsu Guard `audit` 02/12/2026, ổ của máy từng nhiễm)**: kho khoá ký phát hành `.jks` + tệp mật
-      khẩu kho khoá của quansu (phiếu `quansu-xanuicam/logs/handover/20261202-XK1_*`), khoá riêng PEM của app-la-ban (phiếu
-      `app-la-ban/logs/handover/20261202-XK3_*`); `~/ubnd-luu-tru/kiosk.zip` có `.env` không mã hoá (chưa rõ repo sở hữu - chưa có phiếu).
-      Hai phiếu CHƯA commit ở repo đích. Khoá ký: agent không xoay
+- [ ] (⇒ "Chờ chủ dự án" #2) Hai phiếu XK ở `quansu-xanuicam` và `app-la-ban` (02/12/2026) còn mở; chi tiết chỉ ở phiếu trong repo đó.
+      Khoá ký: agent không xoay
 
 - [ ] 👤 (câu (1) và (2) dưới đây đã được phiên điều phối trả lời thay theo ủy quyền của chủ dự án - phiếu TG1: rekey CÓ,
       gỡ một phần ADR-0002. TG1 mục 4: ổ WSL KHÔNG bị xoá khi cài lại ⇒ khoá ký/token trước 29/11 còn nguyên, giai đoạn B CHƯA

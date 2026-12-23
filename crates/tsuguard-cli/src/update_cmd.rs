@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tsuguard_agent::paths;
 use tsuguard_core::update::{
-    self, AppVersion, Channel, Gate, Manifest, RELEASES_URL, apply, is_trusted_page, keys,
+    self, AppVersion, Channel, DOWNLOAD_PAGE, Gate, Manifest, apply, is_trusted_page, keys,
     manifest, release,
 };
 
@@ -324,7 +324,7 @@ fn report(ctx: &Ctx, c: &Cached, error: Option<&str>, json: bool) -> Result<Exit
             let (title, body) = update::lock_text(current, latest);
             println!(
                 "⛔ {title} - {} (chậm {behind} bản)\n   {body}\n   Cập nhật ngay: {}",
-                update::Badge::from_behind(behind).label(update::Lang::Vi),
+                update::Badge::from_behind(behind).label(),
                 ctx.update_hint(&url)
             );
             println!(
@@ -486,7 +486,7 @@ fn install(opts: &InstallOpts) -> Result<ExitCode, String> {
         return out.fail(
             "unsupported",
             "chỉ chạy trên Windows; bản trong WSL cập nhật bằng `tsuguard.exe wsl sync` (ADR-0011)",
-            RELEASES_URL,
+            DOWNLOAD_PAGE,
         );
     }
     if let Some(t) = &opts.tray
@@ -499,7 +499,7 @@ fn install(opts: &InstallOpts) -> Result<ExitCode, String> {
     let floor = ctx.cached(now()).stale.map(|m| m.issued_at);
     let fresh = match ctx.check(floor) {
         Ok(m) => m,
-        Err(e) => return out.fail("network", &e, RELEASES_URL),
+        Err(e) => return out.fail("network", &e, DOWNLOAD_PAGE),
     };
     let Gate::UpdateRequired {
         current,
@@ -517,7 +517,7 @@ fn install(opts: &InstallOpts) -> Result<ExitCode, String> {
     let manual = if is_trusted_page(&url) {
         url.as_str()
     } else {
-        RELEASES_URL
+        DOWNLOAD_PAGE
     };
     let cancel = Arc::new(AtomicBool::new(false));
     if opts.progress_json {
@@ -899,7 +899,7 @@ mod tests {
     #[test]
     fn hop_dong_json_khop_mau_chung() {
         let v = |s: &str| AppVersion::from_semver(s).unwrap_or_else(|| panic!("phiên bản {s}"));
-        let url = "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501".to_string();
+        let url = "https://guard.tsumind.com/".to_string();
         let can = |behind| Gate::UpdateRequired {
             current: v("26.12.101"),
             latest: v("26.12.1501"),
@@ -981,7 +981,7 @@ mod tests {
                 .lines()
                 .map(|l| serde_json::from_str(l).unwrap_or_default())
                 .collect();
-        let url = "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.1501";
+        let url = "https://guard.tsumind.com/";
         let got = vec![
             step_json(apply::Step::Verifying),
             step_json(apply::Step::Downloading {

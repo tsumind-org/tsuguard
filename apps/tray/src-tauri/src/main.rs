@@ -14,7 +14,6 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::revoke;
-use tsuguard_core::update::Lang;
 use update_gate::{GateState, Shared, UpdateRun};
 use zeroize::Zeroize;
 
@@ -123,7 +122,7 @@ async fn mark_false_positive(id: i64) -> Result<Value, String> {
 }
 
 /// URL trang thu hồi của nhà cung cấp: webview chỉ gửi mã, URL lấy từ bảng cố định trong `revoke`. KHÔNG mở gì -
-/// giao diện phải hiện modal xác nhận rồi mới gọi `open_external` (UNG_HO_VA_MO_NGOAI_APP.md mục 3).
+/// giao diện phải hiện modal xác nhận rồi mới gọi `open_external` (MO_NGOAI_APP.md mục 3).
 #[tauri::command]
 fn guide_url(provider: String) -> Result<String, String> {
     revoke::url_for(&provider)
@@ -259,7 +258,7 @@ fn spawn_check(app: &AppHandle, only_if_older: Option<std::time::Duration>) {
         app.state::<Shared>().finish(state.clone());
         apply_tray(&app, &state);
         apply_overlay(&app, &state);
-        let _ = app.emit("update-gate", state.to_json(update_gate::system_lang()));
+        let _ = app.emit("update-gate", state.to_json());
     });
 }
 
@@ -294,8 +293,7 @@ fn apply_tray(app: &AppHandle, state: &GateState) {
     let Some(tray) = app.tray_by_id(TRAY) else {
         return;
     };
-    let lang = update_gate::system_lang();
-    let label = state.badge.map(|b| b.label(lang));
+    let label = state.badge.map(|b| b.label());
     let icon = match state.badge {
         Some(badge) => {
             let scale = app
@@ -334,7 +332,7 @@ fn apply_overlay(app: &AppHandle, state: &GateState) {
     let Some(window) = app.get_webview_window(MAIN) else {
         return;
     };
-    let label = state.badge.map(|b| b.label(update_gate::system_lang()));
+    let label = state.badge.map(|b| b.label());
     let _ = window
         .set_title(&label.map_or_else(|| "Tsu Guard".to_owned(), |l| format!("Tsu Guard - {l}")));
     #[cfg(windows)]
@@ -351,7 +349,7 @@ fn apply_overlay(app: &AppHandle, state: &GateState) {
 fn update_gate(app: AppHandle) -> Value {
     app.state::<Shared>()
         .state()
-        .to_json(update_gate::system_lang())
+        .to_json()
 }
 
 /// "Cập nhật ngay" (APP_INTEGRITY 2.7, DP-0003): CLI tải + kiểm gói (E2), báo tiến trình qua sự kiện `update-progress`.
@@ -423,16 +421,12 @@ async fn export_data(app: AppHandle, password: Option<String>) -> Result<Value, 
 
 fn pick_and_export(app: &AppHandle, password: Option<&str>) -> Result<Value, String> {
     use tauri_plugin_dialog::DialogExt;
-    let lang = update_gate::system_lang();
     let mut dialog = app
         .dialog()
         .file()
-        .set_title(match lang {
-            Lang::Vi => "Chọn nơi lưu dữ liệu Tsu Guard",
-            Lang::En => "Choose where to save Tsu Guard data",
-        })
+        .set_title("Chọn nơi lưu dữ liệu Tsu Guard")
         .add_filter("Tsu Guard (.tsubak)", &["tsubak"])
-        .set_file_name(update_gate::default_export_name(lang));
+        .set_file_name(update_gate::EXPORT_NAME);
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }

@@ -17,13 +17,14 @@ pub use version::AppVersion;
 
 /// Mã sản phẩm trong bản kê và trong `X-Tsu-App`.
 pub const PRODUCT: &str = "tsuguard";
-/// Bản kê chung + chữ ký tách rời (E1). Phục vụ ở tsumind.com (tsudev.com chỉ còn chuyển hướng, mà updater không
-/// theo chuyển hướng cho E1).
-pub const MANIFEST_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json";
-pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json.sig";
-/// Trang Release dự phòng khi bản kê không có `url` dùng được.
-pub const RELEASES_URL: &str = "https://github.com/tsumind-org/tsuguard/releases/latest";
+/// Bản kê chung + chữ ký tách rời (E1). Phục vụ ở tsumind.com; updater không theo chuyển hướng cho E1.
+pub const MANIFEST_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json"; // TMNC-EXCEPTION: đường dẫn máy chủ giữ vĩnh viễn (XD-0062)
+pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions.json.sig"; // TMNC-EXCEPTION: như trên (XD-0062)
+/// Trang tải thủ công cho người dùng (nút "Tải thủ công", dòng CLI in ra). Bề mặt người dùng thấy không dẫn tới GitHub
+/// (PRODUCT_POLICY 3.10, HD-0248): `url` GitHub trong bản kê bị bỏ qua, dùng trang này.
+pub const DOWNLOAD_PAGE: &str = "https://guard.tsumind.com/";
 /// Gốc tải gói (E2): `<gốc>/v<phiên bản>/<tệp>`. GitHub chuyển hướng tới `release-assets.githubusercontent.com`.
+// GHLINK-MAY: updater tải gói đã ký và release.json từ GitHub Releases (E2)
 pub const DOWNLOAD_BASE: &str = "https://github.com/tsumind-org/tsuguard/releases/download";
 /// Miền duy nhất updater được GET, kể cả khi theo chuyển hướng. = `update_hosts` của `network-egress.json` (test giữ
 /// hai nơi trùng nhau).
@@ -126,33 +127,10 @@ impl Badge {
     }
 
     /// Nhãn trợ năng bắt buộc, nguyên văn `APP_INTEGRITY.md` 2.6 (tooltip, mục menu, `aria-label`).
-    pub fn label(self, lang: Lang) -> &'static str {
-        match (self, lang) {
-            (Self::Warning, Lang::Vi) => "Có phiên bản mới - cần cập nhật",
-            (Self::Warning, Lang::En) => "Update available - please update",
-            (Self::Critical, Lang::Vi) => "Đã cũ nhiều phiên bản - cần cập nhật ngay",
-            (Self::Critical, Lang::En) => "Several versions behind - update now",
-        }
-    }
-}
-
-/// Ngôn ngữ của văn bản bắt buộc (APP_INTEGRITY 2.2, 2.6): tiếng Việt khi hệ thống dùng tiếng Việt, còn lại tiếng Anh.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lang {
-    Vi,
-    En,
-}
-
-impl Lang {
-    /// Từ thẻ ngôn ngữ hệ thống (`vi-VN`, `vi_VN.UTF-8`, `en-US`...). Không đọc được ⇒ tiếng Việt (sản phẩm tiếng Việt).
-    pub fn from_tag(tag: Option<&str>) -> Self {
-        match tag
-            .map(str::trim)
-            .filter(|t| !t.is_empty() && *t != "C" && *t != "POSIX")
-        {
-            None => Self::Vi,
-            Some(t) if t.get(..2).is_some_and(|p| p.eq_ignore_ascii_case("vi")) => Self::Vi,
-            Some(_) => Self::En,
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Warning => "Có phiên bản mới - cần cập nhật",
+            Self::Critical => "Đã cũ nhiều phiên bản - cần cập nhật ngay",
         }
     }
 }
@@ -218,7 +196,7 @@ pub fn decide(
     }
     let url = url
         .filter(|u| is_trusted_page(u))
-        .unwrap_or(RELEASES_URL)
+        .unwrap_or(DOWNLOAD_PAGE)
         .to_owned();
     Gate::UpdateRequired {
         current,
@@ -261,8 +239,8 @@ pub fn allowed_when_locked(command: &str, sub: Option<&str>) -> bool {
     }
 }
 
-/// URL được phép mở cho nút "Cập nhật ngay": https, trang Release của chính repo hoặc trang trên tsumind.com. URL lạ
-/// trong bản kê (dù có chữ ký) ⇒ dùng `RELEASES_URL` - không mở URL tuỳ ý.
+/// URL được phép mở cho người dùng: chỉ https trên `tsumind.com` và `guard.tsumind.com`. URL khác trong bản kê (kể cả
+/// GitHub, dù có chữ ký) ⇒ dùng `DOWNLOAD_PAGE` - không mở URL tuỳ ý.
 pub fn is_trusted_page(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
         return false;
@@ -273,12 +251,8 @@ pub fn is_trusted_page(url: &str) -> bool {
     {
         return false;
     }
-    let (host, path) = rest.split_once('/').map_or((rest, ""), |(h, p)| (h, p));
-    match host {
-        "github.com" => path.starts_with("tsumind-org/tsuguard/releases"),
-        "tsumind.com" | "guard.tsumind.com" => true,
-        _ => false,
-    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    matches!(host, "tsumind.com" | "guard.tsumind.com")
 }
 
 /// Miền của một URL https nằm trong `UPDATE_HOSTS`? Dùng cho mọi lần GET và mọi bước chuyển hướng.
@@ -302,33 +276,22 @@ pub struct LockText {
     pub export: &'static str,
 }
 
-/// Văn bản khoá theo ngôn ngữ; `current`/`latest` là chuỗi phiên bản như CLI in ra.
-pub fn lock_text_in(lang: Lang, current: &str, latest: &str) -> LockText {
-    match lang {
-        Lang::Vi => LockText {
-            title: "Cần cập nhật ứng dụng",
-            body: format!(
-                "Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử \
-                 dụng. Vui lòng cập nhật lên phiên bản mới nhất."
-            ),
-            update_now: "Cập nhật ngay",
-            export: "Xuất dữ liệu",
-        },
-        Lang::En => LockText {
-            title: "Update required",
-            body: format!(
-                "Version {latest} is available. To keep you and the system safe, version {current} can no longer be \
-                 used. Please update to the latest version."
-            ),
-            update_now: "Update now",
-            export: "Export data",
-        },
+/// Văn bản khoá (chỉ tiếng Việt, ADR-0021 bộ quy ước); `current`/`latest` là chuỗi phiên bản như CLI in ra.
+pub fn lock_text_of(current: &str, latest: &str) -> LockText {
+    LockText {
+        title: "Cần cập nhật ứng dụng",
+        body: format!(
+            "Đã có phiên bản {latest}. Để bảo vệ an toàn cho bạn và hệ thống, phiên bản {current} không còn được sử \
+             dụng. Vui lòng cập nhật lên phiên bản mới nhất."
+        ),
+        update_now: "Cập nhật ngay",
+        export: "Xuất dữ liệu",
     }
 }
 
-/// Nội dung khoá nguyên văn - tiếng Việt (CLI).
+/// Nội dung khoá nguyên văn cho CLI.
 pub fn lock_text(current: AppVersion, latest: AppVersion) -> (&'static str, String) {
-    let t = lock_text_in(Lang::Vi, &current.to_string(), &latest.to_string());
+    let t = lock_text_of(&current.to_string(), &latest.to_string());
     (t.title, t.body)
 }
 
@@ -362,7 +325,7 @@ mod tests {
         let m = manifest(chan("26.12.0201"));
         let gate = decide(Some(&m), v("26.12.101"), Channel::Github, "windows");
         assert!(
-            matches!(gate, Gate::UpdateRequired { ref url, .. } if url == RELEASES_URL),
+            matches!(gate, Gate::UpdateRequired { ref url, .. } if url == DOWNLOAD_PAGE),
             "{gate:?}"
         );
         assert!(matches!(
@@ -416,9 +379,7 @@ mod tests {
             "windows".into(),
             PlatformEntry {
                 latest: Some("26.12.0301".into()),
-                url: Some(
-                    "https://github.com/tsumind-org/tsuguard/releases/tag/v26.12.0301".into(),
-                ),
+                url: Some("https://guard.tsumind.com/changelog/".into()),
                 paused: false,
                 recent: None,
             },
@@ -426,7 +387,7 @@ mod tests {
         let m = manifest(entry.clone());
         let gate = decide(Some(&m), v("26.12.201"), Channel::Github, "windows");
         assert!(
-            matches!(gate, Gate::UpdateRequired { ref url, .. } if url.ends_with("/tag/v26.12.0301")),
+            matches!(gate, Gate::UpdateRequired { ref url, .. } if url.ends_with("/changelog/")),
             "{gate:?}"
         );
         // Nền tảng paused ⇒ không khoá dù latest kênh mới hơn.
@@ -438,7 +399,7 @@ mod tests {
             decide(Some(&m), v("26.11.101"), Channel::Github, "windows"),
             Gate::Current { latest: None }
         );
-        // Thiếu platforms.windows ⇒ latest kênh; url lạ ⇒ RELEASES_URL.
+        // Thiếu platforms.windows ⇒ latest kênh; url lạ ⇒ DOWNLOAD_PAGE.
         entry.platforms.clear();
         let gate = decide(
             Some(&manifest(entry)),
@@ -447,7 +408,7 @@ mod tests {
             "windows",
         );
         assert!(
-            matches!(gate, Gate::UpdateRequired { ref url, .. } if url == RELEASES_URL),
+            matches!(gate, Gate::UpdateRequired { ref url, .. } if url == DOWNLOAD_PAGE),
             "{gate:?}"
         );
     }
@@ -508,34 +469,26 @@ mod tests {
     }
 
     #[test]
-    fn nhan_tro_nang_nguyen_van_va_ngon_ngu() {
+    fn nhan_tro_nang_nguyen_van() {
+        assert_eq!(Badge::Warning.label(), "Có phiên bản mới - cần cập nhật");
         assert_eq!(
-            Badge::Warning.label(Lang::Vi),
-            "Có phiên bản mới - cần cập nhật"
+            Badge::Critical.label(),
+            "Đã cũ nhiều phiên bản - cần cập nhật ngay"
         );
-        assert_eq!(
-            Badge::Critical.label(Lang::En),
-            "Several versions behind - update now"
-        );
-        assert_eq!(Lang::from_tag(Some("vi-VN")), Lang::Vi);
-        assert_eq!(Lang::from_tag(Some("vi_VN.UTF-8")), Lang::Vi);
-        assert_eq!(Lang::from_tag(Some("en-US")), Lang::En);
-        assert_eq!(Lang::from_tag(Some("C")), Lang::Vi);
-        assert_eq!(Lang::from_tag(None), Lang::Vi);
     }
 
     #[test]
     fn loc_url_va_mien_cap_nhat() {
-        assert!(is_trusted_page(
-            "https://github.com/tsumind-org/tsuguard/releases/latest"
-        ));
+        assert!(is_trusted_page(DOWNLOAD_PAGE));
         assert!(is_trusted_page("https://guard.tsumind.com/tai"));
         for bad in [
-            "http://github.com/tsumind-org/tsuguard/releases",
-            "https://github.com/tsumind-org/khac/releases",
-            "https://github.com.evil.example/tsumind-org/tsuguard/releases",
-            "https://user@github.com/tsumind-org/tsuguard/releases",
-            "https://evil.example/https://github.com/tsumind-org/tsuguard/releases",
+            "http://guard.tsumind.com/",
+            // GHLINK-MAY: ca test chứng minh trang GitHub của hệ KHÔNG được mở (HD-0248)
+            "https://github.com/tsumind-org/tsuguard/releases/latest",
+            "https://guard.tsumind.com.evil.example/",
+            "https://user@guard.tsumind.com/",
+            "https://guard.tsumind.com:8443/",
+            "https://evil.example/https://guard.tsumind.com/",
             "javascript:alert(1)",
         ] {
             assert!(!is_trusted_page(bad), "{bad}");
@@ -659,14 +612,14 @@ mod tests {
         Ok(())
     }
 
-    /// Văn bản khoá phải KHỚP NGUYÊN VĂN bảng APP_INTEGRITY 2.2 của bộ quy ước (đọc tệp `.standards/` lúc test).
+    /// Văn bản khoá phải KHỚP NGUYÊN VĂN cột `vi` bảng APP_INTEGRITY 2.2 của bộ quy ước (đọc tệp `.standards/` lúc test).
     #[test]
     fn van_ban_khoa_khop_nguyen_van_bo_quy_uoc() -> Result<(), Box<dyn std::error::Error>> {
         // Nhúng lúc dựng: `scripts/test-windows.sh` chạy bản dựng chéo trên Windows gốc, không đọc được đường dẫn Linux.
         let doc = include_str!("../../../../.standards/docs/APP_INTEGRITY.md");
         let start = doc.find("### 2.2.").ok_or("thiếu mục 2.2")?;
         let end = doc[start..].find("### 2.3.").ok_or("thiếu mục 2.3")? + start;
-        let row = |label: &str| -> Result<(String, String), String> {
+        let row = |label: &str| -> Result<String, String> {
             let line = doc[start..end]
                 .lines()
                 .map(str::trim)
@@ -674,36 +627,23 @@ mod tests {
                 .ok_or(format!("thiếu dòng {label}"))?;
             let cells: Vec<&str> = line.trim_matches('|').split('|').map(str::trim).collect();
             match cells.as_slice() {
-                [_, vi, en] => Ok(((*vi).to_owned(), (*en).to_owned())),
+                [_, vi, ..] => Ok(vi
+                    .replace("{mới}", "26.12.1501")
+                    .replace("{cũ}", "26.12.0101")),
                 _ => Err(format!("dòng {label} sai khuôn")),
             }
         };
-        let sub = |s: &str| {
-            s.replace("{mới}", "26.12.1501")
-                .replace("{cũ}", "26.12.0101")
-        };
-        let vi = lock_text_in(Lang::Vi, "26.12.0101", "26.12.1501");
-        let en = lock_text_in(Lang::En, "26.12.0101", "26.12.1501");
-        for (label, got_vi, got_en) in [
-            ("Tiêu đề", vi.title.to_owned(), en.title.to_owned()),
-            ("Thân", vi.body.clone(), en.body.clone()),
-            (
-                "Nút chính",
-                vi.update_now.to_owned(),
-                en.update_now.to_owned(),
-            ),
-            ("Nút phụ", vi.export.to_owned(), en.export.to_owned()),
-        ] {
-            let (want_vi, want_en) = row(label)?;
-            assert_eq!(got_vi, sub(&want_vi), "{label} vi");
-            assert_eq!(got_en, sub(&want_en), "{label} en");
-        }
-        // Bản CLI (tiếng Việt) là cùng một văn bản.
-        let (t, b) = lock_text(
+        let t = lock_text_of("26.12.0101", "26.12.1501");
+        assert_eq!(t.title, row("Tiêu đề")?);
+        assert_eq!(t.body, row("Thân")?);
+        assert_eq!(t.update_now, row("Nút chính")?);
+        assert_eq!(t.export, row("Nút phụ")?);
+        // Bản CLI là cùng một văn bản.
+        let (title, body) = lock_text(
             AppVersion::from_manifest("26.12.0101").ok_or("phiên bản")?,
             AppVersion::from_manifest("26.12.1501").ok_or("phiên bản")?,
         );
-        assert_eq!((t, b), (vi.title, vi.body));
+        assert_eq!((title, body), (t.title, t.body));
         Ok(())
     }
 }

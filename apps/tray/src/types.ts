@@ -64,7 +64,7 @@ export interface ActionResult {
   };
 }
 
-/** Văn bản modal khoá NGUYÊN VĂN do phần Rust soạn từ `tsuguard_core::update::lock_text_in` (APP_INTEGRITY 2.2). */
+/** Văn bản modal khoá NGUYÊN VĂN do phần Rust soạn từ `tsuguard_core::update::lock_text_of` (APP_INTEGRITY 2.2). */
 export interface LockText {
   title: string;
   body: string;
@@ -81,7 +81,6 @@ export interface GateState {
   behind: number | null;
   badge: "warning" | "critical" | null;
   label: string | null;
-  lang: "vi" | "en";
   sticky: boolean;
   error: string | null;
   /** Chỉ có khi `gate === "update_required"`. */

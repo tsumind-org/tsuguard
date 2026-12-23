@@ -759,19 +759,21 @@ mod tests {
     #[test]
     fn destinations_unknown_is_public_and_repo_cannot_claim_private() -> Result<(), String> {
         let p = merged(
-            "[[destination]]\npattern = \"github.com/tsumind-org/*\"\nvisibility = \"private\"\n",
-            "[[destination]]\npattern = \"github.com/tsumind-org/open\"\nvisibility = \"public\"\n",
+            "[[destination]]\npattern = \"github.com/to-chuc-vi-du/*\"\nvisibility = \"private\"\n",
+            "[[destination]]\npattern = \"github.com/to-chuc-vi-du/open\"\nvisibility = \"public\"\n",
         )?;
         assert_eq!(
-            p.classify("git@github.com:tsumind-org/x.git").visibility,
+            p.classify("git@github.com:to-chuc-vi-du/x.git").visibility,
             Visibility::Private
         );
         assert_eq!(
-            p.classify("https://github.com/tsumind-org/open").visibility,
+            p.classify("https://github.com/to-chuc-vi-du/open")
+                .visibility,
             Visibility::Public
         );
         assert_eq!(
-            p.classify("https://github.com/tsumind-org/a/b").visibility,
+            p.classify("https://github.com/to-chuc-vi-du/a/b")
+                .visibility,
             Visibility::Unknown
         );
         assert_eq!(Gate::for_push(Visibility::Unknown), Gate::PushPublic);

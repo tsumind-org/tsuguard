@@ -154,23 +154,12 @@ describe("khay Tsu Guard", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("Giới thiệu ⇒ Ủng hộ (nguyên văn) ⇒ modal xác nhận tới tsumind.com, không tự bật", async () => {
-    const api = createMockApi();
-    const open = vi.spyOn(api, "openExternal");
-    const { user } = setup(api);
-    await screen.findAllByRole("button", { name: "Thu hồi tại GitHub (mở trang chính thức)" });
-    expect(screen.queryByText("Ủng hộ tính năng mới")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Giới thiệu" }));
+  it("Giới thiệu: không lời kêu gọi đóng góp, không liên kết ra ngoài (PRODUCT_POLICY 3.7, 3.10)", async () => {
+    const { user } = setup(createMockApi());
+    await user.click(await screen.findByRole("button", { name: "Giới thiệu" }));
     const about = await screen.findByRole("dialog", { name: "Giới thiệu Tsu Guard" });
-    await user.click(within(about).getByRole("button", { name: /Ủng hộ/ }));
-    const support = await screen.findByRole("dialog", { name: "Ủng hộ tính năng mới" });
-    expect(within(support).getByText(/mọi tính năng vẫn miễn phí cho tất cả mọi người/)).toBeInTheDocument();
-    expect(within(support).getByText("Kênh ủng hộ được công bố duy nhất tại tsumind.com.")).toBeInTheDocument();
-    await user.click(within(support).getByRole("button", { name: "Mở trang ủng hộ" }));
-    const confirm = await screen.findByRole("alertdialog", { name: "Mở trang ủng hộ trên tsumind.com?" });
-    expect(open).not.toHaveBeenCalled();
-    await user.click(within(confirm).getByRole("button", { name: "Mở trang ủng hộ" }));
-    expect(open).toHaveBeenCalledWith("https://tsumind.com/ung-ho?app=tsuguard");
+    expect(within(about).getAllByRole("button").map((b) => b.textContent)).toEqual(["×", "Đóng"]);
+    expect(within(about).queryByRole("link")).toBeNull();
   });
 
   it("daemon không chạy ⇒ thông báo rõ, không sập", async () => {

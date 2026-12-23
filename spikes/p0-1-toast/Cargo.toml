@@ -3,7 +3,7 @@ name = "spike-toast"
 version = "0.0.0"
 edition = "2024"
 publish = false
-license = "MIT"
+license = "AGPL-3.0-only"
 description = "Spike P0-1: WSL -> toast Windows, dữ liệu đã che qua stdin JSON (KHÔNG vào workspace chính)"
 
 [workspace]
