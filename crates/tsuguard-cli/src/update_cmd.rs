@@ -1,6 +1,6 @@
 //! `tsuguard update status|check|install` - đường mạng DUY NHẤT của sản phẩm (ADR-0013; ADR-0008 bộ quy ước E1/E2).
 //!
-//! E1: một GET bản kê + một GET chữ ký tới `tsumind.com`, header duy nhất `X-Tsu-App`. E2: GET `release.json(.sig)` và
+//! E1: một GET bản kê + một GET chữ ký tới `tsumind.com`, header duy nhất `X-Tsu-App`. E2: GET mô tả gói `tsuguard_<V>_update-windows-x64.json(.sig)` và
 //! bộ cài từ GitHub Releases (theo chuyển hướng CHỈ tới `UPDATE_HOSTS`), không header nào. Không cookie, không
 //! User-Agent, không định danh máy. Mọi quyết định nằm trong `tsuguard_core::update` (thuần, có test).
 

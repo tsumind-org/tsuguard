@@ -66,7 +66,7 @@ cargo run -q -p tsuguard -- posture     # quét thật (chỉ đọc) + ghi lị
 
 | Lệch ở đâu | Vì sao | Kế hoạch |
 | --- | --- | --- |
-| Chưa có `CHANGELOG.md` | Chưa phát hành | Thêm ở P0b, trước bản đầu tiên |
+| Chưa ký Authenticode | Không có chứng thư ký mã miễn phí | Xét lại khi có bản phát hành đầu |
 
 ### B.5. Việc riêng của repo cần biết trước khi sửa
 

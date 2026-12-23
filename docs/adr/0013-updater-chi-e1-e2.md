@@ -46,10 +46,10 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
       `tsuguard.exe update check --json` (một client mạng duy nhất).
    5. Không có cơ chế chống người dùng: xoá `<dữ liệu>/update/` gỡ được khoá dính trên máy của chính họ - đó là quyền của
       người dùng; Tsu Guard không ẩn tệp, không chống gỡ lỗi, không tự bảo vệ kiểu mã độc (`APP_INTEGRITY` I7).
-5. **E2**: `GET <DOWNLOAD_BASE>/v<latest>/release.json` + `.sig` (JWS EdDSA bằng **khoá phát hành Tsu Guard**, ghim ở
+5. **E2**: `GET <DOWNLOAD_BASE>/v<latest>/tsuguard_<latest>_update-windows-x64.json` + `.sig` (khuôn `APP_INTEGRITY` 2.7.1, đổi 24/12/2026
+   từ `release.json`; `arch` và `asset` cũng nằm trong phần ký) (JWS EdDSA bằng **khoá phát hành Tsu Guard**, ghim ở
    `keys::RELEASE`), phiên bản nằm TRONG phần ký và phải bằng `latest` của bản kê + lớn hơn bản đang chạy; bộ cài tải từng
-   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi mở bộ cài (người dùng thấy và tự cài, không cờ
-   im lặng). `keys::RELEASE` **RỖNG** tới khi khoá được sinh trên máy sạch (P7, sau XK3 - ADR-0010) ⇒ `update install` từ
+   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi chạy bộ cài ngầm (`/S`) sau khi người dùng bấm cập nhật. `keys::RELEASE` **RỖNG** tới khi chủ dự án sinh khoá trên máy sạch (P7, ADR-0017) ⇒ `update install` từ
    chối và chỉ đưa trang tải. Không bao giờ ghim khoá test.
 6. **Phạm vi cổng**: chỉ bản Windows có phiên bản đúng khuôn. Bản tự dựng (`0.1.0`, `cargo install`) và bản trong WSL
    (cập nhật bằng `tsuguard.exe wsl sync`, ADR-0011) ⇒ `NotApplicable`. Kênh `scoop` nhận diện qua đường dẫn
@@ -93,7 +93,7 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 ## 6. Còn lại (PLAN)
 
 - Khay: kiểm khi mở + 6 giờ/lần + modal khoá vi/en nguyên văn (P7).
-- Khoá phát hành sinh trên máy sạch, ghim `keys::RELEASE`, pipeline ký `release.json` (P7, sau XK3).
+- Khoá phát hành sinh trên máy sạch, ghim `keys::RELEASE`, pipeline ký mô tả gói (P7; `.github/workflows/release.yml`, `packaging/mo_ta_goi.py`).
 - Đo bằng proxy + chế độ máy bay trên Windows (mục PE kế tiếp).
 
 ## 7. Chủ dự án

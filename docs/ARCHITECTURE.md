@@ -212,7 +212,7 @@ Khoá DPAPI không gắn đường dẫn (entropy cố định) ⇒ blob chép s
   hành để không mất lịch sử pháp y).
 - Cập nhật một chạm (`APP_INTEGRITY.md` 2.7, xong ở Phase DP-0003): "Cập nhật ngay" trong modal khoá ⇒ khay chạy
   `tsuguard update install --progress-json --tray <khay>` (CLI vẫn là client mạng duy nhất) ⇒ lõi `tsuguard_core::update::apply`:
-  `release.json` ký bằng khoá phát hành ghim + phiên bản = `latest` và > bản đang chạy ⇒ tải vào `Cache\update\<bản>` với tiến trình
+  mô tả gói `tsuguard_<V>_update-windows-x64.json` ký bằng khoá phát hành ghim + phiên bản = `latest` và > bản đang chạy ⇒ tải vào `Cache\update\<bản>` với tiến trình
   (sự kiện JSON mỗi dòng, mẫu `testdata/hop-dong/update-install-events.jsonl`) + Huỷ (`cancel` qua stdin, xoá tệp tạm) ⇒ cỡ + SHA-256 ⇒
   CLI chép chính nó thành `tsuguard-update-helper.exe` trong thư mục tải và chạy `update finish` (tệp đang chạy trong thư mục chương
   trình không ghi đè được), báo `handoff`; khay thoát ⇒ ống stdin đóng ⇒ helper kiểm lại SHA-256, chạy bộ cài NSIS `/S` (theo người

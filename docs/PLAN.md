@@ -903,7 +903,7 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
 - [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
-- [ ] CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
+- [~] (24/12/2026: job `elf-wsl` của `release.yml` đã viết, chưa chạy lần nào) CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
       (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [x] `wsl install|sync` kiểm `uname -m` từng bản WSL: khác `x86_64` (máy Windows 11 ARM, distro `aarch64`) ⇒ bỏ qua bản đó, báo rõ "chưa hỗ trợ
       aarch64" thay vì `Exec format error` (đánh đổi một target x64, ADR-0009 2.2.1 bộ quy ước - `docs/vi/PHAT-TRIEN.md` mục 1)
@@ -912,22 +912,22 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 - [ ] Cập nhật một chạm với gói thật (Phase DP-0003 ⇒ P7): `bundle` NSIS `installMode: "currentUser"`, tệp khay `tsuguard-tray.exe`
       (`update_cmd::TRAY_STEM`), bộ cài `/S` chờ/thoát khay đang chạy; kiểm tay trên Windows thật: không UAC, không cửa sổ bộ cài, khay
       mở lại đúng cửa sổ, `--update-failed` khi bộ cài lỗi, gỡ không xoá dữ liệu; kênh Scoop `scoop update` ngầm
-- [ ] Khớp khuôn **mô tả gói có chữ ký** `APP_INTEGRITY.md` 2.7.1 (v2.3.0, bộ quy ước 13.24.0) trước bản đầu: `release.json` (ADR-0013)
+- [x] (24/12/2026: `update/release.rs`, `packaging/mo_ta_goi.py`, ADR-0013) Khớp khuôn **mô tả gói có chữ ký** `APP_INTEGRITY.md` 2.7.1 (v2.3.0, bộ quy ước 13.24.0) trước bản đầu: `release.json` (ADR-0013)
       đã đủ thực chất (khoá riêng sản phẩm, `version == latest`, cỡ + SHA-256, khoá rỗng ⇒ fail closed, test (f) =
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [ ] Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
-- [ ] Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
+- [~] (24/12/2026: `packaging/giay_phep_ben_thu_ba.py` + `tauri.release.conf.json`, kiểm ở lần dựng đầu) Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
-      pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
+      pipeline ký mô tả gói; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
-- [ ] (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
+- [x] (xong ở Phase PK) (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
       (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)
 - [⏸] macOS, APT/RPM, Homebrew: **tạm dừng theo ADR-0009** (phiếu UT1) - chờ chủ dự án ấn định ngày, không tự chọn (PLAN mục 8.1 giữ làm tư liệu)
-- [ ] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (AGENTS.md B.4), website: Phase PW
+- [x] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (24/12/2026); website: Phase PW
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.

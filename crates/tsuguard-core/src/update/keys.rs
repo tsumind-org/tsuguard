@@ -21,8 +21,8 @@ pub const VERSIONS: &[PinnedKey] = &[(
     ],
 )];
 
-/// Khoá ký gói phát hành của Tsu Guard (`release.json.sig`, ADR-0013 mục 5). RỖNG tới khi chủ dự án sinh khoá trên máy
-/// sạch (P7; việc của chủ dự án, ADR-0017). Rỗng ⇒ `update install` từ chối tải gói.
+/// Khoá ký gói phát hành của Tsu Guard (`tsuguard_<V>_update-windows-x64.json.sig`, ADR-0013 mục 5). RỖNG tới khi chủ dự
+/// án sinh khoá trên máy sạch (P7, ADR-0017). Rỗng ⇒ `update install` từ chối tải gói.
 pub const RELEASE: &[PinnedKey] = &[];
 
 /// Khoá ứng với `kid`, nếu được ghim.
@@ -38,13 +38,21 @@ mod tests {
 
     const JWKS: &str = include_str!("../../../../data/versions/jwks.json");
 
+    /// Khoá phát hành công khai (`packaging/mo_ta_goi.py` từ chối ký khi khoá riêng không ứng với tệp này).
+    const UPDATER_JWKS: &str = include_str!("../../../../data/updater/jwks.json");
+
     #[test]
     fn khoa_ghim_trung_jwks_da_cong_bo() -> Result<(), String> {
-        let jwks: serde_json::Value = serde_json::from_str(JWKS).map_err(|e| e.to_string())?;
+        same_keys(JWKS, VERSIONS)?;
+        same_keys(UPDATER_JWKS, RELEASE)
+    }
+
+    fn same_keys(jwks: &str, pinned: &[PinnedKey]) -> Result<(), String> {
+        let jwks: serde_json::Value = serde_json::from_str(jwks).map_err(|e| e.to_string())?;
         let keys = jwks["keys"].as_array().ok_or("thiếu keys")?;
         assert_eq!(
             keys.len(),
-            VERSIONS.len(),
+            pinned.len(),
             "mọi khoá đã công bố đều được ghim"
         );
         for jwk in keys {
@@ -56,7 +64,7 @@ mod tests {
                 .decode(jwk["x"].as_str().ok_or("thiếu x")?)
                 .map_err(|e| e.to_string())?;
             assert_eq!(
-                find(VERSIONS, kid).map(|k| k.as_slice()),
+                find(pinned, kid).map(|k| k.as_slice()),
                 Some(x.as_slice()),
                 "khoá `{kid}` lệch JWKS"
             );

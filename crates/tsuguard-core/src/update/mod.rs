@@ -24,7 +24,7 @@ pub const SIGNATURE_URL: &str = "https://tsumind.com/.well-known/tsudev/versions
 /// (PRODUCT_POLICY 3.10, HD-0248): `url` GitHub trong bản kê bị bỏ qua, dùng trang này.
 pub const DOWNLOAD_PAGE: &str = "https://guard.tsumind.com/";
 /// Gốc tải gói (E2): `<gốc>/v<phiên bản>/<tệp>`. GitHub chuyển hướng tới `release-assets.githubusercontent.com`.
-// GHLINK-MAY: updater tải gói đã ký và release.json từ GitHub Releases (E2)
+// GHLINK-MAY: updater tải gói đã ký và mô tả gói từ GitHub Releases (E2)
 pub const DOWNLOAD_BASE: &str = "https://github.com/tsumind-org/tsuguard/releases/download";
 /// Miền duy nhất updater được GET, kể cả khi theo chuyển hướng. = `update_hosts` của `network-egress.json` (test giữ
 /// hai nơi trùng nhau).
