@@ -25,16 +25,18 @@ jobs:
     name: Fuzz ngắn (60 giây mỗi target)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      RUST_NIGHTLY: nightly-2026-12-22
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: nightly
+          toolchain: nightly-2026-12-22
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: { workspaces: fuzz }
       - run: cargo install cargo-fuzz --version 0.13.2 --locked
-      - run: cargo +nightly fuzz build -O
+      - run: cargo "+$RUST_NIGHTLY" fuzz build -O
       # Bốn target một lượt: runner có 4 nhân, mỗi target được dùng tới 2 GB.
       - run: TARGETS="scan_bytes rules_toml parse_patch ipc_request" fuzz/run.sh 60
       - run: TARGETS="history_line repo_config key_header archive_list" fuzz/run.sh 60

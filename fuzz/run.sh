@@ -8,7 +8,7 @@ T=${1:-3600}
 TARGETS=${TARGETS:-"scan_bytes rules_toml parse_patch ipc_request history_line repo_config key_header archive_list tsubak_open tsubak_inner tsubak_payload"}
 mkdir -p logs
 for t in $TARGETS; do
-  cargo +nightly fuzz run -O "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \
+  cargo "+${RUST_NIGHTLY:-nightly}" fuzz run -O "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \
     > "logs/$t.log" 2>&1 &
 done
 wait
