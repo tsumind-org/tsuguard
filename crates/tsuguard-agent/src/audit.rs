@@ -243,11 +243,7 @@ fn walk_home(opts: &AuditOptions, report: &mut AuditReport) {
         }
         let path = entry.path();
         let name = entry.file_name().to_string_lossy();
-        if entry.depth() > 0
-            && entry
-                .metadata()
-                .is_ok_and(|m| tsuguard_core::cloud::is_cloud_only(&m))
-        {
+        if entry.depth() > 0 && tsuguard_core::cloud::entry_is_cloud_only(&entry) {
             report.cloud_only.push(path.display().to_string());
             if entry.file_type().is_dir() {
                 walker.skip_current_dir();

@@ -280,11 +280,7 @@ pub fn scan_mounts(
                 ));
                 break;
             }
-            if entry.depth() > 0
-                && entry
-                    .metadata()
-                    .is_ok_and(|m| tsuguard_core::cloud::is_cloud_only(&m))
-            {
+            if entry.depth() > 0 && tsuguard_core::cloud::entry_is_cloud_only(&entry) {
                 cloud_only.push(entry.path().display().to_string());
                 if entry.file_type().is_dir() {
                     walker.skip_current_dir();

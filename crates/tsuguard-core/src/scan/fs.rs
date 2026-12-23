@@ -57,7 +57,7 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
                 return true;
             }
             let rel = rel_string(e.path().strip_prefix(root).unwrap_or(e.path()));
-            if e.metadata().is_ok_and(|m| crate::cloud::is_cloud_only(&m)) {
+            if crate::cloud::entry_is_cloud_only(e) {
                 cloud_only.push(rel);
                 return false;
             }
