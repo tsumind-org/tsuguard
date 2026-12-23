@@ -104,8 +104,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       03/12/2026 (nhóm A ADR-0014 2.5): daemon `active`, posture 0 IOC, 0 phát hiện mới
 - [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
       scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
-- [~] **Phase PW** (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
-      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
+- [x] **Phase PW** - xong 24/12/2026: `guard.tsumind.com` lên mạng, LCP 1,5 s, phiếu `WEB-0048`. Ghi chép cũ (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
+      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Lúc đó còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
       tầng 0), đo LCP trên bản thật, phiếu `WEB` khi ra mắt, lớp bản sắc `guard` (phiếu `20261203-KN8`).
 - [~] Phiếu **HD4R** (huy hiệu chi phí 0): mục 1-3 xong 03/12/2026 (PR #18); mục 5 sync `13.5.0` khi phát hành
 - [~] Phiếu **FM1** (phông mã + lớp `guard`): mục 3-4 đã đạt; mục 1-2 khi bộ quy ước **13.6.0** phát hành (PR #212) ⇒ sync,
@@ -263,8 +263,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - 24/12/2026 - **Đã gộp #85, #86, #87, #88, #89** (đồng bộ 13.128.0; Phase TM: AGPL, gỡ GitHub/ủng hộ, chỉ tiếng Việt; walkdir 3.1.1 +
   rusqlite 0.44; P7: mô tả gói 2.7.1 + `release.yml`; công cụ website). CI nay chạy cả test khay và cài/gỡ ngầm bộ cài thử trên Windows.
-  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. Việc agent còn làm được: đo lại `scripts/do-mang.sh linux` khi máy rảnh (Phase PE). Phần còn lại của PLAN chờ hàng 1, 3, 14b, 15, 16 và ảnh Windows PB7 (👤 màn hình),
-  đo chế độ máy bay PE (👤). **Bước tiếp**: có secret Cloudflare ⇒ chạy "Website deploy", đo LCP, gửi phiếu `WEB`; có khoá updater ⇒ ghim
+  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. `scripts/do-mang.sh linux` đo lại 24/12/2026: 0 gói IP, ĐẠT. Phần còn lại của PLAN chờ hàng 1 và phần ảnh Windows PB7 cần chụp màn hình (👤 màn hình),
+  đo chế độ máy bay PE (👤). **Bước tiếp**: có khoá updater ⇒ ghim
   `data/updater/jwks.json` + `keys::RELEASE`, đặt phiên bản, đẩy thẻ. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
 
 - 14/12/2026 (khuya) - **Rà 20 phiếu cũ** trong `logs/handover/`: ĐÓNG 10 (AV1 ⇒ mục P7, QR1, UI2 - đo CLS 0-0,042, 02, GH1, 06,

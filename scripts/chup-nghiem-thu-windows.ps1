@@ -1,6 +1,7 @@
 ﻿# Nghiệm thu PB7 trên Windows thật (BRAND_ASSETS 15.2 điểm 5): chạy bộ cài, chụp TỪNG TRANG bằng PrintWindow (chỉ cửa sổ của
 # tiến trình đó, không chụp màn hình), kiểm lối tắt + mục gỡ + thông tin tệp, chụp cửa sổ khay, rồi gỡ và kiểm sạch.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\chup-nghiem-thu-windows.ps1 -BoCai <setup.exe> -Ra <thư mục>
+# Lỗi giữa chừng có thể để lại bản thử đã cài: gỡ bằng "Cài đặt > Ứng dụng" rồi chạy lại. Ảnh trùng tên trong -Ra bị ghi đè.
 # Từ chối chạy khi máy đã cài Tsu Guard (không đụng bản đang dùng). Khay mở với bản WSL không tồn tại ⇒ ảnh không có dữ liệu thật.
 param(
   [Parameter(Mandatory)][string]$BoCai,
@@ -123,4 +124,6 @@ Di-Het $g 'go-cai'
 # Với `_?=` trình gỡ không xoá được chính nó: chỉ dọn đúng tệp đó khi thư mục không còn gì khác.
 $con = @(Get-ChildItem $goc -Recurse -File -ErrorAction SilentlyContinue)
 if ($con.Count -eq 1 -and $con[0].Name -eq 'uninstall.exe') { Remove-Item $con[0].FullName; Remove-Item $goc }
-"SAU KHI GỠ: thư mục=$(Test-Path $goc) khoá=$(Test-Path $khoaGo) lối tắt=$(@(Get-ChildItem $menu -Recurse -Filter "*$ten*.lnk").Count)"
+foreach ($n in "$env:LOCALAPPDATA\com.tsumind.tsuguard", "$env:LOCALAPPDATA\TsuMIND\TsuGuard", 'HKCU:\Software\TsuMIND\Tsu Guard') {
+  if (Test-Path $n) { "CÒN GIỮ (không chọn Xóa dữ liệu ứng dụng): $n" } }
+"SAU KHI GỠ: thư mục=$(Test-Path $goc) khoá=$(Test-Path $khoaGo) lối tắt=$(@(Get-ChildItem $menu, ([Environment]::GetFolderPath('Desktop')) -Recurse -Filter "*$ten*.lnk").Count)"

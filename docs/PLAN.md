@@ -649,7 +649,8 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
       axe WCAG 2.2 AA 6 trang × sáng/tối 0 lỗi; bộ chọn giao diện 0 lỗi; JS 9,4 KB ≤ 170 KB; cổng `check-dist` chặn JS gọi mạng;
       không theo dõi. LCP 1,5 s trên bản thật (Lighthouse 13.9.1 di động, 24/12/2026: hiệu năng 99, a11y 100)
 - [x] Deploy (Workers Static Assets): `https://guard.tsumind.com` lên mạng 24/12/2026 qua `.github/workflows/website-deploy.yml` (Environment `production`);
-      6 trang 200, CSP/HSTS đúng, `quet-lien-ket-web.py` 0 vi phạm; đã gửi phiếu `WEB-0048` cho website chính
+      lần đầu (run 51444153276) trang lên nhưng bước kiểm đỏ vì `/terms` chưa lan kịp, kiểm lại tay: 6 trang 200, CSP/HSTS
+      đúng, `quet-lien-ket-web.py` 0 vi phạm; đã thêm thử lại vào bước kiểm; đã gửi phiếu `WEB-0048` cho website chính
 - [x] CI: job `website` (npm ci, audit, build + `check-dist`, axe, giao diện)
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
@@ -875,8 +876,9 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       là lượt chụp đạt lúc 20:49 14/12/2026 trên Edge thật
 - [~] Windows, phần làm được không cần chụp màn hình: 24/12/2026 trên Windows 11 thật, 100% DPI, bộ cài thử không ký từ CI của PR #92,
       `scripts/chup-nghiem-thu-windows.ps1` ⇒ `docs/anh-nghiem-thu/windows/`: 5 trang bộ cài, 2 trang gỡ, cửa sổ khay Tối; lối tắt Start menu
-      (thư mục TsuMIND, AppID `com.tsumind.tsuguard`) và Desktop; mục gỡ đúng tên, nhà phát hành; thông tin tệp `.exe`; gỡ xong không còn
-      tệp, khoá, lối tắt. Bắt được và đã sửa: trình gỡ dùng biểu tượng mặc định của NSIS, thông báo lỗi khay lọt lỗi phân tích JSON
+      (thư mục TsuMIND, AppID `com.tsumind.tsuguard`) và Desktop; mục gỡ đúng tên, nhà phát hành; thông tin tệp `.exe`; gỡ xong không
+      còn thư mục cài, mục gỡ, lối tắt; dữ liệu ứng dụng và khoá `HKCU\Software\TsuMIND\Tsu Guard` được giữ vì không chọn "Xóa dữ liệu
+      ứng dụng" (đúng thiết kế Tauri). Bắt được và đã sửa: trình gỡ dùng biểu tượng mặc định của NSIS, thông báo lỗi khay lọt lỗi phân tích JSON
 - [ ] Windows, phần cần chủ dự án thao tác trên màn hình: thanh tác vụ + Alt+Tab, biểu tượng khay Sáng/Tối ở 100/150/200% DPI, toast, "Cài
       đặt ⇒ Ứng dụng", Explorer (thuộc tính ⇒ Chi tiết), cửa sổ khay chế độ Sáng
 - [ ] Đóng các phiếu HD-0072/0084/0105/0126/0141/0162/0184 (điền mục 7 "Kết quả" từng phiếu)

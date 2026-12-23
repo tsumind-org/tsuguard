@@ -74,7 +74,13 @@ mod wsl {
 fn ask(request: Request) -> Result<Value, String> {
     let reply = transport(&request).map_err(|e| {
         #[cfg(windows)]
-        let cach = "Cài phần chạy trong WSL bằng `tsuguard wsl install`, rồi bấm Thử lại";
+        let cach = {
+            // Bộ cài không thêm PATH ⇒ chỉ đường dẫn đầy đủ của CLI nằm cạnh khay, dán được vào PowerShell.
+            let cli = std::env::current_exe()
+                .map(|p| p.with_file_name("tsuguard.exe").display().to_string())
+                .unwrap_or_else(|_| "tsuguard.exe".into());
+            format!("Mở PowerShell, chạy `& \"{cli}\" wsl install`, rồi bấm Thử lại")
+        };
         #[cfg(not(windows))]
         let cach = "Chạy `tsuguard daemon` hoặc `systemctl --user start tsuguard`";
         format!("Không kết nối được daemon Tsu Guard ({e}). {cach}.")
