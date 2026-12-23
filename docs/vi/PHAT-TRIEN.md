@@ -16,7 +16,7 @@
 
 ## 2. Vòng lặp nhanh (Debug, tiến trình x64)
 
-Mã nằm trong WSL (`~/projects/tsuguard`); bản Windows dựng chéo từ WSL bằng `cargo-xwin` (ghim `0.24.2`), không dựng trên ổ NTFS.
+Mã nằm trong WSL (`~/projects/tsumind-org/tsuguard`); bản Windows dựng chéo từ WSL bằng `cargo-xwin` (ghim `0.24.2`), không dựng trên ổ NTFS.
 
 | Việc | Lệnh |
 | --- | --- |
