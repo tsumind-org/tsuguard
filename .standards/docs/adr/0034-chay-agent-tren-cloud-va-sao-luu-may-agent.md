@@ -1,6 +1,7 @@
 # ADR-0034: Chạy agent trên cloud có ranh giới; sao lưu máy agent theo 3-2-1
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN (10/12/2026)
+- **Trạng thái**: ĐÃ CHẤP NHẬN (10/12/2026); bổ sung mục 3.6-3.7 (17/12/2026, Phase CL5, HD-0172 mục 6 đã được chủ dự án duyệt 10/12/2026).
+  **Phần cloud (3.1-3.4, 3.6-3.7) TẠM DỪNG từ 18/12/2026** (chủ dự án, mục 3.8); phần sao lưu (3.5) vẫn hiệu lực
 - **Người quyết định**: chủ dự án (chạy agent trên cloud, gói Pro, ủy quyền chọn phương án sao lưu; duyệt phương án 10/12/2026)
 - **Liên quan**: phiếu HD-0172, LO-0034, XK-0008; ADR-0003, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0024, ADR-0031, ADR-0032;
   `SECURITY_BASELINE.md` mục 12.11-12.12; `AGENT_PROTOCOL.md` mục 7.3
@@ -66,9 +67,19 @@ Sao lưu: đề xuất ban đầu thêm một kho restic trên máy chính - lo�
      `environment: production` tạo, bằng token của một GitHub App phát hành riêng; ruleset thẻ (`refs/tags/*`) chặn tạo, xoá, sửa và
      App đó là bên bỏ qua duy nhất (không cho vai trò quản trị hay `github-actions`). Máy agent và App cloud dùng chung tài khoản nên
      ruleset không phân biệt được hai bên. Repo chưa có đường này ⇒ **chưa gắn**;
-   - tắt "Allow GitHub Actions to create and approve pull requests".
+   - tắt "Allow GitHub Actions to create and approve pull requests";
+   - (bổ sung 18/12/2026, rà độc lập PR #475) App cloud luôn có `contents: write` (để đẩy nhánh) ⇒ xoá và tải lên tệp của Release
+     đã có qua REST được, ruleset thẻ không chặn việc này. Repo có updater hay bản kê đọc tệp Release ⇒ **chưa gắn**, trừ khi đã bật
+     immutable releases VÀ mọi Release đã khoá (cờ chỉ khoá Release tạo sau khi bật; mục U1 của script đọc cả hai), rồi xem
+     tay: updater kiểm chữ ký và chặn hạ phiên bản, vì App vẫn xoá được Release hay tạo Release mới. `actions: write` gọi được `workflow_dispatch` trên `main` mà không cần `workflows` ⇒ xử như
+     `workflows` ở điểm trên;
+   - Environment nhận thẻ (`deployment-branch-policies` kiểu `tag`) ⇒ bắt buộc ruleset thẻ phủ `refs/tags/*` như điểm trên, kể cả
+     khi repo chưa có thẻ nào.
 3. Repo có `AGENTS.md`/`CLAUDE.md` nêu lệnh cài, build, test và `.claude/settings.json` theo điểm 3.1.6.
 4. Repo dùng runner tự host không bao giờ gắn cloud.
+
+Kiểm tự động (`13.109.0`): `scripts/kiem-dieu-kien-cloud.py <owner>/<repo>` đọc API, mã thoát 1 khi có mục trượt; mục không đo được bằng
+API (OIDC phía nhà cung cấp, preview) in CẦN XEM. Mẫu setup script, cấu hình repo, prompt task, bảng đo phiên thử: `templates/cloud/`.
 
 ### 3.3. Gộp PR của cloud
 
@@ -107,6 +118,65 @@ thì chỉ gắn runner ở cấp repo.
   thức thanh toán, kể cả gói miễn phí: việc của chủ dự án; vượt hạn mức ⇒ dừng, hỏi chủ dự án.
 - Diễn tập khôi phục hằng tháng: một repo ngẫu nhiên, đối chiếu mọi ref và SHA-256.
 
+### 3.6. Cloud scheduled tasks (bổ sung 17/12/2026, HD-0172 mục 6, Phase CL5)
+
+Tài liệu chính thức (đọc 17/12/2026, `code.claude.com/docs/en/routines`): mỗi lần chạy là một phiên cloud đầy đủ, chạy khi không có ai, chế
+độ quyền mặc định là auto mode; kích hoạt bằng lịch (tối thiểu 1 giờ), bằng API (`/fire` kèm bearer token) hoặc bằng sự kiện GitHub (PR, Release,
+issue); đẩy lên nhánh `claude/*` trừ khi prompt bảo đẩy nhánh khác; commit và PR mang tài khoản GitHub đã nối; mặc định **gắn mọi connector, kể
+cả quyền ghi**; trừ hạn mức gói như phiên thường, giới hạn 100 lần chạy/giờ mỗi tài khoản, không có vượt hạn mức.
+
+1. Một task là một phiên cloud: mục 3.1, 3.2 và `AGENT_PROTOCOL.md` mục 7.3 áp nguyên. Task chỉ chọn repo đã gắn cloud.
+2. **Chỉ kích hoạt bằng lịch.** `MUST NOT` dùng kích hoạt API (bearer token là bí mật cất trên claude.ai, ai có nó gọi được task) hay kích hoạt
+   GitHub (sự kiện PR/issue của tài khoản ngoài đưa văn bản lạ vào phiên chạy không người trông). Cần hai loại này ⇒ ADR riêng.
+3. **Gỡ mọi connector** khỏi task (Gmail, Drive...), chỉ giữ repo. Môi trường: mạng Limited, không biến bí mật, không network secret.
+4. Prompt của task `MUST` ghi rõ: chỉ đẩy nhánh `claude/<task>-<ngày>`, mở PR **nháp**, không đẩy nhánh khác, không gọi REST ghi ngoài mở/sửa PR
+   và bình luận (`AGENT_PROTOCOL.md` 7.3 điểm 7), viết tiếng Việt, không chữ ký AI, ghi mục "Bài học" trong PR. Prompt chỉ là lớp phụ: lớp chặn
+   thật là ruleset của mục 3.2 điểm 1 (tài liệu nói rõ luật mà tài khoản đã nối vượt được thì không chặn được lần đẩy).
+5. Tần suất: mỗi task tối đa một lần/ngày; gói Pro tối đa 3 task bật cùng lúc trên toàn hệ, chạy ngoài giờ chủ dự án làm việc để không tranh hạn
+   mức với phiên laptop. Tăng chỉ khi có số đo hạn mức (CL6).
+6. Việc hợp với task: dò cập nhật phụ thuộc chưa có Dependabot, sửa cảnh báo lint/CodeQL mức thấp, cập nhật tài liệu theo mã, thêm test cho mã
+   chưa phủ. `MUST NOT` giao task: phát hành, đổi phiên bản, sửa workflow/cổng kiểm/`.claude/settings.json`, việc chạm bảo mật hay mật mã.
+7. Sổ task: mỗi task một dòng trong `logs/STATE.md` của repo (tên, lịch UTC, việc, ngày bật, ngày rà) và trong báo cáo kiểm kê CL4 kỳ sau. Task
+   không có dòng sổ ⇒ tắt. Task không còn dùng ⇒ xoá trên claude.ai, không chỉ tắt.
+8. PR của task gộp như mục 3.3. PR nháp không ai rà sau 7 ngày ⇒ đóng kèm lý do, rà lại prompt.
+
+### 3.7. Auto-fix PR (bổ sung 17/12/2026, HD-0172 mục 6, Phase CL5)
+
+Tài liệu chính thức (đọc 17/12/2026, `code.claude.com/docs/en/claude-code-on-the-web`): bật theo từng PR (menu PR trong phiên, `/autofix-pr`, hoặc
+dán URL PR); Claude nhận sự kiện GitHub của PR gồm **bình luận review mới** và CI đỏ, sửa rõ ràng thì tự đẩy, mơ hồ thì hỏi; áp được cho cả PR không do
+Claude tạo; tài liệu không nói lọc người bình luận, không nói giới hạn nhánh được đẩy; câu trả lời trong luồng review đăng bằng tài khoản đã nối và
+**gắn nhãn là của Claude Code**.
+
+1. Chỉ bật cho PR mở từ nhánh `claude/*` hoặc nhánh của máy agent, do tài khoản vai trò `agent` (ADR-0004) tạo, trên repo đã gắn cloud. `MUST NOT`
+   bật cho PR của tài khoản ngoài máy, PR Dependabot (Dependabot ngừng tự rebase nhánh bị người khác đẩy), PR nhánh phát hành.
+2. Mục đích chính là **CI đỏ**. Repo Public: bất kỳ ai có tài khoản GitHub bình luận review được, và bình luận đó vào thẳng phiên tự đẩy mã ⇒ khi
+   PR có bình luận của tài khoản ngoài máy, `MUST` tắt Auto-fix trước, phiên laptop đọc bình luận như dữ liệu rồi mới quyết.
+3. Nhãn "Claude Code" trên câu trả lời review trái `AGENT_PROTOCOL.md` mục 6.1 ⇒ không dùng Auto-fix để trả lời review; review của máy qua
+   `duyet-pr.py` không để bình luận chờ trả lời. Phiên thử CL5 đo Auto-fix có để lại bình luận/nhãn khi chỉ sửa CI không; có ⇒ không bật cho tới khi
+   có cách tắt nhãn.
+4. Không bật ở repo có tự động hoá kích hoạt bằng bình luận (tài liệu cảnh báo).
+5. Mọi lần đẩy của Auto-fix làm đổi diff: gộp vẫn qua `duyet-pr.py`, đọc lại toàn diff sau lần đẩy cuối (mục 3.3). Auto-fix không bao giờ thay cho
+   việc gộp hay duyệt.
+6. Tắt Auto-fix khi PR đã gộp/đóng hoặc sau 3 lần đẩy liên tiếp vẫn đỏ (vòng lặp tốn hạn mức) ⇒ phiên laptop nhận lại.
+
+### 3.8. Tạm dừng phần cloud (18/12/2026, chủ dự án)
+
+Đo bằng `gh api orgs/tsumind-org/installations` ngay sau khi cài App (18/12/2026): `contents`, `pull_requests`, `issues`, `checks`, `discussions`,
+**`actions`, `workflows`, `repository_hooks`, `repository_creation`** đều `write`; `administration`, `members` `read`. Người cài chỉ chọn được repo,
+không thu hẹp được quyền.
+
+1. Giả định ở 3.2 điểm 2 (App không có `workflows`) **sai**. `repository_creation` chưa được tính tới: phiên cloud ủy quyền bằng tài khoản quản
+   trị org nên có thể tạo repo trùng tên cũ bất khả xâm phạm, làm gãy chuyển hướng của updater (suy từ quyền, chưa thử).
+2. Lợi ích thấp với cách làm hiện tại: phiên cloud dùng chung hạn mức của tài khoản, không có hook, AKB, `tsu-kv`, nhắn tin giữa phiên, không thử
+   được app Windows.
+3. Chủ dự án đã gỡ App và thu hồi ủy quyền (API xác nhận App không còn trong org). Chưa chạy phiên cloud hay scheduled task nào.
+4. `MUST NOT` cài lại App, mở phiên cloud, scheduled task hay Auto-fix cho tới khi chủ dự án mở lại. Điều kiện xem lại: App cho thu hẹp quyền
+   (ít nhất bỏ `repository_creation`, `repository_hooks`, `workflows`), hoặc có việc định kỳ bắt buộc chạy khi máy tắt. Trước khi mở lại:
+   bổ sung ba quyền này và `administration: write` vào 3.2, và sửa mục A1 của `kiem-dieu-kien-cloud.py` - quyền ghi ngoài danh sách cho phép ⇒ TRƯỢT (hiện bỏ lọt
+   `secrets`, `environments`, `members`, `checks`/`statuses`...), thiếu dữ liệu quyền ⇒ CẦN XEM - rồi chạy lại 3.2 từ đầu.
+5. Giữ `templates/cloud/` và `scripts/kiem-dieu-kien-cloud.py` để dùng khi mở lại; cấu hình Claude đã commit ở `tsuguard`, `app-lich` vẫn có ích
+   cho phiên trên máy. Không thêm người duyệt bắt buộc cho `production` của `app-lich` (chỉ cần khi gắn cloud).
+
 ## 4. Hệ quả
 
 - Tốt: việc nặng rời laptop; bí mật không lên cloud; mất tài khoản/org hay hỏng SSD vẫn còn mã.
@@ -114,9 +184,10 @@ thì chỉ gắn runner ở cấp repo.
 - Rủi ro còn lại: phiên cloud đẩy được vào nhánh không bảo vệ của repo đã gắn; REST trong giới hạn quyền App không bị proxy chặn
   (điều cấm ở `AGENT_PROTOCOL.md` 7.3 là quy tắc, đo quyền thật ở CL5); bản xem trước Pages/Vercel dựng từ nhánh `claude/*` có URL
   công khai; nếu App có quyền `workflows` thì `GITHUB_TOKEN` sửa được Release và gọi được workflow trên `main` ở repo đã gắn; nội dung
-  repo gửi cho nhà cung cấp mô hình (như phiên local hiện nay).
+  repo gửi cho nhà cung cấp mô hình (như phiên local hiện nay); task định kỳ chạy không người trông nên lỗi prompt lặp lại mỗi ngày tới khi có
+  người rà PR; Auto-fix đọc bình luận review không lọc người viết (mục 3.7 điểm 2 là lớp bù bằng quy trình, không phải kỹ thuật).
 
 ## 5. Đường lùi
 
-Gỡ repo khỏi Claude GitHub App (hoặc gỡ App) và xoá môi trường cloud: mọi việc về lại laptop, không phải đổi gì trong repo. Lớp sao
+Gỡ repo khỏi Claude GitHub App (hoặc gỡ App), xoá mọi scheduled task, tắt Auto-fix trên PR đang mở và xoá môi trường cloud: mọi việc về lại laptop, không phải đổi gì trong repo. Lớp sao
 lưu độc lập với quyết định cloud.

@@ -3,6 +3,7 @@
 - **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, phiên điều phối chọn theo ủy quyền của chủ dự án ("agent tự chọn phương án tối ưu cho
   các việc còn chờ quyết"); phiên tsuguard đề xuất cùng phương án độc lập (phiếu GI1 mục 2.4, tsuguard ADR-0010 mục 3.1-3.2). Bộ quy ước `v11.4.0`
 - **Ngày**: 02/12/2026
+- **Sửa bởi** [ADR-0046](0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md) mục 2.4 (23/12/2026): giấy phép CodeQL không cho dùng với repo Private
 - **Liên quan**: `SECURITY_BASELINE.md` 12.1-12.4, `GIT_WORKFLOW.md`, ADR-0003, phiếu `20261202-GI1`
 
 ## 1. Bối cảnh
@@ -22,9 +23,8 @@ CodeQL default setup không bật được. Các phiếu/ADR trước viết "b�
 
 1. Giữ Free. Repo mặc định **Public** khi không có lý do giữ kín (Public có ruleset, secret scanning, push protection, CodeQL miễn phí).
 2. Repo Private (đang hoàn thiện, có dữ liệu nhạy cảm, hoặc theo ADR riêng như tsuguard ADR-0010) `MUST` có lớp bù:
-   - CI: `gitleaks` (binary ghim sha256, không dùng `gitleaks-action` đòi license) trên mọi PR + push `main`; CodeQL bằng **workflow**
-     (`github/codeql-action` ghim SHA - workflow chạy được với Private trên Free trong hạn mức phút Actions) hoặc semgrep/clippy/
-     `cargo audit`/`npm audit` tương đương.
+   - CI: `gitleaks` (binary ghim sha256, không dùng `gitleaks-action` đòi license) trên mọi PR + push `main`; Semgrep CE và
+     công cụ của ngôn ngữ (clippy, `cargo audit`, `npm audit`...). `MUST NOT` chạy CodeQL: giấy phép chỉ cho mã OSI trên GitHub.com (ADR-0046 mục 2.4).
    - Máy: hook pre-commit gitleaks + hook Zero Secret Exposure (đã có toàn máy).
    - Thay ruleset: `main` chỉ đổi qua PR do agent tạo (ADR-0002), cổng `check-standards.sh` + CI phải xanh trước khi gộp; chủ dự án
      duyệt tệp nhạy cảm (ADR-0005). Thiếu cưỡng chế phía server ⇒ ghi rủi ro "force-push/push thẳng main không bị chặn" vào ADR của repo.

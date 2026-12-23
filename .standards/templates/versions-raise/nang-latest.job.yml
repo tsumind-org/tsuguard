@@ -1,9 +1,10 @@
 # Mẫu job dán vào cuối release.yml (APP_INTEGRITY.md mục 2.1.3, KN-0050). Đổi `needs` thành job XUẤT BẢN Release (không phải job tạo
 # nháp - trang nháp 404 ⇒ máy chủ trả download_unverified, mục 2.1.2 điểm 4) và nguồn `VERSION`/`prerelease` theo workflow của repo.
 # Lỗi không làm đỏ việc xuất bản (continue-on-error) mà mở Issue; kenh-phat-hanh.yml tự bù mỗi 6 giờ.
+# Bản thử (`VERSION` dạng YY.M.DDNN-beta.N, Release pre-release) cũng chạy: script tự nâng `latest_pre` kênh github (HD-0212,
+# APP_INTEGRITY.md 2.1.4); `-rc.N` được bỏ qua (máy chủ chỉ nhận -beta.N).
   nang-latest:
     needs: [build, cong-bo]
-    if: needs.build.outputs.prerelease != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: versions
@@ -16,7 +17,7 @@
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Nâng latest kênh github
+      - name: Nâng latest (bản thử - latest_pre) kênh github
         id: nang
         continue-on-error: true
         env:
@@ -25,14 +26,21 @@
         run: |
           set -euo pipefail
           python3 -I .standards/scripts/nang-ban-ke.py --channel github --version "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Kiểm sau phát hành - bản kê công khai thấy bản vừa xuất bản (HD-0211)
+        id: kiem
+        if: steps.nang.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 -I .standards/scripts/nang-ban-ke.py --kiem-sau --version "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Mở Issue - chưa nâng được latest
-        if: steps.nang.outcome == 'failure'
+        if: steps.nang.outcome == 'failure' || steps.kiem.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          printf '%s\n' "Release \`v$VERSION\` đã xuất bản nhưng chưa nâng được \`latest\` kênh \`github\` trên bản kê tsumind.com (APP_INTEGRITY.md 2.1.3)." "" \
+          printf '%s\n' "Release \`v$VERSION\` đã xuất bản nhưng chưa nâng được \`latest\`/\`latest_pre\` kênh \`github\` trên bản kê tsumind.com (APP_INTEGRITY.md 2.1.3)." "" \
             "- Lượt chạy: $RUN" \
             "- 401/503: thiếu/sai \`TSU_VERSIONS_TOKEN\` ở Environment \`versions\` (bí mật RIÊNG sản phẩm) - gửi phiếu cho phiên website chính \`tsumind\` cấp/xoay bằng \`scripts/bi-mat-nang-ban-ke.sh\`; 403 = kênh chưa được cấp." \
             "- \`download_unverified\`: kiểm trang Release; workflow \`Kenh phat hanh\` tự thử lại mỗi 6 giờ." > body.md

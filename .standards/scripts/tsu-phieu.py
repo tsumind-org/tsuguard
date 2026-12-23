@@ -508,7 +508,8 @@ def lenh_kiem(a: argparse.Namespace) -> int:
             if mm.group("so").startswith("T"):
                 luu_y.append(f"{rel}: mã tạm {ma} - chạy `tsu-phieu chinh-thuc {rel}` trên máy agent để cấp số chính")
             con = mm.group("con")
-            if con and con != repo:
+            # Repo `<org>/.github` có tên bắt đầu bằng dấu chấm nên hậu tố phiếu là `dotgithub` (KN-0015).
+            if con and con != repo and not (con == "dotgithub" and repo in (".github", "github")):
                 luu_y.append(f"{rel}: phiếu con '.{con}' nằm ở repo '{repo}' - kiểm lại repo nhận")
             for ld in kiem_chu_de(m.group("chude")):
                 truot.append(f"{rel}: {ld}")

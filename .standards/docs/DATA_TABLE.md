@@ -1,4 +1,4 @@
-# CHUẨN VÙNG BẢN GHI VÀ BỘ CHỌN SỐ BẢN GHI (v3.0.1)
+# CHUẨN VÙNG BẢN GHI VÀ BỘ CHỌN SỐ BẢN GHI (v3.1.0)
 
 > Mọi trang, mọi modal, mọi bảng có danh sách bản ghi trong hệ sinh thái TsuMIND
 > đều dùng **cùng một bộ chọn số bản ghi, cùng các mốc, cùng vị trí**. Người dùng
@@ -158,7 +158,8 @@ Thứ tự ưu tiên khi quyết định hiển thị bao nhiêu bản ghi:
 2. Lựa chọn đã ghi nhớ cho **đúng bảng đó**.
 3. `10` - mặc định.
 
-- Ghi nhớ `MUST` theo **từng bảng**, khóa dạng `tsudev.pagesize.<mã-bảng>`.
+- Ghi nhớ `MUST` theo **từng bảng**, khóa dạng `tsumind.pagesize.<mã-bảng>`
+  (từ v3.1.0, XD-0010; trước là `tsudev.pagesize.*`). Bản đã phát hành `SHOULD` đọc khóa cũ một lần, ghi sang khóa mới rồi xoá khóa cũ.
   `MUST NOT` dùng một giá trị chung cho cả ứng dụng: người ta muốn 200 dòng ở
   bảng nhật ký nhưng vẫn muốn 10 ở bảng người dùng.
 - Web `MUST` lưu bằng `localStorage`. Đây là tiện nghi hiển thị, không phải dữ

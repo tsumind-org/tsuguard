@@ -1,4 +1,4 @@
-# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.8.0)
+# QUY TRÌNH GIT - nhánh, commit, PR, phát hành (v2.9.0)
 
 > **v2.8.0** (11/12/2026, bộ quy ước v13.84.0, phiếu KN-0053): mục 4.8 workflow dữ liệu định kỳ chỉ kiểm + mở issue; mẫu `templates/workflow-chi-kiem/`.
 
@@ -198,6 +198,9 @@ cấp quyền** - đây là bước dễ quên nhất khi mở rộng đội.
   và in `LƯU Ý` khi xanh mà PR còn `blocked`; cách đúng là chờ (tiến trình nền có trần) rồi gộp thường, không `--admin`.
 - Nhận dạng: PR 0 run sau 10 phút; run `queued` lâu; run `cancelled` do `concurrency` (đẩy commit mới huỷ run cũ); runner chập chờn; lỗi
   thật. Bốn loại đầu là phía GitHub - xem `https://www.githubstatus.com/api/v2/components.json` TRƯỚC khi đụng workflow.
+- **Lượt phát hành treo vì lượt cũ chờ duyệt** (KN-0025): lượt `waiting` giữ nhóm `concurrency`, lượt mới xếp hàng mãi. Tìm bằng
+  `gh api "repos/<repo>/actions/runs?status=waiting"`; `head_sha` của nó là tổ tiên của `main` (`git merge-base --is-ancestor`) thì đã bị lượt mới bao trùm. Huỷ lượt cũ là
+  việc 👤 khi bộ phân loại chặn agent.
 - "Đường nhanh" (khuyến nghị): repo có thể cho PR chỉ sửa tài liệu/`.standards/` vẫn thoả check bắt buộc bằng job nhẹ (lọc `paths` trong
   job, không `paths-ignore` ở `on:` - check bắt buộc bị bỏ qua sẽ treo PR) để hàng đợi sau sự cố tan nhanh.
 

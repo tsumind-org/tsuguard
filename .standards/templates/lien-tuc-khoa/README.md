@@ -91,3 +91,6 @@ cosign verify-blob --bundle <ma>.json.sigstore.json \
   --certificate-identity https://github.com/tsumind-org/<repo>/.github/workflows/<tệp>@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com <ma>.json
 ```
+
+**Đừng để công cụ định dạng chạm tệp đã ký** (KN-0023): đưa thư mục chứa tuyên bố và chữ ký vào `.prettierignore`. `lint-staged` chạy `prettier --write *.json` lúc commit
+sẽ đổi byte và làm hỏng chữ ký.

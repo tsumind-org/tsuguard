@@ -1,4 +1,4 @@
-# CẤU TRÚC THƯ MỤC CHUẨN - mọi repo trong hệ sinh thái tuân theo (v3.2.0)
+# CẤU TRÚC THƯ MỤC CHUẨN - mọi repo trong hệ sinh thái tuân theo (v3.3.0)
 
 Mục tiêu: bất kỳ lập trình viên hoặc agent AI nào mở repo đều biết ngay file,
 biến, hàm nằm ở đâu - không phải suy đoán.
@@ -129,6 +129,25 @@ nhập (HTML) - thành ảnh vỡ chỉ thấy trên production.
   [`templates/shared-assets/shared-assets.test.ts`](../templates/shared-assets/shared-assets.test.ts).
 - Chẩn nhanh ảnh vỡ trên host phụ: `curl -s -o /dev/null -w '%{http_code}' https://<host>/<đường ảnh>` (3xx/4xx = thiếu tệp hoặc bị
   chuyển hướng), rồi xem CSP `img-src` của host. `MUST NOT` in URL chuyển hướng của Cloudflare Access (chứa JWT trạng thái).
+
+### 2.2. Ảnh bên thứ ba trong phiên đăng nhập (từ v3.3.0, phiếu HD-0215)
+
+Thư viện xác thực (vd. next-auth) MẶC ĐỊNH chép ảnh hồ sơ của GitHub/Google vào phiên. Host có CSP chặt (`id.`, `console.`) chặn ảnh đó
+thành ảnh vỡ; host có CSP lỏng thì hiện được, nhưng trình duyệt người dùng gọi thẳng bên thứ ba.
+
+- Phiên đăng nhập `MUST NOT` mang URL ảnh của nhà cung cấp danh tính (`picture`, `image`, `avatar_url`). Xoá ở callback `jwt` (mọi lượt, để
+  cookie đã phát được ghi lại sạch ở lượt đi qua route `/api/auth/*` hoặc middleware) VÀ ở callback `session` (chặn ngay cả khi cookie cũ chưa
+  ghi lại, vd. chỉ đọc phiên trong Server Component). Avatar dùng ảnh tự lưu trữ.
+- `MUST NOT` nới `img-src` của cổng xác thực/điều hành (thêm `https:` hay miền GitHub/Google) để chữa ảnh vỡ.
+- `MUST` có test: hàm bỏ ảnh; callback gọi hàm đó TRƯỚC nhánh `return` sớm của lần đăng nhập đầu; `img-src` của host chặt không chứa
+  `https:` trần. Mẫu: repo tsumind `apps/frontend-main/lib/sessionAvatar.ts`, `test/sessionAvatar.test.ts`.
+- Component dùng chung nhận URL ảnh từ phiên hoặc CSDL `MUST` được thử trên host có CSP CHẶT NHẤT, không chỉ app chính.
+
+| Dấu hiệu | Nguyên nhân | Cách sửa |
+| --- | --- | --- |
+| `curl` ảnh trên host phụ trả 3xx/404 | Thiếu tệp tĩnh trên host | Chép lúc dựng (mục 2.1) |
+| `curl` trả 200, console báo `violates ... img-src`, URL là miền ngoài | Ảnh bên thứ ba trong phiên/CSDL | Bỏ ở nguồn, dùng ảnh tự lưu trữ |
+| Cùng trang có avatar lành và avatar vỡ | Hai component lấy ảnh từ hai nguồn | Dồn về một nguồn |
 
 ---
 

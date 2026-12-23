@@ -1,0 +1,13 @@
+{
+  "_ghi_chu": "Advisory đã công bố của dự án gốc và cách repo này xử lý (SECURITY_BASELINE.md mục 5). Chỉ thêm mã khi đã chép/tự vá hoặc xác nhận không ảnh hưởng, trong chính PR đó. `ban_goc_da_ra` = bản gốc mới nhất đã rà CHANGELOG/commit bảo mật.",
+  "goc": "chu-du-an-goc/ten-repo-goc",
+  "theo_ban": true,
+  "ban_goc_da_ra": "v1.2.3",
+  "advisories": [
+    {
+      "ghsa": "GHSA-xxxx-xxxx-xxxx",
+      "muc": "high",
+      "xu_ly": "chép bản vá (PR #123)"
+    }
+  ]
+}

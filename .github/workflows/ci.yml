@@ -1,6 +1,6 @@
 # CI Tsu Guard (ADR-0010). Job Linux + job Windows MSVC (P4b; chỉ khi chạm mã Rust - tiết kiệm phút Actions gói Free, Windows
 # tính x2). Linux/macOS dừng theo ADR-0009 bộ quy ước - không job macOS (cổng 5g).
-# Mọi action ghim SHA; quyền tối thiểu; không secret nào (repo Private, ADR-0010: không khoá ký/phát hành).
+# Mọi action ghim SHA; quyền tối thiểu; không secret nào. Node/Rust ghim bản chính xác theo ADR-0041 bộ quy ước (`.standards/docs/toolchains.json`).
 name: CI
 
 on:
@@ -40,6 +40,23 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 --log-opts="--all" .
 
+  quy-uoc:
+    name: Cổng kiểm quy ước
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # mục 5o đọc mô tả PR (chỉ đọc)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false } # mục 5o so commit mới của PR với nhánh gốc
+      - name: Kiểm quy ước cục bộ
+        run: ./scripts/check-standards.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Bản sao .standards khớp nhãn đang ghim
+        run: ./scripts/sync-standards.sh --check
+
   rust:
     name: Rust lõi (fmt, clippy, test)
     runs-on: ubuntu-24.04
@@ -50,7 +67,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with: { components: 'clippy, rustfmt' }
+        with:
+          toolchain: 1.100.1
+          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Git >= 2.54 cho tests/gate.rs (kernel.org, kiểm chữ ký GPG + sha256)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -92,7 +111,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci --ignore-scripts
@@ -118,7 +137,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: apps/tray/package-lock.json
       - run: npm ci --ignore-scripts
@@ -133,7 +152,9 @@ jobs:
       - name: e2e (axe WCAG + tương phản điều hướng đo thật Sáng/Tối, API giả)
         run: npm run e2e
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with: { components: clippy }
+        with:
+          toolchain: 1.100.1
+          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: { workspaces: apps/tray/src-tauri }
       - name: Thư viện hệ thống cho Tauri (Linux)
@@ -156,7 +177,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: tools/brand/package-lock.json
       - run: npm --prefix tools/brand ci --ignore-scripts
@@ -220,7 +241,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with: { components: clippy }
+        with:
+          toolchain: 1.100.1
+          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -245,7 +268,7 @@ jobs:
       # Bản thử KHÔNG ký, KHÔNG phát hành (ADR-0010): chỉ để cài thử trên Windows thật + chụp ảnh nghiệm thu (PLAN PB3/PB7).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26.15.0
           cache: npm
           cache-dependency-path: apps/tray/package-lock.json
       - name: Dựng bộ cài NSIS thử (không ký)

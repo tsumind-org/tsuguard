@@ -1,4 +1,4 @@
-# HẠ TẦNG 0 ĐỒNG - nhà cung cấp và hạn mức được duyệt (v2.2.0)
+# HẠ TẦNG 0 ĐỒNG - nhà cung cấp và hạn mức được duyệt (v2.3.0)
 
 > Hệ sinh thái TsuMIND xây dựng và phát triển theo hướng **chi phí 0 đồng**. Mọi
 > project/tool/phần mềm `MUST` chọn giải pháp miễn phí phù hợp nhất. Đề xuất trả
@@ -92,6 +92,24 @@ chính thức trước khi ra quyết định kiến trúc.
   được cả lỗi N+1.
 - **Đặt cảnh báo hạn mức.** `MUST` bật thông báo khi dùng tới 80% hạn mức của bất
   kỳ dịch vụ nào, để không bị dừng dịch vụ bất ngờ.
+
+### 3.0. Cron Trigger của Workers Free: 5 cho CẢ tài khoản (KN-0068, 23/12/2026)
+
+Hạn mức tính theo tài khoản, không theo Worker. Hết suất thì `wrangler deploy` báo `[code: 10072]` và hỏng **nửa chừng**: mã và tên miền đã lên, cron thì không,
+không tự hoàn tác.
+
+- Việc định kỳ gắn với một thực thể (mỗi đơn vị, mỗi phòng) `MUST` dùng **Alarm của Durable Object**. Cron chỉ cho việc toàn hệ.
+- Thêm hoặc bỏ cron `MUST` sửa bảng dưới trong cùng đợt (repo con gửi phiếu `HD`). Hết suất thì gộp vào cron đang có hoặc dùng Alarm; Workers Paid là quyết định của chủ dự án.
+- Nghiệm thu deploy `MUST` kiểm mã thoát của `wrangler deploy` và không có dòng `only partially updated`.
+
+| Repo | Worker | Số cron |
+| --- | --- | --- |
+| `app-la-ban` | `la-ban-api`, `la-ban-api-staging` | 2 |
+| `tsumind` | `tsumind-canh-site-cron` | 2 |
+| `tsumind-nuicam3d` | `ban-do-3d-api` | 1 |
+
+Bảng lập từ `wrangler.*` trên nhánh mặc định các repo (23/12/2026), tổng đúng 5; chưa đối chiếu qua API Cloudflare. `ubnd` và `qlld` cũng khai cron nhưng không thuộc
+hệ TsuMIND, chưa xác nhận chúng deploy vào tài khoản nào.
 
 ### 3.1. Không máy chủ lưu dữ liệu người dùng (từ bộ quy ước v7.0.0)
 

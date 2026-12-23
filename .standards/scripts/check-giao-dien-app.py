@@ -21,6 +21,9 @@ Luật B - bộ chọn chế độ giao diện đúng thứ tự "Sáng / Tối 
   B2 Danh sách Dart `[...]` chứa đủ ThemeMode.light/.dark/.system sai thứ tự.
   B3 Dart dựng giao diện từ `ThemeMode.values` (`ThemeMode.values.map(` hoặc `in ThemeMode.values`) - thứ tự enum là system, light, dark.
   B4 Tệp chuỗi .arb/.json: khoá có "theme"/"mode"/"giaoDien"/"cheDo" + "system"/"heThong" mà giá trị khác "Hệ thống".
+Luật C - hành vi widget dễ sai (CẢNH BÁO, không tính vi phạm, không làm đỏ CI):
+  C1 Dart `SnackBar(...)` có `action:` mà thiếu `persist:` - từ Flutter 3.47 `persist` mặc định = `action != null` ⇒ SnackBar có nút
+     KHÔNG tự ẩn, nằm mãi qua mọi màn (KN-0060). Đặt tường minh, vd. `persist: MediaQuery.accessibleNavigationOf(context)` + `duration`.
 
 Giới hạn (cổng tĩnh, dò theo mẫu chữ): không hiểu chuỗi Dart ba nháy (nhiều dòng) và chuỗi raw; không bắt nhãn viết hoa toàn bộ
 (SÁNG/TỐI), `navigationBarTheme.copyWith(indicatorColor: ...)`, danh sách ThemeMode dài > 800 ký tự; lời gọi không đóng ngoặc chỉ xét 2 000
@@ -238,6 +241,19 @@ def kiem_chuoi_json(van_ban: str) -> list[tuple[int, str]]:
     return loi
 
 
+def kiem_dart_canh_bao(van_ban: str) -> list[tuple[int, str]]:
+    """Luật C (cảnh báo): SnackBar có action mà thiếu persist (KN-0060)."""
+    s = bo_chu_thich_dart(van_ban)
+    cap = ghep_ngoac(s)
+    ra = []
+    for m in re.finditer(r"(?<![\w.])SnackBar\s*\(", s):
+        d = doi_so(s, m.end() - 1, cap)
+        if co_tham_so(d, "action") and not co_tham_so(d, "persist"):
+            ra.append((dong(s, m.start()), "C1 SnackBar có action mà thiếu persist - Flutter 3.47+ không tự ẩn (đặt persist tường minh, "
+                                           "TESTING_QUALITY.md mục 5, KN-0060)"))
+    return ra
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Cổng tĩnh tương phản điều hướng + bộ chọn chế độ giao diện (DESIGN_SYSTEM.md 1.1).")
     ap.add_argument("duong_dan", nargs="+")
@@ -248,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as e:
         print(f"LỖI: không có tệp/thư mục {e}", file=sys.stderr)
         return 2
-    vi_pham = bo = da_kiem = 0
+    vi_pham = bo = da_kiem = canh_bao = 0
     for p in tep:
         rel = PurePosixPath(p.as_posix().removeprefix("./"))
         if any(fnmatch.fnmatch(rel.name.lower(), m) for m in MAU_BO_MAC_DINH) or \
@@ -278,9 +294,14 @@ def main(argv: list[str] | None = None) -> int:
         for so, ly_do in sorted(loi):
             print(f"LỖI {p}:{so}: {ly_do}")
             vi_pham += 1
+        if duoi == ".dart":
+            for so, ly_do in kiem_dart_canh_bao(van_ban):
+                print(f"CẢNH BÁO {p}:{so}: {ly_do}")
+                canh_bao += 1
     if bo:
         print(f"LƯU Ý: bỏ qua {bo} tệp (test, mã sinh, tệp > 4 MiB hoặc khớp --bo-qua).")
-    print(f"Đã kiểm {da_kiem} tệp: {vi_pham} vi phạm (DESIGN_SYSTEM.md mục 1.1 - tương phản điều hướng, Sáng / Tối / Hệ thống; XD-0061).")
+    print(f"Đã kiểm {da_kiem} tệp: {vi_pham} vi phạm (DESIGN_SYSTEM.md mục 1.1 - tương phản điều hướng, Sáng / Tối / Hệ thống; XD-0061)"
+          + (f", {canh_bao} cảnh báo luật C." if canh_bao else "."))
     return 1 if vi_pham else 0
 
 

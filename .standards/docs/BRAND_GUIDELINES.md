@@ -1,4 +1,4 @@
-# SỔ TAY NHẬN DIỆN THƯƠNG HIỆU TSUMIND (v1.3.0)
+# SỔ TAY NHẬN DIỆN THƯƠNG HIỆU TSUMIND (v1.4.0)
 
 | Mục | Giá trị |
 |---|---|
@@ -23,7 +23,7 @@ sổ tay) + token (`tokens/design-tokens.json`, `tokens/products/tsumind.json`).
 | Midnight Navy dùng ở đâu | mọi nơi | Nền đặc của **tài sản đồ hoạ**: ảnh OG, ảnh cửa hàng, icon Android adaptive (lớp nền), apple-touch/maskable, `site.webmanifest` (`theme_color`/`background_color` màn chờ), chữ logo bản `-light`, in ấn | Giữ nhận diện ở chỗ ảnh đứng một mình |
 | Màu nhấn | Electric Blue `#1E9BFF`, Neon Cyan `#3CD2F5` | Lớp `tsumind` sinh từ Electric Blue (hue 249, mục 5.1): Tối `#4DAAFF`, Sáng `#046CB6`. Lớp `tsudev` (`#38BDF8`) đã `supersededBy: tsumind` | Electric Blue thuần trượt AA trên nền sáng (2,92) |
 | Phông tiêu đề | Exo 2 / Orbitron | Exo 2 (`fontDisplay` lớp `tsumind`). **Đo 03/12/2026**: 30 chữ hoa hai dấu (Ầ..Ậ, Ằ..Ặ, Ề..Ệ, Ồ..Ộ, Ờ..Ợ, Ừ..Ự) ở nét 600 dựng đúng vị trí, dấu không chạm (dấu thấp, gọn hơn Be Vietnam Pro) ⇒ đạt phép thử `DESIGN_SYSTEM.md` mục 4. Orbitron chỉ chữ không dấu | |
-| Phông nội dung, mã | Inter, JetBrains Mono | Nội dung: Inter (token chung). **Mã: Chivo Mono** cho TsuMIND (chủ dự án chốt 03/12/2026: số 0 trơn cho `tsumind.com` và sản phẩm phần mềm/công cụ phù hợp, mỗi sản phẩm tự khai `fontMono` - `DESIGN_SYSTEM.md` mục 4.1). Website chính còn dùng Be Vietnam Pro cho nội dung (ADR-0007 repo `tsumind`) - **lệch đã ghi nhận**, xử lý ở Phase TM7b của website | Một họ phông chung giảm số lần đổi phông khi tải |
+| Phông nội dung, mã | Be Vietnam Pro, JetBrains Mono | Nội dung: Be Vietnam Pro (token chung; chủ dự án chốt 19/12/2026 thay Inter, phiếu XD-TZ9FD). **Mã: Chivo Mono** cho TsuMIND (chủ dự án chốt 03/12/2026: số 0 trơn cho `tsumind.com` và sản phẩm phần mềm/công cụ phù hợp, mỗi sản phẩm tự khai `fontMono` - `DESIGN_SYSTEM.md` mục 4.1). Website chính đã dùng Be Vietnam Pro cho nội dung (ADR-0007 repo `tsumind`) - khớp token, hết lệch | Một họ phông chung giảm số lần đổi phông khi tải |
 | Cách viết tên | `TSUMIND` in hoa | `TsuMIND` trong mọi văn bản; `TSUMIND` in hoa chỉ là đồ hoạ trong logo (mục 1.1, `NAMING_CONVENTION.md` D-18) | Chủ dự án chốt 27/11/2026 |
 | Tên sản phẩm con | `TSUMIND [Tên]` | `TsuCwico`, `TsuSwico`... (`NAMING_CONVENTION.md` mục 3.4) | Tên đã phát hành, định danh cửa hàng |
 | Bảo hộ (mục 7 sổ tay) | đăng ký nhãn hiệu + quyền tác giả | Không áp dụng - có phí (nguyên tắc chi phí 0, `CERTIFICATION.md` C10/C11, ADR-0012 mục 2.8); dùng ™ | Chủ dự án 03/12/2026 |
@@ -139,7 +139,7 @@ Hệ quả bắt buộc:
 |---|---|---|
 | Tiêu đề, tên sản phẩm | **Exo 2** (SemiBold/Bold) | Có tiếng Việt; token `fontDisplay` của `tsumind` |
 | Tiêu đề trang trí cỡ lớn | Orbitron | Chỉ chữ không dấu (không đủ dấu tiếng Việt), cỡ ≥ 32px |
-| Nội dung, giao diện | **Inter** (Regular/Medium) | Đủ dấu tiếng Việt; trùng `typography.font-family` chung |
+| Nội dung, giao diện | **Be Vietnam Pro** (Regular/Medium) | Thiết kế gốc cho tiếng Việt, tổ hợp hai dấu đúng vị trí; trùng `typography.font-family` chung |
 | Mã, lệnh cài, thông số, phiên bản | **Chivo Mono** | Số 0 trơn, có subset `vietnamese`; token `fontMono` của `tsumind` (chủ dự án chốt 03/12/2026, thay JetBrains Mono). Sản phẩm khác theo `fontMono` riêng (`DESIGN_SYSTEM.md` mục 4.1) |
 | Dự phòng | Segoe UI, Roboto, Arial, sans-serif | |
 

@@ -11,7 +11,7 @@ Từ ADR-0023 + ADR-0024 của bộ quy ước (chủ dự án chốt 05/12/2026
 `python3 ~/.claude/hooks/duyet-pr.py --da-ra ... --ra-doc-lap ...` (làn bản quyền + làn C): PR của tài khoản agent trên máy (hoặc PR
 Dependabot chỉ gồm commit của bot), mọi check khác xanh, rà độc lập bằng subagent opus, nhận xét PR ghi lý do và liệt kê phần chủ quyền
 bị chạm; công cụ tự chạy lại cổng và chỉ gộp khi cổng xanh. Áp cho cả tệp giấy phép, ghi công, nhãn hiệu, dòng có dấu hiệu bảo vệ,
-chính cổng (`scripts/bao-ve-ban-quyen.mjs`, `config/ban-quyen.json`, workflow cổng) và kênh ủng hộ. Đổi LOẠI giấy phép, chủ sở hữu
+chính cổng (`scripts/bao-ve-ban-quyen.mjs`, `config/ban-quyen.json`, workflow cổng). Đổi LOẠI giấy phép, chủ sở hữu
 hay `nguoi_duyet` là lựa chọn của chủ dự án: hỏi trước khi mở PR.
 `MUST NOT` Approve bằng lệnh `gh` trần, thêm tài khoản agent vào `nguoi_duyet`/team người duyệt, tắt check, `--admin` hay vượt ruleset.
 ```
