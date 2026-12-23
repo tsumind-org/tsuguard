@@ -39,7 +39,7 @@ try {
     $line = [Console]::In.ReadLine()
     $parts = $line.Split(' ')
     $data = [Convert]::FromBase64String($parts[1])
-    $entropy = [Text.Encoding]::UTF8.GetBytes('TsuDEV.TsuGuard.history-key.v1') # TMNC-EXCEPTION
+    $entropy = [Text.Encoding]::UTF8.GetBytes('TsuDEV.TsuGuard.history-key.v1') # TMNC-EXCEPTION: doi la mat khoa
     $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
     if ($parts[0] -eq 'protect') {
         $out = [Security.Cryptography.ProtectedData]::Protect($data, $entropy, $scope)
