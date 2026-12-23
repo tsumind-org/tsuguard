@@ -1,0 +1,8 @@
+[
+  {
+    "cong_cu": "rust",
+    "ban": "nightly-2026-12-22",
+    "ly_do": "cargo-fuzz chỉ chạy trên nightly (-Zsanitizer); chỉ dùng ở job fuzz của fuzz-git.yml, không dựng sản phẩm",
+    "het_han": "2027-03-24"
+  }
+]
