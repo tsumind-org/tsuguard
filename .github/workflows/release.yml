@@ -33,6 +33,13 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Thẻ không nằm trên main"; exit 1; }
           grep -qF "## $v" CHANGELOG.md || { echo "::error::CHANGELOG.md chưa có mục $v"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
+      - name: Cổng cài đặt + cập nhật một chạm (APP_INTEGRITY.md 8.1)
+        run: .standards/scripts/check-install-update.sh
+      - name: Cổng đã nối - bản kê thật có mục sản phẩm (APP_INTEGRITY.md 8.1, HD-0211)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.v }}
+        run: python3 -I .standards/scripts/nang-ban-ke.py --kiem-da-noi --version "$V"
 
   elf-wsl:
     name: Dựng ELF musl tĩnh cho WSL (ADR-0011)

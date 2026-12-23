@@ -3,7 +3,7 @@
 //!
 //! Gói chỉ được cài khi: chữ ký Ed25519 của khoá phát hành ghim lúc dựng đúng ⇒ đúng sản phẩm, nền tảng, kiến trúc ⇒ phiên
 //! bản TRÙNG `latest` của bản kê chung VÀ lớn hơn bản đang chạy (chống hạ cấp) ⇒ `asset` đúng khuôn tên ⇒ tệp tải về đúng cỡ
-//! + SHA-256 đã khai. Phiên bản nằm TRONG phần được ký, nên kẻ kiểm soát đường tải không thể đưa một gói cũ (có chữ ký thật)
+//! và SHA-256 đã khai. Phiên bản nằm TRONG phần được ký, nên kẻ kiểm soát đường tải không thể đưa một gói cũ (có chữ ký thật)
 //! để hạ cấp. Tên tệp mô tả và tên gói dựng từ hằng số + `latest`, không lấy từ dữ liệu tải về.
 //!
 //! ```json

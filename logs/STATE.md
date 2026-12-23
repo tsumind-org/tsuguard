@@ -27,8 +27,8 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | 1 | Khoá ký phát hành: tạo khoá updater của Tsu Guard trên thiết bị sạch, nạp vào Environment phát hành, đưa phần công khai để ghim (`keys::RELEASE`) | C (khoá ký) | Chặn bản phát hành đầu (P7) | `docs/adr/0013-*.md` mục 5-7 |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
-| 15 | Sau lần cài lại Windows 22/12/2026: thay khoá lịch sử và xem lại mốc tư thế trên máy | C (mốc bảo mật) | Lịch sử quét chưa ghi tiếp | `tsuguard history rekey`, `tsuguard posture` (agent bị lớp kiểm quyền chặn, chủ dự án chạy) |
-| 16 | Dựng lại môi trường máy: Git >= 2.54 và `tsuguard install --git` | C (`sudo`) | - | README, mục cài đặt |
+| 15 | Sau lần cài lại Windows 22/12/2026: thay khoá lịch sử và xem lại mốc tư thế trên máy | C (mốc bảo mật) | Lịch sử quét chưa ghi tiếp | `tsuguard history rekey --confirm-lost-key`, `tsuguard posture` (agent bị lớp kiểm quyền chặn, chủ dự án chạy) |
+| 16 | Dựng lại môi trường máy: Git >= 2.54 và `tsuguard install --git` | C (`sudo`) | - | `docs/vi/PHAT-TRIEN.md` |
 | 14b | P-1b: đọc lại mã viết trên máy cũ trước lần cài lại 29/11/2026 (ưu tiên `build.rs`, `Cargo.toml`, script) - ADR-0017 mục 3 | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
 | 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
