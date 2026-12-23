@@ -34,6 +34,14 @@ exceptions = [
     { crate = "tsuguard-agent", allow = ["AGPL-3.0-only"] },
     { crate = "tsuguard-core", allow = ["AGPL-3.0-only"] },
     { crate = "tsuguard-winacl", allow = ["AGPL-3.0-only"] },
+    { crate = "tsuguard-tray", allow = ["AGPL-3.0-only"] },
+    # Chỉ có ở khay (qua Tauri). MPL-2.0 mục 3.3 cho ghép với AGPL-3.0; đã kiểm không crate nào ghi "Incompatible With Secondary Licenses".
+    { crate = "cssparser", allow = ["MPL-2.0"] },
+    { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+    { crate = "dtoa-short", allow = ["MPL-2.0"] },
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    { crate = "selectors", allow = ["MPL-2.0"] },
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
 ]
 
 [bans]

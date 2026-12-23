@@ -27,7 +27,7 @@ concurrency:
 jobs:
   nang:
     # Chỉ chạy khi phiên điều phối đã đặt Environment `versions` + secret và bật biến repo PHAT_HANH_SAN_SANG=true
-    # (ADR-0010: chưa phát hành tới khi XK3 đóng) - tránh lượt đỏ định kỳ vô nghĩa. Phần còn lại giữ nguyên mẫu bộ quy ước.
+    # (chưa có bản phát hành đầu) - tránh lượt đỏ định kỳ vô nghĩa. Phần còn lại giữ nguyên mẫu bộ quy ước.
     if: vars.PHAT_HANH_SAN_SANG == 'true' && (github.event_name != 'release' || !github.event.release.prerelease)
     runs-on: ubuntu-24.04
     timeout-minutes: 30 # 3 kênh × (3 lần thử lại × 120 giây + chờ HTTP)
