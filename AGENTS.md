@@ -25,7 +25,7 @@ trước. Bản quy ước đang dùng: [`.standards-version`](.standards-versio
 
 ### B.0. ⛔ Giới hạn còn hiệu lực (ADR-0002, ADR-0010, ADR-0017), đọc trước mọi việc
 
-Windows đã cài lại 29/11/2026 (posture 0 IOC), phiếu XK3 của tsumind-standards đóng 17/12/2026 nên điều kiện chặn của ADR-0010 đã hết:
+Windows đã cài lại 29/11/2026 (posture 0 IOC) và lần nữa 22/12/2026, phiếu XK3 của tsumind-standards đóng 17/12/2026 nên điều kiện chặn của ADR-0010 đã hết:
 
 - Được: repo **Public** `tsumind-org/tsuguard` (ADR-0016), push qua PR, CI, deploy website và dựng bản phát hành **qua CI**.
   Ruleset `main-protection` (id 29462651): không bypass, PR 1 duyệt (qua `duyet-pr.py`), 7 check CI bắt buộc, chặn xoá/force-push.
