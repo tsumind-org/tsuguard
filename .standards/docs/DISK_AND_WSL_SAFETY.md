@@ -1,4 +1,4 @@
-# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.5.0)
+# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.10.0)
 
 > Bài học từ sự cố 27-28/11/2026 (phiếu `logs/handover/20261128-WR1_*`): `ext4.vhdx` của WSL bị hỏng sau một script thu nhỏ
 > VHDX chạy dở trên ổ `C:` còn 7% trống; 346 tệp giữ nguyên kích thước nhưng toàn byte 0, kể cả object git cũ hàng tháng.
@@ -7,7 +7,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.5.0 (10/12/2026, bộ quy ước v13.80.0, ADR-0034: mục 7 sao lưu); 1.4.0 (06/12/2026, bộ quy ước v13.51.0, ADR-0025: thu nhỏ VHDX tại chỗ khi có bản xuất đã kiểm chứng ở máy khác) |
+| **Phiên bản** | 1.9.1 (23/12/2026, bộ quy ước v13.118.0, LO-0064: mục 6.6 rào chắn mới của `don-ban-build.sh`). 1.9.0 (22/12/2026, bộ quy ước v13.115.0, ADR-0042: mục 7 điểm 9-11 sức khoẻ ổ, ngân sách ghi, ảnh hệ thống) |
 | **Áp dụng** | Mã mới và bản phát hành kế tiếp của sản phẩm có thao tác ghi lên ổ đĩa/phân vùng/VHDX; mọi phiên agent; mục 5, 6 cho mọi lập trình viên, agent và máy WSL |
 | **Liên quan** | `SECURITY_BASELINE.md` mục 12.2 (bí mật lúc lưu trữ), `AGENT_PROTOCOL.md` mục 6, `TESTING_QUALITY.md` |
 
@@ -44,6 +44,9 @@ Trước mỗi thao tác `MUST` kiểm và ghi kết quả vào nhật ký:
 Script PowerShell `MUST` tự kiểm môi trường trước khi chạy (`Import-Module Microsoft.PowerShell.Utility` thành công) và `SHOULD` dùng
 .NET (`[Console]`, `[IO.DriveInfo]`, `[Threading.Thread]::Sleep`) + CIM thay cho cmdlet của `Microsoft.PowerShell.Utility`
 (`Write-Host`, `Sort-Object`, `Format-Table`, `New-Object`). `wmic` đã bị gỡ khỏi Windows mới ⇒ dùng CIM.
+
+Script chạm WSL `MUST NOT` tự `RunAs` cả script (KN-0030): distro gắn theo người dùng Windows, nên chạy dưới tài khoản quản trị khác thì không thấy distro nào. Chạy bằng
+tài khoản có WSL, chỉ nâng quyền đúng bước cần Admin qua script riêng nhận đường dẫn tuyệt đối đã kiểm khuôn, và thử một bước Admin vô hại ở đầu.
 
 ### D4. Nhật ký TRƯỚC/SAU, idempotent, có hoàn tác
 
@@ -87,6 +90,7 @@ Mỗi nguyên tắc D1-D4 sản phẩm đã cài `MUST` có test tích hợp tro
 | Mã độc | CIM `root/Microsoft/Windows/Defender` (`MSFT_MpThreatDetection`), `MpCmdRun.exe -Scan -ScanType 3 -File <đường dẫn> -DisableRemediation` | Tệp bị Defender chặn đọc ⇒ WSL báo "Invalid argument" |
 | Phần cứng | CIM `MSFT_PhysicalDisk`, `chkdsk C: /scan`, `[IO.DriveInfo]` | `Get-PhysicalDisk \| Format-Table` hỏng khi module Utility hỏng |
 | Interop | `wsl.exe` từ distro khác: output UTF-16 ⇒ `tr -d '\0'`; truyền script qua tệp trong `%TEMP%` | stdin heredoc có lúc không tới |
+| Thu hồi trước khi nén | `wsl.exe -u root --exec /usr/sbin/fstrim -av` | `--exec` không có `/usr/sbin` trong PATH: gọi `fstrim` trần báo `execvpe failed`. Trim trượt là điều kiện DỪNG, vì nén sẽ gần như không thu hồi (KN-0030) |
 | Xuất distro | `wsl --export <distro> -` từ distro PHỤ hoặc Windows, khi distro chính đã dừng (ADR-0025 mục 3) | Lệnh **dừng distro đang chạy** ngay khi bắt đầu: xuất từ bên trong chính nó là tự giết tiến trình nhận dữ liệu + mọi phiên agent |
 
 ## 4. Phân công sản phẩm (phiếu con WR1)
@@ -201,20 +205,65 @@ Giữ bản build đang dùng cho nhánh hiện tại: xoá đi chỉ tốn th�
 
 ### 6.4. Kiểm lúc đóng phiên
 
-1. Chạy `git worktree list`, `git status --short` và `df -h / /mnt/c`; dọn phần của mình theo 6.1.
+1. Chạy `git worktree list`, `git status --short` và `./scripts/don-ban-build.sh --kiem` (và `--do-o` để đo ổ); dọn phần của mình theo 6.1. Đây là
+   điều kiện đóng Phase (`AGENT_PROTOCOL.md` mục 4.2 điểm 2b): STATE phải có dòng `Dọn build: ~<X> GB`.
 2. Ổ nào còn trống dưới 15% ⇒ báo chủ dự án kèm số đo và các thư mục nặng nhất, không bắt đầu build lớn mới.
 3. Dọn trong WSL giúp VHDX không phình thêm nhưng **không trả dung lượng về ổ C**. Thu nhỏ VHDX là việc 👤 theo D1-D2.
+
+### 6.5. Thư mục tạm của phiên (MUST, từ v1.6.0)
+
+1. `/tmp` của Ubuntu 26.04 là ổ RAM (nửa RAM của WSL, 4,4 GB trên máy này). Đầy thì mọi phiên mất output và lệnh hỏng (18/12/2026). Máy đặt
+   `CLAUDE_CODE_TMPDIR=~/.cache/claude-tmp` và `TMPDIR=~/.cache/tmp-phien` trong `~/.bashrc`; thư mục `0700`, tự xoá tệp không dùng quá 10 ngày
+   bằng `~/.config/user-tmpfiles.d/tam-phien.conf` và `systemd-tmpfiles-clean.timer` của người dùng. Chỉ có tác dụng với terminal/phiên mở SAU khi
+   đặt; dịch vụ systemd và cron không đọc `~/.bashrc` nên tự đặt `TMPDIR` nếu ghi nhiều.
+2. `MUST NOT` viết cứng `/tmp` cho venv, `target`, bản phát hành hay tệp trên 100 MB; dùng `$TMPDIR` và xoá ngay khi xong.
+3. `%TEMP%\<GUID>\swap.vhdx` trên Windows là tệp swap của WSL, có thể đang dùng. Tệp mồ côi (ngày ghi trước lần WSL khởi động gần nhất) là
+   việc 👤.
+
+### 6.6. Công cụ và chu kỳ nén VHDX (MUST, từ v1.7.0)
+
+1. `./scripts/don-ban-build.sh` (bản sao ở `.standards/scripts/` của repo con): `--kiem` chỉ đọc, liệt kê thư mục build tạo lại được kèm dung lượng,
+   tuổi và lệnh xoá từng đường dẫn; `--do-o` đo ổ WSL, ổ C, `ext4.vhdx` (chỉ `stat`); `--ap-dung --yes` xoá đúng các dòng `--kiem` in, CHỈ trong repo
+   hiện tại, chỉ khi git coi là tệp sinh ra (`check-ignore`, không có tệp theo dõi bên trong), từ chối khi có tiến trình build chạy trong repo hoặc
+   thư mục vừa ghi trong 120 phút (mọi độ sâu). Không chạm worktree/repo lồng nhau; thư mục build có `.env`, khoá hay keystore thì in `GIỮ` để người
+   xem. Không bao giờ `git clean`.
+2. Xoá trong WSL chỉ giữ cho `ext4.vhdx` khỏi phình thêm. **Ổ C chỉ lấy lại dung lượng khi nén VHDX** - việc 👤 của chủ dự án, theo D1-D2 và ADR-0025,
+   bằng khung bảo trì (`~/tsumind-lien-may/SO_TAY_VAN_HANH.md` mục 7). Chu kỳ: **khi ổ C trống dưới 15% hoặc mỗi quý**, tuỳ cái nào tới trước. Agent
+   báo chủ dự án khi `--do-o` cảnh báo hoặc khi sổ nén (6.7) quá 90 ngày; agent không tự nén, không `wsl --shutdown`.
+3. Sparse VHD (`wsl --manage <distro> --set-sparse true`) vẫn CẤM (mục 2, sự cố 27-28/11) cho tới khi có ADR được chủ dự án duyệt (xem
+   `docs/adr/0039-sparse-vhd-chi-xet-lai-khi-co-ban-sao-day-du.md`).
+
+### 6.7. Sổ nén VHDX (MUST, từ v1.7.0)
+
+Sổ ở [`logs/SO_NEN_VHDX.md`](../logs/SO_NEN_VHDX.md): mỗi lần nén thêm một dòng (ngày, kích thước `ext4.vhdx` trước/sau, ổ C trống trước/sau, cách làm, ai làm).
+Phiên điều phối điền sau khi chủ dự án báo xong và agent đã đo lại bằng `don-ban-build.sh --do-o`.
 
 ## 7. Sao lưu máy agent (MUST, từ v1.5.0)
 
 1. Chuẩn: `SECURITY_BASELINE.md` mục 12.12, ADR-0034 mục 3.5 (3-2-1).
 2. Ổ ảo WSL và mọi phân vùng cùng một ổ vật lý mất cùng nhau: bản sao ở phân vùng khác chỉ chống hỏng đĩa ảo, xoá nhầm, ghi đè.
 3. Trước thao tác đĩa/VHDX vẫn phải có bản xuất đã kiểm chứng ở máy khác (D2.3 ở mục 1, ADR-0025); mirror GitHub không thay được.
+4. **Một chiều, bất biến** (ADR-0040): chỉ dùng sao lưu có lịch sử (restic, kho append-only trên LM). `MUST NOT` đồng bộ hai chiều mã nguồn, bí mật hay dữ liệu sang LM.
+5. **Ba tầng**: nóng (mỗi 2 giờ khi LM thấy: `~/agent-kb`, `~/.config/tsumind`, `~/.local/share/tsumind`, `logs/handover` + `logs/STATE.md` các repo), ấm (mỗi ngày, thư mục chủ trừ
+   bản build), lạnh (`wsl --export` khi nén VHDX hoặc mỗi quý, giữ 2 bản).
+6. **Độ bền**: trước mỗi lượt `restic unlock` (không `--remove-all`); `check` xoay vòng mỗi ngày, đọc toàn bộ mỗi tháng; diễn tập khôi phục mỗi quý; phiên LM đặt hạn mức kho
+   (`--max-size`) và chính sách giữ tại chỗ.
+7. **Nhắc khi LM vắng**: `scripts/trang-thai-sao-luu.sh` (quá 26 giờ CẦN XEM, quá 72 giờ KHẨN); agent báo chủ dự án đầu phiên theo `AGENT_PROTOCOL.md` mục 7.4.
+8. Bảo mật: kho mã hoá, khoá trong `tsu-kv`; công cụ trạng thái không đọc, không in bí mật; đường tới LM chỉ cáp LAN riêng hoặc Tailscale (khoá host ghim).
+9. **Sức khoẻ ổ** (ADR-0042 mục 2.1, `SECURITY_BASELINE.md` 12.13): SMART hằng ngày vào tệp trạng thái (máy chính: dòng `SMART` của `SAOLUU_PC.md`); ngưỡng 70% / 90% / lỗi tăng.
+10. **Ngân sách ghi** (ADR-0042 mục 2.3): mỗi tháng tính (TBW hãng công bố - đã ghi) / tốc độ ghi đo được; dưới 6 tháng ⇒ phiếu cho chủ dự án. Bản build, `node_modules`,
+    cache toolchain nằm trong `loai-tru.txt` và dọn theo mục 6. Máy có swap: build qua `nang` (trần RAM, không swap - LM-079).
+11. **Khôi phục nguyên máy** (ADR-0042 mục 2.5): máy một khe ổ dùng ổ USB ngoài cho ảnh hệ thống hằng tuần; diễn tập hằng tháng khôi phục thử một thư mục ngoài git.
 
 ## Lịch sử
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.9.1 | 23/12/2026 | Mục 6.6: `don-ban-build.sh` không chạm repo lồng nhau, giữ thư mục có bí mật (LO-0064) |
+| 1.9.0 | 22/12/2026 | Mục 7 điểm 9-11: SMART hằng ngày, ngân sách ghi TBW, ảnh hệ thống hằng tuần (ADR-0042, LM-078) |
+| 1.8.0 | 18/12/2026 | Mục 7 điểm 4-8: sao lưu một chiều bất biến, ba tầng nóng/ấm/lạnh, tự gỡ khoá cũ, kiểm xoay vòng, diễn tập khôi phục, nhắc khi LM vắng (ADR-0040, HD-0238) |
+| 1.7.0 | 18/12/2026 | Mục 6.6 chu kỳ nén VHDX, 6.7 sổ nén; `don-ban-build.sh` (`--kiem`, `--do-o`, `--ap-dung --yes`); dọn build thành điều kiện đóng Phase (HD-0237, XD-0080) |
+| 1.6.0 | 18/12/2026 | Mục 6.5 thư mục tạm của phiên đặt trên ổ đĩa, không dùng `/tmp` RAM |
 | 1.5.0 | 10/12/2026 | Mục 7 sao lưu máy agent 3-2-1 (ADR-0034, HD-0172) |
 | 1.4.0 | 06/12/2026 | D2.3 thêm ngoại lệ ADR-0025 (thu nhỏ tại chỗ khi có bản xuất đã kiểm chứng ở máy khác); mục 3 bẫy `wsl --export` dừng distro đang chạy |
 | 1.3.0 | 04/12/2026 | Mục 5.2 điểm 4-6: thanh tmux tối giản, báo "cần xem" (`can-xem`), bảo mật cấu hình tmux, `da` chống trùng repo |

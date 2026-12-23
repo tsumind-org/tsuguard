@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.29.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.36.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -194,11 +194,15 @@ mở quá 7 ngày; workflow nhánh mặc định xanh; ruleset đúng mẫu ADR-
 
 1. **Kiểm kê chỉ đọc**: `.standards/scripts/gh-ra-quet.sh --sau` (workflow đỏ, code scanning, Dependabot, secret scanning chỉ đếm,
    PR mở, ruleset, cấu hình; cục bộ: `npm audit`/`cargo audit`/`dotnet list package --vulnerable --include-transitive`/`flutter pub
-   outdated`, `gitleaks` binary ghim sha256 toàn lịch sử mọi ref, `tsuguard scan --history --all`). Ghi số "trước".
+   outdated`, `gitleaks` binary ghim sha256 toàn lịch sử mọi ref, `tsuguard scan --history --all`). Ghi số "trước". Thiếu `gitleaks` ⇒ vi phạm;
+   thiếu `tsuguard` chỉ là vi phạm khi `tsumind-org/tsuguard` đã có Release để cài binary ghim, trước đó in LƯU Ý (v3.31.0, phiếu XD-TR8NK).
 2. **PR Dependabot**: vá/minor đủ rào chắn ADR-0004 mục 2.3 ⇒ gom vào MỘT PR của máy (`git cherry-pick -x` từng commit bot, một
    vòng CI), duyệt theo ADR-0005/0011, gộp, đóng PR bot kèm liên kết. MAJOR ⇒ PR nâng cấp riêng + sửa mã.
 3. **Lỗ hổng phụ thuộc bắc cầu** gói cha chưa nâng (vd. `wrangler` → `miniflare` → `ws@8.21.0`, GHSA-37g9-w4hg-h9qr): `overrides`
    (npm) / `resolutions` (yarn/pnpm) / `[patch]` (cargo) lên bản vá, ghi lý do trong PR, `audit` = 0; gỡ ghi đè khi gói cha đã nâng.
+   **`npm audit fix` có thể HẠ cấp gói** (KN-0027): sau khi chạy `MUST` xem diff lockfile từng cặp `-gói@cũ +gói@mới` và từ chối mọi bản lùi. An toàn hơn:
+   `npm update <gói> --package-lock-only --ignore-scripts`. Trước khi đổi một `overrides` có sẵn, tìm lý do ghim bằng `git log -S'"<gói>": "<bản>"'`; ghim cũ để vá có
+   thể nay lại giữ lỗ hổng.
 4. **Code scanning**: sửa nguyên nhân thật - CodeQL; Scorecard Pinned-Dependencies (không `curl | sh/node/python`, kể cả `curl ... |
    node -e` chỉ để đọc JSON: giữ phản hồi trong biến rồi phân tích; action/Docker ghim digest); Token-Permissions (`permissions:`
    tối thiểu từng job). Cảnh báo quy trình KHÔNG sửa được ở mức repo (Maintained < 90 ngày, CII-Best-Practices, Fuzzing với stack
@@ -266,6 +270,16 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   - uses: actions/checkout@v4
   ```
 
+  SHA `MUST` là của chính action đó (v3.31.0, phiếu XD-U6WQK: `actions/setup-java` từng bị ghim bằng SHA của `actions/setup-node`,
+  chỉ lộ khi runner chạy). Cổng 5q `scripts/check-action-pins.py` kiểm cú pháp mỗi lần chạy; khi nâng/chép SHA chạy thêm `--mang`
+  (hỏi `commits/<sha>` rồi `git/tags/<sha>` - SHA của thẻ chú giải hợp lệ).
+- **Wrapper Gradle** (v3.31.0, XD-U6WQK): mọi `gradle-wrapper.properties` git theo dõi `MUST` có `distributionSha256Sum` (thiếu thì
+  wrapper chạy bất cứ thứ gì máy chủ trả về); `gradle-wrapper.jar` được commit `MUST` là bản chính thức của đúng phiên bản đang ghim
+  (lấy ở `https://raw.githubusercontent.com/gradle/gradle/v<ver>/gradle/wrapper/gradle-wrapper.jar`, đối chiếu
+  `https://services.gradle.org/distributions/gradle-<ver>-wrapper.jar.sha256`; jar trong mẫu Flutter từng lệch). Cổng 5q
+  `scripts/check-gradle-wrapper.py` (`--mang` đối chiếu jar): LƯU Ý tới hết 16/01/2027, TRƯỢT từ 17/01/2027. `.gitignore` dùng
+  `!**/gradle/wrapper/gradle-wrapper.jar` (dạng neo gốc cũ không với tới `apps/<app>/android/` của monorepo).
+
 - `MUST` khai `permissions:` tối thiểu ở mỗi workflow. Mặc định của repo `MUST`
   đặt về `Read repository contents`.
 - `MUST NOT` dùng `pull_request_target` với việc checkout mã của PR đến, trừ khi
@@ -284,7 +298,32 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   đã dùng trong project chưa, kích thước có xứng đáng không.
 - `MUST NOT` cài gói có tên gần giống gói phổ biến mà chưa kiểm tra kỹ
   (typosquatting), và `MUST NOT` chạy script cài đặt của gói lạ với quyền cao.
+- **Crate vá qua `[patch]` trỏ đường dẫn** (`MUST`, v3.34.0, phiếu KN-0070): cargo chỉ áp bản vá khi phiên bản khớp; lệch thì **bỏ qua, chỉ cảnh báo**
+  `patch ... was not used in the crate graph`. Dependabot nâng rusqlite từng làm kho dữ liệu dựng bằng SQLite gốc KHÔNG mã hoá.
+  - CI `MUST` khẳng định bản vá được dùng, ở mọi workspace có `[patch]` (gốc và `fuzz/`):
+
+    ```sh
+    out="$(cargo tree -i <crate> --locked --depth 0 --target all)"
+    [ "$(printf '%s\n' "$out" | wc -l)" -eq 1 ] && printf '%s\n' "$out" | grep -q '/<thư mục bản vá>)$' || exit 1
+    ```
+
+  - Bản vá mang thuộc tính bảo mật (mã hoá kho) thì ứng dụng `MUST` kiểm lúc chạy và từ chối mở khi không đạt (ví dụ `PRAGMA cipher` khác thuật toán đã chọn).
+  - `MUST NOT` gộp PR Dependabot nâng crate đang vá hay crate kéo theo nó: thay bằng PR riêng chép lại bản vá. Nâng thư viện C đi kèm (`sqlite3mc-src`) thì so
+    danh sách `#ifndef HAVE_CIPHER_*` để tắt thuật toán mới bật mặc định, và giữ bindings cùng bản SQLite thật.
 - `SHOULD` sinh SBOM (`syft`, hoặc `npm sbom`) cho mỗi bản phát hành.
+- **Repo fork/hard fork theo dõi bảo mật của dự án gốc** (`MUST`, từ v3.30.0, phiếu KN-0064, 16/12/2026): mọi repo còn giữ mã của
+  dự án khác (có `.standards-upstream`, ADR "fork", hoặc NOTICE ghi bản phái sinh) - kể cả repo đã thôi gộp mã gốc và tự vá - `MUST` có
+  workflow theo lịch (>= 1 lần/tuần + `workflow_dispatch`) đọc advisory đã công bố (`/repos/<gốc>/security-advisories?state=published`)
+  và bản phát hành mới nhất của gốc, so với danh sách đã xử lý `docs/upstream-advisories.json` trong repo; có mục mới thì mở/cập nhật issue
+  nhãn `bao-mat-goc`. Job chỉ `contents: read` + `issues: write`, không ghi repo (`GIT_WORKFLOW.md` mục 4.8); lỗi mạng/API ⇒ job đỏ, không
+  mở issue nhầm và không ra danh sách rỗng giả (khai `shell: bash` để có `pipefail`, ghi `gh api` ra tệp trước khi đọc). Mẫu: [`templates/advisory-goc/`](../templates/advisory-goc/README.md). "Theo dõi thủ công" không có lịch chạy = không
+  theo dõi: TsuFiles đã phát hành cả tháng còn 3 lỗi gốc đã công bố (một mức cao).
+  - Issue mở ⇒ chép bản vá/tự vá/xác nhận không ảnh hưởng (ghi lý do), thêm mã vào danh sách trong chính PR đó. Advisory mức cao trở lên chạm
+    mã còn giữ = lỗ hổng của chính repo (vá + phát hành theo `SECURITY.md` của repo).
+  - Bản gốc mới: đọc CHANGELOG + commit có tính bảo mật - gốc hay vá lỗi cùng lớp mà không kèm advisory. Trước khi công bố advisory cho
+    lỗi của mình, đối chiếu advisory của gốc (lỗi cùng lớp thường đi thành chùm).
+  - Chép bản vá qua script đổi tên: kiểm `git apply --check` trước - đường dẫn trong patch (`a/src/<TênCũ>.`) có thể chưa được đổi.
+  - Gốc không ở GitHub: `SHOULD` dùng nguồn tương đương (OSV.dev, danh sách thư bảo mật) với cùng khuôn chỉ kiểm + mở issue.
 
 ---
 
@@ -502,7 +541,7 @@ yêu cầu gói trả phí.
 | --- | --- | --- |
 | Quét secret | **gitleaks** | Mã nguồn mở, chạy cục bộ và trên CI |
 | Chặn secret khi push | **GitHub Push Protection** | Miễn phí với repo Public |
-| Phân tích tĩnh (SAST) | **CodeQL** (Public) hoặc **Semgrep OSS** | Semgrep OSS chạy được cả với repo Private |
+| Phân tích tĩnh (SAST) | **CodeQL** (Public) hoặc **Semgrep OSS** | Semgrep OSS chạy được cả với repo Private; CodeQL thì không (giấy phép, ADR-0046 mục 2.4) |
 | Lỗ hổng phụ thuộc | **Dependabot**, **OSV-Scanner**, `npm audit`, `pip-audit` | Đều 0 đồng |
 | Kiểm tra header | **securityheaders.com**, **Mozilla Observatory** | Miễn phí, không cần tài khoản |
 | Kiểm tra TLS | **SSL Labs Server Test** | Miễn phí |
@@ -523,7 +562,7 @@ cho bảo mật; đề xuất bảo mật chỉ dùng tính năng/công cụ mi�
 | Secret scanning mẫu không theo nhà cung cấp (`non_provider_patterns`) | `gitleaks` (binary ghim sha256) trên CI mọi PR + push `main`, toàn lịch sử; pre-commit (mục 4.1); `tsuguard scan --staged`/`--history` |
 | Kiểm tra hiệu lực bí mật (`validity_checks`) | Coi MỌI phát hiện là đã lộ (12.1 điểm 4(c)) ⇒ thu hồi/xoay, không cần kiểm hiệu lực |
 | Secret scanning / push protection cho repo Private | Repo Private theo lớp bù ADR-0006 (gitleaks CI + pre-commit, `tsuguard`) |
-| Code scanning cho repo Private | Semgrep CE / CodeQL CLI trong CI (ADR-0006) |
+| Code scanning cho repo Private | Semgrep CE trong CI. `MUST NOT` dùng CodeQL CLI: giấy phép không cho với repo Private (ADR-0046 mục 2.4) |
 | Dependency review (Private) | `npm audit`/`cargo audit`/`dotnet list package --vulnerable`/OSV-Scanner trong CI; Dependabot alerts (miễn phí) |
 | Security overview toàn org | `scripts/gh-ra-quet.sh --tom-tat` cho mọi repo + `logs/RQ1_TRACKER.md` |
 
@@ -569,6 +608,7 @@ thư mục dự án** (`~/.config/**`, `~/.ssh/**`, tệp token ở thư mục n
    trị, quyền tệp, định dạng); liệt kê thư mục bí mật bằng `noleak-inspect.py <thư mục>` (tên mục, loại, kích thước, quyền - không mở
    tệp; v3.25.0, phiếu XD-0027) thay `ls`, luật `deny Read(~/.config/tsumind/**)` giữ nguyên; kiểm tra biến bằng `[ -n "$X" ] && echo "co, dai ${#X}"`; dùng giá trị bằng cách nạp vào
    môi trường (`set -a; . <tệp>; set +a`) hoặc thay thế lệnh (`GH_TOKEN=$(gh auth token) <lệnh>`), không in.
+   Đối chiếu bí mật dùng chung giữa hai máy (KN-0030): so tên khoá và **độ dài** trước khi dùng, không gửi giá trị; độ dài chỉ trao đổi ở kênh riêng tư, không ghi vào repo.
 4. **HARD STOP - dừng ngay và báo chủ dự án** (đường dẫn + tình trạng, không kèm giá trị), không thử cách đọc khác:
 
    | # | Tình huống | Báo gì |
@@ -719,7 +759,8 @@ Mọi sản phẩm chỉ dùng mạng theo danh sách đóng E1-E5 của [ADR-00
 chữ ký, tải gói đã ký, cơ chế cửa hàng, mạng nội bộ (`LOCAL_SYNC.md`), ngoại lệ chức năng chính có ADR repo + chủ dự án duyệt. Không tài
 khoản, telemetry, báo lỗi qua mạng, chứng thực gửi máy chủ, SDK bên thứ ba có mạng, phông/CDN lúc chạy. Thi hành: `network-egress.json` +
 `check-network-egress.sh` (cổng `check-standards.sh` 5f) + test chế độ máy bay + đo proxy trước phát hành. Agent thấy mã/PR thêm đường
-mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu bảo mật - mục 12.4).
+mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu bảo mật - mục 12.4). Ngoại lệ đích danh cho tài khoản và đẩy đánh thức FCM: app có tên ở mục 4
+[ADR-0044](adr/0044-he-thong-lam-viec-nhom-cua-to-chuc.md), theo đúng điều kiện W1-W8; telemetry và SDK khác vẫn cấm với app đó.
 
 ### 12.9. Quyền của agent: chỉ chủ dự án cấp, agent không tự sửa (MUST - chủ dự án 03/12/2026, ADR-0014, v3.9.0)
 
@@ -734,11 +775,11 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
 2. **Chủ dự án tự cấp** qua `/permissions` (hoặc tự sửa tệp), lấy từ mẫu hẹp nhất
    [`templates/claude-permissions.json`](../templates/claude-permissions.json): `allow` CHỈ đúng
    `GH_TOKEN=$(gh auth token --user nguyentrangtinhsu) gh pr review <n> --approve [--body ...]` và
-   `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh pr merge <n> --merge [--match-head-commit <sha>]`; `deny` luôn thắng `allow`:
+   `GH_TOKEN=$(gh auth token --user tsumind-dev) gh pr merge <n> --merge [--match-head-commit <sha>]`; `deny` luôn thắng `allow`:
    mọi dạng `--admin`, nhãn người duyệt dùng để gộp, `--request-changes`, nhãn `cam` (`tsudev-tsudev`), `gh auth switch`, xoá/đổi tên repo,
    tạo repo trong org tên cũ, `claude config`/`mcp add|remove`, `--dangerously-skip-permissions`, xoá tag, sửa tệp cấu hình quyền.
    **Vòng đời PR** (v3.11.0, phiếu KN10): `allow` thêm `git push` / `-u origin <nhánh>` / `--force-with-lease origin <nhánh>`,
-   `gh pr create|update-branch`, `gh run rerun`, `gh pr merge <n> --merge --delete-branch` (nhãn `tsumind-tsudev`), deploy
+   `gh pr create|update-branch`, `gh run rerun`, `gh pr merge <n> --merge --delete-branch` (nhãn `tsumind-dev`), deploy
    `npm --workspace apps/<x> run deploy [-- --kiem]` (script tự `--kiem` trước khi ghi); `deny` đẩy thẳng `main` và ép đẩy trần
    (`--force`, `-f`, refspec `+`) - `--force-with-lease` chỉ cho nhánh PR chưa gộp. Quy tắc `allow` KHÔNG tắt bộ phân loại với đẩy đè
    (đo 04/12/2026, KN-0008) ⇒ quy trình KHÔNG dựa vào nó: cập nhật nhánh PR theo `main` bằng `gh pr update-branch <n>` hoặc
@@ -788,6 +829,8 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
    thấy nội dung script chạy từ tệp: điểm 1 vẫn là quy tắc bắt buộc.
 4. **Chế độ quyền**: `defaultMode` không phải `bypassPermissions`; agent không đổi chế độ. Thay đổi quyền máy ghi một dòng STATE của phiên
    điều phối (ai, khi nào, quy tắc nào) để hậu kiểm.
+5. **Khi dựng lại máy** (v3.33.0, LM-097, `MACHINE_REBUILD.md`): gộp `settings.json`, `ap-mau-quyen.py --ghi`, `cai-may.sh` (ghi thư mục hook), bật dịch vụ
+   truy cập từ xa (`sshd`), trích mật khẩu Wi-Fi là việc chủ dự án chạy; agent chỉ soạn script và chạy `--kiem`. Bộ kiểm tự động chặn thì `MUST NOT` tìm đường vòng.
 
 ### 12.10. Bot và workflow theo lịch hỏng âm thầm - giám sát + gỡ khoá có đối chiếu (MUST - KN-0032, 08/12/2026, v3.21.0)
 
@@ -810,6 +853,8 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
 
 ### 12.11. Phiên agent trên cloud (MUST - ADR-0034, 10/12/2026, v3.28.0)
 
+**TẠM DỪNG từ 18/12/2026** (ADR-0034 mục 3.8): không gắn repo nào. Điểm 1-2 vẫn cấm như cũ; điểm 3 trở đi áp dụng khi chủ dự án mở lại.
+
 1. Bí mật `MUST NOT` lên môi trường cloud: không biến môi trường, không tệp, không dán vào phiên. Network secret chỉ khi có ADR riêng
    cho từng khoá (hạn ngắn, phạm vi hẹp).
 2. Token `gh` của máy `MUST NOT` gửi lên claude.ai (`/web-setup`). Quyền vào repo chỉ qua GitHub App chọn từng repo.
@@ -825,6 +870,20 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
    hoặc `lsblk` (Linux) trước khi coi một ổ là bản sao lưu.
 3. Khoá giải mã bản sao lưu `MUST NOT` nằm bản rõ cạnh bản sao hay trên ổ Windows; giữ một bản ngoài máy.
 4. Bản sao lưu trượt quá 26 giờ (kể cả chỉ trượt bước kiểm toàn vẹn) `MUST` báo chủ dự án. Khôi phục thử hằng tháng.
+
+### 12.13. An toàn dữ liệu toàn máy agent (MUST - ADR-0042, LM-078, 22/12/2026, v3.32.0)
+
+1. **Sức khoẻ ổ**: máy giữ dữ liệu TsuMIND kiểm SMART hằng ngày, số đo (mòn %, lỗi thiết bị, UNC, tái cấp phát, nhiệt độ, tổng ghi) vào tệp trạng thái đọc
+   được từ máy khác. Mòn >= 70% ⇒ phiếu mua ổ; >= 90% hoặc bộ đếm lỗi/UNC/tái cấp phát tăng ⇒ dừng việc nặng, sao lưu ngay, phiếu khẩn. `MUST NOT` coi
+   `SMART PASSED` là bằng chứng ổ khoẻ.
+2. **Dữ liệu lúc nghỉ**: ổ máy chính bật BitLocker (hoặc tương đương), khoá khôi phục ở tài khoản Microsoft **và** giấy hoặc kho bí mật. Mật khẩu kho restic,
+   khoá khôi phục BitLocker, mã khôi phục 2FA, khoá ký `MUST NOT` chỉ có trên máy đó; chủ dự án xác nhận từng dòng nằm ngoài máy.
+3. **Sổ kiểm kê dữ liệu toàn máy**: mọi nơi có dữ liệu (repo, VHDX, cơ sở dữ liệu cục bộ, `.env`, khoá ký, cấu hình công cụ) có một dòng ghi mức phân loại
+   (mục 2), tầng sao lưu và cách khôi phục; dòng không thuộc tầng nào là lỗi chặn. Sổ chỉ ghi đường dẫn và siêu dữ liệu.
+4. **Khôi phục nguyên máy**: RPO 30 phút với mã nguồn, 2 giờ với tầng nóng ADR-0040; RTO <= 4 giờ theo sổ tay dựng lại máy (ADR-0042 mục 2.8).
+5. **Thải bỏ ổ**: ổ hỏng hoặc ngừng dùng phá vật lý hoặc xoá an toàn trước khi rời tay; `MUST NOT` bán hay gửi bảo hành khi chưa xoá.
+
+---
 
 ## 13. Tài liệu liên quan
 

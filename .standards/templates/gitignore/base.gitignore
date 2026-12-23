@@ -119,7 +119,7 @@ x86/
 *.pyo
 *.class
 *.jar
-!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
 *.war
 
 # --- 5. Phụ thuộc & cache ---

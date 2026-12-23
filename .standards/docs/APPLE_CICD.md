@@ -120,8 +120,8 @@ cấm IPA/AltStore/dịch vụ ký ⇒ kênh chính cho iPhone/iPad là **bản 
    iPhone/iPad bản web". Kiểm trên Safari iOS thật hoặc BrowserStack/LambdaTest gói miễn phí trước khi ghi ✅.
 4. Dữ liệu: gọi `navigator.storage.persist()`; app E2EE có xuất/nhập tệp và đồng bộ trực tiếp - không coi IndexedDB là nơi
    lưu duy nhất (Safari có thể xoá dữ liệu trang ít dùng).
-5. Không mua bán (ADR-0030, bỏ TsuMIND Pro từ bộ quy ước v13.73.0): bản web chỉ có nút Ủng hộ theo `PRODUCT_POLICY` 3.7; app iOS gốc
-   không có nút Ủng hộ (mục 3 điểm 4) và không StoreKit.
+5. Không mua bán (ADR-0030, bỏ TsuMIND Pro từ bộ quy ước v13.73.0): không donate (ADR-0047); app iOS gốc
+   không StoreKit.
 6. Phần repo của AP2 (PrivacyInfo, khai mã hoá, `apple.yml` không ký, tệp gọi `apple-testflight.yml` với
    `team-id-pin: ''`) **vẫn làm** - không tốn tiền (repo công khai, runner macOS miễn phí) và để tới 02/2027 chỉ còn H1-H9.
 
@@ -150,7 +150,7 @@ trang tải thêm nút App Store.
 | `tsumind-org/qulythuchi` | `apps/app` | `com.tsumind.qulythuchi` (+`.QuickWidget`) | ✅ | 15.5 | libsodium ⇒ khai mã hoá **Có** (CI đã chặn `false`) nhưng Info.plist **chưa có khoá** | `apple.yml` | Thêm `ITSAppUsesNonExemptEncryption=true` + hồ sơ tuân thủ |
 | `tsumind-org/sound-db` | `apps/app` | `com.tsumind.sounddb` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; khai `false` nhưng dùng `ring` | không | PrivacyInfo + `apple.yml` + xác minh khai mã hoá |
 | `tsumind-org/tsuscan` | `apps/app` | `com.tsumind.tsuscan` | ✅ | 15.0 | **Thiếu `PrivacyInfo.xcprivacy`**; E2EE nhưng khai `false` | `app-platforms.yml` | PrivacyInfo + xác minh khai mã hoá |
-| `tsumind-tsudev/app-la-ban` | `app` | `com.tsumind.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá**; repo còn ở tài khoản cá nhân | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
+| `tsumind-org/app-la-ban` | `app` | `com.tsumind.laban` | ✅ | 15.0 | **Thiếu PrivacyInfo và khoá mã hoá** | `ci.yml` | PrivacyInfo + khoá mã hoá + `apple.yml`; secret theo repo (environment) |
 | `tsumind-ui-flutter` | thư viện | - | ✅ | - | - | - | Không cần TestFlight |
 | tsufiles, tsuswico, tsucwico, tsucontact, tsutramon, tsudisk, tsugamelabs/* | desktop/web | - | - | - | Không có `ios/` | - | Không làm iOS; macOS (nếu có) dùng mục 8.5 |
 
@@ -345,7 +345,7 @@ Khoá **phải có mặt** (workflow chặn nếu thiếu) để TestFlight khô
 - Chuỗi xin quyền (`NS*UsageDescription`) cho MỌI API nhạy cảm, tiếng Việt (ADR-0021): `CFBundleDevelopmentRegion` = `vi`, chuỗi ở `Info.plist`/`vi.lproj/InfoPlist.strings`.
 - Biểu tượng 1024×1024 **không** kênh alpha; tên hiển thị = `IDENTITY.md`.
 - Không `aps-environment` nếu không dùng push; quyền đặc biệt đã được duyệt (H7).
-- **Không mua hàng trong app** (ADR-0030): không StoreKit, không sản phẩm IAP; bản App Store không có nút/liên kết Ủng hộ (`PRODUCT_POLICY` mục 3 điểm 4).
+- **Không mua hàng trong app** (ADR-0030): không StoreKit, không sản phẩm IAP; không nút hay liên kết donate (`PRODUCT_POLICY` mục 3.7).
 - Đăng nhập: tài khoản tsumind.com (OIDC) là tài khoản của chính hệ; nếu app thêm đăng nhập bằng dịch vụ bên thứ ba (Google...) ⇒ xem Hướng dẫn 4.8 (Sign in with Apple hoặc lựa chọn tương đương).
 - **Xoá tài khoản ngay trong app** (Hướng dẫn 5.1.1(v)) - hệ đã có "xoá có xác minh".
 - Thông tin cho người duyệt: tài khoản thử, mô tả quyền đặc biệt, `docs/store/app-store.md`.

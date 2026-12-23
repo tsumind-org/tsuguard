@@ -76,7 +76,7 @@
   },
 
   "typography": {
-    "font-family": "'Inter', 'SF Pro Text', 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif",
+    "font-family": "'Be Vietnam Pro', 'Be Vietnam Pro Fallback', 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif",
     "font-mono": "'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace",
     "font-size": {
       "xs": "12px",

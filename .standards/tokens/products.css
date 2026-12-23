@@ -4,7 +4,7 @@
    Cách dùng: nạp SAU tokens.css, đặt <html data-product="<id>" data-theme="light|dark">
    ============================================================ */
 
-/* La bàn - tsudev-tsudev/app-la-ban | bố cục do-luong | bo góc tron | hoạ tiết vong-dong-tam | font mã Chivo Mono */
+/* La bàn - tsumind-org/app-la-ban | bố cục do-luong | bo góc tron | hoạ tiết vong-dong-tam | font mã Chivo Mono */
 :root[data-product="compass"] {
   --text-link: #943F03;
   --primary: #AE4C05;
@@ -556,6 +556,45 @@
   --primary-to: #38BDF8;
   --primary-shadow: rgba(56, 189, 248, 0.26);
   --highlight: #3B9EFF;
+}
+
+/* TsuLich - tsumind-org/app-lich | bố cục trinh-dien | bo góc chuan | hoạ tiết vong-dong-tam | font mã JetBrains Mono */
+:root[data-product="tsulich"] {
+  --text-link: #AA194F;
+  --primary: #BF3160;
+  --primary-hover: #AA194F;
+  --primary-active: #920140;
+  --on-primary: #FFFFFF;
+  --focus-ring: #BF3160;
+  --accent: #990143;
+  --glow: rgba(191, 49, 96, 0.1);
+  --icon-info: #BF3160;
+  --icon-nav: #AA194F;
+  --primary-from: #BF3160;
+  --primary-to: #920140;
+  --primary-shadow: rgba(191, 49, 96, 0.26);
+  --highlight: #990143;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-control: 6px;
+  --font-display: 'Be Vietnam Pro', var(--font-family);
+}
+:root[data-product="tsulich"][data-theme="dark"] {
+  --text-link: #FF9AB0;
+  --primary: #FF7C9D;
+  --primary-hover: #FE9FB4;
+  --primary-active: #ED5D86;
+  --on-primary: #0A0A0A;
+  --focus-ring: #FF7C9D;
+  --accent: #FFB9C7;
+  --glow: rgba(255, 124, 157, 0.14);
+  --icon-info: #FF7C9D;
+  --icon-nav: #FF9AB0;
+  --primary-from: #FE9FB4;
+  --primary-to: #FF7C9D;
+  --primary-shadow: rgba(255, 124, 157, 0.26);
+  --highlight: #FFB9C7;
 }
 
 /* TsuMIND - tsumind-org/tsumind | bố cục cong | bo góc chuan | hoạ tiết quang-sang | font mã Chivo Mono */

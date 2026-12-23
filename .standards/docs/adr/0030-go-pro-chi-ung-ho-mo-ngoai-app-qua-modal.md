@@ -1,6 +1,7 @@
 # ADR-0030: Gỡ hẳn TsuMIND Pro, chỉ còn Ủng hộ tự nguyện; mọi lối ra ngoài app qua modal xác nhận
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN
+- **Trạng thái**: MỘT PHẦN ĐÃ BÃI BỎ 23/12/2026 bởi [ADR-0047](0047-khong-nhan-tien-ung-ho.md) (phần "Ủng hộ"; phần gỡ Pro và modal ra ngoài app còn hiệu lực). Trước đó: ĐÃ CHẤP NHẬN - **sửa một phần bởi ADR-0036** (16/12/2026): bỏ `github.com/tsumind-org/...` khỏi danh sách trắng mở ngoài
+  app ở mục 4; **sửa một phần bởi ADR-0038** (16/12/2026): nút "Ủng hộ" đổi thành "Đồng hành", modal "Mời tác giả ly cà phê"
 - **Ngày**: 10/12/2026
 - **Người quyết định**: chủ dự án ("Hiện tại tất cả dự án không có người dùng thực tế nên gỡ hẳn Pro", 10/12/2026; yêu cầu modal trước khi
   mở trình duyệt 25/11/2026, nhắc lại 10/12/2026). Phiên điều phối nhận qua phiếu `HD-0090`, `HD-0091` từ repo website chính; chủ dự án
@@ -45,7 +46,7 @@ Chọn **C**.
    10/12/2026 không thấy điều khoản miễn trừ rõ cho ủng hộ nhà phát triển. Không đáng đổi rủi ro bị gỡ app lấy một nút chưa ai dùng. Bản
    Play/App Store muốn hiện nút ⇒ phiên phát hành đọc lại chính sách hiện hành, ghi ngày đối chiếu + trích điều khoản vào ADR của repo,
    rồi mới bật. Microsoft Store (app không phải trò chơi được dùng liên kết thanh toán ngoài), website, `.exe`/winget/Scoop, APK ngoài
-   Play ⇒ hiện nút.
+   Play ⇒ hiện nút (trừ app trong danh sách ngoại lệ ở `PRODUCT_POLICY.md` mục 3).
 4. **Mọi lối ra ngoài app qua modal xác nhận** (`PRODUCT_POLICY.md` mục 3.9): tiêu đề nói đích, một câu mô tả việc sẽ xảy ra, tên miền đích,
    nút chính "Mở <đích>" + nút "Huỷ"; focus mặc định ở "Huỷ"; Esc/nút quay lại = Huỷ; không "Đừng hỏi lại" cho liên kết ủng hộ. Chỉ mở URL
    khớp danh sách trắng ghim trong mã (`https` tới `tsumind.com`, `*.tsumind.com`, `github.com/tsumind-org/...`, trang cửa hàng của chính
@@ -64,6 +65,8 @@ Chọn **C**.
 - (+) Bấm nhầm không còn bị đưa ra trình duyệt; trong giới hạn danh sách trắng, app không bị lợi dụng làm đường chuyển hướng tới URL lạ (với điều kiện host `*.tsumind.com` không có chuyển hướng mở - mẫu mục 3 điểm 8).
 - (-) Không có nguồn thu nào ngoài ủng hộ tự nguyện trên web. Muốn bán lại thì ADR mới + chủ dự án duyệt, làm từ đầu.
 - (-) Người dùng bản Play/App Store không thấy lối ủng hộ trong app (vẫn tự vào được `tsumind.com`).
+- Bổ sung 16/12/2026 (`XD-0072`): chủ dự án quyết `tsutmylink` không có nút Ủng hộ ở mọi nơi phân phối; danh sách ngoại lệ ở
+  `PRODUCT_POLICY.md` mục 3.
 - Pháp lý (`LEGAL_COMPLIANCE.md`): website chính không còn bán gói dịch vụ; nhu cầu giữ/khai sửa hồ sơ thông báo TMĐT với Bộ Công Thương
   và cách ghi nhận khoản ủng hộ là việc chủ dự án quyết (`[OWNER]`), agent không tự kết luận.
 - Phiếu con `HD` cho từng repo sản phẩm có mã Pro/Ủng hộ/mở URL; repo website chính chạy Phase ECO-e.

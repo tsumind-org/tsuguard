@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: '26.15.0'
 
       - name: Kiểm tệp tuyên bố đúng bản đã chốt
         env:
@@ -43,7 +43,8 @@ jobs:
           tep="docs/key-continuity/${MA}.json"
           that="$(sha256sum "$tep" | cut -d' ' -f1)"
           [[ "$that" == "$SHA_CHOT" ]] || { echo "SHA-256 lệch bản đã chốt - dừng"; exit 1; }
-          python3 -I .standards/scripts/kiem-lien-tuc-khoa.py --nhap "$tep" || [[ $? -eq 3 ]]
+          rc=0; python3 -I .standards/scripts/kiem-lien-tuc-khoa.py --nhap "$tep" || rc=$?
+          [[ $rc -eq 3 ]] || { echo "tuyên bố phải là bản nháp hợp lệ chưa ký (mong mã 3, nhận $rc)"; exit 1; }
 
       - name: Cài CLI Tauri đúng phiên bản của repo
         working-directory: ${{ env.APP_DIR }}
@@ -66,7 +67,8 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/kiem"
           cp "docs/key-continuity/${MA}.json" "${RUNNER_TEMP}/kiem/"
           cp "${RUNNER_TEMP}/${MA}.json.${MA}-updater.sig" "${RUNNER_TEMP}/kiem/"
-          python3 -I .standards/scripts/kiem-lien-tuc-khoa.py --nhap "${RUNNER_TEMP}/kiem/${MA}.json" || [[ $? -eq 3 ]]
+          # KHÔNG --nhap: phải thoát 0 (đủ chữ ký hợp lệ), --nhap chấp nhận cả tệp thiếu chữ ký (mã 3)
+          python3 -I .standards/scripts/kiem-lien-tuc-khoa.py "${RUNNER_TEMP}/kiem/${MA}.json"
           {
             echo "### Chữ ký \`${MA}.json.${MA}-updater.sig\` (công khai)"
             echo '```'

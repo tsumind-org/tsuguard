@@ -9,6 +9,7 @@
   - ADR-0004, ADR-0005: thêm dẫn chiếu, không đổi vai trò.
   - Bổ sung 11/12/2026 (bộ quy ước v13.82.0, phiếu XD-0049 của tsutramon): mục 2.4 khoá ký commit; `duyet-pr.py` rào 4b (commit chưa
     Verified ở nhánh bắt buộc ký ⇒ trượt trước Approve, in lý do); hook `phase-context.py` dòng `[ADR-0032 2.4]`; sửa tiêu chí kiểm sau gộp.
+- **Sửa bởi**: [ADR-0043](0043-danh-tinh-chu-so-huu-va-dong-ban-quyen.md) (23/12/2026) - `user.name` là `TsuMIND`, viết liền.
 - **Không thay**:
   - Vai trò tài khoản (ADR-0004/0005): `tsumind-tsudev` = `agent` (đẩy nhánh, mở PR, gộp); `nguyentrangtinhsu` = `nguoi-duyet` (Approve,
     không bao giờ active); `tsudev-tsudev` = `cam` (giữ tên).
@@ -37,7 +38,7 @@ và GitHub không cho tự duyệt PR mình mở ⇒ mất người duyệt đ�
 
 ### 2.1. Tác giả commit của máy là chủ dự án
 
-- MỌI repo trên máy dùng `git config user.name "Tsu MIND"` và
+- MỌI repo trên máy dùng `git config user.name "TsuMIND"` và
   `git config user.email 75172546+nguyentrangtinhsu@users.noreply.github.com` (noreply của `nguyentrangtinhsu`; đối chiếu ID bằng
   `gh api users/nguyentrangtinhsu --jq .id`). Cấu hình toàn cục `~/.gitconfig` đặt cùng giá trị cho repo mới.
 - Tài khoản đẩy, mở PR, gộp vẫn là `tsumind-tsudev` (vai trò `agent`). Người Approve vẫn là `nguyentrangtinhsu` qua `duyet-pr.py`:
@@ -54,10 +55,10 @@ và GitHub không cho tự duyệt PR mình mở ⇒ mất người duyệt đ�
 
 | Tài khoản | Quyết định |
 | --- | --- |
-| `tsumind-tsudev` | GIỮ làm tài khoản máy (bot). Đổi tên hiển thị được, KHÔNG đổi login (gãy `gh` nhãn, `tai-khoan-may.tsv`, fork winget). |
+| `tsumind-tsudev` | GIỮ làm tài khoản máy (bot). Đổi tên hiển thị được, KHÔNG đổi login (gãy `gh` nhãn, `tai-khoan-may.tsv`, fork winget). **HD-0249 (23/12/2026)**: chỉ chủ dự án đổi, sau khi máy đã cài `duyet-pr.py` và `duyet-moi-truong.py` từ `v13.126.1`. |
 | `nguyentrangtinhsu` | Tài khoản cá nhân nhận đóng góp + người duyệt. Muốn huy hiệu PR thì chủ dự án tự mở PR bằng tài khoản này (không qua máy). |
 | `tsudev-tsudev` (tên cũ `b4djl1h`) | KHÔNG BAO GIỜ xoá, đổi tên (D-19). Chỉ xét lại ở `TSUMIND_MIGRATION.md` 0.6 bước 5. |
-| `dieuhanhcongviecxanuicam` | Xoá được, SAU khi đủ danh mục mục 2.3 (phiên UBND làm, hệ `xanuicam`). |
+| `dieuhanhcongviecxanuicam` | GIỮ (chủ dự án đổi quyết định 18/12/2026, XD-0079): chủ sở hữu dự phòng của org `xanuicam`, không dùng trên máy agent. |
 
 ### 2.3. Danh mục bắt buộc trước khi xoá MỘT tài khoản GitHub
 
@@ -103,7 +104,7 @@ email COMMITTER** (không phải tài khoản đẩy). Trên máy author và com
 **Kiểm sau gộp (sửa tiêu chí ghi ở STATE 13.76.0)**: gộp squash ⇒ commit trên nhánh mặc định có tác giả là người gộp (agent `tsumind-tsudev`,
 cũng là tác giả PR),
 committer `web-flow` (GitHub ký, Verified) và dòng `Co-authored-by: Tsu MIND <75172546+nguyentrangtinhsu@users.noreply.github.com>` do
-GitHub sinh. Đó là kết quả ĐÚNG của mục 2.1, đóng góp tính cho `nguyentrangtinhsu` qua dòng đồng tác giả; KHÔNG kỳ vọng `author.login` =
+GitHub sinh (từ ADR-0043 tên trong dòng này là `TsuMIND`). Đó là kết quả ĐÚNG của mục 2.1, đóng góp tính cho `nguyentrangtinhsu` qua dòng đồng tác giả; KHÔNG kỳ vọng `author.login` =
 `nguyentrangtinhsu` ở gộp squash. Gộp merge/rebase thì `author.login` = `nguyentrangtinhsu`. Đo 11/12/2026 trên `main` (#387-#390): đạt.
 
 ## 3. Hệ quả

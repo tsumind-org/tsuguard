@@ -1,4 +1,6 @@
 # <repo>/.github/workflows/apple-testflight.yml - gọi workflow dùng chung (tsumind-standards docs/APPLE_CICD.md mục 8.3).
+# iOS đang DỪNG (ADR-0009): workflow dùng chung đã gỡ khỏi nhánh main của `.github`, chỉ còn ở SHA ghim. Mở lại iOS thì đưa
+# `templates/apple/apple-ios-testflight.reusable.yml` lên lại và ghim SHA mới (KN-0015).
 # Chỉ sửa khối `with:`. Trống APPLE_TEAM_ID_GHIM (chưa có Apple Developer Program) => không chạy gì.
 name: Apple TestFlight
 
@@ -29,6 +31,6 @@ jobs:
       bundle-id: com.tsumind.qulythuchi
       extension-ids: com.tsumind.qulythuchi.QuickWidget
       team-id-pin: ''           # APPLE_TEAM_ID_GHIM: điền Team ID 10 ký tự khi có tài khoản (PR riêng)
-      flutter-version: '3.50.1'
-      flutter-commit: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+      flutter-version: '3.50.3'
+      flutter-commit: 493b58a7f990b9f69491a0116208c713946ece77
     secrets: inherit

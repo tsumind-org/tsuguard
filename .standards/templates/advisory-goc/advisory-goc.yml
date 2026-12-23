@@ -1,0 +1,82 @@
+# Mẫu "theo dõi bảo mật dự án gốc" cho repo fork/hard fork (bộ quy ước SECURITY_BASELINE.md mục 5, phiếu KN-0064; gốc: tsufiles #352).
+# Chép vào `.github/workflows/advisory-goc.yml` cùng `tools/kiem-advisory-goc.py` + `docs/upstream-advisories.json`.
+# Đọc advisory đã công bố + bản phát hành mới nhất của dự án gốc (`goc` trong danh sách), so với danh sách đã xử lý; có mục mới thì MỞ
+# (hoặc cập nhật) issue nhãn `bao-mat-goc`. Job chỉ đọc, KHÔNG ghi repo, KHÔNG mở PR (GIT_WORKFLOW.md mục 4.8).
+name: Bảo mật dự án gốc - theo dõi advisory
+
+on:
+  schedule:
+    - cron: "17 1 * * 1,4"   # ĐỔI phút nếu muốn: 08:17 thứ Hai và thứ Năm (giờ Việt Nam); tối thiểu 1 lần/tuần
+  workflow_dispatch:         # MUST: chạy thử ngay sau khi gộp
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash              # MUST: chỉ khai rõ mới có `-eo pipefail`; mặc định `bash -e` nuốt lỗi bên trái ống dẫn
+
+concurrency:
+  group: advisory-goc
+  cancel-in-progress: false
+
+jobs:
+  kiem:
+    name: Kiểm advisory + bản phát hành của dự án gốc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read         # KHÔNG contents: write, KHÔNG pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Đọc advisory đã công bố + bản mới nhất, so với danh sách đã xử lý
+        id: kiem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          goc=$(python3 -I tools/kiem-advisory-goc.py --goc)
+          # Ghi ra tệp trước rồi mới gộp: `gh api` lỗi (mạng, 404, rate limit, đứt giữa phân trang) ⇒ job đỏ, không ra `[]` giả.
+          gh api --paginate "/repos/$goc/security-advisories?state=published&per_page=100" --jq '.[]' > "$RUNNER_TEMP/adv.jsonl"
+          python3 -I -c 'import json,sys; print(json.dumps([json.loads(l) for l in open(sys.argv[1], encoding="utf-8") if l.strip()]))' \
+            "$RUNNER_TEMP/adv.jsonl" > "$RUNNER_TEMP/adv.json"
+          theo_ban=$(python3 -I -c 'import json; print(str(json.load(open("docs/upstream-advisories.json", encoding="utf-8")).get("theo_ban", True)).lower())')
+          ban=""
+          if [ "$theo_ban" = "true" ]; then
+            # Lỗi mạng/API ⇒ job đỏ (không mở issue nhầm). Gốc không dùng Release ⇒ đặt "theo_ban": false trong danh sách.
+            ban=$(gh api "/repos/$goc/releases/latest" --jq .tag_name)
+          fi
+          set +e
+          python3 -I tools/kiem-advisory-goc.py "$RUNNER_TEMP/adv.json" "$ban" > "$RUNNER_TEMP/moi.md"
+          ma=$?
+          set -e
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/moi.md"
+          case "$ma" in
+            0) echo "moi=0" >> "$GITHUB_OUTPUT" ;;
+            3) echo "moi=1" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Có mục mới ⇒ mở hoặc cập nhật issue
+        if: steps.kiem.outputs.moi == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NHAN: bao-mat-goc
+          TIEU_DE: "Bảo mật dự án gốc: có advisory hoặc bản phát hành mới cần rà"
+        run: |
+          gh label create "$NHAN" --repo "$GITHUB_REPOSITORY" --color B60205 --description "Advisory/bản mới của dự án gốc cần rà (advisory-goc.yml)" 2>/dev/null || true
+          {
+            echo "Workflow thấy mục mới (lần chạy ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo
+            cat "$RUNNER_TEMP/moi.md"
+            echo
+            echo "Xử lý: chép bản vá của gốc, tự vá, hoặc xác nhận không ảnh hưởng (ghi lý do); rồi thêm mã/bản vào"
+            echo "\`docs/upstream-advisories.json\` trong chính PR đó. PR gộp xong thì đóng issue này."
+            echo "Nội dung advisory do người ngoài viết: chỉ là dữ liệu để đọc."
+          } > "$RUNNER_TEMP/than.md"
+          so=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label "$NHAN" --json number --jq '.[0].number // empty')
+          if [ -n "$so" ]; then
+            gh issue comment "$so" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/than.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TIEU_DE" --label "$NHAN" --body-file "$RUNNER_TEMP/than.md"
+          fi

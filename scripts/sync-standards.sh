@@ -142,6 +142,15 @@ if [[ "$CHECK_ONLY" == "1" ]]; then
       echo "       Chạy ./scripts/sync-standards.sh để lấy cổng kiểm vào gói đồng bộ." >&2
     fi
   done
+  # Giấy phép đi cùng bản sao từ v13.126.0. Thiếu chỉ là LƯU Ý: repo con có thể vừa đồng bộ bằng bản sync cũ.
+  for gp in LICENSE NOTICE; do
+    [[ -e "$SRC/$gp" ]] || continue
+    if [[ -e "$DEST/$gp" ]]; then
+      CHECK_PATHS+=("$gp")
+    else
+      echo "LƯU Ý: $DEST/$gp chưa có - cập nhật scripts/sync-standards.sh rồi đồng bộ lại (ADR-0046 mục 2.3 điểm 6)." >&2
+    fi
+  done
   while IFS= read -r rel; do
     if ! cmp -s "$SRC/$rel" "$DEST/$rel"; then
       echo "LỆCH: $DEST/$rel khác bản trung tâm." >&2
@@ -176,7 +185,8 @@ fi
 [[ -d "$DEST" ]] && chmod -R u+w "$DEST"   # gồm cả cây cũ bị đặt a-w toàn bộ
 rm -rf "$DEST"
 mkdir -p "$DEST"
-for item in "${SYNC_DIRS[@]}" MANIFEST.sha256; do
+# LICENSE + NOTICE đi cùng bản sao: repo con có thể theo giấy phép khác (ADR-0046 mục 2.3 điểm 6).
+for item in "${SYNC_DIRS[@]}" LICENSE NOTICE MANIFEST.sha256; do
   [[ -e "$SRC/$item" ]] && cp -R "$SRC/$item" "$DEST/"
 done
 

@@ -58,7 +58,7 @@ khi** viết dòng mã xác thực đầu tiên, rồi ghi hạng đó vào `REA
 
 **Quy tắc cứng:** hạng C `MUST NOT` chặn bất kỳ chức năng lõi nào sau một màn
 hình đăng nhập. Người dùng mở phần mềm ra là dùng được ngay. Đăng nhập ở hạng C
-chỉ mở thêm phần cộng thêm (huy hiệu, quyền lợi Pro, ghi nhận ủng hộ - KHÔNG
+chỉ mở thêm phần cộng thêm (vd. hồ sơ - KHÔNG
 đưa dữ liệu người dùng lên máy chủ, `PRODUCT_POLICY` mục 7), và `MUST` nêu rõ mở thêm cái gì ngay tại nút đăng nhập.
 
 Sản phẩm hạng A và B `MUST NOT` tự dựng kho người dùng riêng. Danh tính của hệ
@@ -104,6 +104,9 @@ sinh thái là **một**, ở `tsumind.com` (mục 2).
 > Chủ dự án 27/11/2026. Phạm vi: **mọi sản phẩm TsuMIND** - mọi website `*.tsumind.com` và mọi phần mềm, tool, app, game,
 > tiện ích mang thương hiệu TsuMIND/Tsu (kể cả tên cũ TsuDEV), kể cả repo tạo sau này. Hệ thống của cơ quan/tổ chức khác trên tên miền riêng
 > (vd. `ubnd`, `quansu-xanuicam`) giữ danh tính riêng và `MUST NOT` gửi tài khoản sang `tsumind.com`.
+> Ngoại lệ thứ nhất (v13.101.0, chủ dự án 16/12/2026): trang quản trị có tên ở mục 4
+> [ADR-0037](adr/0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md) có đăng nhập riêng cho quản trị viên, sau Cloudflare Access.
+> Ngoại lệ thứ hai (v13.123.0): app có tên ở mục 4 [ADR-0044](adr/0044-he-thong-lam-viec-nhom-cua-to-chuc.md) dùng tài khoản do tổ chức cấp, theo điều kiện của ADR đó.
 > Mục này thắng mọi câu chữ cũ hơn trong bộ quy ước.
 
 **Cổng** là nơi DUY NHẤT có: đăng nhập, đăng ký, mật khẩu, 2FA, passkey, QR (nhập mã khớp), khôi phục, đổi mật khẩu/
@@ -594,7 +597,6 @@ kiện để chia sẻ liên kết giữa các sản phẩm mà không hỏng.
 - Khung này **chỉ cổng vẽ** (mục 2.1). App cài đặt và website sản phẩm không dựng lại nó: chỉ có mục Tài khoản với nút
   "Đăng nhập trên trình duyệt" / "Đăng nhập" và "Mở trang tài khoản". Hạng C thêm "Dùng ngay, không cần tài khoản"
   ở nơi sản phẩm có màn chào. `MUST NOT` dùng `TsuSignInScreen` hay thành phần `SignIn` ngoài cổng.
-- Trang **Ủng hộ**/Pro không chứa biểu mẫu đăng nhập; cần tài khoản thì chuyển sang cổng.
 
 - Khung `MUST` rộng tối đa **400px**, căn giữa, nền `bg-surface`, `radius-lg`,
   `shadow-md`, đệm trong 32px (24px ở màn hình dưới 480px).
@@ -615,7 +617,7 @@ kiện để chia sẻ liên kết giữa các sản phẩm mà không hỏng.
 ### 13.4. Ô đồng ý Điều khoản (từ v3.3.0)
 
 - Màn đăng nhập/đăng ký của cổng `MUST` có ô *"Tôi đã đọc và chấp nhận Điều khoản dịch vụ và Chính sách quyền riêng tư."*,
-  hai cụm là liên kết tới `/dieu-khoan` và `/quyen-rieng-tu` (mục 13.1). `MUST NOT` tích sẵn - Luật 91/2025/QH15 Điều 9, NĐ 356/2025/NĐ-CP Điều 6
+  hai cụm là liên kết tới `/terms/` và `/privacy/` (mục 13.1). `MUST NOT` tích sẵn - Luật 91/2025/QH15 Điều 9, NĐ 356/2025/NĐ-CP Điều 6
   đòi sự đồng ý rõ ràng, chủ động.
 - Bấm một lối vào khi chưa tích ⇒ mở bảng dưới (bottom sheet) tóm tắt hai văn bản + nút **"Đồng ý và tiếp tục"** +
   "Huỷ". `MUST NOT` chỉ rung/đổi màu mà không nói lý do.
@@ -721,8 +723,8 @@ Không có hằng số nhịp, bộ đếm lần hiện, trạng thái "Để sa
 1. **Lối vào cố định, thụ động**: Cài đặt › Tài khoản (hoặc ảnh đại diện/biểu tượng người dùng ở góc trên). Khi chưa đăng
    nhập, mục này chỉ ghi trạng thái trung tính ("Chưa đăng nhập") + nút **Đăng nhập**, cùng kiểu chữ/màu với các mục cài
    đặt khác, kèm một đoạn ngắn "Vì sao nên đăng nhập?" mở `https://tsumind.com/privacy#dang-nhap`.
-2. **Theo ngữ cảnh, chỉ khi người dùng bấm**: chức năng tự bản chất cần tài khoản (mua/gia hạn Pro, Ủng hộ cấp huy hiệu,
-   xem hồ sơ/huy hiệu, gửi báo cáo gắn tài khoản, "Quét để đăng nhập" ở [`CROSS_DEVICE_LOGIN.md`](CROSS_DEVICE_LOGIN.md))
+2. **Theo ngữ cảnh, chỉ khi người dùng bấm**: chức năng tự bản chất cần tài khoản (xem hồ sơ,
+   gửi báo cáo gắn tài khoản, "Quét để đăng nhập" ở [`CROSS_DEVICE_LOGIN.md`](CROSS_DEVICE_LOGIN.md))
    được mở trang/hộp chọn đăng nhập **như phản hồi trực tiếp của cú bấm đó**; đóng lại thì quay về chỗ cũ, không hỏi lại
    trong cùng thao tác. Hạng A/B: chức năng cần tài khoản vẫn đi qua trang đăng nhập như mục 13.
 3. **Báo cáo sự cố** gửi được ẩn danh; ô "Gắn tài khoản" (không tích sẵn) chỉ mở đăng nhập khi người dùng tích.

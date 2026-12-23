@@ -3,6 +3,7 @@
 - **Trạng thái**: ĐÃ CHẤP NHẬN - 02/12/2026, chủ dự án quyết (phiếu `20261202-NB1` mục 2: D-NB1 "Tuyệt đối - chỉ kiểm phiên bản",
   D-NB2, D-NB5). Bộ quy ước `v12.0.0` (MAJOR)
 - **Ngày**: 02/12/2026
+- **Sửa bởi**: [ADR-0044](0044-he-thong-lam-viec-nhom-cua-to-chuc.md) (23/12/2026) - ngoại lệ đích danh cho hệ thống làm việc nhóm của tổ chức
 - **Thay thế một phần**: `PRODUCT_POLICY.md` (v4.x) mục 3.4, 6, 7.1 (N2, N4, N6, N7), 7.4, 7.6, 7.7; `APP_INTEGRITY.md` I1, I3, I4 (vế chứng thực),
   I5, mục 3, 4; `AUTH_AND_ACCOUNT.md` và `CROSS_DEVICE_LOGIN.md` (thành LỊCH SỬ với người dùng sản phẩm)
 - **Liên quan**: `LOCAL_SYNC.md` (E4), `DISTRIBUTION_TRUST.md` 2.5 (gói ký), `LEGAL_COMPLIANCE.md`, `SECURITY_BASELINE.md` 12.4, ADR-0009
@@ -32,11 +33,11 @@ Mọi đường khác `MUST NOT`. Thêm đường mới vào danh sách đóng �
 
 ### 2.2. `MUST NOT` trong sản phẩm
 
-- Tài khoản/đăng nhập (TsuMIND, Google, GitHub, Apple...) để dùng sản phẩm; mã cài đặt gửi đi; "sản phẩm đã dùng".
+- Tài khoản/đăng nhập (TsuMIND, Google, GitHub, Apple...) để dùng sản phẩm (trừ tài khoản do tổ chức cấp ở sản phẩm có tên tại mục 4 [ADR-0044](0044-he-thong-lam-viec-nhom-cua-to-chuc.md)); mã cài đặt gửi đi; "sản phẩm đã dùng".
 - Telemetry, phân tích sử dụng, báo lỗi/crash qua mạng (kể cả khi người dùng bật). Thay bằng **"Xuất báo lỗi ra tệp"**: app ghi tệp chẩn
   đoán cục bộ (không nội dung người dùng), người dùng tự xem rồi tự gửi qua email/GitHub nếu muốn.
 - Cấu hình từ xa, cờ tính năng từ xa, thử nghiệm A/B, quảng cáo, SDK bên thứ ba có mạng (Firebase, Sentry, Crashlytics, Amplitude,
-  Mixpanel, Google Analytics, Supabase, AppCenter, OneSignal...).
+  Mixpanel, Google Analytics, Supabase, AppCenter, OneSignal...). Riêng gói nhắn tin FCM: theo ADR-0044 mục 2.2, chỉ sản phẩm có tên ở đó.
 - Phông chữ, biểu tượng, thư viện JS/CSS tải lúc chạy từ CDN (đóng gói sẵn trong bản phát hành).
 - API AI/đám mây/dịch/OCR nhận dữ liệu người dùng; WebView tải trang ngoài kèm dữ liệu người dùng; mở URL có dữ liệu người dùng trong tham số.
 - Chứng thực app gửi lên máy chủ (Key Attestation, Play Integrity, App Attest) - không còn tài nguyên máy chủ để bảo vệ (mục 2.5).
@@ -115,6 +116,14 @@ Mỗi repo sản phẩm có `network-egress.json` ở gốc (mẫu `templates/ne
    chính của trang) được rỗng. `server_egress` ở kind khác ⇒ thoát 2. Mọi danh sách máy chủ của tệp khai (`update_hosts`,
    `allow_open_in_browser`, `neutral_hosts`, `exceptions`, `server_egress`) chỉ nhận tên miền đủ điều kiện (>= 2 nhãn): khai `com` sẽ mở cả vùng. Kiểm 1-4 (kể cả cấm SDK telemetry) vẫn áp nguyên. Mẫu
    `templates/network-egress.event-web.json`.
+   `org_identity` (bổ sung `v13.96.0`, phiếu XD-0068): app công vụ đăng nhập bằng định danh của đơn vị chủ quản và đồng bộ với máy chủ của
+   đơn vị đó, theo ADR-0035. Giữ `kind` `app`; `product` và miền đơn vị phải có trong bảng mục 4 ADR-0035 (từ `v13.101.0` không còn sản phẩm nào). Đây là
+   ngoại lệ thứ nhất cho phép đăng nhập trong sản phẩm (mục 2.2); ngoại lệ thứ hai là `org_workspace`.
+   `signed_feed` (bổ sung `v13.101.0`, phiếu XD-0075): app `GET` bộ dữ liệu dùng chung, công khai, có chữ ký Ed25519, do quản trị viên sửa ở
+   trang quản trị riêng, theo [ADR-0037](0037-danh-ba-ky-so-va-may-chu-quan-tri-rieng.md). Giữ `kind` `app`; `product` và máy chủ phát phải có
+   trong bảng mục 4 ADR-0037 (hiện chỉ `tsutmylink`). Không cho đăng nhập trong app, không gửi dữ liệu người dùng, không cấu hình từ xa.
+   `org_workspace` (bổ sung `v13.123.0`, phiếu XD-0088): app của một tổ chức đăng nhập bằng tài khoản tổ chức cấp và đồng bộ với máy chủ API riêng, theo
+   [ADR-0044](0044-he-thong-lam-viec-nhom-cua-to-chuc.md). Giữ `kind` `app`; `product` và máy chủ phải có trong bảng mục 4 ADR-0044 (hiện chỉ `tsutmylink`). `push_wake` mở đúng gói nhắn tin FCM.
 6. Cổng có test bằng dữ liệu giả trong bộ quy ước (`scripts/test-check-network-egress.sh`), fail-closed (tệp khai sai JSON ⇒ thoát 2).
 
 Cổng tĩnh không bắt được mọi đường (URL ghép chuỗi, mã nhị phân). Bổ sung bằng **test chế độ máy bay** (`TESTING_QUALITY.md`): app chạy đủ

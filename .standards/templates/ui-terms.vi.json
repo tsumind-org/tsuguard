@@ -1,0 +1,30 @@
+{
+  "$comment": "Nhãn giao diện chuẩn (docs/URL_AND_UI_TERMS.md mục 3). label = nhãn dùng; avoid = nhãn bị cấm khi đứng riêng cả chuỗi.",
+  "version": "1.0.0",
+  "terms": {
+    "save": { "label": "Lưu", "avoid": [] },
+    "cancel": { "label": "Huỷ", "avoid": ["Hủy", "Hủy bỏ", "Huỷ bỏ", "Cancel"] },
+    "close": { "label": "Đóng", "avoid": ["Close"] },
+    "confirm": { "label": "Xác nhận", "avoid": ["OK", "Ok"] },
+    "apply": { "label": "Áp dụng", "avoid": [] },
+    "continue": { "label": "Tiếp tục", "avoid": [] },
+    "back": { "label": "Quay lại", "avoid": ["Trở về", "Trở lại"] },
+    "delete": { "label": "Xoá", "avoid": ["Xóa", "Xóa bỏ", "Xoá bỏ", "Delete"] },
+    "add": { "label": "Thêm", "avoid": [] },
+    "edit": { "label": "Sửa", "avoid": ["Edit"] },
+    "search": { "label": "Tìm kiếm", "avoid": ["Search"] },
+    "filter": { "label": "Lọc", "avoid": [] },
+    "sort": { "label": "Sắp xếp", "avoid": [] },
+    "refresh": { "label": "Làm mới", "avoid": ["Refresh"] },
+    "download": { "label": "Tải về", "avoid": ["Tải xuống", "Download"] },
+    "upload": { "label": "Tải lên", "avoid": ["Upload"] },
+    "copy": { "label": "Sao chép", "avoid": ["Copy"] },
+    "export": { "label": "Xuất", "avoid": [] },
+    "import": { "label": "Nhập", "avoid": [] },
+    "settings": { "label": "Cài đặt", "avoid": ["Thiết lập", "Settings"] },
+    "help": { "label": "Trợ giúp", "avoid": [] },
+    "about": { "label": "Giới thiệu", "avoid": ["About"] },
+    "retry": { "label": "Thử lại", "avoid": [] },
+    "update": { "label": "Cập nhật", "avoid": ["Update"] }
+  }
+}

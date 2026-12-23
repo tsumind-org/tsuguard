@@ -40,7 +40,7 @@ Phân loại repo: **{{NHOM}}**.
       (`.*<định danh vĩnh viễn>`) - che luôn vi phạm thật cùng dòng (`NAMING_CONVENTION.md` mục 13, phiếu KN-0029).
       Dọn một lượt: `NAMING_MAX=0 NAMING_LEGACY=full ./scripts/check-naming.sh` in hết danh sách.
 - [ ] **B3. Văn bản hiển thị** (UI, i18n, About, title bar, README, tài liệu, mô tả cửa hàng nháp): `TsuDEV` → `TsuMIND`;
-      tên sản phẩm có `Tsu` viết liền (`Tsu Cwico` → `TsuCwico`). Câu tác giả/chủ sở hữu: "Nguyễn Trang Tình Sử (Tsu)" giữ nguyên. TMNC-EXCEPTION: trích dạng cũ để chỉ cách sửa.
+      tên sản phẩm có `Tsu` viết liền (`Tsu Cwico` → `TsuCwico`). Dòng bản quyền và trường tác giả: ADR-0043 mục 2; thông tin chủ sở hữu ở trang pháp lý giữ nguyên. TMNC-EXCEPTION: trích dạng cũ để chỉ cách sửa.
 - [ ] **B4. Định danh code** theo bảng mục 2 (lớp, hàm, biến, namespace, module, khoá cấu hình, khoá i18n, CSS,
       tên tệp/thư mục `tsudev*` thuộc repo). Đổi tên tệp bằng `git mv`. Khoá lưu trạng thái người dùng (localStorage,
       SharedPreferences, registry, tệp cấu hình): **đọc khoá cũ nếu khoá mới trống, ghi khoá mới** - không làm mất cài đặt.

@@ -75,6 +75,11 @@ else
   while IFS= read -r line; do
     [[ -z "$line" || "$line" == \#* ]] && continue
     if ! grep -qxF -- "$line" .gitignore; then
+      # Dạng neo gốc cũ (trước 13.114.0, XD-U6WQK) không với tới wrapper của monorepo (apps/<app>/android/) - LƯU Ý, chưa TRƯỢT.
+      if [[ "$line" == '!**/gradle/wrapper/gradle-wrapper.jar' ]] && grep -qxF -- '!gradle/wrapper/gradle-wrapper.jar' .gitignore; then
+        warn ".gitignore còn dạng cũ '!gradle/wrapper/gradle-wrapper.jar' - đổi thành '$line' (khớp cả wrapper trong apps/<app>/android/)"
+        continue
+      fi
       fail ".gitignore thiếu dòng chuẩn: $line"
       missing=$((missing + 1))
       [[ $missing -ge 10 ]] && { echo "  ... (còn nữa, dừng liệt kê)" >&2; break; }
@@ -514,8 +519,9 @@ if sc is None:
     loi.append('thiếu "install_scope" ("per-user" cho máy tính, "sandbox" cho Android/iOS/Web - INSTALL_LOCATIONS.md mục 1)')
 elif sc not in ("per-user", "sandbox", "per-machine"):
     loi.append(f'"install_scope" = {sc!r} - chỉ nhận "per-user", "sandbox", hoặc "per-machine" kèm admin_required (INSTALL_LOCATIONS.md mục 1, 1A)')
-elif sc == "per-machine" and not (isinstance(d.get("admin_required"), dict) and isinstance(d["admin_required"].get("reason"), str) and d["admin_required"]["reason"].strip() and isinstance(d["admin_required"].get("manifest"), str) and d["admin_required"]["manifest"].strip()):
-    loi.append('"install_scope" = "per-machine" phải kèm "admin_required": {"reason", "manifest"} (INSTALL_LOCATIONS.md mục 1A; check-install-update.sh kiểm sâu)')
+elif sc == "per-machine" and not (isinstance(d.get("admin_required"), dict) and isinstance(d["admin_required"].get("reason"), str) and d["admin_required"]["reason"].strip()
+                                  and any(isinstance(d["admin_required"].get(k), str) and d["admin_required"][k].strip() for k in ("manifest", "source"))):
+    loi.append('"install_scope" = "per-machine" phải kèm "admin_required": {"reason", "manifest"} hoặc {"reason", "elevation": "runas-theo-yeu-cau", "source"} (INSTALL_LOCATIONS.md mục 1A; check-install-update.sh kiểm sâu)')
 elif sc == "sandbox" and may_tinh:
     loi.append('"install_scope" = "sandbox" nhưng "platforms" có máy tính - phải "per-user"')
 su = d.get("silent_update")
@@ -619,6 +625,7 @@ PY
     warn "thiếu $IU_GATE - nâng bộ quy ước lên >= 13.76.1 (./scripts/sync-standards.sh; bản cũ hơn thiếu cổng trong sync-scripts.list)"
   elif iu_out="$(bash "$IU_GATE" --root "$ROOT" 2>&1)"; then
     pass "cài theo người dùng, Start Menu TsuMIND, cập nhật một chạm (check-install-update.sh)"
+    while IFS= read -r iu_l; do [[ -n "$iu_l" ]] && warn "cổng cài đặt: $iu_l"; done < <(printf '%s\n' "$iu_out" | sed -n 's/^ *LƯU Ý //p')
   else
     iu_tom="$(printf '%s\n' "$iu_out" | sed -n 's/^ *TRƯỢT //p' | head -4 | paste -sd ';' -)"
     [[ -n "$iu_tom" ]] || iu_tom="cổng lỗi: $(printf '%s\n' "$iu_out" | tail -2 | paste -sd ' ' -)"
@@ -831,6 +838,191 @@ if [[ -d logs/handover || -d docs/adr ]]; then
   fi
 fi
 
+# 5m. Mã gói/định danh cài đặt `tsudev` → `tsumind` (NAMING_CONVENTION.md mục 21.4, HD-0217, chủ dự án 15/12/2026): manifest
+#     winget/Scoop, gói APT/RPM, app-integrity.json, network-egress.json, lệnh cài ở README/website. LƯU Ý tới hết 31/01/2027, TRƯỢT từ
+#     01/02/2027. Logic + test: scripts/check-ma-goi.py, test-check-ma-goi.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
+echo
+echo "5m. Mã gói tsudev → tsumind (NAMING_CONVENTION.md mục 21.4)"
+MG_GATE="$STD_DIR/scripts/check-ma-goi.py"
+[[ $IS_CENTRAL == 1 ]] && MG_GATE="scripts/check-ma-goi.py"
+if [[ ! -f "$MG_GATE" ]]; then
+  warn "thiếu $MG_GATE - nâng bộ quy ước lên >= 13.98.0 (./scripts/sync-standards.sh)"
+else
+  # Hạn + ngày hôm nay xử lý trong check-ma-goi.py (--han; STANDARDS_TODAY chỉ nhận khi STANDARDS_TEST=1) - có ca kiểm thử.
+  mg_out="$(python3 -I "$MG_GATE" --root "$ROOT" --han 20270201 2>&1)"; mg_rc=$?
+  mg_mien="$(printf '%s\n' "$mg_out" | sed -n 's/^LƯU Ý //p' | head -1 | cut -c1-200)"
+  [[ -n "$mg_mien" ]] && warn "mã gói: $mg_mien"
+  if [[ $mg_rc == 0 ]]; then
+    pass "không còn mã gói tsudev ở manifest, tệp khai, lệnh cài (check-ma-goi.py)"
+  else
+    mg_n="$(printf '%s\n' "$mg_out" | grep -c '^VI PHẠM' || true)"
+    mg_tom="$(printf '%s\n' "$mg_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
+    [[ -n "$mg_tom" ]] || mg_tom="cổng lỗi: $(printf '%s\n' "$mg_out" | tail -2 | paste -sd ' ' -)"
+    if [[ $mg_rc == 3 ]]; then
+      warn "$mg_n dòng còn mã gói tsudev (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $MG_GATE --root . xem đủ): $mg_tom"
+    else
+      fail "$mg_n dòng còn mã gói tsudev (đổi ở bản phát hành kế, mục 21.4): $mg_tom"
+    fi
+  fi
+fi
+
+# 5n. Không dẫn tới repo/Org GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10, ADR-0036, HD-0220, chủ dự án
+#     16/12/2026). Giữ URL lớp máy (updater, winget, Scoop) và lệnh cài sao chép được. LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027 (ADR-0046).
+#     Logic + test: scripts/check-lien-ket-github.py, test-check-lien-ket-github.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
+echo
+echo "5n. Liên kết GitHub của hệ trên bề mặt người dùng thấy (PRODUCT_POLICY.md mục 3.10)"
+LK_GATE="$STD_DIR/scripts/check-lien-ket-github.py"
+[[ $IS_CENTRAL == 1 ]] && LK_GATE="scripts/check-lien-ket-github.py"
+if [[ ! -f "$LK_GATE" ]]; then
+  warn "thiếu $LK_GATE - nâng bộ quy ước lên >= 13.99.0 (./scripts/sync-standards.sh)"
+else
+  lk_out="$(python3 -I "$LK_GATE" --root "$ROOT" --han 20270201 2>&1)"; lk_rc=$?
+  lk_mien="$(printf '%s\n' "$lk_out" | sed -n 's/^LƯU Ý //p' | paste -sd ';' - | cut -c1-300)"
+  [[ -n "$lk_mien" ]] && warn "liên kết GitHub: $lk_mien"
+  if [[ $lk_rc == 0 ]]; then
+    pass "không còn liên kết GitHub của hệ trên bề mặt người dùng thấy (check-lien-ket-github.py)"
+  else
+    lk_n="$(printf '%s\n' "$lk_out" | grep -c '^VI PHẠM' || true)"
+    lk_tom="$(printf '%s\n' "$lk_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
+    [[ -n "$lk_tom" ]] || lk_tom="cổng lỗi: $(printf '%s\n' "$lk_out" | tail -2 | paste -sd ' ' -)"
+    if [[ $lk_rc == 3 ]]; then
+      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $LK_GATE --root . xem đủ): $lk_tom"
+    else
+      fail "$lk_n dòng còn dẫn tới GitHub của hệ (mục 3.10, đánh dấu GHLINK-MAY nếu là lớp máy): $lk_tom"
+    fi
+  fi
+fi
+
+# 5r. `tsumind/` không phải chủ GitHub của hệ (PACKAGING.md mục 8, HD-0249). Logic + test: scripts/check-chu-github-la.py, test-check-chu-github-la.py.
+echo
+echo "5r. Không dùng tsumind/ làm chủ trên GitHub (PACKAGING.md mục 8)"
+CL_GATE="$STD_DIR/scripts/check-chu-github-la.py"
+[[ $IS_CENTRAL == 1 ]] && CL_GATE="scripts/check-chu-github-la.py"
+if [[ ! -f "$CL_GATE" ]]; then
+  warn "thiếu $CL_GATE - nâng bộ quy ước lên >= 13.127.0 (./scripts/sync-standards.sh)"
+elif cl_out="$(python3 -I "$CL_GATE" --root "$ROOT" 2>&1)"; then
+  pass "không có địa chỉ GitHub, tap hay action thuộc tsumind/ của người khác${cl_out:+ ($cl_out)}"
+else
+  fail "dùng tsumind/ làm chủ GitHub (đúng: tsumind-org/): $(printf '%s\n' "$cl_out" | head -5 | paste -sd ';' -)"
+fi
+
+# 5s. Không donate/ủng hộ/đồng hành (PRODUCT_POLICY.md mục 3.7, ADR-0047, HD-0251). LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027.
+#     Logic + test: scripts/check-ung-ho.py, test-check-ung-ho.py. Bộ quy ước trung tâm định nghĩa quy tắc nên không tự quét.
+echo
+echo "5s. Không kêu gọi donate, ủng hộ, đồng hành (PRODUCT_POLICY.md mục 3.7)"
+UH_GATE="$STD_DIR/scripts/check-ung-ho.py"
+if [[ $IS_CENTRAL == 1 ]]; then
+  pass "bộ quy ước trung tâm (không quét chính nơi định nghĩa quy tắc)"
+elif [[ ! -f "$UH_GATE" ]]; then
+  warn "thiếu $UH_GATE - nâng bộ quy ước lên >= 13.128.0 (./scripts/sync-standards.sh)"
+else
+  uh_out="$(python3 -I "$UH_GATE" --root "$ROOT" --han 20270201 2>&1)"; uh_rc=$?
+  uh_mien="$(printf '%s\n' "$uh_out" | sed -n 's/^LƯU Ý //p' | head -1)"
+  [[ -n "$uh_mien" ]] && warn "ủng hộ: $uh_mien"
+  if [[ $uh_rc == 0 ]]; then
+    pass "không còn lời kêu gọi, liên kết hay cấu hình donate (check-ung-ho.py)"
+  else
+    uh_n="$(printf '%s\n' "$uh_out" | grep -c '^VI PHẠM' || true)"
+    uh_tom="$(printf '%s\n' "$uh_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
+    [[ -n "$uh_tom" ]] || uh_tom="cổng lỗi: $(printf '%s\n' "$uh_out" | tail -2 | paste -sd ' ' -)"
+    if [[ $uh_rc == 3 ]]; then
+      warn "$uh_n chỗ còn kêu gọi ủng hộ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $UH_GATE --root . xem đủ): $uh_tom"
+    else
+      fail "$uh_n chỗ còn kêu gọi ủng hộ (ADR-0047): $uh_tom"
+    fi
+  fi
+fi
+
+# 5o. Không dấu vết AI ở commit mới, mô tả PR, tệp công khai (AGENT_PROTOCOL.md 6.1 lớp 3, HD-0017 mục 2.3, Phase DV1). Commit mới
+#     của nhánh/PR và mô tả PR: TRƯỢT ngay. Tệp công khai đã có từ trước: LƯU Ý tới hết 15/01/2027 (phiếu con sửa), TRƯỢT từ 16/01/2027.
+#     Lịch sử `main` KHÔNG kiểm (HD-0017 mục 2.5). CI: checkout `fetch-depth: 0` + GH_TOKEN chỉ đọc để kiểm mô tả PR.
+#     Logic + test: scripts/check-dau-vet-ai.py, test-check-dau-vet-ai.py. Bộ quy ước cũ chưa có cổng ⇒ LƯU Ý.
+echo
+echo "5o. Không dấu vết AI ở commit, PR, tệp công khai (AGENT_PROTOCOL.md mục 6.1)"
+DV_GATE="$STD_DIR/scripts/check-dau-vet-ai.py"
+[[ $IS_CENTRAL == 1 ]] && DV_GATE="scripts/check-dau-vet-ai.py"
+if [[ ! -f "$DV_GATE" ]]; then
+  warn "thiếu $DV_GATE - nâng bộ quy ước lên >= 13.107.0 (./scripts/sync-standards.sh)"
+else
+  dv_base="origin/main"
+  [[ -n "${GITHUB_BASE_REF:-}" ]] && dv_base="origin/$GITHUB_BASE_REF"
+  dv_args=(--root "$ROOT" --base "$dv_base" --han 20270115)
+  if [[ "${GITHUB_EVENT_NAME:-}" == pull_request* && "${GITHUB_REF:-}" =~ ^refs/pull/([0-9]+)/ && -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]]; then
+    dv_args+=(--pr "${BASH_REMATCH[1]}")
+  fi
+  dv_out="$(python3 -I "$DV_GATE" "${dv_args[@]}" 2>&1)"; dv_rc=$?
+  dv_ln="$(printf '%s\n' "$dv_out" | sed -n 's/^LƯU Ý //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
+  if [[ $dv_rc == 0 ]]; then
+    [[ -n "$dv_ln" ]] && warn "dấu vết AI: $dv_ln"
+    pass "không có dấu vết AI ở commit mới, mô tả PR, tệp công khai (check-dau-vet-ai.py)"
+  elif [[ $dv_rc == 3 ]]; then
+    dv_n="$(printf '%s\n' "$dv_out" | grep -c '^LƯU Ý .*mang dấu vết AI' || true)"
+    warn "$dv_n dòng tệp công khai còn dấu vết AI (hạn 16/01/2027, sau đó chặn merge; chạy python3 -I $DV_GATE --root . --toan-bo xem đủ): $dv_ln"
+  else
+    dv_tom="$(printf '%s\n' "$dv_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
+    [[ -n "$dv_tom" ]] || dv_tom="cổng lỗi: $(printf '%s\n' "$dv_out" | tail -2 | paste -sd ' ' -)"
+    fail "dấu vết AI (AGENT_PROTOCOL.md 6.1 - viết nội dung TsuMIND trung tính; commit của nhánh thì làm lại commit): $dv_tom"
+  fi
+fi
+
+# 5p. Mức chuẩn công cụ (ADR-0041): Flutter/Rust/Node/JDK ghim đúng bản chuẩn hoặc bản liền trước; lệch hoặc ghim trôi
+#     thì LƯU Ý tới hết ngày liền trước hạn chót (ngày nâng + han_ngay), TRƯỢT từ hạn chót; dưới mức tối thiểu bảo mật TRƯỢT
+#     ngay. Repo trung tâm quét thêm templates/, không hạn chờ (LO-0064).
+echo
+echo "5p. Mức chuẩn công cụ - docs/toolchains.json (ADR-0041)"
+TC_GATE="$STD_DIR/scripts/check-toolchain.py"
+TC_JSON="$STD_DIR/docs/toolchains.json"
+if [[ ! -f "$TC_GATE" || ! -f "$TC_JSON" ]]; then
+  warn "thiếu cổng mức chuẩn công cụ - nâng bộ quy ước lên >= 13.113.0 (./scripts/sync-standards.sh)"
+elif ! command -v python3 >/dev/null 2>&1; then
+  warn "không có python3 - bỏ qua cổng mức chuẩn công cụ"
+else
+  tc_out="$(python3 "$TC_GATE" --root "$ROOT" --chuan "$TC_JSON" 2>&1)"; tc_rc=$?
+  while IFS= read -r tc_l; do
+    case "$tc_l" in
+      "LUU Y "*) warn "công cụ: ${tc_l#LUU Y }" ;;
+      "TRUOT "*) fail "công cụ (ADR-0041): ${tc_l#TRUOT }" ;;
+    esac
+  done <<< "$tc_out"
+  if [[ $tc_rc -eq 0 ]]; then pass "công cụ ghim theo mức chuẩn hoặc còn trong hạn"
+  elif [[ $tc_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$tc_out"; then fail "cổng mức chuẩn công cụ lỗi: $(printf '%s' "$tc_out" | tail -2 | tr '\n' ' ')"; fi
+  if [[ $IS_CENTRAL == 1 ]]; then
+    tm_out="$(python3 "$TC_GATE" --mau "$ROOT/templates" --chuan "$TC_JSON" 2>&1)" && tm_rc=0 || tm_rc=$?
+    if [[ $tm_rc -eq 0 ]]; then pass "mẫu trong templates/ ghim theo mức chuẩn"
+    else
+      while IFS= read -r tc_l; do [[ "$tc_l" == "TRUOT "* ]] && fail "mẫu templates/ (ADR-0041): ${tc_l#TRUOT }"; done <<< "$tm_out"
+      grep -q '^TRUOT ' <<< "$tm_out" || fail "cổng công cụ của templates/ lỗi: $(printf '%s' "$tm_out" | tail -2 | tr '\n' ' ')"
+    fi
+  fi
+fi
+
+# 5q. Chuỗi cung ứng CI (SECURITY_BASELINE.md mục 5, phiếu XD-U6WQK): action ghim SHA 40 ký tự (TRƯỢT ngay - vốn là MUST);
+#     wrapper Gradle git theo dõi có distributionSha256Sum (LƯU Ý tới hết 16/01/2027, từ 17/01/2027 TRƯỢT). Kiểm SHA có thật
+#     và jar chính thức cần mạng: chạy tay `check-action-pins.py --mang`, `check-gradle-wrapper.py --mang`.
+echo
+echo "5q. Chuỗi cung ứng CI - ghim action, wrapper Gradle (SECURITY_BASELINE.md mục 5)"
+CQ_PIN="$STD_DIR/scripts/check-action-pins.py"
+CQ_GW="$STD_DIR/scripts/check-gradle-wrapper.py"
+if [[ ! -f "$CQ_PIN" || ! -f "$CQ_GW" ]]; then
+  warn "thiếu cổng chuỗi cung ứng CI - nâng bộ quy ước lên >= 13.114.0 (./scripts/sync-standards.sh)"
+elif ! command -v python3 >/dev/null 2>&1; then
+  warn "không có python3 - bỏ qua cổng chuỗi cung ứng CI"
+else
+  cq_out="$(python3 "$CQ_PIN" --root "$ROOT" 2>&1)" && cq_rc=0 || cq_rc=$?
+  while IFS= read -r cq_l; do [[ "$cq_l" == "TRUOT "* ]] && fail "action: ${cq_l#TRUOT }"; done <<< "$cq_out"
+  [[ $cq_rc -eq 0 ]] && pass "mọi action ghim SHA 40 ký tự (${cq_out##*DA KIEM })"
+  if [[ $cq_rc -ne 0 ]] && { [[ $cq_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$cq_out"; }; then fail "cổng ghim action lỗi: $(printf '%s' "$cq_out" | tail -2 | tr '\n' ' ')"; fi
+  gw_out="$(python3 "$CQ_GW" --root "$ROOT" 2>&1)" && gw_rc=0 || gw_rc=$?
+  gw_han=20270117
+  while IFS= read -r gw_l; do
+    [[ "$gw_l" == "TRUOT "* ]] || continue
+    if [[ "$(date +%Y%m%d)" -ge $gw_han ]]; then fail "wrapper Gradle: ${gw_l#TRUOT }"
+    else warn "wrapper Gradle (TRƯỢT từ 17/01/2027): ${gw_l#TRUOT }"; fi
+  done <<< "$gw_out"
+  [[ $gw_rc -eq 0 ]] && pass "wrapper Gradle ghim checksum (hoặc repo không có wrapper)"
+  if [[ $gw_rc -ne 0 ]] && { [[ $gw_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$gw_out"; }; then fail "cổng wrapper Gradle lỗi: $(printf '%s' "$gw_out" | tail -2 | tr '\n' ' ')"; fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
@@ -884,7 +1076,9 @@ if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-
   bq_lech=""; bq_ghim=""
   # Chuẩn hoá dòng `uses: <owner>/<action>@<ref> # <phiên bản>` thành `@GHIM` trước khi so (LO-0022): Dependabot repo con nâng
   # SHA action (chỉ SHA đủ 40 hex; @main/@v7 vẫn lệch) không bị báo lệch; tên action vẫn so nguyên văn, mọi dòng khác vẫn phải khớp từng ký tự.
-  bq_chuan() { sed -E 's#^([[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@[0-9a-f]{40}([[:space:]]+\#.*)?$#\1@GHIM#' "$1"; }
+  # Dòng `node-version:` ghim đủ X.Y.Z cũng chuẩn hoá (LO-0064): bản nào được dùng do cổng 5p quyết, nên nâng Node không phải
+  # đồng bộ mẫu cùng lúc. Ghim trôi ('22', lts) vẫn báo lệch.
+  bq_chuan() { sed -E -e "s#^([[:space:]]*node-version:[[:space:]]*)('?)[0-9]+\.[0-9]+\.[0-9]+\2[[:space:]]*\$#\1GHIM#" -e 's#^([[:space:]]*-?[[:space:]]*uses:[[:space:]]*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@[0-9a-f]{40}([[:space:]]+\#.*)?$#\1@GHIM#' "$1"; }
   for pair in "bao-ve-ban-quyen.mjs:scripts/bao-ve-ban-quyen.mjs" "bao-ve-ban-quyen.test.mjs:scripts/bao-ve-ban-quyen.test.mjs" \
               "bao-ve-ban-quyen.yml:.github/workflows/bao-ve-ban-quyen.yml" "bao-ve-ban-quyen-tu-kiem.yml:.github/workflows/bao-ve-ban-quyen-tu-kiem.yml"; do
     src="$BQ_STD/${pair%%:*}"; dst="${pair#*:}"
@@ -896,7 +1090,7 @@ if [[ $IS_CENTRAL == 0 && -f scripts/bao-ve-ban-quyen.mjs && -f "$BQ_STD/bao-ve-
       bq_lech+="$dst "
     fi
   done
-  if [[ -n "$bq_ghim" ]]; then printf '  GHI CHÚ %s\n' "cổng bản quyền chỉ khác ghim action (Dependabot nâng): ${bq_ghim}- chấp nhận; đối chiếu SHA với thẻ khi rà PR"; fi
+  if [[ -n "$bq_ghim" ]]; then printf '  GHI CHÚ %s\n' "cổng bản quyền chỉ khác ghim action hoặc bản Node: ${bq_ghim}- chấp nhận; đối chiếu SHA với thẻ khi rà PR, bản Node do 5p kiểm"; fi
   if [[ -n "$bq_lech" ]]; then
     warn "cổng bản quyền lệch bản chuẩn: ${bq_lech}- nâng theo $BQ_STD/README.md (PR riêng, chủ dự án duyệt)"
   else
@@ -978,6 +1172,13 @@ if [[ $IS_CENTRAL == 1 ]]; then
       pass "ghi-github-guard.py: mọi ca kiểm thử đạt"
     else
       fail "ghi-github-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-ghi-github-guard.py"
+    fi
+    if [[ -f scripts/agent-hooks/test-dau-vet-ai-guard.py ]]; then
+      if python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py >/dev/null 2>&1; then
+        pass "dau-vet-ai-guard.py: chặn dấu vết AI - mọi ca kiểm thử đạt, mẫu khớp cổng CI (AGENT_PROTOCOL 6.1)"
+      else
+        fail "dau-vet-ai-guard.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py"
+      fi
     fi
     if [[ -f scripts/agent-hooks/test-quyen-guard.py ]]; then
       if python3 scripts/agent-hooks/test-quyen-guard.py >/dev/null 2>&1; then

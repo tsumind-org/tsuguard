@@ -1,4 +1,4 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.2.0
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.3.1
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung) và `tokens/products/<id>.json` (lớp bản sắc).
@@ -159,6 +159,7 @@ chủ dự án đã chốt tay (lớp cũ `tsudev` - `ECOSYSTEM_IDENTITY.md` m�
 | `files` | TsuFiles | 293 | `#A970FF` / `#7C3AED` | cong-cu | mem | quy-dao | Lexend | Chivo Mono |
 | `scan` | TsuScan | 256.5 | `#67A8FF` / `#0166D0` | so-sanh | mem | tia-quet | Lexend | Chivo Mono |
 | `tmylink` | Tsu Tmy LINK | 262 | `#4785FF` / `#0148CB` | tai-lieu | chuan | song-cheo | Inter | Chivo Mono |
+| `tsulich` | TsuLich | 6 | `#FF7C9D` / `#BF3160` | trinh-dien | chuan | vong-dong-tam | Be Vietnam Pro | JetBrains Mono |
 | `lotus` | Lotus Share | 320 | `#E47DFB` / `#A03BB6` | trinh-dien | tron | canh-sen | Quicksand | JetBrains Mono |
 
 Lý do chọn sắc độ **trước ADR-0033**, khi màu còn phải cách nhau (ghi trong `seed.note` của từng tệp): TsuContact (bạc hà trùng TsuDisk),
@@ -207,6 +208,9 @@ vẫn theo `ECOSYSTEM_IDENTITY.md` mục 4 - bố cục chữ ký chỉ quyết 
 | `chuan` | 4 / 6 / 8px | 6px | trung tính (giá trị nền) |
 | `mem` | 6 / 10 / 14px | 10px | thân thiện, hằng ngày |
 | `tron` | 8 / 14 / 20px | 999px (viên thuốc) | nhẹ, đời thường |
+
+Flutter không dùng gói `tsumind_ui` (KN-0037): bộ sinh token gộp `colors.light/dark` của `products/<id>.json` lên lớp nền; bo góc lấy theo `app.radius` (mục 5.1), không theo
+`shape`; phông đóng gói dạng TTF tĩnh vì Flutter không đọc woff2.
 
 #### 1.2.4. Hoạ tiết chữ ký (`motif`)
 
@@ -273,7 +277,7 @@ Mọi website và app trong hệ sinh thái TsuMIND dùng cùng một khung đ�
 
 ## 4. Typography (chuẩn tiếng Việt, chống mỏi mắt)
 
-- Font thống nhất: **Inter** (hỗ trợ đầy đủ dấu tiếng Việt), fallback: `'SF Pro Text', 'Segoe UI', 'Roboto', system-ui, sans-serif`. Font code (`--font-mono`): theo `fontMono` của sản phẩm (mục 4.1), nền `JetBrains Mono` → `Cascadia Code` → `Consolas`.
+- Font thống nhất (thân bài): **Be Vietnam Pro** (thiết kế gốc cho tiếng Việt, tổ hợp hai dấu đúng vị trí), kèm `'Be Vietnam Pro Fallback'` (khai `size-adjust`/`ascent-override` theo mục "Nạp font trên web"), rồi `'Segoe UI', 'Roboto', system-ui, sans-serif`. Từ 19/12/2026 (phiếu XD-TZ9FD) thay Inter: token cũ ghi Inter nhưng hệ chưa từng tự lưu trữ tệp Inter nào, website chính chạy Be Vietnam Pro. Web `MUST` tự lưu trữ woff2 (subset `latin` + `vietnamese`) kèm tệp giấy phép OFL cạnh tệp phông; không nhúng Google Fonts. Font code (`--font-mono`): theo `fontMono` của sản phẩm (mục 4.1), nền `JetBrains Mono` → `Cascadia Code` → `Consolas`.
 - Body text: Desktop Tools **14-15px**, Web **15-16px**. Không bao giờ nhỏ hơn 12px (kể cả caption).
 - Line-height: heading `1.3`, body `1.55`, văn bản dài `1.6`.
 - Thang cỡ chữ: 12 / 13 / 14 / 15 / 16 / 18(H4) / 20(H3) / 24(H2) / 30(H1).
@@ -363,7 +367,7 @@ sạch, hiện đại, tối giản, có bóng và kính vừa đủ. Giá trị
 | Phần | Quy định (`MUST`) |
 | --- | --- |
 | Khung | Thanh đầu có logo + tên sản phẩm; máy tính: điều hướng bên trái, di động: thanh dưới; mỗi màn một việc, một nút chính |
-| Bo góc, phông | `app.radius` (nút và ô nhập 10px, thẻ và hộp thoại 14px), phông Inter cho cả tiêu đề (phông mã theo `fontMono`, mục 4.1); không dùng `shape`, `fontDisplay` của website |
+| Bo góc, phông | `app.radius` (nút và ô nhập 10px, thẻ và hộp thoại 14px), phông Be Vietnam Pro (token chung) cho cả tiêu đề (phông mã theo `fontMono`, mục 4.1); không dùng `shape`, `fontDisplay` của website |
 | Nút chính | Gradient dọc `primary-from` → `primary-to` cùng tông, viền sáng trong 1px `button-edge`, bóng mềm `primary-shadow` |
 | Nút phụ | Nền `bg-surface`, viền `border-control`, bóng `shadow-sm`; nút nguy hiểm theo màu `danger`, không gradient |
 | Trạng thái nút | Hover nâng bóng, giữ nguyên màu gradient; nhấn hạ 1px và bỏ bóng; focus có `focus-ring`; vô hiệu mờ 0.5, không bóng |

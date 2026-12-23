@@ -16,8 +16,8 @@ _English: self-certification answers for the OpenSSF Best Practices passing leve
 | `interact` | Met | README.md explains how to obtain the files (scripts/sync-standards.sh); CONTRIBUTING.md and the issue forms explain how to report bugs, propose changes and contribute: https://github.com/tsumind-org/tsumind-standards/blob/main/CONTRIBUTING.md |
 | `contribution` | Met | CONTRIBUTING.md describes the pull request process (branch from main, tests, VERSION/CHANGELOG/MANIFEST, review): https://github.com/tsumind-org/tsumind-standards/blob/main/CONTRIBUTING.md |
 | `contribution_requirements` | Met | CONTRIBUTING.md (section English) lists the acceptance requirements: tests for every behaviour change, check-standards.sh passing (including shellcheck with zero warnings), version and changelog updated, CI green and one approving review: https://github.com/tsumind-org/tsumind-standards/blob/main/CONTRIBUTING.md#english |
-| `floss_license` | Met | MIT License: https://github.com/tsumind-org/tsumind-standards/blob/main/LICENSE |
-| `floss_license_osi` | Met | MIT is OSI approved; GitHub detects the license as MIT. |
+| `floss_license` | Met | GNU AGPL-3.0: https://github.com/tsumind-org/tsumind-standards/blob/main/LICENSE |
+| `floss_license_osi` | Met | AGPL-3.0 is OSI approved; GitHub detects the license as AGPL-3.0. |
 | `license_location` | Met | The license is in the standard location LICENSE at the repository root: https://github.com/tsumind-org/tsumind-standards/blob/main/LICENSE |
 | `documentation_basics` | Met | docs/00-INDEX.md is the documentation map (by role), SYNC.md explains installation into a repository: https://github.com/tsumind-org/tsumind-standards/blob/main/docs/00-INDEX.md |
 | `documentation_interface` | Met | The external interface is the set of scripts and files consumed by other repositories; usage is documented in docs/SYNC.md and in the header of each script (e.g. scripts/check-standards.sh, scripts/sync-standards.sh): https://github.com/tsumind-org/tsumind-standards/blob/main/docs/SYNC.md |

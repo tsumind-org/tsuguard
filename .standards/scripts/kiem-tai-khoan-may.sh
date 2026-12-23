@@ -50,7 +50,11 @@ ly_do_nhay_cam() {
   esac
   case "$lb" in
     codeowners) echo "quyền duyệt (CODEOWNERS)"; return ;;
-    license*|notice*|copying*|authors*) echo "bản quyền"; return ;;
+    # Tên gốc đúng bằng license/notice/... hoặc tệp khoá giấy phép: luôn nhạy cảm dù đuôi gì.
+    license.*|notice.*|copying.*|authors.*|*license*key*) echo "bản quyền"; return ;;
+    # Mã nguồn tên License*/Notice* (LicenseStore.cs) không phải văn bản bản quyền (LO-0014); `;;&` để vẫn xét các nhóm sau (ký, phát hành).
+    license*|notice*|copying*|authors*)
+      [[ "$lb" =~ \.(cs|ts|tsx|dart|rs|xaml|kt)$ ]] || { echo "bản quyền"; return; } ;;&
     .gitleaks*|dependabot.yml|dependabot.yaml) echo "cấu hình cổng"; return ;;
     wrangler.toml|wrangler.json|wrangler.jsonc|tauri.conf.json*|forkconfig.h|key.properties) echo "deploy/updater/ký"; return ;;
     *.keystore|*.jks|*.pfx|*.p12|*.snk|*.pem|*.pub|*.asc|*.gpg|*.cer|*.crt|*.key) echo "khoá/chứng thư"; return ;;

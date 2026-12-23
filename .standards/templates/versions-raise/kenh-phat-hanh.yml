@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Bản chính thức YY.M.DDNN (bỏ trống = Release mới nhất)'
+        description: 'YY.M.DDNN hoặc YY.M.DDNN-beta.N (bỏ trống = Release chính thức mới nhất + pre-release mới nhất)'
         required: false
         type: string
 
@@ -26,9 +26,8 @@ concurrency:
 
 jobs:
   nang:
-    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
-    timeout-minutes: 30 # 3 kênh × (3 lần thử lại × 120 giây + chờ HTTP)
+    timeout-minutes: 40 # 3 kênh × (3 lần thử lại × 120 giây + chờ HTTP) + lượt latest_pre
     environment: versions
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,3 +43,11 @@ jobs:
           set -euo pipefail
           v="${INPUT_VERSION:-${TAG#v}}"
           python3 -I .standards/scripts/nang-ban-ke.py --channel tu-dong --version "${v:-tu-release}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Bù latest_pre - pre-release -beta.N mới nhất (HD-0212)
+        if: ${{ !cancelled() && github.event_name != 'release' && inputs.version == '' }}
+        env:
+          TSU_VERSIONS_TOKEN: ${{ secrets.TSU_VERSIONS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I .standards/scripts/nang-ban-ke.py --channel github --version tu-release --pre | tee -a "$GITHUB_STEP_SUMMARY"

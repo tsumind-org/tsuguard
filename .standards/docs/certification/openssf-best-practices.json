@@ -23,11 +23,11 @@
   ],
   "floss_license": [
    "Met",
-   "MIT License: https://github.com/tsumind-org/tsumind-standards/blob/main/LICENSE"
+   "GNU AGPL-3.0: https://github.com/tsumind-org/tsumind-standards/blob/main/LICENSE"
   ],
   "floss_license_osi": [
    "Met",
-   "MIT is OSI approved; GitHub detects the license as MIT."
+   "AGPL-3.0 is OSI approved; GitHub detects the license as AGPL-3.0."
   ],
   "license_location": [
    "Met",

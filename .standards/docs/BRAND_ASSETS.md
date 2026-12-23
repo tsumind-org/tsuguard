@@ -259,7 +259,7 @@ Sản phẩm desktop thay danh sách trên bằng danh sách icon của nền t�
   `DESIGN_SYSTEM.md` mục 1.2 ở repo này: màu được trùng sản phẩm khác, chỉ bố cục website phải khác (ADR-0033). Bảng màu
   riêng tự khai tại repo con, ngoài lớp bản sắc, vẫn là lỗi.
 - **Liên kết về tsumind.com (từ v4.1.0).** Mọi phần mềm/app/tool có liên kết tới `tsumind.com` (chân trang, Giới thiệu,
-  Tài khoản, Ủng hộ) `MUST` đặt **dấu hiệu TsuMIND** (logo mục 2, ≥ 16px, kèm `alt="TsuMIND"`) ngay trước chữ liên kết,
+  Tài khoản) `MUST` đặt **dấu hiệu TsuMIND** (logo mục 2, ≥ 16px, kèm `alt="TsuMIND"`) ngay trước chữ liên kết,
   không chỉ chữ trơn. Trang web của sản phẩm `MUST` có đủ favicon mục 12 của **chính sản phẩm**; dấu hiệu TsuMIND nằm
   trong khối "nhà làm" ở chân trang.
 - Sản phẩm dùng chung logo TsuMIND mà cần phân biệt trong khay hệ thống thì `MAY` thêm một **huy hiệu phụ nhỏ ở góc**

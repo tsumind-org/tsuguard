@@ -83,7 +83,7 @@
 
 :root {
   /* Typography */
-  --font-family: 'Inter', 'SF Pro Text', 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+  --font-family: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
   --font-display: var(--font-family); /* tokens/products.css ghi đè theo sản phẩm */
   --fs-xs: 12px;

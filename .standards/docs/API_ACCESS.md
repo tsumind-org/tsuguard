@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | Tạo/xoay token con khi nền tảng đã có token gốc | CÓ | ADR-0031, mục 8; token gốc do chủ dự án tạo/gia hạn |
 | Tạo/gia hạn chính token gốc | KHÔNG (theo thiết kế) | Chủ dự án làm trên web; agent báo khi hết hạn/thiếu quyền (ADR-0031 mục 2.4) |
-| GitHub: repo, ruleset, Environment, secret, Pages, nhãn, PR | CÓ | `gh` tài khoản máy `tsumind-tsudev` (ADR-0004/0005); thiếu quyền org ⇒ PAT chi tiết (mục 3.1) |
+| GitHub: repo, ruleset, Environment, secret, Pages, nhãn, PR | CÓ | `gh` tài khoản máy `tsumind-dev` (ADR-0004/0005); thiếu quyền org ⇒ PAT chi tiết (mục 3.1) |
 | GitHub **OAuth App**: tạo/sửa | KHÔNG | GitHub không có API; agent soạn bảng giá trị, chủ dự án dán trên web (~2 phút) |
 | GitHub **App**: tạo | Gần như có | Luồng manifest: chủ dự án bấm MỘT lần "Create", agent đổi `code` lấy thông tin xác thực (mục 3.2) |
 | Google: màn hình đồng ý OAuth, OAuth client ID, xác minh thương hiệu | KHÔNG | Chỉ trên Console; xác minh do Google duyệt tay |
@@ -49,7 +49,7 @@
 
 ### 3.1. Tự động hoá repo/org
 
-- Mặc định: `GH_TOKEN=$(gh auth token --user tsumind-tsudev) <lệnh>` - không cần token mới.
+- Mặc định: `GH_TOKEN=$(gh auth token --user tsumind-dev) <lệnh>` - không cần token mới.
 - Thiếu quyền ⇒ **fine-grained PAT do org sở hữu**: Settings › Developer settings › Fine-grained tokens › Resource owner `tsumind-org`;
   chỉ chọn repo cần; quyền theo việc (ruleset: Administration Read and write; secret: Secrets Read and write; Environment: Environments Read
   and write); hạn <= 90 ngày (<= 30 nếu chạm production). Bó: `github-tsumind-<nhom>`, biến `GH_TOKEN`.

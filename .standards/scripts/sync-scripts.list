@@ -5,6 +5,9 @@ check-central-login.sh
 check-naming.sh
 kiem-tai-khoan-may.sh
 check-network-egress.sh
+check-toolchain.py
+check-action-pins.py
+check-gradle-wrapper.py
 ci-cho.sh
 gh-ra-quet.sh
 check-kien-truc-phu.sh
@@ -16,6 +19,17 @@ mau-giao-dien.sh
 nang-ban-ke.py
 check-logo-nen.py
 check-nen-tang-dung.py
+check-url-terms.py
+check-ma-goi.py
+check-lien-ket-github.py
+check-chu-github-la.py
+check-ung-ho.py
+quet-lien-ket-web.py
 check-giao-dien-app.py
 check-install-update.sh
 kiem-lan-a.py
+check-dau-vet-ai.sh
+check-dau-vet-ai.py
+kiem-dieu-kien-cloud.py
+don-ban-build.sh
+trang-thai-sao-luu.sh

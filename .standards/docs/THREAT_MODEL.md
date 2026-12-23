@@ -40,3 +40,7 @@ Ranh giới: nội dung tệp chỉ vào `main` qua PR (ruleset ADR-0011), CI ki
      Branch-Protection còn điểm 8 vì (a) 1 người duyệt - tối đa khả thi với một chủ dự án + một tài khoản duyệt (ADR-0005/0011), giữ;
      (b) chưa bật `require_code_owner_review` - việc của phiên điều phối: bật khi tài khoản duyệt thuộc `@tsumind-org/maintainers`
      (nếu không, mọi PR kẹt). Cảnh báo để MỞ tới khi (b) xong; phần (a) là rủi ro chấp nhận.
+3. **Pillow GHSA-rr9w-vmjp-9cg9** (mức vừa, công bố 22/12/2026, mọi bản `<= 13.0.0`, chưa có bản vá; rà 23/12/2026): chia/lấy dư trong
+   `ImageMath` làm sập tiến trình khi gặp ảnh dựng sẵn. Repo ghim `pillow==13.0.0` ở `assets/brand/tsumind/tools/requirements.txt`, chỉ dùng cho
+   `make_masters.py` chạy tay trên ảnh logo của chính mình và không gọi `ImageMath`. Không dismiss: cảnh báo Dependabot và Scorecard
+   *Vulnerabilities* để MỞ, nâng ngay khi có bản > 13.0.0.

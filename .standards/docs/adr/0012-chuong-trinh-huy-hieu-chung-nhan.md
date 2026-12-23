@@ -3,7 +3,7 @@
 - **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án yêu cầu 03/12/2026 (Phase HH1): mọi lập trình viên/agent khi xây dựng dự án/sản phẩm phải có KẾ
   HOẠCH và QUY TRÌNH đăng ký huy hiệu/nhãn/thương hiệu/bản quyền (OpenSSF Best Practices, Microsoft, Google và nền tảng khác); agent được
   tự mở trình duyệt điền đầy đủ, chính xác để hồ sơ được chấp nhận; ủy quyền agent đăng ký OpenSSF Best Practices cho `tsumind-standards`
-- **Ngày**: 03/12/2026
+- **Ngày**: 03/12/2026; sửa mục 2.5 ngày 23/12/2026 (HD-0014, `v13.124.0`)
 - **Người quyết định**: chủ dự án; phiên `tsudev-standards` soạn
 - **Liên quan**: `CERTIFICATION.md` (quy trình chi tiết), `STORE_SUBMISSION.md` (phiên trình duyệt), `DISTRIBUTION_TRUST.md` mục 5-6 (kênh
   tin cậy), `BRAND_GUIDELINES.md` mục 9 (nhãn hiệu), `LEGAL_COMPLIANCE.md`, ADR-0005 (tài khoản), ADR-0009 (thứ tự nền tảng)
@@ -30,8 +30,8 @@
 4. **Rào chắn trình duyệt (MUST)**: theo `STORE_SUBMISSION.md` mục 2 + 5 và `CERTIFICATION.md` mục 4: 👤 tự đăng nhập + 2FA; agent KHÔNG
    nhập mật khẩu, mã 2FA, khoá khôi phục, thông tin thanh toán, giấy tờ tuỳ thân; không dùng tài khoản vai trò `nguoi-duyet`/`cam` trong trình
    duyệt; chỉ dùng tài khoản đang sở hữu hồ sơ (`CERTIFICATION.md` mục 6), do 👤 đăng nhập.
-5. **Ai bấm nộp**: agent được bấm nộp khi (a) hồ sơ tự chứng nhận miễn phí, sửa lại được (OpenSSF Best Practices) và chủ dự án đã ủy quyền
-   cho đúng repo/kênh, hoặc (b) chủ dự án đã xem bản nháp trong phiên. Mọi tuyên bố pháp lý, nộp có phí, xác minh danh tính, nộp đơn nhãn
+5. **Ai bấm nộp**: agent được bấm nộp khi (a) hồ sơ tự chứng nhận miễn phí, sửa lại được (OpenSSF Best Practices): **ủy quyền chung cho mọi repo Public** của hệ
+   TsuMIND từ `v13.124.0` (chủ dự án yêu cầu 04/12/2026, phiếu `HD-0014`; ủy quyền xử lý 23/12/2026), không gồm repo của UBND; kênh khác vẫn cần ủy quyền cho đúng repo/kênh; hoặc (b) chủ dự án đã xem bản nháp trong phiên. Mọi tuyên bố pháp lý, nộp có phí, xác minh danh tính, nộp đơn nhãn
    hiệu/bản quyền ⇒ 👤 bấm. **Chi phí 0 tuyệt đối** (chủ dự án 03/12/2026): chỉ hồ sơ đăng ký/duyệt hoàn toàn miễn phí; mục có phí
    mặc định `không áp dụng: có phí` (`CERTIFICATION.md` mục 1 điểm 5).
 6. **Sổ hồ sơ toàn hệ**: bảng ID hồ sơ ↔ repo ở `CERTIFICATION.md` mục 6; đổi tên org/repo/tên miền ⇒ sửa `repo_url`/`homepage_url` các

@@ -71,7 +71,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
 
 | Nghĩa vụ | Điều khoản | Hành động TsuMIND | Mẫu |
 | --- | --- | --- | --- |
-| Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến** phải **được xác nhận thông báo trước khi vận hành** | V5 Điều 23 khoản 1 | Website từng bán gói Pro (28/11/2026); **gỡ Pro 10/12/2026 (ADR-0030)**, chỉ còn nhận ủng hộ không đổi lấy gì - còn thuộc diện hay không: [OWNER] xác minh; xem mục 5 | `ECOMMERCE_NOTICE.md` |
+| Nền tảng **kinh doanh trực tiếp có chức năng đặt hàng trực tuyến** phải **được xác nhận thông báo trước khi vận hành** | V5 Điều 23 khoản 1 | Website từng bán gói Pro (28/11/2026); **gỡ Pro 10/12/2026 (ADR-0030)**, từ 23/12/2026 cũng không nhận tiền ủng hộ (ADR-0047) - còn thuộc diện hay không: [OWNER] xác minh; xem mục 5 | `ECOMMERCE_NOTICE.md` |
 | Hồ sơ: **Tờ khai Mẫu số 01 Phụ lục II** + giấy phép (nếu ngành có điều kiện); **UBND cấp tỉnh xác nhận**; quy trình theo Mục 1 Phụ lục I | V5 Điều 24 | [OWNER] khai và nộp | `ECOMMERCE_NOTICE.md` |
 | **Đổi tên miền hoặc tên ứng dụng: sửa đổi thông báo trong 20 ngày làm việc**; đổi người chịu trách nhiệm, giấy tờ đăng ký, điều kiện giao dịch cũng vậy; **đổi mã số thuế** thì chấm dứt thông báo | V5 Điều 23 khoản 3, 4 | Việc **TM10** khi chuyển `tsudev.com` sang `tsumind.com`: lập lịch ngay khi đổi | `BRAND_TRANSITION_NOTICE.md` |
 | Nền tảng đã thông báo trước 01/07/2026 tiếp tục hoạt động đến hết **30/06/2027**; trong thời gian này làm thủ tục sửa đổi theo NĐ 248 | V5 Điều 53 | Nếu `tsudev.com` đã có xác nhận cũ: sửa đổi trước 30/06/2027 (**[OWNER] cho biết đã có hay chưa**) | - |
@@ -90,7 +90,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
 ## 5. Áp dụng cho TsuMIND (chủ sở hữu là cá nhân)
 
 **Dữ kiện (chủ dự án xác nhận 28/11/2026):** chủ sở hữu là **cá nhân, chưa đăng ký kinh doanh**, có cộng đồng lập trình viên
-đóng góp; hệ sinh thái **không bán gì** từ 10/12/2026 (ADR-0030, gỡ gói Pro), chỉ nhận ủng hộ tự nguyện trên `tsumind.com/ung-ho`.
+đóng góp; hệ sinh thái **không bán gì** từ 10/12/2026 (ADR-0030, gỡ gói Pro) và **không nhận tiền ủng hộ** từ 23/12/2026 (ADR-0047).
 
 | Vấn đề | Kết luận làm việc | Việc [OWNER] |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Mỗi dòng: nghĩa vụ, điều khoản, hành động của TsuMIND, mẫu li
    ghi nhật ký; không tự trả lời ngoài thẩm quyền, báo chủ dự án ngay.
 5. **Đổi tên miền/tên ứng dụng (TM10):** sửa đổi thông báo TMĐT trong 20 ngày làm việc; cập nhật chính sách, chân trang, hồ sơ
    đánh giá tác động nếu hạ tầng đổi; cập nhật cửa hàng ứng dụng.
-6. **Quảng cáo, thông báo làm phiền:** vẫn theo `PRODUCT_POLICY.md` (không quảng cáo, không bán gì, không modal mời ủng hộ).
+6. **Quảng cáo, thông báo làm phiền:** vẫn theo `PRODUCT_POLICY.md` (không quảng cáo, không bán gì, không donate).
 
 ## 7. Việc chủ dự án `[OWNER]`
 

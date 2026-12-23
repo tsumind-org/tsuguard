@@ -36,14 +36,14 @@
 #           (thường do workflow thiếu `workflow_dispatch` nên không tự kích được - GIT_WORKFLOW 4.6).
 # CẤM (script không bao giờ làm, agent cũng không): commit rỗng, đóng/mở PR lặp, `gh pr merge --admin`, thêm `bypass_actors`, tắt check
 # bắt buộc, nhờ phiên khác duyệt/gộp hộ.
-# Token: GH_TOKEN có sẵn thì dùng; không thì `gh auth token --user $GH_USER` (mặc định tsumind-tsudev; nhãn `tsudev-tsudev` nay là tài khoản `cam` - ADR-0002, 13.0.1) - không bao giờ in token.
+# Token: GH_TOKEN có sẵn thì dùng; không thì `gh auth token --user $GH_USER` (mặc định tsumind-dev; nhãn `tsudev-tsudev` nay là tài khoản `cam` - ADR-0002, 13.0.1) - không bao giờ in token.
 set -euo pipefail
 
 HAN_CHO="${HAN_CHO:-5400}"
 NHIP="${NHIP:-60}"
 TRE="${TRE:-600}"
 SAU_KICH="${CI_CHO_SAU_KICH:-300}"
-GH_USER="${GH_USER:-tsumind-tsudev}"
+GH_USER="${GH_USER:-tsumind-dev}"
 for _v in HAN_CHO TRE SAU_KICH; do # số học bash chỉ nhận số nguyên: giá trị lẻ làm so sánh trần luôn sai ⇒ treo
   [[ "${!_v}" =~ ^[0-9]+$ ]] || { echo "ci-cho: $_v phải là số giây nguyên (được '${!_v}')" >&2; exit 4; }
 done
@@ -80,9 +80,37 @@ if [[ -z "${REPO:-}" ]]; then
 fi
 [[ "$REPO" =~ ^[^/[:space:]]+/[^/[:space:]]+$ ]] || { echo "ci-cho: không xác định được REPO (đặt REPO=org/ten)" >&2; exit 4; }
 
+# Đọc API GitHub: chỉ in kết quả khi THÀNH CÔNG (khi lỗi HTTP, `gh api --jq` in thân JSON của lỗi ra stdout - dễ bị hiểu là dữ liệu).
+# Mã: 0 đạt · 44 không tồn tại (404) · 43 không được phép (403 không phải giới hạn tần suất) · 1 lỗi tạm thời (mạng, 429, 5xx...).
+doc_api() { # doc_api <đường dẫn> <biểu thức jq>
+  local out rc=0 tep
+  tep=$(mktemp)
+  out=$(gh api "$1" --jq "$2" 2>"$tep") || rc=$?
+  if (( rc )); then
+    if grep -q 'HTTP 404' "$tep"; then rc=44
+    elif grep -q 'HTTP 403' "$tep" && ! grep -qi 'rate limit' "$tep" && ! grep -qi 'rate limit' <<<"$out"; then rc=43
+    else rc=1; fi
+    rm -f "$tep"
+    return "$rc"
+  fi
+  rm -f "$tep"
+  [[ -z "$out" ]] || printf '%s\n' "$out"
+}
+thu_lai() { # thu_lai <hàm> <tham số...>: chạy lại tối đa 5 lần khi lỗi tạm thời (mã 1); mã khác trả ngay
+  local i rc out
+  for i in 1 2 3 4 5; do
+    rc=0; out=$("$@") || rc=$?
+    if (( rc != 1 )); then [[ -z "$out" ]] || printf '%s\n' "$out"; return "$rc"; fi
+    (( i == 5 )) || sleep "$NHIP"
+  done
+  return 1
+}
+loi_api() { echo "ci-cho: $1 lỗi (gh api: mạng, giới hạn tần suất, token hoặc quyền) - thoát 4, KHÔNG phải CI đỏ" >&2; exit 4; }
+
 if (( TAT_CA )); then
-  toi=$(gh api user --jq .login)
-  mapfile -t DICH < <(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.user.login == \"$toi\") | .number")
+  toi=$(thu_lai doc_api user .login) || loi_api "đọc tài khoản"
+  ds_pr=$(thu_lai doc_api "repos/$REPO/pulls?state=open&per_page=100" ".[] | select(.user.login == \"$toi\") | .number") || loi_api "đọc danh sách PR mở của $REPO"
+  mapfile -t DICH < <([[ -z "$ds_pr" ]] || printf '%s\n' "$ds_pr")
   (( ${#DICH[@]} )) || { echo "ci-cho: $REPO không có PR mở của $toi"; exit 0; }
 fi
 (( ${#DICH[@]} )) || DICH=(HEAD)
@@ -121,7 +149,7 @@ if loi or su_co:
 giai() { # giai <đích> ⇒ "sha nhánh base" (nhánh/base "-" khi không biết; base chỉ có với PR)
   local d="$1"
   if [[ "$d" =~ ^[0-9]+$ ]]; then
-    gh api "repos/$REPO/pulls/$d" --jq '.head.sha + " " + .head.ref + " " + (.base.ref // "-")' 2>/dev/null
+    doc_api "repos/$REPO/pulls/$d" '.head.sha + " " + .head.ref + " " + (.base.ref // "-")'
   elif [[ "$d" == HEAD ]]; then
     echo "$(git rev-parse HEAD) $(git rev-parse --abbrev-ref HEAD) -"
   else
@@ -134,9 +162,9 @@ MOI_NHAT='group_by(.name) | map(max_by([(.started_at // "9999"), .id]))'
 DO='(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required")'
 
 tom_tat() { # tom_tat <sha> ⇒ "tổng chưa_xong đỏ" của check-run github-actions mới nhất theo tên
-  gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq "
+  doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "
     [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | . as \$r
-    | \"\\(\$r | length) \\([\$r[] | select(.status != \"completed\")] | length) \\([\$r[] | select($DO)] | length)\"" 2>/dev/null || echo "0 0 0"
+    | \"\\(\$r | length) \\([\$r[] | select(.status != \"completed\")] | length) \\([\$r[] | select($DO)] | length)\"" || echo "0 0 0"
 }
 
 run_dang_chay() { # run_dang_chay <sha> ⇒ số workflow run gắn SHA còn xếp hàng/đang chạy (lỗi API ⇒ 0: lớp này chỉ chặn, không xác nhận)
@@ -148,14 +176,21 @@ run_dang_chay() { # run_dang_chay <sha> ⇒ số workflow run gắn SHA còn x�
 }
 
 thieu_bat_buoc() { # thieu_bat_buoc <sha> <base>: in tên check bắt buộc của ruleset nhánh base chưa có check-run (mọi app) hay commit status trên SHA
-  local can co
+  # Mã 1 = KHÔNG XÁC ĐỊNH (API lỗi tạm thời): nơi gọi phải thử lại, không được coi là "không thiếu gì" (LO-0007).
+  local can="" co="" x rc
   # Hai nguồn: ruleset (rules/branches) + bảo vệ nhánh cổ điển (branches/<base>/protection - cần quyền admin, thiếu quyền thì bỏ qua).
-  can=$( { gh api "repos/$REPO/rules/branches/$2" --jq '.[] | select(.type == "required_status_checks")
-             | .parameters.required_status_checks[].context' 2>/dev/null
-           gh api "repos/$REPO/branches/$2/protection/required_status_checks" --jq '.contexts[]' 2>/dev/null; } | sort -u) || return 0
+  # 404 = không có luật; 403 = thiếu quyền admin hoặc gói Free với repo riêng tư, không bao giờ đọc được ⇒ bỏ qua nguồn đó.
+  rc=0; x=$(doc_api "repos/$REPO/rules/branches/$2" '.[] | select(.type == "required_status_checks")
+             | .parameters.required_status_checks[].context') || rc=$?
+  (( rc != 1 )) || return 1
+  can="$x"
+  rc=0; x=$(doc_api "repos/$REPO/branches/$2/protection/required_status_checks" '.contexts[]') || rc=$?
+  (( rc != 1 )) || return 1
+  can=$(printf '%s\n%s\n' "$can" "$x" | sed '/^$/d' | sort -u)
   [[ -n "$can" ]] || return 0
-  co=$( { gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq '.check_runs[].name' 2>/dev/null
-          gh api "repos/$REPO/commits/$1/status" --jq '.statuses[].context' 2>/dev/null; } | sort -u)
+  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" '.check_runs[].name') || return 1
+  x=$(doc_api "repos/$REPO/commits/$1/status" '.statuses[].context') || return 1
+  co=$(printf '%s\n%s\n' "$co" "$x" | sort -u)
   comm -23 <(printf '%s\n' "$can") <(printf '%s\n' "$co")
 }
 
@@ -176,7 +211,7 @@ in_loi() { # in_loi <sha>: tên job đỏ (mới nhất theo tên) + dòng lỗi
 }
 
 echo "ci-cho: $REPO, đích: ${DICH[*]} (trần ${HAN_CHO}s, tự dispatch sau ${TRE}s: $([[ $KICH == 1 ]] && echo có || echo không))"
-declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=()
+declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=() LOI_API=()
 bat_dau=$SECONDS
 da_bao=0
 while :; do
@@ -184,7 +219,19 @@ while :; do
   xong=0
   khong_run=0
   for d in "${DICH[@]}"; do
-    read -r sha nhanh base < <(giai "$d")
+    sha="" nhanh="" base=""
+    rc=0; dong=$(giai "$d") || rc=$?
+    (( rc )) || read -r sha nhanh base <<<"$dong" || true
+    # Lỗi API tạm thời (mạng, giới hạn tần suất): trước đây `read` gặp dòng rỗng, `set -e` thoát mã 1 không in gì, giống "CI đỏ" (LO-0007).
+    if (( rc == 44 )); then
+      sha="-" # không tồn tại: báo ở dưới
+    elif (( rc )) || [[ -z "$sha" ]]; then
+      LOI_API[$d]=$(( ${LOI_API[$d]:-0} + 1 ))
+      (( LOI_API[$d] < 5 )) || loi_api "đọc đích $d ở $REPO 5 lần liên tiếp đều"
+      echo "ci-cho: đọc đích $d lỗi tạm thời (lần ${LOI_API[$d]}/5) - thử lại nhịp sau"
+      continue
+    fi
+    LOI_API[$d]=0
     # gh api 404 kèm --jq vẫn in "  -" (null + " ") ⇒ sha = "-": trước đây đi tiếp và thoát 1 như "đỏ" (phiếu LO1).
     if [[ ! "${sha:-}" =~ ^[[:alnum:]]{4,64}$ || "$sha" == null ]]; then # đích không tồn tại/không đọc được = lỗi dùng (mã 4)
       if [[ "$d" =~ ^[0-9]+$ ]]; then
@@ -212,7 +259,7 @@ while :; do
         fi
       fi
       if [[ "${base:--}" != - ]]; then # (c) PR: check bắt buộc của ruleset chưa có ⇒ chờ thêm tới TRE giây
-        thieu=$(thieu_bat_buoc "$sha" "$base")
+        thieu=$(thu_lai thieu_bat_buoc "$sha" "$base") || loi_api "đọc check bắt buộc của nhánh $base"
         if [[ -n "$thieu" ]]; then
           : "${THIEU_LUC[$sha]:=$SECONDS}"
           if (( SECONDS - THIEU_LUC[$sha] < TRE )); then
@@ -269,7 +316,7 @@ for d in "${DICH[@]}"; do
   read -r sha tong so_do base <<<"${KQ[$d]}"
   if (( so_do == 0 )); then
     thieu=""
-    [[ "$base" == - ]] || thieu=$(thieu_bat_buoc "$sha" "$base")
+    [[ "$base" == - ]] || thieu=$(thu_lai thieu_bat_buoc "$sha" "$base") || loi_api "đọc check bắt buộc của nhánh $base"
     if [[ -n "$thieu" ]]; then
       echo "ci-cho: THIẾU CHECK BẮT BUỘC $d (${sha:0:12}) - $tong check github-actions xanh nhưng ruleset '$base' còn đòi:"
       sed 's/^/  - /' <<<"$thieu"

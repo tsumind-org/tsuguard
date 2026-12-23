@@ -12,7 +12,7 @@
   "aliases": ["tsudev-standards", "tsumind-standards", "tsudev-tsudev/tsudev-standards", "tsumind-org/tsumind-standards"],
   "website": [],
   "stack": ["shell", "python"],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "data": { "personal_data": false },
   "depends_on": [],
   "transfer_ready": false,

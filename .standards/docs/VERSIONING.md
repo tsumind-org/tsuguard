@@ -1,4 +1,4 @@
-# QUY ƯỚC PHIÊN BẢN (v3.2.0)
+# QUY ƯỚC PHIÊN BẢN (v3.2.1)
 
 Hệ sinh thái TsuMIND dùng **ba** khuôn phiên bản cho ba thứ khác nhau. Nhầm lẫn
 giữa chúng là nguồn gốc của phần lớn tranh cãi khi phát hành.
@@ -82,6 +82,9 @@ Khuôn theo ngày trả lời được câu đó ngay từ tên tệp.
 | iOS bản TestFlight liên tục (đẩy `main`, v3.1.0) | `CFBundleShortVersionString` = `YY.M.DD99` (`NN = 99` dành riêng, nhãn phát hành `MUST NOT` dùng), `CFBundleVersion` = `run_number + APPLE_BUILD_OFFSET`; chỉ thử nội bộ - [`APPLE_CICD.md`](APPLE_CICD.md) mục 8.4 | `26.11.2599` (build `57`) |
 | Windows FileVersion / MSIX `Version` (4 phần) | `YY.M.DDNN.0` | `26.11.1704.0` |
 | Gói Linux (deb/rpm) | `{phiên bản}-{revision}` do kho đặt | `26.11.1704-1` |
+
+**Ngày 01-09 ở bốn phần của Windows** (KN-0026): mỗi phần là SỐ nên Windows bỏ số 0 đầu: `26.12.0501` ⇒ FileVersion `26.12.501.0`. Bước kiểm của CI `MUST` so
+dạng số, không so chuỗi: `win=$(awk -F. '{ printf "%d.%d.%d", $1, $2, $3 }' <<<"$BASE")` rồi so `$win.0`. So chuỗi thì chỉ hỏng ở chín ngày đầu tháng.
 
 `{loại}` khi một nền tảng có nhiều tệp: `setup` (bộ cài), `portable`, `msi`,
 `msix`, `appimage`; Android `.apk`/`.aab`, macOS `.dmg`/`.pkg`.

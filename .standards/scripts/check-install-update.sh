@@ -18,11 +18,21 @@
 #      không SetShellVarContext all, CreateShortCut $SMPROGRAMS chỉ dưới $SMPROGRAMS\TsuMIND\.
 #   D. WiX (*.wxs có <Package>/<Product>): Scope="perUser" (v4+) / InstallScope="perUser" (v3), không InstallPrivileges="elevated",
 #      không ProgramFiles*Folder, có thư mục Name="TsuMIND" khi dùng LocalAppDataFolder.
-#   Ngoại lệ (INSTALL_LOCATIONS.md mục 1A, XD-0059): "install_scope": "per-machine" + "admin_required" {reason, manifest có
-#      requireAdministrator, trong repo}, chỉ Windows ⇒ đảo B/C/D: admin, Program Files\TsuMIND\<Sp> (Tauri chưa hỗ trợ).
+#   Ngoại lệ (INSTALL_LOCATIONS.md mục 1A, XD-0059, XD-0066): "install_scope": "per-machine" + "admin_required" {reason, manifest có
+#      requireAdministrator} hoặc {reason, elevation: "runas-theo-yeu-cau", source: tệp mã có lời gọi runas}, trong repo, chỉ Windows
+#      ⇒ đảo B/C/D: admin, Program Files\TsuMIND\<Sp>; Tauri: nsis.installMode "perMachine" + plugins.updater.requireSignedVersion true,
+#      mã không gọi Update::install()/download_and_install()/downloadAndInstall() (TOCTOU %TEMP%, INSTALL_LOCATIONS.md 1A.5).
 #   E. Tauri: tauri.conf.json gộp đè tauri.windows.conf.json (JSON Merge Patch như Tauri) rồi mới kiểm: không gói "msi"/"all",
 #      nsis.installMode "currentUser" (bỏ trống = mặc định), nsis.startMenuFolder "TsuMIND", plugins.updater.windows.installMode "quiet".
 #      Định dạng JSON5/TOML chưa đọc được ⇒ TRƯỢT (fail-closed).
+#   F. (HD-0211) app-integrity.json có version_raise (không "na") + workflow phát hành ⇒ .github/ gọi `nang-ban-ke.py --kiem-da-noi`
+#      (cổng "đã nối": bản kê thật có mục sản phẩm, latest không thấp hơn Release chính thức) TRƯỚC khi ký/xuất bản.
+#   G. (HD-0211) "platforms" có android/windows ⇒ "update_gate.unofficial_test" trỏ test có thật của modal "Phiên bản không chính thức"
+#      (APP_INTEGRITY.md 2.3), hoặc {"na": lý do} khi nền tảng chưa có cơ chế cục bộ (vd. bản Windows chưa ký Authenticode).
+#   H. (HD-0214) "silent_update": true ⇒ "update_gate.relaunch" = {"test": tệp có thật, "device_check": ngày + máy thử thật} hoặc
+#      {"na": lý do} - app tự mở lại sau cập nhật (APP_INTEGRITY.md 2.7.2).
+#      Thiếu hẳn trường ⇒ LƯU Ý theo hạn; ĐÃ khai mà sai (relaunch.test không có thật) ⇒ TRƯỢT ngay (khai thì phải đúng).
+#   F, G, H: LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027 (STANDARDS_TODAY chỉ nhận khi STANDARDS_TEST=1).
 # Ngoài phạm vi đọc (electron-builder, Velopack, MSIX, bộ cài tự viết khác): tự rà theo INSTALL_LOCATIONS.md mục 3.
 # Macro (#define X "..."/#define X = "..." của Inno, !define X "..."/!define X giá_trị của NSIS) được thế trước khi kiểm.
 set -euo pipefail
@@ -31,7 +41,7 @@ ROOT="."
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     *) echo "tham số lạ: $1" >&2; exit 2 ;;
   esac
 done
@@ -40,7 +50,18 @@ cd "$ROOT"
 exec python3 -I - <<'PY'
 import json, os, re, subprocess, sys
 
-loi, ok = [], []
+loi, ok, luu = [], [], []
+import datetime
+HOM_NAY = datetime.date.today().strftime("%Y%m%d")
+if os.environ.get("STANDARDS_TEST") == "1" and re.fullmatch(r"[0-9]{8}", os.environ.get("STANDARDS_TODAY", "")):
+    HOM_NAY = os.environ["STANDARDS_TODAY"]
+
+def bao_han(m, han="20270201"):
+    """Luật mới có hạn: LƯU Ý trước hạn, TRƯỢT từ hạn."""
+    if HOM_NAY >= han:
+        loi.append(m)
+    else:
+        luu.append(f"{m} (hạn {han[6:]}/{han[4:6]}/{han[:4]}, sau hạn chặn gộp và phát hành)")
 BO_QUA_GIT = {".standards", "node_modules", "vendor", "third_party"}
 BO_QUA_WALK = BO_QUA_GIT | {".git", "target", "build", "dist", "out", "bin", "obj", ".dart_tool"}
 
@@ -111,6 +132,24 @@ def manifest_dong_quan_tri(mf):
                 dung += [e for e in rp if ten(e) == "requestedExecutionLevel"]
     return len(moi) == 1 and len(dung) == 1 and dung[0].get("level") == "requireAdministrator"
 
+RUNAS_RE = re.compile(r'(?i)(?:ShellExecute(?:Ex)?W?\b[^;]{0,300}?["\']runas["\']|lpVerb[^;]{0,80}?runas|Verb\s*=\s*@?"runas"|'
+                      r'-Verb\s+["\']?RunAs\b|open_path\s*\([^;]{0,200}?Some\s*\(\s*"runas"|w!\s*\(\s*"runas"\s*\))')
+
+def bo_chu_thich_ma(q, txt):
+    """Bỏ chú thích theo loại tệp: /* */ + // (C-like), # (PowerShell/Python/shell), :: và REM (bat/cmd)."""
+    duoi = os.path.splitext(q)[1].lower()
+    if duoi in (".bat", ".cmd"):
+        return "\n".join("" if re.match(r"(?i)^\s*(::|rem\b)", d) else d for d in txt.splitlines())
+    if duoi in (".ps1", ".psm1", ".py", ".sh"):
+        txt = re.sub(r"<#.*?#>", " ", txt, flags=re.S) if duoi.startswith(".ps") else txt
+        return "\n".join(re.sub(r"(^|\s)#.*$", " ", d) for d in txt.splitlines())
+    txt = re.sub(r"/\*.*?\*/", " ", txt, flags=re.S)
+    return "\n".join(re.sub(r"(^|[^:])//.*$", r"\1", d) for d in txt.splitlines())
+
+def co_loi_goi_runas(src):
+    """Tệp mã có lời gọi nâng quyền runas thật (ngoài chú thích). Bằng chứng tĩnh - người duyệt vẫn đọc tệp source (đích runas)."""
+    return RUNAS_RE.search(bo_chu_thich_ma(src, doc(src))) is not None
+
 def bo_chu_thich_dung(q, txt):
     txt = re.sub(r"<!--.*?-->|/\*.*?\*/", " ", txt, flags=re.S)
     if not q.endswith((".csproj", ".vcxproj", ".fsproj", ".props", ".targets")):
@@ -155,8 +194,22 @@ if os.path.isfile("app-integrity.json"):
             ar = d.get("admin_required")
             mf = ar.get("manifest") if isinstance(ar, dict) else None
             ly = ar.get("reason") if isinstance(ar, dict) else None
+            el = ar.get("elevation") if isinstance(ar, dict) else None
+            src = ar.get("source") if isinstance(ar, dict) else None
             if not (isinstance(ly, str) and ly.strip()):
-                loi.append('app-integrity.json: "install_scope" = "per-machine" phải kèm "admin_required": {"reason": <lý do>, "manifest": <đường dẫn>} (INSTALL_LOCATIONS.md mục 1A)')
+                loi.append('app-integrity.json: "install_scope" = "per-machine" phải kèm "admin_required": {"reason": <lý do>, "manifest": <đường dẫn>} hoặc {"reason", "elevation": "runas-theo-yeu-cau", "source"} (INSTALL_LOCATIONS.md mục 1A)')
+            elif el is not None or src is not None:
+                # Dạng (a2), XD-0066: tự mở lại bằng runas theo yêu cầu (không manifest).
+                if el != "runas-theo-yeu-cau" or mf is not None:
+                    loi.append('app-integrity.json: "admin_required.elevation" phải đúng "runas-theo-yeu-cau" và không khai kèm "manifest" (chọn MỘT dạng, INSTALL_LOCATIONS.md 1A.1)')
+                elif not (isinstance(src, str) and trong_repo(src) and os.path.normpath(src) in TEP):
+                    loi.append(f'app-integrity.json: "admin_required.source" = {src!r} - phải là tệp mã có thật, do git theo dõi (không thuộc .standards/vendor)')
+                elif not co_loi_goi_runas(src):
+                    loi.append(f'app-integrity.json: "admin_required.source" = {src} - không thấy lời gọi nâng quyền runas (ShellExecute/Verb="runas"/-Verb RunAs) ngoài chú thích')
+                elif set(x for x in pf if isinstance(x, str)) != {"windows"}:
+                    loi.append('app-integrity.json: "install_scope" = "per-machine" chỉ cho "platforms" = ["windows"]')
+                else:
+                    PER_MACHINE = True
             elif not (isinstance(mf, str) and trong_repo(mf)):
                 loi.append(f'app-integrity.json: "admin_required.manifest" = {mf!r} - phải là tệp có thật trong repo (bằng chứng requireAdministrator)')
             elif not (mf.endswith(".manifest") and os.path.normpath(mf) in TEP):
@@ -183,6 +236,39 @@ if os.path.isfile("app-integrity.json"):
                 loi.append(f'app-integrity.json: "update_gate.silent_test" trỏ tới {st} - không tồn tại')
         elif not (isinstance(su, dict) and isinstance(su.get("na"), str) and su["na"].strip()):
             loi.append('app-integrity.json: "silent_update" phải là true hoặc {"na": lý do} (cập nhật một chạm, APP_INTEGRITY.md mục 2.7)')
+        # H. tự mở lại sau cập nhật (HD-0214)
+        if su is True:
+            rl = g.get("relaunch")
+            if isinstance(rl, dict) and isinstance(rl.get("na"), str) and rl["na"].strip():
+                pass
+            elif not isinstance(rl, dict):
+                bao_han('app-integrity.json: "silent_update": true mà thiếu "update_gate.relaunch" {"test", "device_check"} - app phải tự mở lại sau cập nhật (APP_INTEGRITY.md 2.7.2, HD-0214)')
+            elif not (isinstance(rl.get("test"), str) and rl["test"] and trong_repo(rl["test"])):
+                loi.append(f'app-integrity.json: "update_gate.relaunch.test" = {rl.get("test")!r} - phải là tệp test có thật trong repo')
+            elif not (isinstance(rl.get("device_check"), str) and re.search(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", rl["device_check"])):
+                bao_han('app-integrity.json: "update_gate.relaunch.device_check" phải ghi ngày DD/MM/YYYY + máy đã thử thật cập nhật từ bản N-1 (APP_INTEGRITY.md 2.7.2)')
+        # F. cổng "đã nối" trong workflow phát hành (HD-0211)
+        vr = d.get("version_raise")
+        if rel_wf and isinstance(vr, dict) and not isinstance(vr.get("na"), str):
+            goi = False
+            for q in TEP:
+                if q.startswith(".github/") and q.endswith((".yml", ".yaml")):
+                    # Nối dòng tiếp `\` của shell; bỏ dòng chú thích; lời gọi kèm `|| true`/`|| :` trên cùng lệnh không tính (nuốt lỗi).
+                    txt = re.sub(r"\\\s*\n\s*", " ", doc(q))
+                    for dong in txt.splitlines():
+                        if re.search(r"^[^#]*nang-ban-ke\.py[^#]*--kiem-da-noi", dong) and not re.search(r"\|\|\s*(true|:)\b|\|\|\s*:\s*$", dong):
+                            goi = True
+            if not goi:
+                bao_han(f"workflow phát hành ({rel_wf[0]}) chưa chạy `nang-ban-ke.py --kiem-da-noi` trước khi ký/xuất bản - cổng cập nhật có thể chưa bao giờ hoạt động (APP_INTEGRITY.md 8.1, HD-0211)")
+        # G. modal "Phiên bản không chính thức" có test (HD-0211)
+        if set(x for x in pf if isinstance(x, str)) & {"android", "windows"}:
+            ut = g.get("unofficial_test")
+            if isinstance(ut, dict) and isinstance(ut.get("na"), str) and ut["na"].strip():
+                pass
+            elif not isinstance(ut, str) or not ut:
+                bao_han('app-integrity.json: thiếu "update_gate.unofficial_test" - test modal "Phiên bản không chính thức" (chữ ký gói khác khoá ghim, APP_INTEGRITY.md 2.3) hoặc {"na": lý do}')
+            elif not trong_repo(ut) or not os.path.exists(ut):
+                loi.append(f'app-integrity.json: "update_gate.unofficial_test" trỏ tới {ut} - không tồn tại trong repo')
     elif d is not None:
         loi.append("app-integrity.json: phải là object JSON")
     if len(loi) == l0:
@@ -367,6 +453,7 @@ def merge_patch(goc, de):
 for p in [x for x in TEP if os.path.basename(x) in TAURI_KHAC]:
     loi.append(f"{p}: định dạng cấu hình Tauri chưa được cổng đọc - dùng tauri.conf.json/tauri.windows.conf.json (fail-closed)")
 thu_muc = sorted({os.path.dirname(x) for x in TEP if os.path.basename(x) in TAURI_TEN})
+TAURI_THEO_MAY = False
 for td in thu_muc:
     pg, pw = os.path.join(td, "tauri.conf.json"), os.path.join(td, "tauri.windows.conf.json")
     nhan = pg if os.path.isfile(pg) else pw
@@ -380,9 +467,6 @@ for td in thu_muc:
             loi.append(f"{p}: không đọc được JSON ({e})"); hong = True
     if hong:
         continue
-    if PER_MACHINE:
-        loi.append(f"{nhan}: per-machine chưa hỗ trợ cho Tauri - dùng Inno/NSIS/WiX tự viết (fail-closed)")
-        continue
     l0 = len(loi)
     b = la_dict(d.get("bundle") if isinstance(d, dict) else None)
     tg = b.get("targets", "all")
@@ -392,8 +476,9 @@ for td in thu_muc:
     nsis = la_dict(la_dict(b.get("windows")).get("nsis"))
     if "nsis" in tg or "all" in tg or nsis:
         im = nsis.get("installMode", "currentUser")
-        if im != "currentUser":
-            loi.append(f'{nhan}: bundle.windows.nsis.installMode = "{im}" - phải "currentUser"')
+        can = "perMachine" if PER_MACHINE else "currentUser"
+        if im != can:
+            loi.append(f'{nhan}: bundle.windows.nsis.installMode = "{im}" - phải "{can}"' + (" (ngoại lệ INSTALL_LOCATIONS.md 1A)" if PER_MACHINE else ""))
         if nsis.get("startMenuFolder") != "TsuMIND":
             loi.append(f'{nhan}: bundle.windows.nsis.startMenuFolder = {nsis.get("startMenuFolder")!r} - phải "TsuMIND" (lối tắt ...\\Programs\\TsuMIND\\)')
     up = la_dict(d.get("plugins") if isinstance(d, dict) else None).get("updater")
@@ -401,14 +486,37 @@ for td in thu_muc:
         wm = la_dict(up.get("windows")).get("installMode", "passive")
         if wm != "quiet":
             loi.append(f'{nhan}: plugins.updater.windows.installMode = "{wm}" - phải "quiet" (không cửa sổ trình cài, APP_INTEGRITY.md mục 2.7)')
+    if PER_MACHINE:
+        # INSTALL_LOCATIONS.md 1A.5 (XD-0066-BS1): plugin ghi gói ra %TEMP% rồi ShellExecuteW("open") ⇒ UAC cho tệp người dùng thay được.
+        if not (isinstance(up, dict) and up.get("requireSignedVersion") is True):
+            loi.append(f'{nhan}: Tauri cài theo máy phải đặt plugins.updater.requireSignedVersion = true (INSTALL_LOCATIONS.md 1A.5)')
+        TAURI_THEO_MAY = True
     if len(loi) == l0:
-        ok.append(f"{nhan}: Tauri cài theo người dùng, Start Menu TsuMIND")
+        ok.append(f"{nhan}: Tauri cài {'theo máy (Program Files, mẫu cập nhật 1A.5)' if PER_MACHINE else 'theo người dùng'}, Start Menu TsuMIND")
 
 for m in ok:
     print(f"  ĐẠT  {m}")
+# Quét MỘT lần (không theo từng thư mục Tauri): Tauri cài theo máy cấm Update::install()/download_and_install()/downloadAndInstall().
+# Tệp có import updater ⇒ mọi `.install(` (kể cả `?.install(`, `!.install(`) bị coi là lời gọi cài của plugin (rà độc lập PR #426).
+if TAURI_THEO_MAY:
+    CAM_LUON = re.compile(r"\b(?:download_and_install|downloadAndInstall)\s*\(")
+    CAM_CAI = re.compile(r"[?!]?\.\s*install\s*\(")
+    for q in TEP:
+        if not q.endswith((".rs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".svelte", ".vue")):
+            continue
+        txt = bo_chu_thich_ma(q, doc(q))
+        co_updater = re.search(r"tauri_plugin_updater|@tauri-apps/plugin-updater", txt) is not None
+        for i, dg in enumerate(txt.splitlines(), 1):
+            if CAM_LUON.search(dg) or (co_updater and CAM_CAI.search(dg)):
+                loi.append(f"{q}:{i}: Tauri cài theo máy không được gọi Update::install()/download_and_install()/downloadAndInstall() - "
+                           "gói bị ghi ra %TEMP% rồi chạy với UAC (TOCTOU); dùng download() + mẫu 1A.5")
+                break
+
+for m in luu:
+    print(f"  LƯU Ý {m}")
 for m in loi:
     print(f"  TRƯỢT {m}")
-if not ok and not loi:
+if not ok and not loi and not luu:
     print("  ĐẠT  không có bộ cài/app-integrity.json - không áp dụng")
 sys.exit(1 if loi else 0)
 PY

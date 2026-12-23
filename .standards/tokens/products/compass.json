@@ -2,7 +2,7 @@
   "$schema": "./product.schema.json",
   "id": "compass",
   "name": "La bàn",
-  "repo": "tsudev-tsudev/app-la-ban",
+  "repo": "tsumind-org/app-la-ban",
   "seed": {
     "hex": "#FE7107",
     "source": "design/logo/bieu-tuong-1024.png",

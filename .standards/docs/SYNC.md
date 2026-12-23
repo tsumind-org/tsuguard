@@ -167,14 +167,19 @@ on: [pull_request, push]
 
 permissions:
   contents: read
+  pull-requests: read   # mục 5o đọc mô tả PR ở repo private (chỉ đọc)
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0   # mục 5o so commit mới của PR với nhánh gốc (AGENT_PROTOCOL.md 6.1)
       - name: Kiểm quy ước cục bộ
         run: ./scripts/check-standards.sh
+        env:
+          GH_TOKEN: ${{ github.token }}   # chỉ đọc (contents: read): mục 5o đọc mô tả PR, mục 5c đọc codeowners/errors
       - name: Đối chiếu với bộ quy ước trung tâm
         # Không truyền --ref: mặc định đối chiếu với đúng nhãn repo này đang
         # ghim. Thêm `--ref main` vào đây là biến cổng này thành cổng "đã nâng

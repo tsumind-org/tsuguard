@@ -85,7 +85,7 @@ Phím tắt chuẩn cho danh sách kết quả và menu:
 
 | Cách | Công cụ | Bắt buộc |
 | --- | --- | --- |
-| Tự động trong CI | `axe-core` (`@axe-core/playwright` hoặc `jest-axe`) | `MUST` |
+| Tự động trong CI | `axe-core` (`@axe-core/playwright` với `setLegacyMode(true)` - chống treo, `TESTING_QUALITY.md` mục 5; hoặc `jest-axe`) | `MUST` |
 | Tương phản token | `scripts/check-contrast.mjs` | `MUST` |
 | Kiểm nhanh trên trình duyệt | Lighthouse, axe DevTools | `SHOULD` |
 | Đi hết màn hình **chỉ bằng bàn phím** | Thủ công | `MUST` trước mỗi lần phát hành |
