@@ -49,8 +49,7 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 5. **E2**: `GET <DOWNLOAD_BASE>/v<latest>/tsuguard_<latest>_update-windows-x64.json` + `.sig` (khuôn `APP_INTEGRITY` 2.7.1, đổi 24/12/2026
    từ `release.json`; `arch` và `asset` cũng nằm trong phần ký) (JWS EdDSA bằng **khoá phát hành Tsu Guard**, ghim ở
    `keys::RELEASE`), phiên bản nằm TRONG phần ký và phải bằng `latest` của bản kê + lớn hơn bản đang chạy; bộ cài tải từng
-   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi mở bộ cài (người dùng thấy và tự cài, không cờ
-   im lặng). `keys::RELEASE` **RỖNG** tới khi khoá được sinh trên máy sạch (P7, sau XK3 - ADR-0010) ⇒ `update install` từ
+   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi chạy bộ cài ngầm (`/S`) sau khi người dùng bấm cập nhật. `keys::RELEASE` **RỖNG** tới khi chủ dự án sinh khoá trên máy sạch (P7, ADR-0017) ⇒ `update install` từ
    chối và chỉ đưa trang tải. Không bao giờ ghim khoá test.
 6. **Phạm vi cổng**: chỉ bản Windows có phiên bản đúng khuôn. Bản tự dựng (`0.1.0`, `cargo install`) và bản trong WSL
    (cập nhật bằng `tsuguard.exe wsl sync`, ADR-0011) ⇒ `NotApplicable`. Kênh `scoop` nhận diện qua đường dẫn

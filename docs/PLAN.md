@@ -923,7 +923,7 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
 - [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
-      pipeline ký `release.json`; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
+      pipeline ký mô tả gói; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
 - [x] (xong ở Phase PK) (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
       (khay khoá toàn màn; CLI đã từ chối lệnh tương tác + khoá dính - ADR-0013 mục 2.4)

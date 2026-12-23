@@ -227,6 +227,27 @@ mod tests {
             .collect()
     }
 
+    /// Mẫu do `packaging/mo_ta_goi.py` ký (khoá dùng một lần, đã bỏ): giữ hai phía cùng khuôn chữ ký và tên trường.
+    #[test]
+    fn mau_do_cong_cu_phat_hanh_ky_duoc_chap_nhan() -> Result<(), String> {
+        const PUB: &[u8; 32] = include_bytes!("../../../../testdata/mo-ta-goi/khoa-cong-khai.bin");
+        const JSON: &[u8] = include_bytes!(
+            "../../../../testdata/mo-ta-goi/tsuguard_26.12.2401_update-windows-x64.json"
+        );
+        const SIG: &[u8] = include_bytes!(
+            "../../../../testdata/mo-ta-goi/tsuguard_26.12.2401_update-windows-x64.json.sig"
+        );
+        let keys = [("thu-NOT-REAL", *PUB)];
+        let (moi, cu) = (ver("26.12.2401")?, ver("26.12.2301")?);
+        let r = verify(JSON, SIG, &keys, moi, cu).map_err(|e| e.to_string())?;
+        assert_eq!(r.installer.name, installer_name(moi));
+        assert_eq!(r.installer.sha256, sha(DATA));
+        let mut doi = JSON.to_vec();
+        doi[0] ^= 1;
+        assert!(verify(&doi, SIG, &keys, moi, cu).is_err());
+        Ok(())
+    }
+
     #[test]
     fn goi_hop_le_roi_kiem_tep_dung_co_dung_bam() -> Result<(), String> {
         let k = keys(7)?;

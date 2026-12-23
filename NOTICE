@@ -65,7 +65,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------
-testdata/tsubak - see testdata/tsubak/NOTICE (Apache License 2.0).
+testdata/tsubak (source repository only) - see testdata/tsubak/NOTICE (Apache License 2.0).
 
-website/public/fonts - Be Vietnam Pro and Chivo Mono, SIL Open Font License 1.1
+website/public/fonts (source repository and website) - Be Vietnam Pro and Chivo Mono, SIL Open Font License 1.1
 (see OFL-BeVietnamPro.txt and OFL-ChivoMono.txt in that directory).

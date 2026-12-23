@@ -41,6 +41,27 @@ jobs:
           V: ${{ steps.v.outputs.v }}
         run: python3 -I .standards/scripts/nang-ban-ke.py --kiem-da-noi --version "$V"
 
+  test-cong:
+    name: Test cổng cập nhật và huy hiệu (APP_INTEGRITY 8.1)
+    needs: phien-ban
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+      - name: Thư viện hệ thống cho Tauri (Linux)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: cargo test --locked -p tsuguard-core
+      - name: Test khay (src-tauri cần thư mục dist có sẵn)
+        run: |
+          mkdir -p apps/tray/dist
+          cd apps/tray/src-tauri && cargo test --locked
+
   elf-wsl:
     name: Dựng ELF musl tĩnh cho WSL (ADR-0011)
     needs: phien-ban
@@ -61,7 +82,8 @@ jobs:
           mkdir wsl
           cp target/x86_64-unknown-linux-musl/release/tsuguard wsl/tsuguard
           file wsl/tsuguard
-          if readelf -l wsl/tsuguard | grep -q INTERP; then echo "::error::ELF còn cần trình nạp động"; exit 1; fi
+          doan="$(readelf -l wsl/tsuguard)"
+          if grep -q INTERP <<<"$doan"; then echo "::error::ELF còn cần trình nạp động"; exit 1; fi
           ./wsl/tsuguard --version
           (cd wsl && sha256sum tsuguard > SHA256)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -101,23 +123,18 @@ jobs:
           [ "${#exe[@]}" = 1 ] || { echo "::error::Cần đúng một bộ cài, thấy ${#exe[@]}"; exit 1; }
           cp "${exe[0]}" "dist/tsuguard_${V}_windows-x64-setup.exe"
       - name: Cài ngầm rồi gỡ trên runner (không UAC, đủ tệp)
-        run: |
-          set -euo pipefail
-          "./dist/tsuguard_${V}_windows-x64-setup.exe" /S
-          goc="$(cygpath "$LOCALAPPDATA")/Tsu Guard"
-          for f in tsuguard.exe wsl/tsuguard wsl/SHA256 LICENSE.txt NOTICE.txt THIRD-PARTY-NOTICES.txt uninstall.exe; do
-            [ -f "$goc/$f" ] || { echo "::error::Bộ cài thiếu $f"; ls -R "$goc" || true; exit 1; }
-          done
-          "$goc/tsuguard.exe" --version
-          "$goc/uninstall.exe" /S
+        shell: pwsh
+        run: >-
+          ./packaging/thu_bo_cai.ps1 -BoCai "dist/tsuguard_${env:V}_windows-x64-setup.exe"
+          -Tep tsuguard.exe,wsl/tsuguard,wsl/SHA256,LICENSE.txt,NOTICE.txt,THIRD-PARTY-NOTICES.txt,RUST-LIBRARY-NOTICES.html
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: bo-cai, path: dist/*.exe, if-no-files-found: error, retention-days: 3 }
 
-  # Khoá updater chỉ lộ cho job này: Environment `release` chỉ nhận thẻ v*, người duyệt là chủ dự án. Job không chạy mã bên thứ ba nào
+  # Khoá updater chỉ lộ cho job này: Environment `release` phải chỉ nhận thẻ v* và có người duyệt là chủ dự án. Job không chạy mã bên thứ ba nào
   # ngoài action tải/đẩy tệp.
   ky:
     name: Ký mô tả gói (chờ duyệt)
-    needs: [phien-ban, windows]
+    needs: [phien-ban, test-cong, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release

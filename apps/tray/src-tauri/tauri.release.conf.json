@@ -8,7 +8,8 @@
       "../../../wsl/SHA256": "wsl/SHA256",
       "../../../LICENSE": "LICENSE.txt",
       "../../../NOTICE": "NOTICE.txt",
-      "../../../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+      "../../../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../../../RUST-LIBRARY-NOTICES.html": "RUST-LIBRARY-NOTICES.html"
     }
   }
 }

@@ -4,3 +4,4 @@
 # khối bọc phát hành (CI Windows 03/12/2026). Tệp nhị phân Git tự nhận diện (`text=auto`).
 * text=auto eol=lf
 *.tsubak binary
+testdata/mo-ta-goi/* -text

@@ -20,10 +20,29 @@ def nap(ten):
 
 mo_ta_goi = nap("mo_ta_goi")
 dat_phien_ban = nap("dat_phien_ban")
+giay_phep = nap("giay_phep_ben_thu_ba")
 
 
 def khoa():
     return subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519"], stdout=subprocess.PIPE, check=True).stdout
+
+
+class GiayPhep(unittest.TestCase):
+    def test_goi_git_tim_giay_phep_o_goc_repo_va_muon_van_ban_chuan(self):
+        with tempfile.TemporaryDirectory() as t:
+            goc = pathlib.Path(t) / "repo"
+            goi = goc / "crates" / "a"
+            goi.mkdir(parents=True)
+            (goc / ".git").mkdir()
+            (goc / "LICENSE").write_text("van ban MPL", encoding="utf-8")
+            p = {"source": "git+file:///repo", "manifest_path": str(goi / "Cargo.toml")}
+            self.assertEqual(giay_phep.thu_muc_goi(p), goc)
+            p["source"] = "registry+file:///kho"
+            self.assertEqual(giay_phep.thu_muc_goi(p), goi)
+            tat = {("a", "1"): ("MPL-2.0", goc, [])}
+            self.assertEqual(giay_phep.van_ban_chuan("MPL-2.0", goc, tat), "van ban MPL")
+            with self.assertRaises(SystemExit):
+                giay_phep.van_ban_chuan("La-1.0", goc, tat)
 
 
 class MoTaGoi(unittest.TestCase):

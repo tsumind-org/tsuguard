@@ -310,3 +310,5 @@ apps/tray/src-tauri/gen/
 # Sinh lúc phát hành (release.yml)
 /wsl/
 /THIRD-PARTY-NOTICES.txt
+/RUST-LIBRARY-NOTICES.html
+/dist-thu/
