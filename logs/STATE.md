@@ -34,7 +34,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~17~~ | ~~Cấu hình người dùng còn khai repo này là Private dù đã Public (ADR-0016), nên đẩy secret mức cao chỉ bị cảnh báo~~ - **xong 24/12/2026**: `.tsuguard.toml` của repo khai `public` (ADR-0007 mục 4, repo chỉ siết), pre-push đã chặn | - | - | - |
 | ~~18~~ | ~~Cài lại hook Claude Code của Tsu Guard~~ - **xong 24/12/2026** (chủ dự án chạy); gọi trực tiếp với secret giả: chặn prompt và lệnh `curl` gửi ra ngoài, nội dung sạch qua | - | - | - |
 | ~~14b~~ | ~~P-1b: xác nhận kết quả đọc lại mã viết trên máy cũ~~ - **xong 24/12/2026**: chủ dự án chấp nhận, Phase P-1b đóng | - | - | - |
-| 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
+| ~~3~~ | ~~Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production`~~ - **xong 24/12/2026** (chủ dự án nạp, hạn 30 ngày, đã vào sổ hạn): `guard.tsumind.com` lên mạng, phiếu `WEB-0048` gửi website chính | - | - | - |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |

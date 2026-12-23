@@ -83,7 +83,7 @@ function Di-Het($p, [string]$tienTo) {
     "TRANG $tienTo-$so [" + [Cs]::Chu($h) + '] ' + $nd | Write-Host
     # Trang cuối: bỏ chọn "chạy ngay", để script tự mở khay với bản WSL giả.
     [Cs]::EnumChildWindows($h, { param($c, $l)
-      if ([Cs]::Lop($c) -eq 'Button' -and [Cs]::IsWindowVisible($c) -and [Cs]::Chu($c) -match '^&?Chạy') { [void][Cs]::PostMessage($c, 0xF1, [IntPtr]0, [IntPtr]0) }
+      if ([Cs]::Lop($c) -eq 'Button' -and [Cs]::IsWindowVisible($c) -and [Cs]::Chu($c) -match '^&?Ch.{1,3}y ') { [void][Cs]::PostMessage($c, 0xF1, [IntPtr]0, [IntPtr]0) }
       $true }, [IntPtr]::Zero) | Out-Null
     Start-Sleep -Milliseconds 300
     # WM_COMMAND thay BM_CLICK: BM_CLICK bị bỏ qua khi hộp thoại không ở tiền cảnh.
