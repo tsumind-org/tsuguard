@@ -24,7 +24,7 @@ hoặc tự đo `curl -sI https://<host>.tsumind.com`.
 
 - [x] Gom các URL `*.tsudev.com` của repo về MỘT chỗ cấu hình (nếu chưa làm ở B9 phiếu TM7).
 - [x] Mỗi host đích báo `200`: đổi liên kết sang `*.tsumind.com`; host chưa bật thì giữ tên cũ.
-- [ ] Điền mục 5, nhắn phiên `tsudev-standards` khi xong hoặc khi cần nhãn subdomain mới.
+- [x] Điền mục 5, nhắn phiên `tsudev-standards` khi xong hoặc khi cần nhãn subdomain mới.
 
 ## 3. KHÔNG được làm
 
@@ -38,5 +38,5 @@ hoặc tự đo `curl -sI https://<host>.tsumind.com`.
 
 ## 5. Kết quả xử lý (agent repo `tsuguard` điền)
 
-- 24/12/2026: `git grep` chỉ còn `tsudev.com` ở tài liệu lịch sử (runbook sự cố, ADR-0001, một dòng PLAN); mã,
+- 24/12/2026: `git grep` chỉ còn `tsudev.com` ở tài liệu lịch sử (runbook sự cố, ADR-0001, một dòng PLAN) và phiếu cũ trong `logs/handover/`; mã,
   website và app không còn host cũ (gỡ ở PR #86). Website dùng nhãn `guard.tsumind.com`, chưa deploy (phiếu XD-0091).

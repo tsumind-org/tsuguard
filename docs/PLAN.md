@@ -463,7 +463,7 @@ Nghiệm thu (PLAN mục 6): R3, R6, R7 bị bắt.
       9,52 tr lần, `history_line` 6,10 tr, `repo_config` 2,90 tr, `key_header` 35,4 tr. `run.sh` nhận `TARGETS`.
 - [x] Quy tắc 4 (cảnh báo = lỗi trong CI): job Linux có từ TG1 (`RUSTFLAGS=-D warnings`, clippy `-D warnings` lõi + khay,
       `cargo audit`/`deny`, `npm run typecheck`/`test`/`audit`). Job Windows dồn P4b (GĐ1, cùng build MSVC); không macOS
-      trước GĐ3. Job fuzz ngắn trên CI dồn P-1b (sửa workflow = tệp nhạy cảm, chờ chủ dự án duyệt).
+      trước GĐ3. Job fuzz ngắn: `fuzz-git.yml` (24/12/2026).
 - [⏸] Quy tắc 5 (chuỗi cung ứng): SBOM (`cargo cyclonedx` + `npm sbom`) - dồn vào P7 cùng ký + attestation (hoãn có
       chủ đích: SBOM đi cùng bản phát hành, mà build phát hành bị ADR-0010 cấm tới khi XK3 đóng).
 - [x] THREAT_MODEL: thêm mục khay Tauri (webview, ACL, mở URL thu hồi) nếu chưa đủ. - xong 02/12/2026: T-W1 (chèn
@@ -562,10 +562,11 @@ Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, 
 - [x] (không còn cần: mã đã chuyển qua GitHub trước khi xoá máy, ADR-0016) Trên máy cũ trước khi xoá: `git format-patch --root -o <USB>/tsuguard-patches` (agent chạy được); không chép `.git/hooks`,
       `target/`, `node_modules/`, `spikes/*/target`
 - [~] (24/12/2026, phần agent XONG trên cây `2f36e36`, 24 commit tới 27/11/2026, 114 tệp ngoài `.standards`: không `build.rs`/`.cargo`/workflow;
-      Cargo.lock 88 gói đều từ crates.io; không mã mạng, không `unsafe`, không ký tự ẩn, không tệp nhị phân, không chuỗi mã hoá dài; hai script
+      bốn Cargo.lock (gốc 88 gói, fuzz 59, spike 12 và 36) đều từ crates.io; mã Rust không có mạng (chỉ `sync-standards.sh` và `creddata_fetch.py`
+      tải về); không `unsafe`, không ký tự ẩn, không tệp nhị phân, không chuỗi mã hoá dài; hai script
       quy ước trùng từng byte bộ quy ước; bộ luật trùng gitleaks v8.30.1. Còn 👤 xác nhận) 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
       `.cargo/config.toml`, tệp `.ps1`/`.sh`), rồi `git am` vào repo mới; so `git log` với nhật ký AKB các phiên
-- [x] Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
+- [x] (24/12/2026: fuzz ngắn + ma trận Git ở `.github/workflows/fuzz-git.yml`, hằng tuần và khi chạm phần liên quan) Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
 - [x] (ADR-0010, ADR-0017) ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
 
