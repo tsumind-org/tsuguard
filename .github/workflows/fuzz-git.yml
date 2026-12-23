@@ -6,6 +6,13 @@ on:
   pull_request:
     paths:
       - fuzz/**
+      - crates/tsuguard-core/src/archive.rs
+      - crates/tsuguard-core/src/config.rs
+      - crates/tsuguard-core/src/history.rs
+      - crates/tsuguard-core/src/keyfile.rs
+      - crates/tsuguard-core/src/rules/**
+      - crates/tsuguard-core/src/scan/**
+      - crates/tsuguard-agent/src/ipc.rs
       - spikes/p0-3-git-hooks/**
       - scripts/build-test-git.sh
       - .github/workflows/fuzz-git.yml

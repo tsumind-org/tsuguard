@@ -259,7 +259,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - 24/12/2026 - **Đã gộp #85, #86, #87, #88, #89** (đồng bộ 13.128.0; Phase TM: AGPL, gỡ GitHub/ủng hộ, chỉ tiếng Việt; walkdir 3.1.1 +
   rusqlite 0.44; P7: mô tả gói 2.7.1 + `release.yml`; công cụ website). CI nay chạy cả test khay và cài/gỡ ngầm bộ cài thử trên Windows.
-  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. Việc agent làm được trong PLAN đã hết: phần còn lại chờ hàng 1, 3, 14b, 15, 16 và ảnh Windows PB7 (👤 màn hình),
+  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. Việc agent còn làm được: đo lại `scripts/do-mang.sh linux` khi máy rảnh (Phase PE). Phần còn lại của PLAN chờ hàng 1, 3, 14b, 15, 16 và ảnh Windows PB7 (👤 màn hình),
   đo chế độ máy bay PE (👤). **Bước tiếp**: có secret Cloudflare ⇒ chạy "Website deploy", đo LCP, gửi phiếu `WEB`; có khoá updater ⇒ ghim
   `data/updater/jwks.json` + `keys::RELEASE`, đặt phiên bản, đẩy thẻ. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
 
