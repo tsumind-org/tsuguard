@@ -73,7 +73,17 @@ mod wsl {
 
 fn ask(request: Request) -> Result<Value, String> {
     let reply = transport(&request).map_err(|e| {
-        format!("Không kết nối được daemon Tsu Guard ({e}). Chạy `tsuguard daemon` hoặc `systemctl --user start tsuguard`.")
+        #[cfg(windows)]
+        let cach = {
+            // Bộ cài không thêm PATH ⇒ chỉ đường dẫn đầy đủ của CLI nằm cạnh khay, dán được vào PowerShell.
+            let cli = std::env::current_exe()
+                .map(|p| p.with_file_name("tsuguard.exe").display().to_string())
+                .unwrap_or_else(|_| "tsuguard.exe".into());
+            format!("Mở PowerShell, chạy `& \"{cli}\" wsl install`, rồi bấm Thử lại")
+        };
+        #[cfg(not(windows))]
+        let cach = "Chạy `tsuguard daemon` hoặc `systemctl --user start tsuguard`";
+        format!("Không kết nối được daemon Tsu Guard ({e}). {cach}.")
     })?;
     if let Some(error) = reply.get("error").and_then(Value::as_str) {
         return Err(error.to_owned());
@@ -347,9 +357,7 @@ fn apply_overlay(app: &AppHandle, state: &GateState) {
 /// Trạng thái cổng cho giao diện (modal khoá ở PK4). Không mạng - đọc kết quả lần kiểm gần nhất.
 #[tauri::command]
 fn update_gate(app: AppHandle) -> Value {
-    app.state::<Shared>()
-        .state()
-        .to_json()
+    app.state::<Shared>().state().to_json()
 }
 
 /// "Cập nhật ngay" (APP_INTEGRITY 2.7, DP-0003): CLI tải + kiểm gói (E2), báo tiến trình qua sự kiện `update-progress`.

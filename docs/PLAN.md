@@ -561,10 +561,10 @@ Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, 
 
 - [x] (không còn cần: mã đã chuyển qua GitHub trước khi xoá máy, ADR-0016) Trên máy cũ trước khi xoá: `git format-patch --root -o <USB>/tsuguard-patches` (agent chạy được); không chép `.git/hooks`,
       `target/`, `node_modules/`, `spikes/*/target`
-- [~] (24/12/2026, phần agent XONG trên cây `2f36e36`, 24 commit tới 27/11/2026, 114 tệp ngoài `.standards`: không `build.rs`/`.cargo`/workflow;
+- [x] (24/12/2026, agent rà trên cây `2f36e36`, 24 commit tới 27/11/2026, 114 tệp ngoài `.standards`: không `build.rs`/`.cargo`/workflow;
       bốn Cargo.lock (gốc 88 gói, fuzz 59, spike 12 và 36) đều từ crates.io; mã Rust không có mạng (chỉ `sync-standards.sh` và `creddata_fetch.py`
       tải về); không `unsafe`, không ký tự ẩn, không tệp nhị phân, không chuỗi mã hoá dài; hai script
-      quy ước trùng từng byte bộ quy ước; bộ luật trùng gitleaks v8.30.1. Còn 👤 xác nhận) 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
+      quy ước trùng từng byte bộ quy ước; bộ luật trùng gitleaks v8.30.1. Chủ dự án chấp nhận kết quả 24/12/2026) 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
       `.cargo/config.toml`, tệp `.ps1`/`.sh`), rồi `git am` vào repo mới; so `git log` với nhật ký AKB các phiên
 - [x] (24/12/2026: fuzz ngắn + ma trận Git ở `.github/workflows/fuzz-git.yml`, hằng tuần và khi chạm phần liên quan) Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
@@ -644,13 +644,13 @@ Bố cục đã khai ở `docs/ARCHITECTURE.md` mục 7 (hero = bản chạy th�
       chưa phát hành" / "Linux, macOS: tạm dừng" · hỏi đáp (khác antivirus) · `/nhat-ky/` · `/privacy/` (nguyên văn `PRIVACY.md`)
       · `/terms/` · `/bao-mat/` (nguyên văn `SECURITY.md`, `security.txt` trỏ về) · khối hệ sinh thái; `og-image.png` sinh tái
       lập bằng `npm run og`
-- [~] Kỹ thuật điểm 5: CSP `default-src 'none'` + `script-src 'self'` (không inline), HSTS, `nosniff`, `frame-ancestors 'none'`,
+- [x] Kỹ thuật điểm 5: CSP `default-src 'none'` + `script-src 'self'` (không inline), HSTS, `nosniff`, `frame-ancestors 'none'`,
       `Permissions-Policy` (`public/_headers`); `canonical`, `og:*`, `sitemap.xml`, `robots.txt`, JSON-LD `SoftwareApplication`;
       axe WCAG 2.2 AA 6 trang × sáng/tối 0 lỗi; bộ chọn giao diện 0 lỗi; JS 9,4 KB ≤ 170 KB; cổng `check-dist` chặn JS gọi mạng;
-      không theo dõi. CHƯA: đo LCP bằng Lighthouse trên bản deploy thật
-- [ ] Deploy (Workers Static Assets): `.github/workflows/website-deploy.yml` đã có (23/12/2026), `account_id` đã ghim, XK3 đã đóng nên
-      hết lệnh cấm (ADR-0017). Còn 👤 nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production`; sau đó workflow tự deploy và kiểm
-      trang, rồi đo LCP và gửi phiếu `WEB` cho website chính
+      không theo dõi. LCP 1,5 s trên bản thật (Lighthouse 13.9.1 di động, 24/12/2026: hiệu năng 99, a11y 100)
+- [x] Deploy (Workers Static Assets): `https://guard.tsumind.com` lên mạng 24/12/2026 qua `.github/workflows/website-deploy.yml` (Environment `production`);
+      lần đầu (run 51444153276) trang lên nhưng bước kiểm đỏ vì `/terms` chưa lan kịp, kiểm lại tay: 6 trang 200, CSP/HSTS
+      đúng, `quet-lien-ket-web.py` 0 vi phạm; đã thêm thử lại vào bước kiểm; đã gửi phiếu `WEB-0048` cho website chính
 - [x] CI: job `website` (npm ci, audit, build + `check-dist`, axe, giao diện)
 
 Nghiệm thu: Lighthouse/axe đạt ngân sách; phiên điều phối đối chiếu không trùng bố cục (`logs/NN1_TRACKER.md` bộ quy ước).
@@ -874,8 +874,13 @@ Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh
       `PrintWindow`, giao diện trình duyệt đặt theo chế độ chụp, xoá hồ sơ tạm sau khi chụp). Lệnh chụp tự động CHƯA ỔN ĐỊNH: khi máy tải cao
       (~20 trên 3 nhân) Edge không vẽ xong vùng nội dung trong 60 s ⇒ script báo lỗi, thử lại 3 lần, không ghi ảnh hỏng. Ảnh đang lưu
       là lượt chụp đạt lúc 20:49 14/12/2026 trên Edge thật
-- [ ] Windows: từng trang bộ cài, lối tắt Start menu, thanh tác vụ + Alt+Tab, biểu tượng khay Sáng/Tối ở 100/150/200% DPI, toast, "Cài
-      đặt ⇒ Ứng dụng", Explorer (`.exe` + thuộc tính ⇒ Chi tiết), cửa sổ khay Sáng/Tối
+- [~] Windows, phần làm được không cần chụp màn hình: 24/12/2026 trên Windows 11 thật, 100% DPI, bộ cài thử không ký từ CI của PR #92,
+      `scripts/chup-nghiem-thu-windows.ps1` ⇒ `docs/anh-nghiem-thu/windows/`: 5 trang bộ cài, 2 trang gỡ, cửa sổ khay Tối; lối tắt Start menu
+      (thư mục TsuMIND, AppID `com.tsumind.tsuguard`) và Desktop; mục gỡ đúng tên, nhà phát hành; thông tin tệp `.exe`; gỡ xong không
+      còn thư mục cài, mục gỡ, lối tắt; dữ liệu ứng dụng và khoá `HKCU\Software\TsuMIND\Tsu Guard` được giữ vì không chọn "Xóa dữ liệu
+      ứng dụng" (đúng thiết kế Tauri). Bắt được và đã sửa: trình gỡ dùng biểu tượng mặc định của NSIS, thông báo lỗi khay lọt lỗi phân tích JSON
+- [ ] Windows, phần cần chủ dự án thao tác trên màn hình: thanh tác vụ + Alt+Tab, biểu tượng khay Sáng/Tối ở 100/150/200% DPI, toast, "Cài
+      đặt ⇒ Ứng dụng", Explorer (thuộc tính ⇒ Chi tiết), cửa sổ khay chế độ Sáng
 - [ ] Đóng các phiếu HD-0072/0084/0105/0126/0141/0162/0184 (điền mục 7 "Kết quả" từng phiếu)
 
 Nghiệm thu: `check-logo-nen.py`, `check-nen-tang-dung.py`, `check-install-update.sh`, `check-standards.sh`, `cargo test --workspace`,

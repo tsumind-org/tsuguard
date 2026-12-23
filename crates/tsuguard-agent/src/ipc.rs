@@ -311,11 +311,17 @@ impl StdioClient {
         if read == 0 {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::UnexpectedEof,
-                "cầu nối WSL đã thoát (Tsu Guard đã cài trong WSL chưa? `cargo install --path crates/tsuguard-cli`)",
+                "cầu nối WSL đã thoát, có thể chưa cài Tsu Guard trong WSL",
             ));
         }
         let reply = serde_json::from_str(&line)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
+            .map_err(|_| {
+                // `wsl.exe` in thông báo của nó ra stdout khi không có WSL/bản WSL: không đưa lỗi phân tích JSON cho người dùng.
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "WSL không trả lời đúng định dạng, có thể chưa có WSL hoặc chưa cài Tsu Guard trong WSL",
+                )
+            })?;
         check_reply(reply)
     }
 

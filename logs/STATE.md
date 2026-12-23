@@ -32,9 +32,9 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~15~~ | ~~Thay khoá lịch sử và xem lại mốc tư thế sau lần cài lại Windows 22/12/2026~~ - **xong 24/12/2026** (chủ dự án giao, agent chạy): `history rekey` giữ khoá và lịch sử cũ, chuỗi toàn vẹn; chủ dự án xác nhận 8 mục lệch, `posture --accept-baseline`, quét lại sạch | - | - | - |
 | ~~16~~ | ~~Git >= 2.54 và `tsuguard install --git`~~ - **xong 24/12/2026**: Git 2.56.1; bản phát triển cài vào `~/.cargo/bin/tsuguard` (`cargo install --debug --locked --path crates/tsuguard-cli`, để đường dẫn không phụ thuộc `target/` và chỗ đặt repo). Thử bằng secret giả: hook pre-push chặn khi đích là repo công khai, cảnh báo khi commit và khi đẩy tới đường dẫn trên máy | - | - | - |
 | ~~17~~ | ~~Cấu hình người dùng còn khai repo này là Private dù đã Public (ADR-0016), nên đẩy secret mức cao chỉ bị cảnh báo~~ - **xong 24/12/2026**: `.tsuguard.toml` của repo khai `public` (ADR-0007 mục 4, repo chỉ siết), pre-push đã chặn | - | - | - |
-| 18 | Cài lại hook Claude Code của Tsu Guard (mất khỏi `settings.json`, nhật ký cài đặt vẫn ghi là có) | C (tệp quyền) | Lớp S2 không chạy trên máy | `~/.cargo/bin/tsuguard install --claude` |
-| 14b | P-1b: agent đã đọc lại mã viết trên máy cũ (24/12/2026, không thấy gì lạ, bằng chứng ở PLAN Phase P-1b). Chủ dự án xác nhận chấp nhận kết quả | C | Chặn bản phát hành đầu | PLAN Phase P-1b |
-| 3 | Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production` của `tsumind-org/tsuguard` (Workers Scripts Edit, Workers Routes Edit, Zone Read trên `tsumind.com`, hạn <= 30 ngày); Environment đã tạo 24/12/2026, chỉ nhận `main` | C | Website chưa lên mạng | Phiếu `XD-0091` ở tsumind-infra; nạp xong chạy workflow "Website deploy" |
+| ~~18~~ | ~~Cài lại hook Claude Code của Tsu Guard~~ - **xong 24/12/2026** (chủ dự án chạy); gọi trực tiếp với secret giả: chặn prompt và lệnh `curl` gửi ra ngoài, nội dung sạch qua | - | - | - |
+| ~~14b~~ | ~~P-1b: xác nhận kết quả đọc lại mã viết trên máy cũ~~ - **xong 24/12/2026**: chủ dự án chấp nhận, Phase P-1b đóng | - | - | - |
+| ~~3~~ | ~~Nạp secret `CLOUDFLARE_API_TOKEN` vào Environment `production`~~ - **xong 24/12/2026** (chủ dự án nạp, hạn 30 ngày, đã vào sổ hạn): `guard.tsumind.com` lên mạng, phiếu `WEB-0048` gửi website chính | - | - | - |
 | 4 | Cài `zsh` để test P5 `zsh_keeps_secret_line_out_of_history` chạy | C (`sudo`) | Test zsh tự bỏ qua | `! sudo apt install -y zsh` |
 | 5 | Xoá `KMSP1CO_Setup_..._Activation.zip` (công cụ bẻ khoá, hay kèm mã độc) trong `Download` của điện thoại; tuỳ chọn "Free up space" `%USERPROFILE%\CrossDevice` (~1,7 GB) | C (điện thoại) | Mã độc quay lại qua đồng bộ điện thoại | Trên điện thoại / Explorer |
 | 6 | Khuyến nghị: passkey/2FA GitHub + email từ điện thoại, thu hồi PAT/SSH key không dùng | C (2FA) | Chiếm tài khoản | Trên điện thoại |
@@ -104,8 +104,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
       03/12/2026 (nhóm A ADR-0014 2.5): daemon `active`, posture 0 IOC, 0 phát hiện mới
 - [x] **Phiếu RQ1** - xong 03/12/2026: sau = mọi số 0, `--cong` đạt; Dependabot alerts + security updates BẬT; ruleset/secret
       scanning/PVR không có trên Private Free (lớp bù ADR-0010); người duyệt có quyền admin
-- [~] **Phase PW** (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
-      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
+- [x] **Phase PW** - xong 24/12/2026: `guard.tsumind.com` lên mạng, LCP 1,5 s, phiếu `WEB-0048`. Ghi chép cũ (03/12/2026, nhánh `feat/pw-website` xếp trên `chore/sync-v13.3.0`): `website/` dựng xong, mọi cổng cục bộ
+      đạt (check-dist 0, axe 6 trang × 2 chế độ 0, giao diện 0, audit 0, JS 9,4 KB). Lúc đó còn: deploy (chặn bởi ADR-0010/XK3 + 👤 token
       tầng 0), đo LCP trên bản thật, phiếu `WEB` khi ra mắt, lớp bản sắc `guard` (phiếu `20261203-KN8`).
 - [~] Phiếu **HD4R** (huy hiệu chi phí 0): mục 1-3 xong 03/12/2026 (PR #18); mục 5 sync `13.5.0` khi phát hành
 - [~] Phiếu **FM1** (phông mã + lớp `guard`): mục 3-4 đã đạt; mục 1-2 khi bộ quy ước **13.6.0** phát hành (PR #212) ⇒ sync,
@@ -201,7 +201,7 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 **Chặng 2 - sau khi cài lại Windows (dự kiến 02/2027):**
 
 - [ ] P-1 phần còn lại (⇒ "Chờ chủ dự án" #1): runbook A (ngắt mạng), B (xoay bí mật từ thiết bị sạch), C (cài lại), khoá ký mới
-- [ ] P-1b chuyển máy: `git format-patch` → rà từng patch → repo `tsudev-org/tsuguard` + CI + secret scanning; ADR thay ADR-0002
+- [x] P-1b chuyển mã sang máy sạch - xong 24/12/2026 (ADR-0016, ADR-0017; chi tiết PLAN Phase P-1b)
 - [ ] P4b build Windows MSVC + khay Windows; PW website `guard.tsumind.com`; P7 đóng gói, ký số (macOS = GĐ3)
 
 - [x] Đồng bộ bộ quy ước: lên thẳng v11.1.0 ngày 02/12/2026 (phiếu NN1). `check-standards.sh` đạt (1 lưu ý ở
@@ -263,8 +263,8 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - 24/12/2026 - **Đã gộp #85, #86, #87, #88, #89** (đồng bộ 13.128.0; Phase TM: AGPL, gỡ GitHub/ủng hộ, chỉ tiếng Việt; walkdir 3.1.1 +
   rusqlite 0.44; P7: mô tả gói 2.7.1 + `release.yml`; công cụ website). CI nay chạy cả test khay và cài/gỡ ngầm bộ cài thử trên Windows.
-  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. Việc agent còn làm được: đo lại `scripts/do-mang.sh linux` khi máy rảnh (Phase PE). Phần còn lại của PLAN chờ hàng 1, 3, 14b, 15, 16 và ảnh Windows PB7 (👤 màn hình),
-  đo chế độ máy bay PE (👤). **Bước tiếp**: có secret Cloudflare ⇒ chạy "Website deploy", đo LCP, gửi phiếu `WEB`; có khoá updater ⇒ ghim
+  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. `scripts/do-mang.sh linux` đo lại 24/12/2026: 0 gói IP, ĐẠT. Phần còn lại của PLAN chờ hàng 1 và phần ảnh Windows PB7 cần chụp màn hình (👤 màn hình),
+  đo chế độ máy bay PE (👤). **Bước tiếp**: có khoá updater ⇒ ghim
   `data/updater/jwks.json` + `keys::RELEASE`, đặt phiên bản, đẩy thẻ. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
 
 - 14/12/2026 (khuya) - **Rà 20 phiếu cũ** trong `logs/handover/`: ĐÓNG 10 (AV1 ⇒ mục P7, QR1, UI2 - đo CLS 0-0,042, 02, GH1, 06,

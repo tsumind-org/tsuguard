@@ -77,7 +77,8 @@ jobs:
           done
           curl -sI --max-time 15 https://guard.tsumind.com/ | grep -i '^content-security-policy:'
           for d in privacy terms security changelog .well-known/security.txt sitemap.xml; do
-            curl -sfL -o /dev/null --max-time 15 "https://guard.tsumind.com/$d" || { echo "::error::/$d không mở được"; exit 1; }
+            # Vừa deploy xong, vài điểm biên còn trả 404 trong ít giây (gặp ở lần deploy đầu 24/12/2026).
+            curl -sfL -o /dev/null --max-time 15 --retry 6 --retry-delay 10 --retry-max-time 90 --retry-all-errors "https://guard.tsumind.com/$d" || { echo "::error::/$d không mở được"; exit 1; }
           done
           for lan in 1 2 3; do
             ma=0
