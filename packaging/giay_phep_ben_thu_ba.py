@@ -56,7 +56,7 @@ def tu_cargo(manifest: str, dich: str) -> dict:
         thay.add(i)
         # Chỉ phụ thuộc thường (kind null): build/dev không nằm trong bản phát hành.
         cho += [x["pkg"] for x in nut[i]["deps"] if any(k["kind"] is None for k in x["dep_kinds"])]
-    return {(goi[i]["name"], goi[i]["version"]): (goi[i]["license"], thu_muc_goi(goi[i]), goi[i]["authors"])
+    return {(goi[i]["name"], goi[i]["version"]): (goi[i]["license"], thu_muc_goi(goi[i]), goi[i]["authors"] or [goi[i]["repository"] or "không khai"])
             for i in thay if goi[i]["source"]}
 
 
@@ -79,6 +79,11 @@ def van_ban_chuan(spdx: str, sysroot: pathlib.Path, tat: dict) -> str:
     raise SystemExit(f"không có văn bản cho giấy phép {ma}")
 
 
+def bo_dong_ban_quyen(chu: str) -> str:
+    """Văn bản mượn của gói khác: bỏ dòng bản quyền của họ và chỗ trống mẫu, tránh ghi sai chủ sở hữu."""
+    return "\n".join(d for d in chu.splitlines() if not re.match(r"\s*copyright\s*(\(c\)|©|<|\d)", d, re.I)).strip()
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print(__doc__, file=sys.stderr)
@@ -99,8 +104,8 @@ def main(argv: list[str]) -> int:
             raise SystemExit(f"{ten} {ban}: không có giấy phép")
         chu = "\n\n".join(f.read_text(encoding="utf-8", errors="replace").strip() for f in tep)
         if not chu:
-            chu = (f"Gói không kèm tệp giấy phép. Tác giả: {', '.join(tac_gia) or 'không khai'}. Văn bản chuẩn của giấy phép đã khai:"
-                   f"\n\n{van_ban_chuan(spdx, sysroot, tat).strip()}")
+            chu = (f"Gói không kèm tệp giấy phép. Tác giả hoặc nguồn: {', '.join(tac_gia) or 'không khai'}. Văn bản chuẩn của giấy phép đã khai:"
+                   f"\n\n{bo_dong_ban_quyen(van_ban_chuan(spdx, sysroot, tat))}")
         theo_chu.setdefault(chu, []).append(f"{ten} {ban} ({spdx or 'xem dưới'})")
     for chu, goi in theo_chu.items():
         khoi.append("\n".join(goi) + "\n\n" + chu)

@@ -42,6 +42,7 @@ fn build_dir_kind(dir: &Path) -> Option<&'static str> {
 fn disk_usage(dir: &Path, cap: u64) -> (u64, bool) {
     let mut total = 0u64;
     for meta in walkdir::WalkDir::new(dir)
+        .max_open(tsuguard_core::MAX_OPEN_DIRS)
         .follow_links(false)
         .into_iter()
         .flatten()

@@ -41,6 +41,9 @@ class GiayPhep(unittest.TestCase):
             self.assertEqual(giay_phep.thu_muc_goi(p), goi)
             tat = {("a", "1"): ("MPL-2.0", goc, [])}
             self.assertEqual(giay_phep.van_ban_chuan("MPL-2.0", goc, tat), "van ban MPL")
+            self.assertEqual(
+                giay_phep.bo_dong_ban_quyen("Copyright (c) 2016 A\nCopyright <year> <holders>\nThe above copyright notice"),
+                "The above copyright notice")
             with self.assertRaises(SystemExit):
                 giay_phep.van_ban_chuan("La-1.0", goc, tat)
 

@@ -50,6 +50,7 @@ pub(crate) fn walk(root: &Path, config: &Config) -> Walk {
     }
     let mut cloud_only = Vec::new();
     let walker = walkdir::WalkDir::new(root)
+        .max_open(crate::MAX_OPEN_DIRS)
         .follow_links(false)
         .into_iter()
         .filter_entry(|e| {

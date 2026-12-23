@@ -559,13 +559,15 @@ Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, 
 
 ## Phase P-1b - Chuyển mã sang máy sạch + tạo repo (chặng 2, agent + 👤)
 
-- [ ] Trên máy cũ trước khi xoá: `git format-patch --root -o <USB>/tsuguard-patches` (agent chạy được); không chép `.git/hooks`,
+- [x] (không còn cần: mã đã chuyển qua GitHub trước khi xoá máy, ADR-0016) Trên máy cũ trước khi xoá: `git format-patch --root -o <USB>/tsuguard-patches` (agent chạy được); không chép `.git/hooks`,
       `target/`, `node_modules/`, `spikes/*/target`
-- [ ] 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
+- [~] (24/12/2026, phần agent XONG trên cây `2f36e36`, 24 commit tới 27/11/2026, 114 tệp ngoài `.standards`: không `build.rs`/`.cargo`/workflow;
+      Cargo.lock 88 gói đều từ crates.io; không mã mạng, không `unsafe`, không ký tự ẩn, không tệp nhị phân, không chuỗi mã hoá dài; hai script
+      quy ước trùng từng byte bộ quy ước; bộ luật trùng gitleaks v8.30.1. Còn 👤 xác nhận) 👤 + agent trên máy sạch: **đọc lại bằng mắt từng patch** (ưu tiên `build.rs`, `Cargo.toml`, `package.json` script,
       `.cargo/config.toml`, tệp `.ps1`/`.sh`), rồi `git am` vào repo mới; so `git log` với nhật ký AKB các phiên
-- [ ] Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
+- [x] Tạo `tsumind-org/tsuguard` (PLAN mục 0 bước 3; bẫy trong `~/.claude/CLAUDE.md`), bật secret scanning, push protection,
       ruleset; CI: test/clippy/deny/audit/gitleaks (binary ghim sha256)/fuzz ngắn/ma trận Git (chạy lại `spikes/p0-3-git-hooks/run.sh`)
-- [ ] ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
+- [x] (ADR-0010, ADR-0017) ADR mới thay ADR-0002 (ghi ngày hết hiệu lực); bỏ chặn đầu `AGENTS.md` B.0; cập nhật B.4
 
 ## Phase P4b-dev - Khay Windows bản DEV chạy cục bộ trên máy chủ dự án (kéo lên trước, chủ dự án hỏi 02/12/2026)
 

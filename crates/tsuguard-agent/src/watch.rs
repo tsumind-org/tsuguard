@@ -111,6 +111,7 @@ impl FileWatch {
 
     fn add_tree(&mut self, dir: &Path) {
         let walker = walkdir::WalkDir::new(dir)
+            .max_open(tsuguard_core::MAX_OPEN_DIRS)
             .follow_links(false)
             .into_iter()
             .filter_entry(|e| {
