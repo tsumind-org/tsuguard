@@ -3,7 +3,8 @@
 Phần mềm chạy ngầm trên Windows (kể cả WSL): báo ngay khi secret sắp rời máy (commit, push, publish,
 prompt gửi agent AI, tệp không bị gitignore). Mọi xử lý diễn ra trên máy, không gửi dữ liệu đi đâu.
 
-> Trạng thái: đang phát triển, chưa có bản phát hành.
+> Bản mới nhất cho Windows (kèm phần chạy trong WSL): tải tại <https://guard.tsumind.com/#tai-ve>.
+> Kiểm nguồn gốc tệp: `gh attestation verify <tệp> -R tsumind-org/tsuguard`.
 
 ```bash
 cargo run -q -p tsuguard -- posture          # quét dấu hiệu mã độc đã biết (Windows/WSL, chỉ đọc), ghi lịch sử

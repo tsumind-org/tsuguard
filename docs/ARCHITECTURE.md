@@ -139,14 +139,14 @@ Loại: **phần mềm máy tính chạy ngầm + công cụ dòng lệnh** (kha
 
 | Thứ tự | Nền tảng | Gồm | Trạng thái |
 | --- | --- | --- | --- |
-| 1 | Website `guard.tsumind.com` | mục 7 | Phase PW, chưa dựng |
-| 2 | **Windows** | `tsuguard.exe` cài theo người dùng (`.exe`), `winget install --id tsumind.TsuGuard -e`, `scoop install tsumind/tsuguard`, khay Windows (AUMID); kèm CLI + hook Git/Claude Code chạy TRONG WSL của chính máy Windows đó (dự án của người dùng Windows nằm trong WSL) | Phase P4b + P7; chưa phát hành |
+| 1 | Website `guard.tsumind.com` | mục 7 | đang chạy từ 24/12/2026 |
+| 2 | **Windows** | `tsuguard.exe` cài theo người dùng (`.exe`), `winget install --id tsumind.TsuGuard -e`, `scoop install tsumind/tsuguard`, khay Windows (AUMID); kèm CLI + hook Git/Claude Code chạy TRONG WSL của chính máy Windows đó (dự án của người dùng Windows nằm trong WSL) | bản đầu 26.12.2401 (24/12/2026), bộ cài `.exe` + Scoop; winget chưa có |
 | - | Linux (khay, APT/RPM, `systemd --user` cho máy Linux thuần) | Khay Linux có bản debug từ P4a - giữ mã, KHÔNG đóng gói/phát hành | **tạm dừng - chờ chủ dự án ấn định** |
 | - | macOS (Homebrew, `SMAppService`) | - | **tạm dừng - chờ chủ dự án ấn định** |
 
 - **Target phát hành Windows: chỉ `x64`** (ADR-0009 mục 2.2.1 bộ quy ước v13.10.0, phiếu KN5R). Ngoại lệ ARM64: không có. Đánh
   đổi (bản WSL trên máy Windows 11 ARM) + vòng Debug x64: `docs/vi/PHAT-TRIEN.md`.
-- **Đang ở**: trước Windows - chưa phát hành bản nào (không có bản kê nền tảng nào phải đặt `paused: true`).
+- **Đang ở**: Windows, đã phát hành bản đầu 26.12.2401 (không có bản kê nền tảng nào phải đặt `paused: true`).
 - **Ngày đạt cổng Windows** (ADR-0009 2.3): chưa đạt. Cổng: bản `.exe` + winget/Scoop phát hành ổn định, 0 lỗi mức cao đang
   mở, đạt ngân sách tốc độ mục 5.1 và cổng `APP_INTEGRITY.md`.
 - **Linux/macOS**: KHÔNG tự chọn ngày. Khi Windows đạt cổng (hoặc có lý do người dùng thật) ⇒ hỏi chủ dự án; có ngày thì thêm

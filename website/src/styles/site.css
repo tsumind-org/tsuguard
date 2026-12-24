@@ -221,9 +221,11 @@ pre {
 .khong-gui__ds { padding-left: 1.2rem; }
 .khong-gui__ds li + li { margin-top: 0.6rem; }
 
-.nen-tang { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; max-width: 46rem; }
+.nen-tang { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 46rem; }
 .nen-tang li { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.2rem; background: var(--bg-surface); }
-.nen-tang p { margin: 0.4rem 0 0; color: var(--text-secondary); }
+.nen-tang p { margin: 0.6rem 0 0; color: var(--text-secondary); }
+.nen-tang pre { margin: 0.6rem 0 0; overflow-x: auto; }
+.ma-bam { overflow-wrap: anywhere; }
 .trang-thai { display: inline-block; margin-left: 0.5rem; font-size: 0.8rem; padding: 0.1rem 0.55rem; border-radius: var(--radius-sm); border: 1px solid var(--border-control); color: var(--text-secondary); }
 .trang-thai--dung { color: var(--text-muted); }
 

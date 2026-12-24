@@ -71,7 +71,17 @@ if (!scriptSrc.split(/\s+/).includes("'self'")) loi.push(`_headers: CSP thiếu 
 if (/'unsafe-(inline|eval)'/.test(csp)) loi.push(`_headers: CSP không được có 'unsafe-inline'/'unsafe-eval'`);
 if (!existsSync(join(dist, 'theme.js'))) loi.push('thiếu dist/theme.js');
 if (!existsSync(join(dist, 'og-image.png'))) loi.push('thiếu dist/og-image.png (npm run og)');
+// Đường tải: đích ở _redirects phải đúng phiên bản đang hiển thị (ban-phat-hanh.json), bản đó phải có trong CHANGELOG.
+const goc = join(dirname(fileURLToPath(import.meta.url)), '..');
+const BAN = JSON.parse(readFileSync(join(goc, 'ban-phat-hanh.json'), 'utf8')).phienBan;
+const chuyen = new Map(readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((x) => x.startsWith('/')).map((x) => x.split(/\s+/)));
+for (const [tu, den] of chuyen) {
+  if (!den.includes(`/v${BAN}/`) && !den.endsWith(`/v${BAN}.tar.gz`)) loi.push(`_redirects: ${tu} không trỏ bản ${BAN}`);
+}
+if (!chuyen.get('/download/windows')?.endsWith(`/tsuguard_${BAN}_windows-x64-setup.exe`)) loi.push('_redirects: /download/windows sai tệp');
+if (!readFileSync(join(goc, '../CHANGELOG.md'), 'utf8').includes(`\n## ${BAN}\n`)) loi.push(`CHANGELOG.md thiếu mục ${BAN}`);
 for (const [ten, duong] of lienKet) {
+  if (chuyen.has(duong)) continue;
   const dich = join(dist, decodeURI(duong));
   if (!existsSync(dich) && !existsSync(join(dich, 'index.html'))) loi.push(`${ten}: liên kết nội bộ gãy: ${duong}`);
 }
