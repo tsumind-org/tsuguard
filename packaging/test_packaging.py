@@ -21,6 +21,7 @@ def nap(ten):
 mo_ta_goi = nap("mo_ta_goi")
 dat_phien_ban = nap("dat_phien_ban")
 giay_phep = nap("giay_phep_ben_thu_ba")
+winget = nap("winget")
 
 
 def khoa():
@@ -101,6 +102,26 @@ class PhienBan(unittest.TestCase):
         co = {str(t.relative_to(dat_phien_ban.ROOT)) for t in (dat_phien_ban.ROOT / "crates").glob("*/Cargo.toml")
               if re.search(dat_phien_ban.NOI_BO, t.read_text(encoding="utf-8"))}
         self.assertEqual(co, {t for t, m in dat_phien_ban.NOI_MOI_LAN.items() if m == dat_phien_ban.NOI_BO})
+
+
+
+class Winget(unittest.TestCase):
+    TEP = "tsuguard_26.12.2401_windows-x64-setup.exe"
+
+    def test_ghim_dung_bam_va_du_ba_tep(self):
+        ra = winget.soan("26.12.2401", f"{'b' * 64}  khac.json\n{'a' * 64}  {self.TEP}\n", "2026-12-24")
+        self.assertEqual(len(ra), 3)
+        self.assertIn(f"InstallerSha256: {'A' * 64}\n", ra["tsumind.TsuGuard.installer.yaml"])
+        for nd in ra.values():
+            self.assertIn("PackageVersion: 26.12.2401\n", nd)
+        # Trường hiển thị cho người dùng trỏ website, không trỏ kho mã (PRODUCT_POLICY 3.10).
+        self.assertNotIn("github.com", ra["tsumind.TsuGuard.locale.vi-VN.yaml"])
+
+    def test_tu_choi_thieu_bam_va_phien_ban_la(self):
+        for ban, sums, ngay in (("26.12.2401", "", "2026-12-24"), ("26.12.2401", f"zz  {self.TEP}\n", "2026-12-24"),
+                                ("0.1.0", "", "2026-12-24"), ("26.12.2401", f"{'a' * 64}  {self.TEP}\n", "24/12/2026")):
+            with self.assertRaises(ValueError):
+                winget.soan(ban, sums, ngay)
 
 
 if __name__ == "__main__":
