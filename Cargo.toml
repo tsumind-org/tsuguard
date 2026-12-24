@@ -5,7 +5,7 @@ members = ["crates/tsuguard-core", "crates/tsuguard-agent", "crates/tsuguard-cli
 exclude = ["apps/tray/src-tauri"]
 
 [workspace.package]
-version = "0.1.0"
+version = "26.12.2401"
 edition = "2024"
 license = "AGPL-3.0-only"
 rust-version = "1.89"

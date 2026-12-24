@@ -12,8 +12,8 @@ regex = "1.13.2"
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
-tsuguard-agent = { version = "0.1.0", path = "../tsuguard-agent" }
-tsuguard-core = { version = "0.1.0", path = "../tsuguard-core" }
+tsuguard-agent = { version = "26.12.2401", path = "../tsuguard-agent" }
+tsuguard-core = { version = "26.12.2401", path = "../tsuguard-core" }
 # Khuôn `.tsubak` từ crate `tsubak` của tsulink (phiếu KN-0005, ADR-0015 mục 2.4): thẻ v0.11.0, ghim đúng commit
 # (thẻ có thể bị dời; `rev` + Cargo.lock thì không). Nâng phiên bản = đổi `rev` trong PR riêng, chạy lại fuzz `tsubak_*`.
 tsubak = { git = "https://github.com/tsumind-org/tsulink", rev = "3bfd5c5031c67fc3ab63987a2a831876fb14225c" }

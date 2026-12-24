@@ -16,6 +16,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 KHUON = re.compile(r"^([0-9]{2})\.([1-9]|1[0-2])\.(0[1-9]|[12][0-9]|3[01])([0-9]{2})$")
 TOML = r'(?m)^(version = ")([^"]+)(")'
 JSON = r'(?m)^(  "version": ")([^"]+)(")'
+# Phụ thuộc nội bộ của workspace khai kèm phiên bản: bỏ sót thì cargo không giải được (gặp ở bản đầu 24/12/2026).
+NOI_BO = r'(?m)^(tsuguard-[a-z]+ = \{ version = ")([^"]+)(")'
+KHOA_NPM = r'(?m)^(      "name": "tsuguard-tray",\n      "version": ")([^"]+)(")'
 # Tệp ⇒ biểu thức; luôn lấy lần khớp ĐẦU (phiên bản của chính gói, đứng trước mọi phụ thuộc).
 NOI = {
     "Cargo.toml": TOML,
@@ -24,6 +27,20 @@ NOI = {
     "apps/tray/package.json": JSON,
     "apps/tray/package-lock.json": JSON,
 }
+# Tệp ⇒ biểu thức; đổi MỌI lần khớp.
+NOI_MOI_LAN = {
+    "crates/tsuguard-agent/Cargo.toml": NOI_BO,
+    "crates/tsuguard-cli/Cargo.toml": NOI_BO,
+    "apps/tray/package-lock.json": KHOA_NPM,
+}
+
+
+def cac_noi(goc: pathlib.Path = ROOT):
+    """Từng (tệp, biểu thức, số lần khớp tối đa; 0 = mọi lần)."""
+    for ten, mau in NOI.items():
+        yield goc / ten, mau, 1
+    for ten, mau in NOI_MOI_LAN.items():
+        yield goc / ten, mau, 0
 
 
 def semver(v: str) -> str:
@@ -41,23 +58,24 @@ def main(argv: list[str]) -> int:
         return 2
     muon = semver(doi_so[0])
     lech = 0
-    for ten, mau in NOI.items():
-        tep = ROOT / ten
+    for tep, mau, toi_da in cac_noi():
+        ten = tep.relative_to(ROOT)
         chu = tep.read_text(encoding="utf-8")
-        m = re.search(mau, chu)
-        if not m:
+        cu = [m[2] for m in re.finditer(mau, chu)][: toi_da or None]
+        if not cu:
             raise SystemExit(f"{ten}: không thấy dòng phiên bản")
-        if m[2] == muon:
+        sai = sorted({v for v in cu if v != muon})
+        if not sai:
             continue
         lech += 1
         if kiem:
-            print(f"::error::{ten}: phiên bản {m[2]}, thẻ cần {muon}", file=sys.stderr)
+            print(f"::error::{ten}: phiên bản {', '.join(sai)}, thẻ cần {muon}", file=sys.stderr)
         else:
-            tep.write_text(chu[: m.start(2)] + muon + chu[m.end(2):], encoding="utf-8")
-            print(f"{ten}: {m[2]} -> {muon}")
+            tep.write_text(re.sub(mau, lambda m: m[1] + muon + m[3], chu, count=toi_da), encoding="utf-8")
+            print(f"{ten}: {', '.join(sai)} -> {muon}")
     if kiem:
         return 1 if lech else 0
-    print("Chạy tiếp: cargo update --workspace (gốc và apps/tray/src-tauri) để khoá phiên bản mới vào Cargo.lock.")
+    print("Chạy tiếp: cargo update --workspace (gốc, apps/tray/src-tauri, fuzz) để khoá phiên bản mới vào Cargo.lock.")
     return 0
 
 

@@ -1,7 +1,7 @@
 {
   "name": "tsuguard-tray",
   "private": true,
-  "version": "0.1.0",
+  "version": "26.12.2401",
   "type": "module",
   "description": "Tsu Guard - ứng dụng khay (Tauri 2 + React)",
   "license": "AGPL-3.0-only",

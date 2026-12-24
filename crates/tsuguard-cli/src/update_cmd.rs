@@ -1146,10 +1146,10 @@ mod tests {
     }
 
     #[test]
-    fn ban_tu_dung_khong_bi_cong_ap() {
-        // Workspace 0.1.0 = bản tự dựng ⇒ không bao giờ khoá trên máy dev.
+    fn phien_ban_dung_doc_duoc_de_cong_ap() {
+        // Phiên bản không theo khuôn YY.M.DDNN (vd. `0.1.0`) ⇒ `None` ⇒ cổng cập nhật tắt im lặng: bản phát hành không được rơi vào đó.
         if option_env!("TSUGUARD_GATE_TEST_VERSION").is_none() {
-            assert_eq!(build_version(), None);
+            assert!(build_version().is_some());
         }
     }
 }
