@@ -2,5 +2,6 @@
   "phienBan": "26.12.2401",
   "ngay": "24/12/2026",
   "kichThuoc": 9687899,
-  "sha256": "30fe82bb0fa209aef5e6487e9561980892af1145a175c4dccd5c60b38f05f860"
+  "sha256": "30fe82bb0fa209aef5e6487e9561980892af1145a175c4dccd5c60b38f05f860",
+  "commit": "857f47b21d09c2aee1031ea5b45ec71bbc76bf12"
 }
