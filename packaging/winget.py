@@ -37,8 +37,7 @@ def soan(ban: str, sums: str, ngay: str) -> dict:
         raise ValueError(f"SHA256SUMS.txt không có đúng một dòng cho {tep}")
 
     def yaml(loai, dong):
-        dau = [f"# yaml-language-server: $schema=https://aka.ms/winget-manifest.{loai}.{MV}.schema.json", "",
-               f"PackageIdentifier: {ID}", f"PackageVersion: {ban}"]
+        dau = [f"PackageIdentifier: {ID}", f"PackageVersion: {ban}"]
         return "\n".join(dau + dong + [f"ManifestType: {loai}", f"ManifestVersion: {MV}", ""])
 
     return {
