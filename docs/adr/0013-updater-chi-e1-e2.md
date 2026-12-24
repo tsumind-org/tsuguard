@@ -51,9 +51,10 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
    `keys::RELEASE`), phiên bản nằm TRONG phần ký và phải bằng `latest` của bản kê + lớn hơn bản đang chạy; bộ cài tải từng
    khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi chạy bộ cài ngầm (`/S`) sau khi người dùng bấm cập nhật. `keys::RELEASE` ghim
    `tsuguard-updater-2026` từ 24/12/2026 (danh sách rỗng ⇒ `update install` từ chối và chỉ đưa trang tải). Không bao giờ ghim khoá test.
-   Ngoại lệ so với yêu cầu "máy sạch" của ADR-0017: chủ dự án chọn tự tạo khoá trên máy làm việc (Windows cài lại 22/12/2026, posture 0 IOC),
+   Ngoại lệ so với yêu cầu "máy sạch" trước đây của ADR này và PLAN: chủ dự án chọn tự tạo khoá trên máy làm việc (Windows cài lại 22/12/2026, posture 0 IOC),
    khoá chỉ ở RAM lúc tạo, nạp thẳng vào Environment `release`, bản sao có mật khẩu để ngoại tuyến. Rủi ro còn lại: mã độc hay agent chạy cùng
-   tài khoản đúng lúc đó có thể đọc được; nghi ngờ thì xoay khoá bằng cách phát hành bản ghim thêm khoá mới.
+   tài khoản đúng lúc đó có thể đọc được; nghi lộ thì phát hành bản ghim khoá mới và GỠ khoá cũ; bản đã cài chỉ tin khoá
+   cũ nên bản chuyển tiếp phải ký bằng khoá cũ, hoặc người dùng tải và cài tay.
 6. **Phạm vi cổng**: chỉ bản Windows có phiên bản đúng khuôn. Bản tự dựng (`0.1.0`, `cargo install`) và bản trong WSL
    (cập nhật bằng `tsuguard.exe wsl sync`, ADR-0011) ⇒ `NotApplicable`. Kênh `scoop` nhận diện qua đường dẫn
    `\scoop\apps\tsuguard\`; winget dùng chung bộ cài GitHub nên là kênh `github`.
