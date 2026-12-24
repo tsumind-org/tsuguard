@@ -90,6 +90,12 @@ class PhienBan(unittest.TestCase):
             ban[f"{tep.name}:{mau}"] = sorted(set(thay))
         self.assertEqual(len({v for ds in ban.values() for v in ds}), 1, ban)
 
+    def test_cargo_lock_khop_phien_ban(self):
+        import re
+        ban = re.search(dat_phien_ban.TOML, (dat_phien_ban.ROOT / "Cargo.toml").read_text(encoding="utf-8"))[2]
+        self.assertEqual(list(dat_phien_ban.khoa_cargo_lech(ban)), [])
+        self.assertTrue(list(dat_phien_ban.khoa_cargo_lech("1.2.3")))
+
     def test_khong_sot_phu_thuoc_noi_bo_nao(self):
         import re
         co = {str(t.relative_to(dat_phien_ban.ROOT)) for t in (dat_phien_ban.ROOT / "crates").glob("*/Cargo.toml")

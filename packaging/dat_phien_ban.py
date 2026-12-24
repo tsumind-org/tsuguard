@@ -43,6 +43,14 @@ def cac_noi(goc: pathlib.Path = ROOT):
         yield goc / ten, mau, 0
 
 
+def khoa_cargo_lech(muon: str, goc: pathlib.Path = ROOT):
+    """Gói `tsuguard*` trong các Cargo.lock không ở phiên bản `muon` (bỏ `tsuguard-fuzz`, gói thử có phiên bản riêng)."""
+    for ten in ("Cargo.lock", "apps/tray/src-tauri/Cargo.lock", "fuzz/Cargo.lock"):
+        for goi, ban in re.findall(r'(?m)^name = "(tsuguard[a-z-]*)"\nversion = "([^"]+)"', (goc / ten).read_text(encoding="utf-8")):
+            if goi != "tsuguard-fuzz" and ban != muon:
+                yield ten, f"{goi} {ban}"
+
+
 def semver(v: str) -> str:
     m = KHUON.match(v)
     if not m or m[4] == "00":
@@ -74,6 +82,10 @@ def main(argv: list[str]) -> int:
             tep.write_text(re.sub(mau, lambda m: m[1] + muon + m[3], chu, count=toi_da), encoding="utf-8")
             print(f"{ten}: {', '.join(sai)} -> {muon}")
     if kiem:
+        # Cargo.lock lệch chỉ lộ ở `--locked` của job sau, khi thẻ đã đẩy ⇒ bắt ngay tại đây.
+        for ten, sai in khoa_cargo_lech(muon):
+            lech += 1
+            print(f"::error::{ten}: {sai}, thẻ cần {muon}", file=sys.stderr)
         return 1 if lech else 0
     print("Chạy tiếp: cargo update --workspace (gốc, apps/tray/src-tauri, fuzz) để khoá phiên bản mới vào Cargo.lock.")
     return 0

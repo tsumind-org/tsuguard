@@ -29,7 +29,7 @@ secretstream XChaCha20-Poly1305 mặc định bật) mà Tsu Guard chưa có; (c
 3. **Modal khoá** khi người dùng mở cửa sổ và cổng là `update_required`: toàn màn, `role="alertdialog"` + `aria-modal`, bẫy focus,
    Esc/bấm nền vô hiệu, không nút đóng; nội dung + hai nút nguyên văn vi/en (`APP_INTEGRITY` 2.2) theo ngôn ngữ hệ thống, test so
    nguyên văn với `tsuguard_core::update::lock_text`. **Cập nhật ngay** ⇒ `tsuguard update install` (E2, mở bộ cài đã kiểm);
-   khi updater chưa có khoá phát hành (`keys::RELEASE` rỗng tới P7) hoặc lỗi ⇒ mở `url` của bản kê CHỈ khi `is_update_url`.
+   khi updater chưa có khoá phát hành (`keys::RELEASE` rỗng, chỉ trước 24/12/2026) hoặc lỗi ⇒ mở `url` của bản kê CHỈ khi `is_update_url`.
 4. **Xuất dữ liệu = `.tsubak` bản 1 đúng khuôn tsulink**: chép NGUYÊN module `tsubak` của tsulink (mật mã `TS 01` qua dryoc
    thuần Rust `=2.0.1`, zip, bản kê SHA-256, chống zip bom/đường dẫn thoát) vào crate mới `crates/tsuguard-tsubak`, ghi commit
    nguồn + sha256 từng tệp trong `SOURCE.md`, giữ 36 vector đối chiếu chéo làm test. KHÔNG phụ thuộc crate `tsulink` (kéo
