@@ -23,6 +23,12 @@ WEB = "https://guard.tsumind.com"
 UP = "microsoft/winget-pkgs"
 TAI_KHOAN = "nguyentrangtinhsu"
 MV = "1.12.0"
+# Dòng gợi ý lược đồ winget khuyến nghị ở đầu manifest; viết nguyên văn để cổng mạng nhận ra (không phải kết nối).
+LUOC_DO = {
+    "version": "https://aka.ms/winget-manifest.version.1.12.0.schema.json",
+    "installer": "https://aka.ms/winget-manifest.installer.1.12.0.schema.json",
+    "defaultLocale": "https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json",
+}
 
 
 def soan(ban: str, sums: str, ngay: str) -> dict:
@@ -37,7 +43,7 @@ def soan(ban: str, sums: str, ngay: str) -> dict:
         raise ValueError(f"SHA256SUMS.txt không có đúng một dòng cho {tep}")
 
     def yaml(loai, dong):
-        dau = [f"PackageIdentifier: {ID}", f"PackageVersion: {ban}"]
+        dau = [f"# yaml-language-server: $schema={LUOC_DO[loai]}", "", f"PackageIdentifier: {ID}", f"PackageVersion: {ban}"]
         return "\n".join(dau + dong + [f"ManifestType: {loai}", f"ManifestVersion: {MV}", ""])
 
     return {
