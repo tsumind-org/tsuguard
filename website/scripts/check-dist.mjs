@@ -76,7 +76,7 @@ const goc = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BAN = JSON.parse(readFileSync(join(goc, 'ban-phat-hanh.json'), 'utf8')).phienBan;
 const chuyen = new Map(readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((x) => x.startsWith('/')).map((x) => x.split(/\s+/)));
 for (const [tu, den] of chuyen) {
-  if (!den.includes(`/v${BAN}/`) && !den.endsWith(`/v${BAN}.tar.gz`)) loi.push(`_redirects: ${tu} không trỏ bản ${BAN}`);
+  if (!den.includes(`/releases/download/v${BAN}/`)) loi.push(`_redirects: ${tu} không trỏ bản ${BAN}`);
 }
 if (!chuyen.get('/download/windows')?.endsWith(`/tsuguard_${BAN}_windows-x64-setup.exe`)) loi.push('_redirects: /download/windows sai tệp');
 if (!readFileSync(join(goc, '../CHANGELOG.md'), 'utf8').includes(`\n## ${BAN}\n`)) loi.push(`CHANGELOG.md thiếu mục ${BAN}`);

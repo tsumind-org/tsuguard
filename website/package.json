@@ -5,7 +5,7 @@
   "description": "Trang sản phẩm guard.tsumind.com (Astro, trang tĩnh; JavaScript duy nhất: bộ chọn giao diện + terminal chạy thử, dữ liệu giả, không gửi gì đi)",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-dist.mjs",
+    "build": "astro build && node scripts/ma-nguon.mjs && node scripts/check-dist.mjs",
     "preview": "astro preview",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:theme": "node scripts/check-theme.mjs",
