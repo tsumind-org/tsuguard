@@ -1,7 +1,8 @@
-# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v8.0.0)
+# CHÍNH SÁCH SẢN PHẨM TOÀN HỆ TSUMIND (v8.1.0)
 
 > Áp dụng cho MỌI phần mềm / tool / app / trò chơi / website sản phẩm của hệ sinh thái TsuMIND, ở mọi giai đoạn xây
 > dựng và phát triển. Quyết định của chủ dự án ngày **19/11/2026**. Tài liệu này nói **sản phẩm phải như thế nào**;
+> **v8.1.0** (24/12/2026, bộ quy ước v13.143.0, chủ dự án, [ADR-0051](adr/0051-giao-dien-website-dung-chung.md)): mục 5.1 - website các sản phẩm được dùng chung một giao diện.
 > **v8.0.0** (23/12/2026, bộ quy ước v13.128.0, chủ dự án yêu cầu trực tiếp, phiếu `HD-0251`, [ADR-0047](adr/0047-khong-nhan-tien-ung-ho.md)): **gỡ mọi hình thức donate, ủng hộ,
 > đồng hành** khỏi sản phẩm (mục 3, 3.7), bãi bỏ ADR-0038; cổng `check-ung-ho.py`. Mục 3.10 thêm chữ giới thiệu, mô tả về GitHub.
 >
@@ -218,7 +219,7 @@ họ, sản phẩm không tự chen vào để xin gì.
    của người dùng. "Có gì mới" chỉ ở ghi chú phát hành và mục Giới thiệu.
 3. Thông báo hệ điều hành chỉ cho việc **người dùng đã tự bật** và gắn với dữ liệu của chính họ (vd. nhắc lịch họ tự đặt,
    tiến độ truyền tệp họ vừa bấm gửi); `MUST NOT` xin quyền thông báo ngay lần mở đầu - chỉ xin khi người dùng bật tính
-   năng cần nó.
+   năng cần nó. Trên Android 13+, bấm "Cập nhật" cũng là lúc được xin (`APP_INTEGRITY.md` mục 2.7.2).
 4. **Ngoại lệ có chủ đích** (giữ vì an toàn/pháp lý, không phải tiếp thị): modal khoá cập nhật bắt buộc và cảnh báo bản
    không chính thức ([`APP_INTEGRITY.md`](APP_INTEGRITY.md)); thông báo tài khoản `suspended` khi người dùng mở mục Tài
    khoản. (Nhắc gia hạn Pro bỏ từ v7.0.0.)
@@ -319,19 +320,20 @@ Kỹ thuật bắt buộc:
   Store 2027) - lưu nguồn ở `docs/store/` hoặc `assets/store/` của repo.
 - Trang `tsumind.com/apps` lấy ảnh đại diện sản phẩm từ website sản phẩm (đường dẫn cố định `/og-image.png`, `BRAND_ASSETS.md` 12).
 
-### 5.1. Mỗi sản phẩm một website riêng, bố cục không trùng lặp (v4.0.0)
+### 5.1. Mỗi sản phẩm một website riêng, được dùng chung giao diện (v4.0.0, sửa v8.1.0)
 
 Chủ dự án chốt 02/12/2026 (phiếu `NN1`). Áp mọi phần mềm / công cụ / app / trò chơi phát hành cho người dùng; thư viện
 nội bộ và repo hạ tầng không bắt buộc (giới thiệu trên trang danh bạ của trang chủ hệ sinh thái).
 
 1. `MUST` có website riêng `<ten>.tsumind.com` **làm đầu tiên** (ADR-0009), trước bản phát hành công khai đầu tiên (tên miền
    `<ten>.tsudev.com` cũ giữ chuyển hướng theo `TSUMIND_MIGRATION.md`).
-2. **Dùng chung lớp nền, riêng phần bản sắc.** Chung: token nền + lớp bản sắc `tokens/products/<ten>`, khối "Thuộc hệ sinh thái TsuMIND" (4.4), chân trang pháp lý, header bảo mật. Riêng:
-   bố cục trang chủ - kiểu hero (ảnh lớn / thiết bị đặt nghiêng / bản chạy thử tương tác / video nền...), thứ tự và hình
-   thức các khối, ảnh minh hoạ, chuyển động đặc trưng. Màu, phông, bo góc được trùng sản phẩm khác (ADR-0033); bố cục thì không.
-3. `MUST NOT` sao chép trang chủ của sản phẩm khác rồi đổi chữ/ảnh. Hai website `MUST` khác nhau ít nhất ở kiểu hero
-   **và** bố cục khối tính năng. Mỗi repo khai bố cục trong `docs/ARCHITECTURE.md` mục "Website sản phẩm" (kiểu hero,
-   thứ tự khối, điểm nhấn); phiên điều phối đối chiếu toàn hệ ở `logs/NN1_TRACKER.md` của bộ quy ước.
+2. **Dùng chung giao diện, riêng nội dung.** Chung: token nền + lớp bản sắc `tokens/products/<ten>`, khối "Thuộc hệ sinh thái TsuMIND" (4.4), chân trang pháp lý, header bảo mật,
+   và giao diện website chung (`DESIGN_SYSTEM.md` mục 1.2). Màu, phông, bo góc, bố cục, kiểu hero và khối tính năng đều được trùng sản phẩm
+   khác ([ADR-0051](adr/0051-giao-dien-website-dung-chung.md)); sản phẩm muốn khác thì khai riêng trong `tokens/products/<id>.json`. Riêng của mỗi sản phẩm: logo, tên, chữ, ảnh chụp
+   và video của chính sản phẩm.
+3. Được dùng lại mã giao diện của website khác trong hệ, nhưng `MUST NOT` để sót tên, logo, ảnh, liên kết, siêu dữ liệu (`title`, Open Graph,
+   JSON-LD) hay lời giới thiệu của sản phẩm kia. Website đang chạy không phải làm lại. Mỗi repo khai bố cục trong `docs/ARCHITECTURE.md` mục "Website sản phẩm" (kiểu hero,
+   thứ tự khối, điểm nhấn); dùng giao diện chung thì ghi một dòng "giao diện chung".
 4. Khối bắt buộc: hero có hình (mục 5) · tính năng · nền tảng + tải về (chỉ nền tảng đang phát triển, ghi đúng trạng thái: "Có trên
    Windows" / "Android: sắp có" - điểm 4a; tệp `.exe` + lệnh `winget`/`scoop` có nút sao chép; không thu email chờ) · bảo mật và
    quyền riêng tư (dữ liệu tuyệt đối ở thiết bị, ADR-0008) · câu hỏi
@@ -357,7 +359,7 @@ nội bộ và repo hạ tầng không bắt buộc (giới thiệu trên trang 
    + `robots.txt` trỏ sitemap, `lang="vi"` (không `hreflang` - ADR-0021), JSON-LD `SoftwareApplication` (đủ trường theo `CERTIFICATION.md` mục 2.2 - sản phẩm hiện ra khi
    tìm kiếm; xác minh Search Console/Bing do phiên điều phối làm một lần cho `tsumind.com`, repo sản phẩm không tự xác minh); tiếp cận theo `ACCESSIBILITY.md`; không SDK theo dõi bên thứ ba.
 6. **Gọn gàng, tối giản** (v5.0.0, chủ dự án 02/12/2026): ít khối, nhiều khoảng trắng, một hành động chính mỗi màn; giao diện chuyên
-   nghiệp, hiện đại, không trùng giao diện/khối tính năng với website khác. Website tĩnh, **không biểu mẫu gửi dữ liệu** (liên hệ bằng
+   nghiệp, hiện đại. Website tĩnh, **không biểu mẫu gửi dữ liệu** (liên hệ bằng
    `mailto:`), không phân tích lưu lượng có cookie hay script bên thứ ba, phông chữ tự lưu trữ (ADR-0008).
 7. **Đưa lên trang chủ hệ sinh thái** (v5.1.0, phiếu `PH3`): mỗi lần website sản phẩm dựng mới, ra mắt, đổi tên/URL/tagline/ảnh
    đại diện/trạng thái nền tảng hoặc phát hành phiên bản người dùng thấy được, phiên sản phẩm `MUST` gửi phiếu `WEB`
@@ -434,7 +436,7 @@ kiểm phiên bản/tải bản cập nhật; không mua bán trong app (ADR-003
 - [ ] Mọi lối ra ngoài app qua modal xác nhận + danh sách trắng ghim trong mã, đủ bảng ca test (mục 3.9).
 - [ ] Thứ tự nền tảng (mục 2, ADR-0009): Website → Windows (`.exe` + winget/Scoop) → Android; không job CI macOS/iOS (cổng 5g); Linux/macOS/iOS chỉ khi có `Lịch nền tảng (ADR-0009)` do chủ dự án ấn định.
 - [ ] Website sản phẩm có hero có hình, ảnh từng tính năng, video giới thiệu, ảnh theo nền tảng (mục 5).
-- [ ] Website sản phẩm riêng `<ten>.tsumind.com` làm đầu tiên (ADR-0009), tối giản, đủ khối bắt buộc, bố cục đã khai và không trùng sản phẩm khác (mục 5.1).
+- [ ] Website sản phẩm riêng `<ten>.tsumind.com` làm đầu tiên (ADR-0009), tối giản, đủ khối bắt buộc, bố cục đã khai, đúng logo và tên của chính sản phẩm (mục 5.1).
 - [ ] Ngắt mạng (chế độ máy bay) vẫn đủ mọi tính năng trừ kiểm cập nhật; **0 byte dữ liệu người dùng rời máy** (đo bằng proxy: chỉ
   E1-E5 của ADR-0008); `network-egress.json` + `check-network-egress.sh` đạt.
 - [ ] Không còn mã đồng bộ/sao lưu đám mây, không thư viện `tsusync`, không thông báo "nhiều thiết bị" (mục 7.3).

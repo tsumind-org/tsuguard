@@ -28,7 +28,7 @@
 | C1 | OpenSSF Best Practices (bestpractices.dev) | MỌI repo Public | 0 | agent soạn + điền + nộp (ADR-0012 2.5a), 👤 đăng nhập | `passing` ⇒ `silver` |
 | C2 | OpenSSF Scorecard (`scorecard.yml` ghim SHA) | MỌI repo Public | 0 | agent | >= 7; cảnh báo còn lại có lý do (`THREAT_MODEL.md`) |
 | C3 | Chữ ký + chứng thực bản phát hành (Sigstore, attestation, SBOM) | repo có Release | 0 | agent (CI) | mọi tệp phát hành |
-| C4 | Microsoft Partner Center (Store) + xếp hạng IARC | app Windows | 0 (chỉ đường miễn phí, mục 2.1) | 👤 tạo MỘT tài khoản cho cả hệ, agent soạn + điền hồ sơ từng app | đã duyệt trên Store |
+| C4 | Microsoft Partner Center (Store) + xếp hạng IARC | app Windows | 0 (chỉ đường miễn phí, mục 2.1) | MỘT tài khoản cho cả hệ, đã có từ 24/12/2026, không mở thêm; agent soạn + điền hồ sơ từng app | đã duyệt trên Store |
 | C5 | winget-pkgs / Scoop | app Windows | 0 | agent (CI) | gói mỗi bản |
 | C6 | Ký mã Windows - chỉ SignPath Foundation (miễn phí cho mã nguồn mở) | `.exe` tải trực tiếp | 0 | 👤 | khi đủ điều kiện SignPath; chưa đủ ⇒ `chưa`, không thay bằng chứng thư có phí |
 | C7 | Microsoft Security Intelligence (WDSI) báo nhầm | tệp Windows bị gắn cờ | 0 | agent soạn + điền, 👤 đăng nhập | 0 engine gắn cờ |

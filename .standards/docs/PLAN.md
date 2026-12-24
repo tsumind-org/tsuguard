@@ -50,7 +50,7 @@ Gõ **"tiếp hàng đợi"** = lấy mục đầu tiên chưa xong và không b
 | Q9 ✅ | TM4 phần A (XONG 04/12/2026: DS đạt, trang giữ chỗ không cần, `lech-dns.yml` chạy xanh; phần còn lại đi theo TM6/TM10) | DS lên vùng cha, workflow lệch DNS định kỳ + sao lưu tuần, trang giữ chỗ `tsumind.com` | hạ tầng | Cần secret chỉ-đọc ở repo ⇒ nếu thiếu ghi `[OWNER]` |
 | Q10 | ~~TM5~~ ✅ (04/12) → TM6 (đã đo 04/12, chờ `LO-0003` repo `tsudev`) → ~~TM9a~~ ✅ (04/12, theo dõi DP-0005 ở Q4) → ~~TM9b~~ ✅ phần điều phối (04/12, theo dõi DP-0006 ở Q4) → TM10 (chờ phiếu repo con `HD-0007`, `LO-0006`) | `id.tsumind.com` đa issuer; website gốc; tuyên bố liên tục khoá ký + winget/Scoop `tsumind-*`; redirect `tsudev.com` | lớn, tuần tự | KHÔNG xoay khoá (D-06); OAuth redirect URI mới có thể cần `[OWNER]` |
 | Q11 | ACC1 bước 3 | Đo lại `gh-url-audit.sh --owner tsudev-tsudev`; chuyển `app-la-ban` vào org bằng tài khoản admin + bật lại bảo mật, đối chiếu trước/sau | vừa | Quy trình `logs/handover/20261109-03_*` (repo tsudev) |
-| Q12 | CT1 → CT2 → CT3 → CT4 → CT5 | Bố cục `~/projects/<org>/<kind>-<slug>`: nối test CI, công cụ `tsu` (Rust), tầng L1/L1b, thí điểm, chuyển theo lô | lớn, tuần tự | Mỗi lô cần phiếu "sẵn sàng" của từng phiên |
+| Q12 | CT4 → CT5 → CT3 → CT6 | Bố cục `~/projects/<owner>/<repo>` (ADR-0049): thí điểm, dời theo lô, tầng L1/L1b, khoá | lớn, tuần tự | Mỗi lô cần phiếu "sẵn sàng" của từng phiên |
 | Q13 | TM-L | Làm phẳng thư mục bộ quy ước | vừa | CHỈ khi không còn phiên/nhánh/worktree mở (kiểm `ListAgents`) |
 | Q14 | TM8 D-11 | ADR gộp đổi tên repo `tsudev-standards` → `tsumind-standards` (thư mục máy) cùng TM-L | vừa | Sau Q13 |
 | Q15 | TM7, TM11, CT6, CT7 | Nghiệm thu từng repo; gỡ tài nguyên thay thế sau 30 ngày (D-10); khoá chuẩn; đổi tên remote tuỳ chọn | kết thúc | Theo lịch, giữ vĩnh viễn `tsudev.com` + redirect |
@@ -321,7 +321,7 @@ Hiện trạng đo 04/12/2026 (`tsumind-infra` `iac/zone-tsudev/zone.json`, `scr
 
 ## Phase TM-L - Làm phẳng thư mục bộ quy ước (D-11)
 
-> 03/12/2026 (ADR-0010): đích đổi thành `~/projects/tsumind/std-standards`; Phase này làm như **CT5 lô B** theo `docs/PROJECTS_MIGRATION.md` mục 4.
+> 03/12/2026 (ADR-0010): thay bằng ADR-0049 (24/12/2026): đích là `~/projects/tsumind-org/tsumind-standards`, làm ở **CT5**.
 
 > 02/12/2026 (D-NB4, phiếu NB1 mục 3.4): chủ dự án chốt làm theo lịch - đã nhắn các phiên; đổi 5 thư mục `~/projects/tsudev*` + symlink tên cũ.
 > 02/12/2026 21:30: tsuguard-a6, tsutmylink-7b, tsufiles-c8 đã báo "sẵn sàng TM-L" (thư mục của họ không đổi tên). Chỉ còn phiên điều phối
@@ -582,32 +582,40 @@ Nghiệm thu: test đạt; `check-standards.sh` đạt; CI xanh.
 - [ ] G0: 37 repo có thay đổi chưa commit/nhánh chưa đẩy/worktree ⇒ phiếu `20261203-CT0` đã gửi từng repo; chờ "Kết quả" (không trả lời sau 24 giờ ⇒ lô sau). 04:50: 2/37 xong (tsuguard, tsufiles)
 - [x] `PROJECTS_MIGRATION.md` v1.0.1: bài học CT0 (verify trong repo, worktree lồng, chụp WIP, `age -r`, `dd bs=64k` trên drvfs)
 
-## Phase CT2 - Công cụ `tsu` (Rust, repo mới `tsumind-org/cli-tsu`)
+> **Đổi hướng 24/12/2026 (ADR-0049, HD-0254)**: đích là `~/projects/<owner>/<repo>`. Mọi tên đích `<org>/<kind>-<slug>` ở CT0, CT1 hết hiệu lực. CT2 không còn là điều kiện
+> để dời: `scripts/projects-move.py` thay `tsu mv`. Các bước M1-M6 ở `PROJECTS_MIGRATION.md` v2.0.0.
+
+## Phase CT2 - (tuỳ chọn, sau CT6) Công cụ `tsu` (Rust, repo mới `tsumind-org/cli-tsu`)
 
 - [ ] `inventory`, `doctor [--agents]`, `find`, `mv --dry-run` (mặc định), `registry`, `new`, `export --sanitize`; test cây giả; clippy/deny xanh
 - [ ] Cổng 5h `check-standards.sh` (`.tsu/project.json` hợp schema) + nối test vào CI (PR cổng ⇒ 👤)
 - [ ] `akb` nhận bí danh slug (repo agent-kb)
 
-## Phase CT3 - Tầng L1/L1b (`~/projects/CLAUDE.md`, `~/projects/<org>/AGENTS.md`)
+## Phase CT3 - Tầng L1/L1b (`~/projects/AGENTS.md`, `~/projects/<owner>/AGENTS.md`) - làm ở bước M5
 
-- [ ] Tạo tệp theo `templates/projects/AGENTS.workspace.md`, `AGENTS.org.md`; TsuMIND nhận BẢN SAO khối ⛔ 🔑 🏗️ 🤝 từ L0
+- [ ] Tạo tệp theo `templates/projects/AGENTS.workspace.md`, `AGENTS.org.md`; `tsumind-org` nhận BẢN SAO khối ⛔ 🔑 🏗️ 🤝 từ L0; `TsuGameLabs`, `TsuTmyLINK` trỏ sang
 - [ ] Kiểm `/memory` trong phiên thử: L0 → L1 → L1b → L2, không trùng
 
-## Phase CT4 - Thí điểm: `tsusync` → `tsumind/arc-sync`, `tsumind-infra` → `tsumind/infra-core`
+## Phase CT4 - Kế hoạch và thí điểm trên máy chính (M1-M3)
 
-- [ ] Mục 4 checklist 11 bước; G3: build/test, phiên Claude cũ mở lại được; ghi bài học vào chuẩn
+- [x] ADR-0049, `PROJECTS_LAYOUT.md` v2.0.0, `PROJECTS_MIGRATION.md` v2.0.0, `projects-move.py` + test, cổng 5t
+- [x] Chạy `projects-move.py --kiem-github` trên máy chính (24/12/2026): 44 repo cần dời, 0 trùng đích, 0 thiếu remote
+- [x] **G1**: chủ dự án duyệt bảng dời 44 repo của máy chính (24/12/2026, trực tiếp trong phiên)
+- [x] M2: rà việc dở 39 repo không có phiên; 4 repo đang có phiên nhận phiếu HD-0254; thêm `~/worktrees` vào phạm vi sao lưu
+- [x] M3: dời `tsusync`, `tsumind-infra` (24/12/2026): ref, fetch, worktree, symlink đạt
+- [ ] Nghiệm thu phần còn lại của `PROJECTS_MIGRATION.md` mục 4: build/test và mở phiên Claude ở đường dẫn mới, làm khi từng repo có phiên kế tiếp
 
-## Phase CT5 - Chuyển theo lô A-G (mỗi lô 3-5 mục, phiếu `CT` + "sẵn sàng" của từng phiên)
+## Phase CT5 - Dời theo lô (M4, M5): máy chính, rồi `TSUMIND-DEV`
 
-- [ ] A worktree + rác · B `std-standards` (TM-L) · C lib/dist/org/web-main · D game · E-F app · G xanuicam/personal/external
+- [ ] Máy chính (39/44 xong 24/12/2026; còn 4 repo đang có phiên và `tsumind-standards`): thư viện + kênh phân phối + website → trò chơi → app → bộ quy ước → owner ngoài TsuMIND
+- [ ] Sửa mọi nơi trỏ cứng (script, timer, sao lưu, AKB; hook do chủ dự án áp)
+- [ ] `TSUMIND-DEV`: M1-M5, có G1 riêng
 
-## Phase CT6 - Khoá chuẩn
+## Phase CT6 - Khoá chuẩn (M6)
 
-- [ ] Gỡ symlink sau 30 ngày; L0 `~/.claude/CLAUDE.md` <= 120 dòng; `tsu doctor` vào SessionStart + pre-commit; `--tom-tat` thoát 0
+- [ ] Gỡ symlink sau 30 ngày; L0 `~/.claude/CLAUDE.md` <= 120 dòng; `projects-inventory.sh --tom-tat` thoát 0 trên cả ba máy
 
-## Phase CT7 - (tuỳ chọn) Đổi tên remote repo không có người dùng ngoài
-
-- [ ] Mỗi repo một phiếu; tên cũ vào khối ⛔ bất khả xâm phạm
+## Phase CT7 - (bỏ, ADR-0049) Đổi tên remote theo loại dự án
 
 ## Phase CI1 - Sự cố GitHub Actions + lối thư viện cho cổng egress (phiếu 03/12 KN1, KN2 x2, KN3, LO2) - XONG `v12.3.0`
 
@@ -1113,6 +1121,17 @@ Nghiệm thu: PR thử tiếng Việt, tác giả đúng ADR-0032, không `Co-Au
 
 Nghiệm thu: >= 5 PR cloud gộp, CI xanh, có số đo.
 
+## Phase HD-0252 - Không để `main` bỏ xa bản đã phát hành (phiếu HD-0252, chủ dự án yêu cầu 23/12/2026)
+
+- [x] (`v13.131.0`) `scripts/check-do-tre-phat-hanh.py` + test: đếm commit `feat|fix|perf|security` và vá phụ thuộc kể từ thẻ phát hành cuối; quá 7 ngày thì báo, vá bảo mật quá 24 giờ thì
+      báo. Đọc cờ `release_freeze` (lý do + hạn) trong `app-integrity.json`. Chạy trong `gh-ra-quet.sh`, không chặn gộp PR (chặn gộp thì không vá được gì)
+- [x] (`v13.131.0`) `VERSIONING.md` mục 2.7: trần trễ, vá bảo mật 24 giờ, tính năng dở nằm sau cờ tắt mặc định, đồng bộ website/bản kê/Scoop/winget theo sự kiện công bố Release
+- [x] (`v13.134.0`) `scripts/nang-phien-ban.py` + test (19 ca) thay cho workflow: PR do `GITHUB_TOKEN` mở không chạy CI và không gộp được bằng công cụ duyệt (`VERSIONING.md` mục 2.8)
+- [ ] Khai `version_files` và dùng thử ở `tsutmylink`, `tsudisk`; đạt rồi mới nâng mục 2.8 thành `MUST`
+- [ ] Phiếu con cho mọi repo phát hành kèm số ngày trễ đo được
+
+Nghiệm thu: rà quét báo đúng một repo trễ quá 7 ngày và im với repo vừa phát hành.
+
 ## Phase UB1 - Điều phối nhiều máy qua bảng chung (KN-0067 ứng viên 1, nguồn `xanuicam/ubnd` `agents.sh dp`)
 
 - [ ] Thiết kế: bảng chung trên GitHub (tệp trong repo hoặc issue ghim), lệnh `bat-dau` (fetch, kéo `main`, in pha đang nhận) và `nhan <pha> --lan`
@@ -1123,22 +1142,25 @@ Nghiệm thu: hai máy nhận cùng vùng tệp ⇒ máy sau bị từ chối c�
 
 ## Phase UB2 - Bảng "Lưu ý đang hiệu lực" ngắn đầu phiên (KN-0067 ứng viên 3, nguồn `brief`)
 
-- [ ] Khuôn bảng tối đa 6 dòng x 300 ký tự ở đầu `logs/STATE.md` (hoặc tệp riêng) + lệnh in/kiểm độ dài; tìm kiếm quét cả phần lưu trữ
-- [ ] Hook SessionStart chỉ nạp bảng thay cả STATE; thử trên bộ quy ước (STATE hiện rất dài) rồi 1 repo sản phẩm
+- [x] (`v13.144.0`, `scripts/luu-y.py`) Khuôn bảng tối đa 6 dòng x 300 ký tự ở đầu `logs/STATE.md` (hoặc tệp riêng) + lệnh in/kiểm độ dài; tìm kiếm quét cả phần lưu trữ
+- [x] Hook SessionStart chỉ nạp bảng thay cả STATE; bộ quy ước đã dùng
+- [ ] Một repo sản phẩm dùng khi đồng bộ `v13.144.0`
 
 Nghiệm thu: số token đầu phiên đo trước/sau giảm, không mất lưu ý đang hiệu lực.
 
 ## Phase UB3 - SBOM + quét OSV toàn cây phụ thuộc (KN-0067 ứng viên 4, nguồn `sbom-osv.mjs`)
 
-- [ ] Script sinh SBOM (CycloneDX) cho npm/Cargo/pub rồi quét OSV (binary ghim sha256, không action cần license); cổng mới LƯU Ý trước, chặn sau
-- [ ] Thử trên `tsuscan` (Flutter + Rust + Node) trước; mức tối thiểu bảo mật ADR-0041
+- [x] (`v13.142.0`) `scripts/quet-osv.py`: Python thuần, không tải binary; thêm NuGet và pip; CI của repo này chạy ở mức cảnh báo
+- [x] Thử thật 24/12/2026: `tsuscan` 1073 gói trong 5 giây, 0 cảnh báo mức chặn; bản `tsucwico` trước #198 bị báo đúng hai lỗi High của `domutils`
+- [ ] Repo con thêm bước chạy khi đồng bộ; đổi sang `--chan` khi đã sạch
 
 Nghiệm thu: lỗ hổng biết trước trong cây thử được báo; CI thêm < 1 phút.
 
 ## Phase UB4 - Kiểm deploy theo hành vi, không theo mã trạng thái (KN-0067 ứng viên 7, nguồn `verify-pages-deploy.mjs`)
 
-- [ ] Script đối chiếu dấu phiên bản (meta/tệp `version.json`) của bản vừa deploy với commit; bài học "200/uptime không chứng minh phiên bản" vào
+- [x] (`v13.136.0`) `scripts/kiem-deploy.py` so mọi tệp đang chạy với bản vừa dựng, kèm dấu `version.json`; bài học "200/uptime không chứng minh phiên bản" vào
       `TESTING_QUALITY.md`
-- [ ] Thử trên website chính `tsumind.com` rồi các website sản phẩm
+- [x] Thử thật 24/12/2026: `scan.tsumind.com` khớp 97/97 tệp; `disk.tsumind.com` mọi trang đều khác, đúng vì chưa deploy bản mới
+- [ ] Gắn vào workflow deploy từng website khi repo đồng bộ bản này; website chính dựng động nên dùng `version.json` (phiên `tsumind`)
 
 Nghiệm thu: deploy cũ còn phục vụ ⇒ script đỏ; deploy mới ⇒ xanh.

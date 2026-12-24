@@ -56,7 +56,7 @@ mỗi nền tảng.
 3. **Hạn <= 30 ngày, lọc IP máy khi nền tảng hỗ trợ.** Token gốc tạo được token con có quyền bất kỳ trong phạm vi tài khoản, nên hạn ngắn
    là rào chắn chính. Nền tảng không đặt được hạn (Render API key): sổ hạn ghi hạn 30 ngày nhân tạo; tới hạn chủ dự án xoay (tạo mới, đặt
    trong kho, thu hồi cũ).
-4. **Sổ hạn**: ghi `so-han.py them kho:<bo> ...` ngay khi chủ dự án báo đã tạo hoặc gia hạn. Hook đầu phiên nhắc trước 14 ngày.
+4. **Sổ hạn**: ghi `so-han.py them kho:<bo> ...` ngay khi chủ dự án báo đã tạo hoặc gia hạn. Phiên điều phối nhắc từ 3 ngày trước hạn, mỗi ngày một lần (sửa 24/12/2026, HD-0257).
 
 ### 2.2. Agent tự làm toàn phần
 
@@ -108,7 +108,7 @@ ADR-0019 mục 2.2 đổi theo:
 
 **Dấu hiệu phát hiện**:
 - `verify` báo hết hạn, hoặc nền tảng trả HTTP 401/403.
-- Sổ hạn nhắc khi còn <= 14 ngày.
+- Sổ hạn nhắc khi còn <= 3 ngày (chỉ ở phiên điều phối, `AGENT_PROTOCOL.md` mục 7.5).
 - Việc cần quyền mà token gốc chưa có.
 
 **Agent phải**:

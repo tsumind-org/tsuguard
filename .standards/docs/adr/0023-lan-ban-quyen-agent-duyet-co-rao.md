@@ -68,7 +68,7 @@ Phần còn lại mà cổng bảo vệ (workflow, `CODEOWNERS`, script cài, lo
 
 Mất lớp "tài khoản người duyệt không ở trong tay agent" cho PR workflow/script cài: một phiên bị tiêm lệnh có thể đưa workflow độc qua
 Approve nếu qua được cả rà độc lập opus. Bù: làn C vẫn soi riêng `permissions:`, `secrets.`, `environment:`, `pull_request_target`,
-`workflow_run`, action mới; Environment ký vẫn qua `duyet-moi-truong.py` (ADR-0022).
+`workflow_run`, action mới; Environment ký chỉ chủ dự án duyệt (ADR-0022 mục 2.2.1).
 
 ## 3. Thi hành
 

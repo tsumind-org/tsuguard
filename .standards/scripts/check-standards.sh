@@ -1023,6 +1023,22 @@ else
   if [[ $gw_rc -ne 0 ]] && { [[ $gw_rc -ne 1 ]] || ! grep -q '^TRUOT ' <<< "$gw_out"; }; then fail "cổng wrapper Gradle lỗi: $(printf '%s' "$gw_out" | tail -2 | tr '\n' ' ')"; fi
 fi
 
+# 5t. Vị trí repo trên máy: ~/projects/<owner>/<repo> trùng remote, worktree ở ~/worktrees/<owner>/<repo>/ (PROJECTS_LAYOUT.md, ADR-0049).
+#     Mức LƯU Ý, chỉ khi repo nằm dưới ~/projects hoặc ~/worktrees; CI, submodule và nơi khác bỏ qua.
+vt_goc="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [[ -z "${CI:-}" && -z "$(git rev-parse --show-superproject-working-tree 2>/dev/null)" && ( "$vt_goc" == "$HOME/projects/"* || "$vt_goc" == "$HOME/worktrees/"* ) ]]; then
+  vt_rem="$(git remote get-url origin 2>/dev/null || true)"; vt_rem="${vt_rem%.git}"; vt_rem="${vt_rem#*github.com[:/]}"
+  if [[ ! "$vt_rem" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]]; then
+    warn "vị trí repo: thiếu remote GitHub - tạo repo Private rồi đẩy lên (PROJECTS_LAYOUT.md mục 7.1)"
+  elif [[ -f "$vt_goc/.git" && "$vt_goc" != "$HOME/worktrees/$vt_rem/"* ]]; then
+    warn "vị trí worktree: phải nằm dưới ~/worktrees/$vt_rem/ (PROJECTS_LAYOUT.md mục 3.4)"
+  elif [[ -d "$vt_goc/.git" && "$vt_goc" != "$HOME/projects/$vt_rem" ]]; then
+    warn "vị trí repo: phải là ~/projects/$vt_rem - dời bằng projects-move.py theo PROJECTS_MIGRATION.md, không mv tay"
+  else
+    pass "vị trí repo trên máy đúng bố cục <owner>/<repo>"
+  fi
+fi
+
 # 5c. CODEOWNERS chỉ team org, không tên người (GIT_WORKFLOW.md mục 7, D-19). Mức LƯU Ý.
 #     Kiểm tĩnh luôn chạy; kiểm GitHub (`codeowners/errors`) chạy khi có `gh` + token (CI: GH_TOKEN=github.token),
 #     không có mạng/token thì bỏ qua - không đổi kết quả cổng.
@@ -1118,7 +1134,7 @@ if [[ $IS_CENTRAL == 1 ]]; then
     fi
     if [[ -f scripts/check-products.mjs ]]; then
       if node scripts/check-products.mjs >/dev/null 2>&1; then
-        pass "lớp bản sắc sản phẩm: WCAG, không trùng bố cục website, khớp bản sinh"
+        pass "lớp bản sắc sản phẩm: WCAG, đúng danh mục, khớp bản sinh"
       else
         fail "lớp bản sắc sản phẩm lỗi - chạy: node scripts/check-products.mjs"
       fi

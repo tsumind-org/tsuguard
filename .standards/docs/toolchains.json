@@ -19,10 +19,10 @@
       "nguon": "https://static.rust-lang.org/dist/channel-rust-stable.toml"
     },
     "node": {
-      "chuan": "26.15.0",
-      "truoc": "26.14.0",
-      "nang_ngay": "2026-12-18",
-      "toi_thieu_bao_mat": null,
+      "chuan": "26.15.1",
+      "truoc": "26.15.0",
+      "nang_ngay": "2026-12-24",
+      "toi_thieu_bao_mat": "26.15.0",
       "nguon": "https://nodejs.org/dist/index.json"
     },
     "jdk": {

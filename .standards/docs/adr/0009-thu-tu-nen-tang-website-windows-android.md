@@ -20,7 +20,7 @@ mọi dự án đang có định hướng macOS/iOS **dừng ngay** để tiết
 
 | Định hướng sản phẩm | Làm theo thứ tự | Ghi chú |
 | --- | --- | --- |
-| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** - luôn có, làm đầu tiên hoặc cùng bản đầu | Bố cục chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản, không trùng giao diện/khối tính năng với sản phẩm khác (`PRODUCT_POLICY.md` 5.1) |
+| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** - luôn có, làm đầu tiên hoặc cùng bản đầu | Bố cục chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản; được dùng chung giao diện (ADR-0051, `PRODUCT_POLICY.md` 5.1) |
 | Chỉ Windows | Website → **phần mềm Windows hoàn thiện** | Đủ mục 2.2 |
 | Windows + Android | Website → Windows (hoàn thiện, đạt cổng mục 2.3) → Android | Android bắt đầu dựng/phát hành sau cổng Windows |
 | Windows + Android + iOS/macOS/Linux | Website → Windows → Android → **DỪNG, hỏi chủ dự án** | iOS/macOS/Linux chỉ làm khi chủ dự án ấn định thời gian (mục 2.4) |
@@ -45,7 +45,7 @@ Windows đã phát hành (nếu có) giữ, bản kê `paused: true`; mã Window
 2. **Lệnh cài qua terminal**: `winget install --id <id> -e` và `scoop install tsumind/<app>` (`PACKAGING.md`); nút sao chép lệnh trên website.
    `MUST NOT` hướng dẫn `irm ... | iex` hay tải-rồi-chạy script không kiểm chữ ký.
 3. Cập nhật một chạm + khoá bản cũ (`APP_INTEGRITY.md`), dữ liệu chỉ ở thiết bị (ADR-0008), chạy được trên Windows 10 22H2 và 11.
-4. Đủ quy ước hệ: định danh/tên (`NAMING_CONVENTION.md`), giao diện riêng (`DESIGN_SYSTEM.md`), tiếp cận, tiếng Việt (ADR-0021 thay vi/en), `/privacy`, `/terms`.
+4. Đủ quy ước hệ: định danh/tên (`NAMING_CONVENTION.md`), giao diện (`DESIGN_SYSTEM.md`), tiếp cận, tiếng Việt (ADR-0021 thay vi/en), `/privacy`, `/terms`.
 
 ### 2.2.1. Một target Windows `x64`; kiến trúc phụ chỉ chạy tay (bổ sung 03/12/2026, bộ quy ước `v13.10.0`, phiếu `KN5`)
 

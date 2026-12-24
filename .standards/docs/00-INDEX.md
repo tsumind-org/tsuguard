@@ -17,9 +17,9 @@
   đã ký (E1-E5); không tài khoản, telemetry, báo lỗi qua mạng; cổng `scripts/check-network-egress.sh` + `templates/network-egress.json`.
 - [ADR-0009](adr/0009-thu-tu-nen-tang-website-windows-android.md) - **thứ tự nền tảng tuyệt đối** Website → Windows → Android;
   Linux/macOS/iOS dừng, chủ dự án ấn định thời gian (Lotus Share: Linux song song).
-- [ADR-0010](adr/0010-bo-cuc-projects-va-tang-dieu-huong-agent.md) - **bố cục `~/projects/<org>/<kind>-<slug>`**, tên chuẩn duy nhất,
+- [ADR-0010](adr/0010-bo-cuc-projects-va-tang-dieu-huong-agent.md) - bố cục `~/projects` (**mục 3.1-3.4 do ADR-0049 thay**),
   `.tsu/project.json`, 5 tầng điều hướng agent (L0 máy → L1 workspace → L1b org → L2 repo → L3 module). Chuẩn
-  [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md), kế hoạch chuyển [`PROJECTS_MIGRATION.md`](PROJECTS_MIGRATION.md) (Phase CT0-CT7).
+  [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md), kế hoạch chuyển [`PROJECTS_MIGRATION.md`](PROJECTS_MIGRATION.md).
 - [ADR-0011](adr/0011-bat-buoc-nguoi-duyet-tren-main-moi-repo.md) - **bắt buộc 1 người duyệt trên nhánh mặc định MỌI repo** (0 bypass,
   bỏ duyệt cũ khi push mới, người duyệt khác người push cuối); Dependabot gom vào PR của máy; bảo mật chi phí 0 (không mua Secret Protection).
   Dọn sạch cảnh báo: [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 4.5, `scripts/gh-ra-quet.sh`.
@@ -35,7 +35,7 @@
 - [ADR-0021](adr/0021-chi-tieng-viet-uu-tien-toc-do.md) - **sản phẩm chỉ tiếng Việt** tới khi có người dùng ổn định (bản vi/en gỡ EN
   ở lần phát hành kế, fork giữ bản dịch upstream); **tốc độ xây dựng** là tiêu chí ưu tiên, chỉ cắt lãng phí (04/12/2026, `v13.37.0`)
 - [ADR-0022](adr/0022-quyen-agent-toan-phan-co-rao-chan.md) - **quyền agent toàn phần có rào chắn**: mẫu quyền máy + `autoMode.allow`,
-  agent tự duyệt MỌI Environment (kể cả khoá ký, rà độc lập opus + nhật ký) qua `duyet-moi-truong.py` (04/12/2026, `v13.38.0`)
+  agent tự duyệt Environment deploy qua `duyet-moi-truong.py`; **Environment ký chỉ `nguyentrangtinhsu` duyệt** (mục 2.2.1, 24/12/2026)
 - [ADR-0023](adr/0023-lan-ban-quyen-agent-duyet-co-rao.md) - **làn bản quyền**: agent Approve + gộp PR chỉ đỏ cổng `Bảo vệ bản quyền`
   qua `duyet-pr.py` (rà độc lập opus, tự chạy lại cổng) (05/12/2026, `v13.43.0`; mục 2.2 thay bởi ADR-0024)
 - [ADR-0024](adr/0024-toan-quyen-agent-giu-4-rao-chan.md) - **toàn quyền agent, giữ 4 rào chắn**: tự duyệt + gộp MỌI PR của máy kể cả
@@ -58,7 +58,7 @@
   `AGENT_PROTOCOL.md` 6.7).
 - [ADR-0034](adr/0034-chay-agent-tren-cloud-va-sao-luu-may-agent.md) - **agent trên cloud có ranh giới - phần cloud TẠM DỪNG từ 18/12/2026, sao lưu vẫn hiệu lực** (chỉ sửa mã + mở PR, GitHub App theo
   repo, không bí mật) và **sao lưu máy agent 3-2-1** (`AGENT_PROTOCOL.md` 7.3, `SECURITY_BASELINE.md` 12.11-12.12; 10/12/2026, `v13.80.0`).
-- [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md) - **màu được trùng giữa các sản phẩm, chỉ bố cục website phải khác**; một chuẩn
+- [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md) - **màu được trùng giữa các sản phẩm**; một chuẩn
   giao diện cho mọi app (kính nhẹ, nút gradient dịu): [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) mục 5.1, mẫu `templates/app-ui/` (10/12/2026, `v13.77.0`)
 - [ADR-0032](adr/0032-tac-gia-commit-la-chu-du-an.md) - **tác giả commit là chủ dự án**: máy ghi tác giả noreply `nguyentrangtinhsu`
   (đóng góp dồn về chủ dự án), `tsumind-tsudev` vẫn đẩy/mở PR/gộp; danh mục bắt buộc trước khi xoá một tài khoản GitHub (XD-0048); mục 2.4 khoá ký commit riêng đăng ký trên tài khoản của
@@ -72,7 +72,7 @@
 - [ADR-0038](adr/0038-dong-hanh-thay-ung-ho-va-trang-moi-ca-phe.md) (đã bãi bỏ, ADR-0047) - **chữ "Đồng hành" thay "Ủng hộ"** trên bề mặt người dùng thấy (đường dẫn `/ung-ho` giữ nguyên);
   trang `tsumind.com/ung-ho` thành "Mời tác giả ly cà phê" (mức chọn nhanh, VietQR tự điền số tiền); ngoại lệ GitHub Sponsors đã bỏ (ADR-0046), `v13.102.0`
 - [ADR-0039](adr/0039-sparse-vhd-chi-xet-lai-khi-co-ban-sao-day-du.md) - **sparse VHD vẫn cấm**, chỉ xét lại khi có bản sao đầy đủ đã kiểm chứng; nén VHDX theo chu kỳ (đề xuất).
-- [ADR-0040](adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md) - **sao lưu sang LM: một chiều bất biến, ba tầng, nhắc chủ dự án khi LM vắng**.
+- [ADR-0040](adr/0040-sao-luu-lm-mot-chieu-phan-tang-va-nhac-bat-lm.md) - **sao lưu sang LM: một chiều bất biến, một lượt mỗi ngày lúc 21 giờ, nhắc chủ dự án khi LM vắng**.
 - [ADR-0041](adr/0041-muc-chuan-cong-cu-chung-va-nang-dinh-ky.md) - **mức chuẩn công cụ chung** (`toolchains.json`): ghim chính xác, N/N-1, hạn 30 ngày, mức tối thiểu bảo mật; UBND nhận khuyến nghị.
 - [ADR-0042](adr/0042-an-toan-du-lieu-toan-may-sau-su-co-ssd.md) - **an toàn dữ liệu toàn máy** (LM-078): SMART hằng ngày, đẩy việc dở <= 30 phút, tối đa 2 phiên cục bộ, RPO/RTO, sổ kiểm kê, BitLocker.
 - [ADR-0043](adr/0043-danh-tinh-chu-so-huu-va-dong-ban-quyen.md) - **danh tính chủ sở hữu**: tên commit `TsuMIND`, dòng bản quyền chỉ ghi `TsuMIND`, email liên hệ (HD-0243).
@@ -80,6 +80,10 @@
 - [ADR-0045](adr/0045-duong-dan-url-tieng-anh-va-thuat-ngu-giao-dien.md) - **đường dẫn URL tiếng Anh, bảng thuật ngữ giao diện**; chi tiết [`URL_AND_UI_TERMS.md`](URL_AND_UI_TERMS.md), cổng `check-url-terms.py`
 - [ADR-0046](adr/0046-han-che-tiep-can-ma-nguon-va-giay-phep-agpl.md) - **hạn chế tối đa tiếp cận mã nguồn**: gỡ hết GitHub khỏi bề mặt người dùng, kiểm trang đang chạy, giấy phép AGPL-3.0, repo Private không dùng CodeQL.
 - [ADR-0047](adr/0047-khong-nhan-tien-ung-ho.md) - **không nhận tiền ủng hộ**: gỡ mọi donate, ủng hộ, đồng hành khỏi sản phẩm, bãi bỏ ADR-0038; cổng `check-ung-ho.py`, `v13.128.0`
+- [ADR-0048](adr/0048-lam-viec-tren-nhieu-may-va-kenh-phieu-thoi-gian-thuc.md) - làm việc trên nhiều máy không xung đột (tiền tố nhánh theo máy, PR nháp làm khoá mềm), kênh phiếu máy chính - LM gần thời gian thực
+- [ADR-0049](adr/0049-bo-cuc-owner-repo-cho-moi-may.md) - **bố cục `~/projects/<owner>/<repo>` cho mọi máy**, trùng remote GitHub; dời bằng `projects-move.py`, chủ dự án duyệt bảng trước
+- [ADR-0050](adr/0050-cau-hinh-phat-hanh-do-agent-hoan-thien.md) - agent tự rà và hoàn thiện **cấu hình phát hành** bằng công cụ khuôn cứng; khoá ký do chủ dự án tạo
+- [ADR-0051](adr/0051-giao-dien-website-dung-chung.md) - **website các sản phẩm được dùng chung một giao diện** (`tokens/web-default.json`), muốn khác thì khai riêng
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò
@@ -87,7 +91,7 @@
 **Bạn vừa vào dự án, chưa biết gì:**
 1. [`../AGENTS.md`](../AGENTS.md) - điểm vào, nguyên tắc chung
 2. [`ONBOARDING.md`](ONBOARDING.md) - đưa quy ước vào repo, bộ câu lệnh cho agent
-3. [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) - file mới đặt ở đâu (trong repo); [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) - repo đặt ở đâu trên máy, tên chuẩn
+3. [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) - file mới đặt ở đâu (trong repo); [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) - repo đặt ở đâu trên máy
 
 **Bạn sắp khởi tạo một project mới:**
 1. [`LANGUAGE_SELECTION.md`](LANGUAGE_SELECTION.md) - chọn ngôn ngữ và framework; ngôn ngữ mạnh + kiến trúc bảo mật (5.2); thứ tự nền tảng Website → Windows → Android, Linux/macOS/iOS dừng (5.3, ADR-0009)
@@ -165,7 +169,7 @@
 | [`VERSIONING.md`](VERSIONING.md) | Ba khuôn phiên bản, thẻ git, tên tệp phát hành | Bất khả xâm phạm |
 | [`SYNC.md`](SYNC.md) | Đồng bộ quy ước xuống repo con | Bất khả xâm phạm |
 | [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) | Cây thư mục chuẩn; mục 2.1 tài nguyên tĩnh package dùng chung có ở mọi host (`v13.83.0`) | Bất khả xâm phạm |
-| [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) | Bố cục `~/projects/<org>/<kind>-<slug>`, tên chuẩn, `.tsu/project.json`, tầng điều hướng agent (ADR-0010) | Bất khả xâm phạm |
+| [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) | Bố cục `~/projects/<owner>/<repo>`, vòng đời dự án (tạo, đổi tên, dời, xoá), `.tsu/project.json`, tầng điều hướng agent (ADR-0049, ADR-0010) | Bất khả xâm phạm |
 | [`PROJECTS_MIGRATION.md`](PROJECTS_MIGRATION.md) | Kế hoạch chuyển `~/projects` sang bố cục mới, quy trình một dự án, hoàn tác, sẵn sàng bàn giao | Kế hoạch |
 | [`AUTH_AND_ACCOUNT.md`](AUTH_AND_ACCOUNT.md) | (LỊCH SỬ từ v12.0.0, ADR-0008) Đăng nhập, đăng ký, xác minh tài khoản - chỉ dùng khi gỡ | Lịch sử |
 | [`CROSS_DEVICE_LOGIN.md`](CROSS_DEVICE_LOGIN.md) | Đăng nhập chéo thiết bị bằng QR + mã khớp | Bất khả xâm phạm |

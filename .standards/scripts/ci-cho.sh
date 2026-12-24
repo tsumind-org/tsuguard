@@ -33,7 +33,9 @@
 #
 # Mã thoát: 0 mọi check xanh · 1 có check đỏ · 2 hết trần HAN_CHO (mặc định 5400 giây) · 3 hết trần, không có run nào VÀ GitHub đang
 #           sự cố (chạy lại sau khi githubstatus hết sự cố) · 4 lỗi dùng/công cụ · 5 xanh nhưng thiếu check bắt buộc của ruleset
-#           (thường do workflow thiếu `workflow_dispatch` nên không tự kích được - GIT_WORKFLOW 4.6).
+#           (thường do workflow thiếu `workflow_dispatch` nên không tự kích được - GIT_WORKFLOW 4.6) · 6 PR đã gộp hoặc đã đóng nên thôi chờ.
+# LO-0066: check có `conclusion` thì coi là xong dù `status` còn kẹt `in_progress`; `stale` và `startup_failure` là đỏ; workflow hỏng lúc khởi động
+# không sinh check-run nên đọc thêm danh sách workflow run; check bắt buộc của ứng dụng ngoài github-actions cũng phải xong và xanh.
 # CẤM (script không bao giờ làm, agent cũng không): commit rỗng, đóng/mở PR lặp, `gh pr merge --admin`, thêm `bypass_actors`, tắt check
 # bắt buộc, nhờ phiên khác duyệt/gộp hộ.
 # Token: GH_TOKEN có sẵn thì dùng; không thì `gh auth token --user $GH_USER` (mặc định tsumind-dev; nhãn `tsudev-tsudev` nay là tài khoản `cam` - ADR-0002, 13.0.1) - không bao giờ in token.
@@ -146,50 +148,89 @@ if loi or su_co:
 ' <<<"$tt" 2>/dev/null || echo "không đọc được githubstatus.com"
 }
 
-giai() { # giai <đích> ⇒ "sha nhánh base" (nhánh/base "-" khi không biết; base chỉ có với PR)
+giai() { # giai <đích> ⇒ "sha nhánh base trạng_thái" (nhánh/base "-" khi không biết; base chỉ có với PR; trạng thái: open|merged|closed|-)
   local d="$1"
   if [[ "$d" =~ ^[0-9]+$ ]]; then
-    doc_api "repos/$REPO/pulls/$d" '.head.sha + " " + .head.ref + " " + (.base.ref // "-")'
+    doc_api "repos/$REPO/pulls/$d" '.head.sha + " " + .head.ref + " " + (.base.ref // "-") + " " + (if .merged_at then "merged" else (.state // "open") end)'
   elif [[ "$d" == HEAD ]]; then
-    echo "$(git rev-parse HEAD) $(git rev-parse --abbrev-ref HEAD) -"
-  else
-    echo "$d - -"
+    echo "$(git rev-parse HEAD) $(git rev-parse --abbrev-ref HEAD) - -"
+  elif [[ "$d" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "$d - - -"
+  else # SHA rút gọn, tên nhánh, thẻ: bộ lọc head_sha của GitHub chỉ nhận SHA đủ, thiếu là không thấy workflow run nào
+    doc_api "repos/$REPO/commits/$d" '.sha + " - - -"'
   fi
 }
 
 # Check-run MỚI NHẤT theo tên (ruleset chỉ xét bản mới nhất): started_at null (đang xếp hàng) coi là mới nhất; hoà thì id lớn hơn.
+MOI_NHAT_MOI_APP='[.check_runs[]] | group_by([.name, .app.slug]) | map(max_by([(.started_at // "9999"), .id]))'
 MOI_NHAT='group_by(.name) | map(max_by([(.started_at // "9999"), .id]))'
-DO='(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required")'
+DO='(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled" or .conclusion == "action_required" or .conclusion == "startup_failure" or .conclusion == "stale")'
+XONG='(.status == "completed" or .conclusion != null)'
 
-tom_tat() { # tom_tat <sha> ⇒ "tổng chưa_xong đỏ" của check-run github-actions mới nhất theo tên
+tom_tat() { # tom_tat <sha> ⇒ "tổng chưa_xong đỏ sót" của check-run github-actions mới nhất theo tên; sót = số check ngoài trang đầu (100)
   doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "
-    [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | . as \$r
-    | \"\\(\$r | length) \\([\$r[] | select(.status != \"completed\")] | length) \\([\$r[] | select($DO)] | length)\"" || echo "0 0 0"
+    ((.total_count // 0) - (.check_runs | length) | if . > 0 then . else 0 end) as \$sot | [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | . as \$r
+    | \"\\(\$r | length) \\([\$r[] | select($XONG | not)] | length) \\([\$r[] | select($DO)] | length) \\(\$sot)\"" || echo "0 0 0 0"
 }
 
-run_dang_chay() { # run_dang_chay <sha> ⇒ số workflow run gắn SHA còn xếp hàng/đang chạy (lỗi API ⇒ 0: lớp này chỉ chặn, không xác nhận)
+run_dang_chay() { # run_dang_chay <sha> [id run bỏ qua, cách nhau dấu phẩy] ⇒ số workflow run gắn SHA còn xếp hàng/đang chạy (lỗi API ⇒ 0: lớp này chỉ chặn, không xác nhận)
   local n
-  n=$(gh api "repos/$REPO/actions/runs?head_sha=$1&per_page=100" --jq '[.workflow_runs[]
-        | select(.status == "queued" or .status == "in_progress" or .status == "pending" or .status == "requested")] | length' 2>/dev/null) || n=0
+  n=$(gh api "repos/$REPO/actions/runs?head_sha=$1&per_page=100" --jq "[.workflow_runs[]
+        | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"requested\")
+        | select(.conclusion == null) | select(.id as \$i | [${2:-}] | index(\$i) | not)] | length" 2>/dev/null) || n=0
   [[ "$n" =~ ^[0-9]+$ ]] || n=0
   echo "$n"
 }
 
-thieu_bat_buoc() { # thieu_bat_buoc <sha> <base>: in tên check bắt buộc của ruleset nhánh base chưa có check-run (mọi app) hay commit status trên SHA
-  # Mã 1 = KHÔNG XÁC ĐỊNH (API lỗi tạm thời): nơi gọi phải thử lại, không được coi là "không thiếu gì" (LO-0007).
-  local can="" co="" x rc
+check_ket() { # check_ket <sha>: "tên<TAB>id run<TAB>id job" của check đã có kết luận mà status chưa `completed` (GitHub quên đóng, LO-0066)
+  doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "
+    [.check_runs[] | select(.app.slug == \"github-actions\")] | $MOI_NHAT | .[] | select(.status != \"completed\" and .conclusion != null)
+    | \"\\(.name)\t\\(.html_url // \"\" | capture(\"runs/(?<r>[0-9]+)\").r // \"\")\t\\(.id)\"" || true
+}
+
+run_hong() { # run_hong <sha>: "tên<TAB>kết luận<TAB>url" của workflow mà run MỚI NHẤT hỏng nhưng không sinh check-run nào (LO-0066)
+  # Tệp workflow lỗi cho `startup_failure`, hoặc `failure` với 0 job (đo: tsulink run 47477551976). Có check-run thì tom_tat đã tính, ở đây bỏ qua.
+  local co ds rc=0
+  ds=$(doc_api "repos/$REPO/actions/runs?head_sha=$1&per_page=100" "
+    [.workflow_runs[]] | group_by(.workflow_id // .name) | map(max_by(.id)) | .[] | select($DO)
+    | \"\\(.check_suite_id // 0)\t\\(.name)\t\\(.conclusion)\t\\(.html_url // \"\")\"") || rc=$?
+  (( rc == 0 )) || return "$rc"
+  [[ -n "$ds" ]] || return 0
+  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" '.check_runs[] | .check_suite.id // empty') || return $?
+  awk -F'\t' -v OFS='\t' 'NR == FNR { co[$1] = 1; next } !($1 in co) { print $2, $3, $4 }' <(printf '%s\n' "$co") <(printf '%s\n' "$ds")
+}
+
+ngoai_do() { # ngoai_do <sha> <base>: check bắt buộc KHÔNG do github-actions tạo (ứng dụng ngoài, commit status) mà đang đỏ. Mã 1 = không xác định
+  local can co x
+  can=$(ds_bat_buoc "$2" 2>/dev/null) || return 1
+  [[ -n "$can" ]] || return 0
+  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "
+    [.check_runs[] | select(.app.slug != \"github-actions\")] | $MOI_NHAT | .[] | select($DO) | .name") || return 1
+  x=$(doc_api "repos/$REPO/commits/$1/status" '.statuses[] | select(.state == "failure" or .state == "error") | .context') || return 1
+  comm -12 <(printf '%s\n' "$can") <(printf '%s\n%s\n' "$co" "$x" | sed '/^$/d' | sort -u)
+}
+
+ds_bat_buoc() { # ds_bat_buoc <base>: tên check bắt buộc của nhánh base. Mã 1 = KHÔNG XÁC ĐỊNH (API lỗi tạm thời)
+  local can x rc
   # Hai nguồn: ruleset (rules/branches) + bảo vệ nhánh cổ điển (branches/<base>/protection - cần quyền admin, thiếu quyền thì bỏ qua).
   # 404 = không có luật; 403 = thiếu quyền admin hoặc gói Free với repo riêng tư, không bao giờ đọc được ⇒ bỏ qua nguồn đó.
-  rc=0; x=$(doc_api "repos/$REPO/rules/branches/$2" '.[] | select(.type == "required_status_checks")
+  rc=0; x=$(doc_api "repos/$REPO/rules/branches/$1" '.[] | select(.type == "required_status_checks")
              | .parameters.required_status_checks[].context') || rc=$?
   (( rc != 1 )) || return 1
+  (( rc != 43 )) || echo "  LƯU Ý: không có quyền đọc ruleset nhánh '$1' (repo riêng tư gói Free?) - chưa đối chiếu check bắt buộc của ruleset" >&2
   can="$x"
-  rc=0; x=$(doc_api "repos/$REPO/branches/$2/protection/required_status_checks" '.contexts[]') || rc=$?
+  rc=0; x=$(doc_api "repos/$REPO/branches/$1/protection/required_status_checks" '.contexts[]') || rc=$?
   (( rc != 1 )) || return 1
-  can=$(printf '%s\n%s\n' "$can" "$x" | sed '/^$/d' | sort -u)
+  printf '%s\n%s\n' "$can" "$x" | sed '/^$/d' | sort -u
+}
+
+thieu_bat_buoc() { # thieu_bat_buoc <sha> <base>: tên check bắt buộc của nhánh base chưa có check-run (mọi app) hay commit status ĐÃ XONG trên SHA
+  # Mã 1 = KHÔNG XÁC ĐỊNH (API lỗi tạm thời): nơi gọi phải thử lại, không được coi là "không thiếu gì" (LO-0007).
+  local can co x
+  can=$(ds_bat_buoc "$2") || return 1
   [[ -n "$can" ]] || return 0
-  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" '.check_runs[].name') || return 1
-  x=$(doc_api "repos/$REPO/commits/$1/status" '.statuses[].context') || return 1
+  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "$MOI_NHAT_MOI_APP | .[] | select($XONG) | .name") || return 1
+  x=$(doc_api "repos/$REPO/commits/$1/status" '.statuses[] | select(.state != "pending") | .context') || return 1
   co=$(printf '%s\n%s\n' "$co" "$x" | sort -u)
   comm -23 <(printf '%s\n' "$can") <(printf '%s\n' "$co")
 }
@@ -211,7 +252,7 @@ in_loi() { # in_loi <sha>: tên job đỏ (mới nhất theo tên) + dòng lỗi
 }
 
 echo "ci-cho: $REPO, đích: ${DICH[*]} (trần ${HAN_CHO}s, tự dispatch sau ${TRE}s: $([[ $KICH == 1 ]] && echo có || echo không))"
-declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=() LOI_API=()
+declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=() LOI_API=() KET_LUC=() LOI_RUN=() DA_BAO_SOT=()
 bat_dau=$SECONDS
 da_bao=0
 while :; do
@@ -219,9 +260,9 @@ while :; do
   xong=0
   khong_run=0
   for d in "${DICH[@]}"; do
-    sha="" nhanh="" base=""
+    sha="" nhanh="" base="" tt_pr=""
     rc=0; dong=$(giai "$d") || rc=$?
-    (( rc )) || read -r sha nhanh base <<<"$dong" || true
+    (( rc )) || read -r sha nhanh base tt_pr <<<"$dong" || true
     # Lỗi API tạm thời (mạng, giới hạn tần suất): trước đây `read` gặp dòng rỗng, `set -e` thoát mã 1 không in gì, giống "CI đỏ" (LO-0007).
     if (( rc == 44 )); then
       sha="-" # không tồn tại: báo ở dưới
@@ -239,12 +280,40 @@ while :; do
       else echo "ci-cho: không giải được đích $d" >&2; fi
       exit 4
     fi
-    read -r tong chua so_do < <(tom_tat "$sha")
-    if (( tong > 0 && chua == 0 )); then
-      dang=$(run_dang_chay "$sha")
+    if [[ "$tt_pr" == merged || "$tt_pr" == closed ]]; then # không còn gì để chờ (LO-0066: tsumind #678 chờ 85 phút sau khi đã gộp)
+      KQ[$d]="$sha 0 0 $tt_pr"
+      xong=$((xong + 1))
+      continue
+    fi
+    read -r tong chua so_do sot < <(tom_tat "$sha")
+    if (( sot > 0 )); then # chưa đọc hết thì không được kết luận xanh
+      [[ -n "${DA_BAO_SOT[$sha]:-}" ]] || { DA_BAO_SOT[$sha]=1; echo "ci-cho: $d có hơn 100 check-run, $sot check chưa đọc được - không kết luận, tự xem bằng \`gh pr checks\`"; }
+      continue
+    fi
+    rc=0; hong=$(run_hong "$sha") || rc=$?
+    if (( rc == 1 )); then # lỗi tạm thời: thử lại, không được coi là "không workflow nào hỏng"
+      LOI_RUN[$sha]=$(( ${LOI_RUN[$sha]:-0} + 1 ))
+      (( LOI_RUN[$sha] < 5 )) || loi_api "đọc danh sách workflow run của ${sha:0:12} 5 lần liên tiếp đều"
+      continue
+    fi
+    LOI_RUN[$sha]=0
+    if (( chua == 0 )) && { (( tong > 0 )) || [[ -n "$hong" ]]; }; then
+      ket=$(check_ket "$sha")
+      bo=""
+      [[ -n "$ket" ]] || KET_LUC[$sha]=""
+      if [[ -n "$ket" ]]; then # chỉ bỏ run của check kẹt sau TRE giây: trước đó có thể run còn job sắp chạy
+        : "${KET_LUC[$sha]:=$SECONDS}"
+        (( SECONDS - KET_LUC[$sha] < TRE )) || bo=$(cut -f2 <<<"$ket" | sed '/^$/d' | sort -u | paste -sd, -)
+      fi
+      dang=$(run_dang_chay "$sha" "$bo")
       if (( dang > 0 )); then # (a) LO-0002: workflow khác còn xếp hàng/đang chạy, chưa có check-run
         XANH_TONG[$sha]=""
         [[ -n "${DA_BAO_RUN[$sha]:-}" ]] || { DA_BAO_RUN[$sha]=1; echo "ci-cho: $d ($tong check xanh) còn $dang workflow run chưa xong - chờ tiếp"; }
+        continue
+      fi
+      if [[ -n "$hong" ]]; then # workflow hỏng trước khi sinh job: không check nào sẽ tới từ nó
+        KQ[$d]="$sha $tong $((so_do + $(wc -l <<<"$hong"))) ${base:--}"
+        xong=$((xong + 1))
         continue
       fi
       if [[ "${XANH_TONG[$sha]:-}" != "$tong" ]]; then # (b) xanh phải ổn định 2 nhịp liên tiếp, cùng số check
@@ -314,6 +383,19 @@ done
 ma=0
 for d in "${DICH[@]}"; do
   read -r sha tong so_do base <<<"${KQ[$d]}"
+  if [[ "$base" == merged || "$base" == closed ]] && [[ "$d" =~ ^[0-9]+$ ]] && (( tong == 0 && so_do == 0 )); then
+    echo "ci-cho: DỪNG $d (${sha:0:12}) - PR đã $([[ "$base" == merged ]] && echo gộp || echo đóng), không kết luận CI"
+    (( ma )) || ma=6
+    continue
+  fi
+  ngoai=""
+  [[ "$base" == - ]] || ngoai=$(thu_lai ngoai_do "$sha" "$base") || loi_api "đọc check bắt buộc của ứng dụng ngoài"
+  if [[ -n "$ngoai" ]]; then
+    echo "ci-cho: ĐỎ $d (${sha:0:12}) - check bắt buộc của ứng dụng ngoài bị đỏ:"
+    sed 's/^/  - /' <<<"$ngoai"
+    ma=1
+    (( so_do )) || continue
+  fi
   if (( so_do == 0 )); then
     thieu=""
     [[ "$base" == - ]] || thieu=$(thu_lai thieu_bat_buoc "$sha" "$base") || loi_api "đọc check bắt buộc của nhánh $base"
@@ -324,6 +406,9 @@ for d in "${DICH[@]}"; do
       (( ma == 1 )) || ma=5
     else
       echo "ci-cho: XANH $d (${sha:0:12}) - $tong check github-actions"
+      while IFS=$'\t' read -r ten _ job; do
+        [[ -z "$ten" ]] || echo "  LƯU Ý: check '$ten' đã có kết luận nhưng GitHub còn để in_progress, có thể chặn gộp ⇒ gh run rerun -R $REPO --job $job"
+      done <<<"$(check_ket "$sha")"
       if [[ "$d" =~ ^[0-9]+$ ]]; then # đo 03/12 (#192): check xanh đủ mà PR vẫn BLOCKED vì bảng check phía PR chưa cập nhật lúc sự cố
         ms=$(gh api "repos/$REPO/pulls/$d" --jq '.mergeable_state // ""' 2>/dev/null || true)
         [[ "$ms" != blocked ]] || echo "  LƯU Ý: GitHub vẫn chặn gộp #$d (mergeable_state=blocked): thiếu duyệt bắt buộc, hoặc bảng check phía PR chưa cập nhật (sự cố) ⇒ KHÔNG --admin; chờ/kiểm lại sau."
@@ -332,6 +417,7 @@ for d in "${DICH[@]}"; do
   else
     echo "ci-cho: ĐỎ $d (${sha:0:12}) - $so_do/$tong check hỏng:"
     in_loi "$sha"
+    run_hong "$sha" | awk -F'\t' '{ printf "  - workflow %s [%s] không sinh job nào: %s\n", $1, $2, $3 }' || true
     ma=1
   fi
 done

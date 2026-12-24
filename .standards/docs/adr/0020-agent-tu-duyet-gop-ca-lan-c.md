@@ -64,6 +64,5 @@ Chủ dự án áp bằng một lệnh: chép `duyet-pr.py` + `kiem-tai-khoan-ma
 - (-) Agent bị chèn lệnh (issue, tệp tải về, trang web) có thể tự gộp thay đổi workflow, cổng hay cấu hình ký mà chủ dự án không xem trước.
   Giảm bằng: chỉ PR của tài khoản trên máy; rà độc lập bằng một mô hình khác ngữ cảnh; nhật ký và dòng STATE để chủ dự án hậu kiểm;
   khoá ký thật vẫn nằm ngoài repo (Environment có người duyệt, ADR-0003 tầng 0) nên gộp cấu hình không tự lấy được khoá.
-  (Từ ADR-0022: agent tự duyệt cả Environment ký qua `duyet-moi-truong.py` - rào chắn tất định + rà độc lập opus thay lớp người duyệt;
-  khoá riêng vẫn không ở máy agent.)
+  (Từ 24/12/2026, ADR-0022 mục 2.2.1: Environment ký chỉ chủ dự án duyệt, bằng tay; khoá riêng không ở máy agent.)
 - Chủ dự án muốn thu hẹp lại ⇒ ADR thay thế.

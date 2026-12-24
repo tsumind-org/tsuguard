@@ -1,6 +1,6 @@
 # ADR-0043: Danh tính chủ sở hữu - tên commit, dòng bản quyền, email liên hệ
 
-- **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án chốt 22/12/2026 (phiếu `HD-0243`, trước là HD-0242), ủy quyền thực hiện 23/12/2026; mục 3 sửa 23/12/2026 (`v13.124.0`); dòng bản quyền và trường tác giả ở mục 2 sửa 23/12/2026 (`v13.125.0`, HD-0246)
+- **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án chốt 22/12/2026 (phiếu `HD-0243`, trước là HD-0242), ủy quyền thực hiện 23/12/2026; mục 3 sửa 23/12/2026 (`v13.124.0`); dòng bản quyền và trường tác giả ở mục 2 sửa 23/12/2026 (`v13.125.0`, HD-0246); email liên hệ công khai sửa 24/12/2026 (`v13.133.0`): giữ `contact@`, không tạo `info@`, theo lời chủ dự án do phiên website chính `tsumind` chuyển
 - **Ngày**: 23/12/2026
 - **Sửa**: [ADR-0032](0032-tac-gia-commit-la-chu-du-an.md) mục 2.1 (chỉ `user.name`), `ECOSYSTEM_IDENTITY.md` mục 2.3 và 3
 - **Không thay**: email tác giả commit, vai trò tài khoản, khoá ký (ADR-0032), tên nhà phát hành trong gói đã phát hành
@@ -21,15 +21,15 @@ Rà 43 repo ngày 22/12/2026: hơn 20 biến thể tên tác giả trong lịch 
 | Dòng bản quyền trong `LICENSE`, `NOTICE`, siêu dữ liệu bản cài | `Copyright (c) <năm> TsuMIND` |
 | Trường tác giả (`authors` Cargo, `author` npm, `<Authors>` .csproj) | `TsuMIND <contact@tsumind.com>` |
 | `Company`, `Publisher` | giữ `TsuMIND` |
-| Email liên hệ công khai | `info@tsumind.com` **sau khi** phiếu XD-0089 (`tsumind-infra`) báo nhận được thư; trước đó dùng `contact@tsumind.com` |
+| Email liên hệ công khai | `contact@tsumind.com`. Chỉ công bố thêm `security@` và `privacy@` (`EMAIL.md` mục 3.1) |
 | Chân trang website | giữ `© {năm} TsuMIND` (tên thương hiệu) |
 
 1. Repo `MUST NOT` đặt `user.name`/`user.email` riêng. Kiểm: `git config --local --get user.name` rỗng.
 2. **`MUST NOT` đổi `Publisher` của gói đã phát hành** ngoài đợt chuyển đổi có kế hoạch: Windows và winget coi là ứng dụng khác.
 3. **Mã của người khác giữ nguyên dòng bản quyền gốc.** Repo fork (LocalSend, Filee, TrafficMonitor...) chỉ **thêm** dòng của mình cho phần mình viết, không thay, không xoá.
 4. Không đổi loại giấy phép. Không viết lại lịch sử commit cũ.
-5. **Thông tin chủ sở hữu ở trang pháp lý, trang hồ sơ tác giả** (tên pháp lý, mã số thuế) không phải dòng bản quyền: giữ nguyên, vì pháp luật đòi nêu tên chủ sở hữu.
-6. `MUST NOT` công bố `info@` ở bất cứ đâu trước khi địa chỉ nhận được thư (`EMAIL.md` mục 4).
+5. **Thông tin chủ sở hữu ở trang pháp lý, trang hồ sơ tác giả** (tên pháp lý, mã số thuế) không phải dòng bản quyền: giữ nguyên. Trang pháp lý phải nêu tên chủ sở hữu theo luật; trang hồ sơ tác giả chưa có quyết định đổi.
+6. `MUST NOT` tạo hay công bố `info@`.
 
 ## 3. Ngoại lệ: repo của UBND
 

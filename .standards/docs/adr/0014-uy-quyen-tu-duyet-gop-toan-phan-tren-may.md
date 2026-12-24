@@ -40,7 +40,7 @@ hiếm khi chạm nên chi phí giữ thấp. Chủ dự án muốn bỏ nhóm n
 1. Khoá/chứng thư ký, khoá updater, cấu hình ký phát hành (kể cả xoay khoá - quy tắc toàn máy).
 2. Workflow THÊM hoặc NỚI `permissions`, bí mật (`secrets.*`), `environment`, trigger `pull_request_target`/`workflow_run`.
 3. Action bên thứ ba CHƯA từng dùng ở repo (action đã có, chỉ đổi SHA ghim ⇒ được tự gộp).
-4. `CODEOWNERS`, ruleset, bảo vệ nhánh.
+4. `CODEOWNERS`, ruleset, bảo vệ nhánh. Ngoại lệ hẹp: ruleset thẻ `v*` qua `cau-hinh-phat-hanh.py --ghi` (ADR-0050 mục 2.2).
 5. Mọi PR làm YẾU tư thế bảo mật (gỡ/nới cổng, tắt quét bí mật/CodeQL) chưa có ADR được chủ dự án duyệt.
 6. Hành động không đảo ngược ngoài PR: xoá repo/nhánh được bảo vệ, đổi tên repo (tên cũ bất khả xâm phạm), đổi visibility.
 

@@ -1,7 +1,7 @@
-# <org> - quy tắc của chủ thể (L1b, PROJECTS_LAYOUT.md mục 6)
+# <owner> - quy tắc của chủ thể (L1b, PROJECTS_LAYOUT.md mục 6)
 
-> Đặt ở `~/projects/<org>/AGENTS.md`; `~/projects/<org>/CLAUDE.md` chỉ chứa `@AGENTS.md`. Tối đa 120 dòng.
-> Chỉ ghi điều RIÊNG chủ thể này; quy tắc chung mọi org ở `~/.claude/CLAUDE.md`; quy tắc kỹ thuật ở bộ quy ước `.standards/`.
+> Đặt ở `~/projects/<owner>/AGENTS.md`; `~/projects/<owner>/CLAUDE.md` chỉ chứa `@AGENTS.md` (của `TsuGameLabs`, `TsuTmyLINK`: `@../tsumind-org/AGENTS.md`). Tối đa 120 dòng.
+> Chỉ ghi điều RIÊNG chủ thể này; quy tắc chung mọi owner ở `~/.claude/CLAUDE.md`; quy tắc kỹ thuật ở bộ quy ước `.standards/`.
 
 ## Chủ thể
 
@@ -9,7 +9,7 @@
 
 ## Tài khoản và token
 
-- Nhóm token (ADR-0003), nhóm bí mật `tsu-kv` (ADR-0007). Không gộp với org khác.
+- Nhóm token (ADR-0003), nhóm bí mật `tsu-kv` (ADR-0007). Không gộp với chủ thể khác.
 
 ## Chính sách riêng
 
@@ -17,4 +17,4 @@
 
 ## Danh sách dự án
 
-- Sinh bằng `tsu registry --org <org>`; không chép tay danh sách vào đây.
+- Xem bằng `projects-inventory.sh`; không chép tay danh sách vào đây.

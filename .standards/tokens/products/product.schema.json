@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/tsumind-org/tsumind-standards/main/tokens/products/product.schema.json",
   "title": "TsuMIND - lớp bản sắc sản phẩm",
-  "description": "Một tệp tokens/products/<id>.json cho mỗi sản phẩm có giao diện. Danh sách enum là danh mục DUY NHẤT được dùng (docs/DESIGN_SYSTEM.md mục 1.2); thêm giá trị mới = sửa file này + tài liệu trong cùng PR.",
+  "description": "layout, shape, motif, fontDisplay, fontMono là tuỳ chọn: không khai thì dùng giao diện website chung ở tokens/web-default.json (ADR-0051). Một tệp tokens/products/<id>.json cho mỗi sản phẩm có giao diện. Danh sách enum là danh mục DUY NHẤT được dùng (docs/DESIGN_SYSTEM.md mục 1.2); thêm giá trị mới = sửa file này + tài liệu trong cùng PR.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "repo", "seed", "hue", "chroma", "layout", "shape", "motif", "fontDisplay", "fontMono", "colors"],
+  "required": ["id", "name", "repo", "seed", "hue", "chroma", "colors"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Giá trị của <html data-product=\"...\">" },
@@ -32,7 +32,7 @@
     "shape": { "enum": ["sac", "chuan", "mem", "tron"], "description": "Bộ bo góc, DESIGN_SYSTEM.md mục 1.2.3" },
     "motif": {
       "enum": ["quang-sang", "luoi-quet", "mach-in", "the-xep", "quy-dao", "canh-sen", "duong-bieu-do", "cot-tang-truong", "khoi-phan-vung", "song-am", "vong-dong-tam", "cham-luoi", "song-cheo", "tia-quet"],
-      "description": "Hoạ tiết chữ ký ở hero website; cặp layout + motif không trùng sản phẩm khác, DESIGN_SYSTEM.md mục 1.2.4"
+      "description": "Hoạ tiết chữ ký ở hero website; được trùng sản phẩm khác, DESIGN_SYSTEM.md mục 1.2.4"
     },
     "fontDisplay": {
       "enum": ["Inter", "Be Vietnam Pro", "Space Grotesk", "Nunito", "Lexend", "Quicksand", "JetBrains Mono", "Montserrat", "Exo 2"],
@@ -43,7 +43,7 @@
       "description": "Font mã/lệnh cài/thông số/phiên bản (--font-mono), DESIGN_SYSTEM.md mục 4.1. Chivo Mono: số 0 trơn, nét grotesque - website chính và sản phẩm công cụ ghép với font tiêu đề hình học; JetBrains Mono: giá trị nền. Mọi font có subset vietnamese, giấy phép OFL"
     },
     "locked": { "type": "boolean", "description": "true: bảng màu do chủ dự án chốt tay, script sinh bỏ qua" },
-    "supersededBy": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "id sản phẩm kế nhiệm khi đổi thương hiệu. Cặp cũ/kế nhiệm được miễn kiểm cách sắc độ và trùng hoạ tiết; tệp cũ giữ tới khi repo dùng nó chuyển xong (TSUMIND_MIGRATION.md Phase TM6)" },
+    "supersededBy": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "id sản phẩm kế nhiệm khi đổi thương hiệu. Cặp cũ/kế nhiệm cùng tồn tại; tệp cũ giữ tới khi repo dùng nó chuyển xong (TSUMIND_MIGRATION.md Phase TM6)" },
     "lockedNote": { "type": "string" },
     "colors": {
       "type": "object",

@@ -1,17 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tsumind-org/tsumind-standards/templates/projects/project.schema.json",
-  "title": "Tệp định danh dự án .tsu/project.json (PROJECTS_LAYOUT.md mục 4, ADR-0010)",
+  "title": "Tệp định danh dự án .tsu/project.json (PROJECTS_LAYOUT.md mục 4, ADR-0049)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["v", "id", "org", "kind", "slug", "name", "lifecycle", "repo", "aliases"],
+  "required": ["v", "id", "kind", "name", "lifecycle", "repo", "aliases"],
   "properties": {
     "$schema": { "type": "string" },
-    "v": { "const": 1, "description": "Phiên bản khuôn tệp" },
+    "v": { "const": 2, "description": "Phiên bản khuôn tệp" },
     "id": { "type": "string", "pattern": "^PRJ-[0-9]{4}$", "description": "Bất biến, không tái dùng, không mang nghĩa" },
-    "org": { "enum": ["tsumind", "xanuicam", "personal", "external"] },
-    "kind": { "enum": ["app", "cli", "svc", "web", "lib", "game", "infra", "std", "org", "dist", "data", "lab", "arc"] },
-    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "minLength": 2, "maxLength": 36 },
+    "kind": { "description": "Loại dự án (PROJECTS_LAYOUT.md mục 3.2); không nằm trong tên thư mục", "enum": ["app", "cli", "svc", "web", "lib", "game", "infra", "std", "org", "dist", "data", "lab", "arc"] },
     "name": { "type": "string", "minLength": 1, "description": "Tên hiển thị chuẩn (NAMING_CONVENTION.md 3.4)" },
     "description": { "type": "string" },
     "lifecycle": { "enum": ["idea", "lab", "active", "maintenance", "frozen", "archived", "transferred"] },
@@ -21,7 +19,7 @@
       "additionalProperties": false,
       "required": ["remote", "default_branch"],
       "properties": {
-        "remote": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/repo trên GitHub, không URL, không token" },
+        "remote": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/repo trên GitHub = đường dẫn dưới ~/projects; không URL, không token" },
         "default_branch": { "type": "string" }
       }
     },
@@ -43,7 +41,7 @@
         "state_dir": { "type": "string", "pattern": "^~/\\.local/state/tsumind/" }
       }
     },
-    "depends_on": { "type": "array", "items": { "type": "string", "pattern": "^(tsumind|xanuicam|personal|external)/[a-z]+-[a-z0-9-]+$" } },
+    "depends_on": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" } },
     "transfer_ready": { "type": "boolean", "description": "true chỉ khi đạt PROJECTS_MIGRATION.md mục 7" },
     "tags": { "type": "array", "items": { "type": "string" } }
   },

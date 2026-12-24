@@ -1,4 +1,4 @@
-# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.1.0)
+# API_ACCESS.md - Cấp quyền API để agent tự động thao tác nền tảng (v1.1.1)
 
 > Phiếu KN-0044 (tsutmylink, chủ dự án giao 09/12/2026). Bổ sung, không thay thế:
 > [ADR-0003](adr/0003-pham-vi-token-theo-tai-khoan-nhom-quyen.md) (token theo tài khoản × nhóm quyền, `SECURITY_BASELINE.md` mục 12.6) và
@@ -26,7 +26,7 @@
 2. Dán giá trị **TRỰC TIẾP** vào Bitwarden Secrets Manager (không qua chat/terminal): tên `<BO>__<BIEN>`, ghi chú `quyền tóm tắt; han=YYYY-MM-DD`,
    project theo tầng - `tsumind-doc` (chỉ đọc) · `tsumind-ghi` (tầng 1/2) · `tsumind-dieu-phoi` (DNS, WAF, Access, ruleset, IAM). Chi tiết:
    `scripts/kv/README.md` mục 1.2.
-3. Ghi sổ hạn: `python3 ~/.claude/hooks/so-han.py them ...` (hook nhắc trước 14 ngày). Hạn: ghi production <= 30 ngày, còn lại <= 90 ngày.
+3. Ghi sổ hạn: `python3 ~/.claude/hooks/so-han.py them ...` (phiên điều phối nhắc từ 3 ngày trước hạn, `AGENT_PROTOCOL.md` mục 7.5). Hạn: ghi production <= 30 ngày, còn lại <= 90 ngày.
    Nền tảng không đặt được hạn (Telegram, khoá JSON Google không có Organization) ⇒ vẫn ghi sổ 90 ngày để xoay.
 4. Báo agent **tên bó**. Agent dùng `tsu-kv [--tai-khoan <tk>] chay <bo> -- <lệnh>`, chạy bước chỉ đọc (`--kiem`, kế hoạch) trước mọi lệnh ghi.
 
