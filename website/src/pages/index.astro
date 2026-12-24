@@ -103,7 +103,9 @@ const hoiDap = [
             ở thư mục chứa tệp và kiểm mã SHA-256:</p>
           <pre tabindex="0"><code>{`Get-FileHash tsuguard_${BAN.phienBan}_windows-x64-setup.exe`}</code></pre>
           <p>Kết quả phải là <code class="ma-bam">{BAN.sha256}</code> (không phân biệt chữ hoa, chữ thường).</p>
-          <p>Bản cập nhật tải trong ứng dụng được kiểm chữ ký số của Tsu Guard trước khi cài.</p>
+          <p>Hoặc cài bằng Scoop:</p>
+          <pre tabindex="0"><code>{'scoop bucket add tsumind https://tsumind.com/git/scoop-bucket\nscoop install tsumind/tsuguard'}</code></pre>
+          <p>Khi cập nhật từ bộ cài <code>.exe</code>, Tsu Guard kiểm chữ ký số của bản mới trước khi cài. Bản cài bằng Scoop do Scoop cập nhật.</p>
           <p><a href="/changelog/">Có gì trong bản này</a> · <a href="/download/sha256">Tệp mã SHA-256</a> · <a href="/download/source">Mã nguồn tương ứng (AGPL-3.0)</a></p></li>
       </ul>
       {/* Ảnh chụp thật cửa sổ khay với dữ liệu GIẢ, sinh tái lập bằng `npm run chup-khay` (scripts/chup-khay.mjs). CSS chọn bản theo data-theme. */}

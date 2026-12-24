@@ -910,7 +910,7 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
-- [~] (24/12/2026: `.exe` đã phát hành 26.12.2401; còn winget và Scoop) Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [~] (24/12/2026: `.exe` đã phát hành 26.12.2401, Scoop có `tsumind/tsuguard`; còn winget) Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
 - [x] (24/12/2026: chạy thật ở lượt phát hành 51511184655, có trong bộ cài 26.12.2401) CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
       (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [x] `wsl install|sync` kiểm `uname -m` từng bản WSL: khác `x86_64` (máy Windows 11 ARM, distro `aarch64`) ⇒ bỏ qua bản đó, báo rõ "chưa hỗ trợ
