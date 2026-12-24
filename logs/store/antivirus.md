@@ -2,4 +2,4 @@
 
 | Tệp | SHA-256 | Engine | Ngày phát hiện | Ngày nộp | Mã hồ sơ | Ngày gỡ |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tsuguard_26.12.2401_windows-x64-setup.exe` | `30fe82bb…38f05f860` | Trapmine `Suspicious.low.ml.score` | 24/12/2026 | chờ 👤 gửi thư (hạn 26/12/2026) | | |
+| `tsuguard_26.12.2401_windows-x64-setup.exe` | `30fe82bb…38f05f860` | Trapmine `Suspicious.low.ml.score` | 24/12/2026 | 24/12/2026 (chủ dự án gửi thư) | chưa có | |
