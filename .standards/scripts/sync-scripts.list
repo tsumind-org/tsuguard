@@ -10,6 +10,7 @@ check-action-pins.py
 check-gradle-wrapper.py
 ci-cho.sh
 gh-ra-quet.sh
+check-do-tre-phat-hanh.py
 check-kien-truc-phu.sh
 tsu-phieu.py
 check-phieu.sh
@@ -33,3 +34,8 @@ check-dau-vet-ai.py
 kiem-dieu-kien-cloud.py
 don-ban-build.sh
 trang-thai-sao-luu.sh
+nang-phien-ban.py
+kiem-deploy.py
+quet-osv.py
+luu-y.py
+thu-muc-tam.py

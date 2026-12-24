@@ -60,6 +60,16 @@ def la_chu_thich(dong: str) -> bool:
     return d.startswith(("//", "/*", "*/", "* ")) or d == "*" or (d.startswith("<!--") and d.endswith("--" + ">") and d.count("<!--") == 1)
 
 
+def la_ban_sao_quy_uoc(goc: Path, ten: str) -> bool:
+    """Bản sao cổng kiểm ở repo con nêu chữ bị cấm để định nghĩa quy tắc: chỉ bỏ qua đúng tệp này, khi trùng từng byte bản trong .standards/."""
+    if ten != "scripts/check-standards.sh":
+        return False
+    goc_qu = goc / ".standards" / ten
+    if any(d.is_symlink() for d in (goc / ".standards", goc_qu.parent, goc_qu)):
+        return False
+    return goc_qu.is_file() and goc_qu.read_bytes() == (goc / ten).read_bytes()
+
+
 def vi_pham(dong: str) -> bool:
     return bool(MAU.search(KHONG.sub(" ", unicodedata.normalize("NFC", dong))))
 
@@ -104,7 +114,7 @@ def main() -> int:
     for tho in filter(None, r.stdout.split(b"\0")):
         p = goc / os.fsdecode(tho)
         ten = tho.decode("utf-8", errors="replace")
-        if (ten.startswith(BO_GOC) and not ten.startswith(VAN_QUET)) or BO_MOI_CAP.search(ten) or BO_TEN.search(ten) or p.is_symlink() or not p.is_file():
+        if (ten.startswith(BO_GOC) and not ten.startswith(VAN_QUET)) or BO_MOI_CAP.search(ten) or BO_TEN.search(ten) or p.is_symlink() or not p.is_file() or la_ban_sao_quy_uoc(goc, ten):
             continue
         cua_tep = [c for m, c in mien if fnmatch.fnmatchcase(ten, m)]
         if FUNDING.search(ten):

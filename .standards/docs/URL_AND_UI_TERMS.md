@@ -7,7 +7,7 @@
 
 1. Chữ thường ASCII, `kebab-case`, tiếng Anh. Không dấu, không `_`, không đuôi `.html`.
 2. Trang đơn dùng số ít (`/download/`), danh sách dùng số nhiều (`/docs/`). Trang nội dung sâu tối đa 3 cấp.
-3. Trang kết thúc bằng `/`; dạng không có `/` chuyển 301. Một host chuẩn `https://<sp>.tsumind.com`, không `www`.
+3. Trang của website sản phẩm kết thúc bằng `/`; dạng không có `/` chuyển 301. Website chính `tsumind.com` giữ dạng không có `/` cuối. Một host chuẩn `https://<sp>.tsumind.com`, không `www`.
 4. Tham số truy vấn tiếng Anh, theo `DATA_TABLE.md` và `SEARCH_AND_FILTER.md`.
 5. **Đường dẫn đã công bố là hợp đồng**: đổi thì 301 vĩnh viễn kèm test, cập nhật sitemap, canonical, JSON-LD và liên kết nội bộ. `MUST NOT` tái dùng đường dẫn cũ cho nội dung khác.
 6. 301 đi thẳng tới đích cuối, không qua nhiều chặng, và giữ nguyên chuỗi truy vấn.

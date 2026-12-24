@@ -53,6 +53,8 @@ nhau theo ngày, nên bản dựng không tái lập được. Khi một bản c
 - Cổng `scripts/check-toolchain.py`, gọi ở mục 5p của `check-standards.sh`; test `scripts/test-check-toolchain.sh` chạy trong CI.
 - Mức chuẩn đầu tiên (18/12/2026): Flutter 3.50.3 (N-1 3.50.2), Rust 1.100.1 (N-1 1.99.1), Node 26.15.0 (N-1 26.14.0), JDK 21 (N-1 17).
   Hạn chót cho mọi repo: **17/01/2027** (từ ngày này cổng `TRƯỢT`).
+- Nâng lần 1 (24/12/2026, `v13.129.0`): Node 26.15.1, N-1 26.15.0, hạn chót 23/01/2027. Mức tối thiểu bảo mật 26.15.0, vì bản đó vá bốn lỗ hổng mức High
+  (CVE-2026-143941, 143942, 143943, 143948 ở `http2`, `tls`, `crypto`). Đã chạy thử ở `tsumind` trước.
 - Mẫu trong `templates/` của bộ quy ước `MUST` theo mức chuẩn ngay trong PR nâng mức: repo trung tâm quét bằng
   `check-toolchain.py --mau`, không hạn chờ (LO-0064).
 - Phiếu `HD` gửi mọi repo đang lệch; phiếu khuyến nghị gửi UBND.

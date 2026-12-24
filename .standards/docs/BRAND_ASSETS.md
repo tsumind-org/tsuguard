@@ -256,7 +256,7 @@ Sản phẩm desktop thay danh sách trên bằng danh sách icon của nền t�
 - Logo TsuMIND là một, `MUST NOT` vẽ biến thể "cho hợp với sản phẩm này". Nơi nó xuất hiện (chân trang, khối "nhà
   làm", thẻ trên tsumind.com/apps) giữ đúng logo và màu chữ ở mục 5, ở MỌI sản phẩm.
 - Sản phẩm `MAY` có logo riêng khi chủ dự án duyệt (mục 15) và `MUST` khai lớp bản sắc theo
-  `DESIGN_SYSTEM.md` mục 1.2 ở repo này: màu được trùng sản phẩm khác, chỉ bố cục website phải khác (ADR-0033). Bảng màu
+  `DESIGN_SYSTEM.md` mục 1.2 ở repo này: màu và giao diện website được trùng sản phẩm khác (ADR-0033, ADR-0051). Bảng màu
   riêng tự khai tại repo con, ngoài lớp bản sắc, vẫn là lỗi.
 - **Liên kết về tsumind.com (từ v4.1.0).** Mọi phần mềm/app/tool có liên kết tới `tsumind.com` (chân trang, Giới thiệu,
   Tài khoản) `MUST` đặt **dấu hiệu TsuMIND** (logo mục 2, ≥ 16px, kèm `alt="TsuMIND"`) ngay trước chữ liên kết,

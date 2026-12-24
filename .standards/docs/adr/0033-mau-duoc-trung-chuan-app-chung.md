@@ -1,6 +1,6 @@
 # ADR-0033: Màu được trùng giữa các sản phẩm, một chuẩn giao diện cho mọi app
 
-- **Trạng thái**: Chấp nhận (10/12/2026)
+- **Trạng thái**: Chấp nhận (10/12/2026); mục 2 điểm 2 **bị thay** bởi [ADR-0051](0051-giao-dien-website-dung-chung.md) (24/12/2026)
 - **Người quyết định**: chủ dự án (trả lời trực tiếp 10/12/2026, chọn qua hai tệp mẫu)
 - **Thay**: luật cách màu giữa hai sản phẩm của [ADR-0016](0016-vong-tram-cho-lop-ban-sac.md) (mục 2 điểm 1-3, mục 5 phần hết chỗ). Giữ
   sàn độ bão hoà 0.04 và khoảng cách với `danger`.

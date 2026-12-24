@@ -1,4 +1,4 @@
-# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.10.0)
+# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.12.0)
 
 > Bài học từ sự cố 27-28/11/2026 (phiếu `logs/handover/20261128-WR1_*`): `ext4.vhdx` của WSL bị hỏng sau một script thu nhỏ
 > VHDX chạy dở trên ổ `C:` còn 7% trống; 346 tệp giữ nguyên kích thước nhưng toàn byte 0, kể cả object git cũ hàng tháng.
@@ -7,7 +7,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.9.1 (23/12/2026, bộ quy ước v13.118.0, LO-0064: mục 6.6 rào chắn mới của `don-ban-build.sh`). 1.9.0 (22/12/2026, bộ quy ước v13.115.0, ADR-0042: mục 7 điểm 9-11 sức khoẻ ổ, ngân sách ghi, ảnh hệ thống) |
+| **Phiên bản** | 1.12.0 (24/12/2026, bộ quy ước v13.137.0, KN-0073 từ ubnd: mục 6.4 thêm dọn scratchpad và dịch vụ thử, mục 6.5 đo thay vì đoán, công cụ `thu-muc-tam.py`). 1.9.1 (23/12/2026, bộ quy ước v13.118.0, LO-0064: mục 6.6 rào chắn mới của `don-ban-build.sh`). 1.9.0 (22/12/2026, bộ quy ước v13.115.0, ADR-0042: mục 7 điểm 9-11 sức khoẻ ổ, ngân sách ghi, ảnh hệ thống) |
 | **Áp dụng** | Mã mới và bản phát hành kế tiếp của sản phẩm có thao tác ghi lên ổ đĩa/phân vùng/VHDX; mọi phiên agent; mục 5, 6 cho mọi lập trình viên, agent và máy WSL |
 | **Liên quan** | `SECURITY_BASELINE.md` mục 12.2 (bí mật lúc lưu trữ), `AGENT_PROTOCOL.md` mục 6, `TESTING_QUALITY.md` |
 
@@ -207,15 +207,19 @@ Giữ bản build đang dùng cho nhánh hiện tại: xoá đi chỉ tốn th�
 
 1. Chạy `git worktree list`, `git status --short` và `./scripts/don-ban-build.sh --kiem` (và `--do-o` để đo ổ); dọn phần của mình theo 6.1. Đây là
    điều kiện đóng Phase (`AGENT_PROTOCOL.md` mục 4.2 điểm 2b): STATE phải có dòng `Dọn build: ~<X> GB`.
+   Phiên cũng `MUST` xoá phần lớn trong scratchpad **của mình** (venv, bản sao repo để rà, `node_modules`, bản build, cụm cơ sở dữ liệu thử) và tắt dịch vụ thử
+   đã mở; cộng dung lượng vào dòng STATE đó. `--kiem` in luôn cấu hình và dung lượng thư mục tạm. Thư mục của phiên khác: xem nội dung và hỏi trước khi xoá.
 2. Ổ nào còn trống dưới 15% ⇒ báo chủ dự án kèm số đo và các thư mục nặng nhất, không bắt đầu build lớn mới.
 3. Dọn trong WSL giúp VHDX không phình thêm nhưng **không trả dung lượng về ổ C**. Thu nhỏ VHDX là việc 👤 theo D1-D2.
 
 ### 6.5. Thư mục tạm của phiên (MUST, từ v1.6.0)
 
-1. `/tmp` của Ubuntu 26.04 là ổ RAM (nửa RAM của WSL, 4,4 GB trên máy này). Đầy thì mọi phiên mất output và lệnh hỏng (18/12/2026). Máy đặt
+1. `/tmp` có thể là ổ RAM (mặc định của Ubuntu 26.04, nửa RAM của WSL) hoặc nằm trên ổ đĩa, tuỳ máy: đo bằng `findmnt -T /tmp`. Ổ RAM đầy thì mọi phiên mất output và lệnh hỏng (18/12/2026). Máy đặt
    `CLAUDE_CODE_TMPDIR=~/.cache/claude-tmp` và `TMPDIR=~/.cache/tmp-phien` trong `~/.bashrc`; thư mục `0700`, tự xoá tệp không dùng quá 10 ngày
    bằng `~/.config/user-tmpfiles.d/tam-phien.conf` và `systemd-tmpfiles-clean.timer` của người dùng. Chỉ có tác dụng với terminal/phiên mở SAU khi
    đặt; dịch vụ systemd và cron không đọc `~/.bashrc` nên tự đặt `TMPDIR` nếu ghi nhiều.
+   Máy mới: chạy một lần `python3 -I scripts/thu-muc-tam.py --cai` (chạy lại không nhân đôi). `--kiem` báo thứ còn thiếu, `--liet-ke` in dung lượng từng
+   phiên; công cụ không xoá gì.
 2. `MUST NOT` viết cứng `/tmp` cho venv, `target`, bản phát hành hay tệp trên 100 MB; dùng `$TMPDIR` và xoá ngay khi xong.
 3. `%TEMP%\<GUID>\swap.vhdx` trên Windows là tệp swap của WSL, có thể đang dùng. Tệp mồ côi (ngày ghi trước lần WSL khởi động gần nhất) là
    việc 👤.
@@ -244,13 +248,13 @@ Phiên điều phối điền sau khi chủ dự án báo xong và agent đã đ
 2. Ổ ảo WSL và mọi phân vùng cùng một ổ vật lý mất cùng nhau: bản sao ở phân vùng khác chỉ chống hỏng đĩa ảo, xoá nhầm, ghi đè.
 3. Trước thao tác đĩa/VHDX vẫn phải có bản xuất đã kiểm chứng ở máy khác (D2.3 ở mục 1, ADR-0025); mirror GitHub không thay được.
 4. **Một chiều, bất biến** (ADR-0040): chỉ dùng sao lưu có lịch sử (restic, kho append-only trên LM). `MUST NOT` đồng bộ hai chiều mã nguồn, bí mật hay dữ liệu sang LM.
-5. **Ba tầng**: nóng (mỗi 2 giờ khi LM thấy: `~/agent-kb`, `~/.config/tsumind`, `~/.local/share/tsumind`, `logs/handover` + `logs/STATE.md` các repo), ấm (mỗi ngày, thư mục chủ trừ
-   bản build), lạnh (`wsl --export` khi nén VHDX hoặc mỗi quý, giữ 2 bản).
+5. **Hai tầng** (ADR-0040 mục 2.6): ấm (một lần mỗi ngày lúc 21:00, thử lại tới 21:45; thư mục chủ và tài liệu Windows, trừ bản build), lạnh (`wsl --export` khi nén VHDX
+   hoặc mỗi quý, giữ 2 bản).
 6. **Độ bền**: trước mỗi lượt `restic unlock` (không `--remove-all`); `check` xoay vòng mỗi ngày, đọc toàn bộ mỗi tháng; diễn tập khôi phục mỗi quý; phiên LM đặt hạn mức kho
    (`--max-size`) và chính sách giữ tại chỗ.
-7. **Nhắc khi LM vắng**: `scripts/trang-thai-sao-luu.sh` (quá 26 giờ CẦN XEM, quá 72 giờ KHẨN); agent báo chủ dự án đầu phiên theo `AGENT_PROTOCOL.md` mục 7.4.
+7. **Nhắc khi LM vắng**: `scripts/trang-thai-sao-luu.sh` (quá 26 giờ CẦN XEM, quá 72 giờ KHẨN); chỉ phiên điều phối nhắc, một lần mỗi ngày từ 21 giờ, theo `AGENT_PROTOCOL.md` mục 7.4.
 8. Bảo mật: kho mã hoá, khoá trong `tsu-kv`; công cụ trạng thái không đọc, không in bí mật; đường tới LM chỉ cáp LAN riêng hoặc Tailscale (khoá host ghim).
-9. **Sức khoẻ ổ** (ADR-0042 mục 2.1, `SECURITY_BASELINE.md` 12.13): SMART hằng ngày vào tệp trạng thái (máy chính: dòng `SMART` của `SAOLUU_PC.md`); ngưỡng 70% / 90% / lỗi tăng.
+9. **Sức khoẻ ổ** (ADR-0042 mục 2.1, `SECURITY_BASELINE.md` 12.13): SMART hằng ngày vào tệp trạng thái (máy chính: dòng `SMART` của `SAOLUU_DELL.md`); ngưỡng 70% / 90% / lỗi tăng.
 10. **Ngân sách ghi** (ADR-0042 mục 2.3): mỗi tháng tính (TBW hãng công bố - đã ghi) / tốc độ ghi đo được; dưới 6 tháng ⇒ phiếu cho chủ dự án. Bản build, `node_modules`,
     cache toolchain nằm trong `loai-tru.txt` và dọn theo mục 6. Máy có swap: build qua `nang` (trần RAM, không swap - LM-079).
 11. **Khôi phục nguyên máy** (ADR-0042 mục 2.5): máy một khe ổ dùng ổ USB ngoài cho ảnh hệ thống hằng tuần; diễn tập hằng tháng khôi phục thử một thư mục ngoài git.
@@ -259,6 +263,7 @@ Phiên điều phối điền sau khi chủ dự án báo xong và agent đã đ
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.11.0 | 23/12/2026 | Mục 7 điểm 5, 7: một lượt mỗi ngày khung 21 giờ, bỏ tầng nóng, chỉ phiên điều phối nhắc (ADR-0040 mục 2.6) |
 | 1.9.1 | 23/12/2026 | Mục 6.6: `don-ban-build.sh` không chạm repo lồng nhau, giữ thư mục có bí mật (LO-0064) |
 | 1.9.0 | 22/12/2026 | Mục 7 điểm 9-11: SMART hằng ngày, ngân sách ghi TBW, ảnh hệ thống hằng tuần (ADR-0042, LM-078) |
 | 1.8.0 | 18/12/2026 | Mục 7 điểm 4-8: sao lưu một chiều bất biến, ba tầng nóng/ấm/lạnh, tự gỡ khoá cũ, kiểm xoay vòng, diễn tập khôi phục, nhắc khi LM vắng (ADR-0040, HD-0238) |

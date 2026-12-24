@@ -1,0 +1,8 @@
+{
+  "$comment": "Giao diện website dùng chung của hệ (ADR-0051, DESIGN_SYSTEM.md mục 1.2). Sản phẩm không khai trường nào trong tokens/products/<id>.json thì lấy giá trị ở đây; khai trường nào thì chỉ khác trường đó.",
+  "layout": "trinh-dien",
+  "shape": "mem",
+  "motif": "quang-sang",
+  "fontDisplay": "Be Vietnam Pro",
+  "fontMono": "JetBrains Mono"
+}

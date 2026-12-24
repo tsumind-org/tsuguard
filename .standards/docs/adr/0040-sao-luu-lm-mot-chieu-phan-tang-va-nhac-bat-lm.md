@@ -1,6 +1,6 @@
 # ADR-0040: Sao lưu máy agent sang laptop LM - một chiều bất biến, phân tầng, luôn nhắc khi LM vắng
 
-- **Trạng thái**: CHẤP THUẬN (chủ dự án ủy quyền tự chọn phương án, 18/12/2026)
+- **Trạng thái**: CHẤP THUẬN (chủ dự án ủy quyền tự chọn phương án, 18/12/2026); **sửa 23/12/2026**: mục 2.6 thay tầng nóng ở mục 2.2 và cách nhắc ở mục 2.4
 - **Nguồn**: phiếu HD-0238; số đo 07-18/12/2026
 - **Liên quan**: ADR-0034 mục 3.5 (3-2-1), ADR-0025 (khung bảo trì), `docs/DISK_AND_WSL_SAFETY.md` mục 7
 
@@ -28,8 +28,13 @@
 5. **Bảo mật không đổi.** Kho mã hoá bằng khoá nằm trong kho bí mật (`tsu-kv`); script trạng thái không in và không đọc bí mật; đường tới LM chỉ cáp LAN riêng hoặc Tailscale với khoá host
    ghim; phiếu và thông báo không chứa giá trị bí mật; không thêm nơi lưu bản rõ; khoá SSH và mật khẩu kho vẫn do chủ dự án quản (`tsu-kv dat-khoa`).
 
+6. **Một lượt mỗi ngày, khung 21 giờ** (chủ dự án chốt 23/12/2026). Bỏ tầng nóng 2 giờ. Tầng ấm chạy 21:00, trượt thì thử lại 21:15, 21:30, 21:45; không chạy bù ngoài khung.
+   Phạm vi thêm thư mục tải về của Windows, loại thêm `bin/Debug`, `bin/Release`, `.turbo` (LM-100): lượng quét giảm từ 9,8 GiB xuống 2,9 GiB. Nhắc tối đa một lần mỗi ngày:
+   máy hiện thông báo khi hết khung vẫn trượt, và chỉ phiên điều phối `tsumind-standards` nói với chủ dự án.
+   Đánh đổi: phần không nằm trong git có thể mất tối đa 24 giờ, 48 giờ nếu một khung bị bỏ (máy tắt hoặc LM vắng). Mã nguồn vẫn theo nhịp đẩy 30 phút (ADR-0042 mục 2.2).
+
 ## 3. Hệ quả
 
-- Mất dữ liệu tối đa giảm từ 24 giờ xuống 2 giờ cho nhóm nhỏ quan trọng; chi phí thêm vài giây mỗi lượt nhờ gia tăng.
+- Mất dữ liệu tối đa 24 giờ với phần chỉ có trên máy (tầng nóng 2 giờ đã bỏ 23/12/2026); mã nguồn dựa vào đẩy nhánh 30 phút.
 - Cần phiên LM đặt hạn mức và chính sách giữ (phiếu PC gửi LM). Cần chủ dự án gắn hook nhắc (một dòng).
 - Không đổi công cụ: giữ restic, chỉ thêm tầng, tự gỡ khoá và hiển thị trạng thái.

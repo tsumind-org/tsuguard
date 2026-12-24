@@ -59,7 +59,7 @@ package name không khớp chứng chỉ, URL chính sách quyền riêng tư kh
 | Mô tả ngắn vi / en | ≤ 80 ký tự, không từ ngữ quảng cáo ("số 1", "tốt nhất") | |
 | Android `applicationId` | `com.tsumind.<ma>` - chữ thường, không gạch nối; **không bao giờ đổi** sau lần nộp đầu (mã đã nộp `com.tsudev.<ma>` giữ nguyên) | `com.tsumind.qulythuchi` |
 | iOS / macOS bundle ID | trùng `applicationId` | |
-| MSIX Identity Name / Publisher display | `tsumind.<Ma>` (mã đã nộp giữ nguyên) / tên Publisher đã đăng ký ở Partner Center (cấp Publisher CN - chép đúng; đổi tên hiển thị theo Phase TM9) | |
+| MSIX Identity Name / Publisher / PublisherDisplayName | `TsuMIND.<Tên app>` do Partner Center cấp khi giữ tên, chép đúng, không tự đặt (mã đã nộp giữ nguyên) / `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691` / `TsuMIND`. Dùng chung mọi app (KN-0074); tên giữ chỗ chỉ được 3 tháng nên giữ khi sắp nộp | |
 | winget `PackageIdentifier` | `tsumind.<TenChuan>`; mã đã công bố (ví dụ `tsudev.SWICO`) chuyển theo `PACKAGING.md` mục 2.3 | |
 | Scoop / Homebrew / APT tên gói | `tsu<ma>` hoặc tên đã công bố trong `PACKAGING.md` | |
 | Trang chủ / chính sách quyền riêng tư / điều khoản | `https://<x>.tsumind.com`, `https://tsumind.com/privacy/<ma>`, `https://tsumind.com/terms` | Nộp cửa hàng dùng địa chỉ trên `tsumind.com`; trang `/privacy/` của website sản phẩm (`URL_AND_UI_TERMS.md`) không thay địa chỉ này |

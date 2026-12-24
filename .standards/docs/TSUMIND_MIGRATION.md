@@ -505,7 +505,7 @@ Quy ước môi trường: `-staging`, `-dev` là hậu tố cùng cấp, **khô
 ### Giai đoạn A6 - Email chuyên nghiệp (Phase P1, hoàn tất ở P9)
 
 - **P1-T29 [AGENT]** *Email → Email Routing*: bật cho `tsumind.com`, cho phép Cloudflare thêm MX/TXT.
-- **P1-T30 [OWNER + AGENT]** Tạo địa chỉ chuyển tiếp: `contact@`, `hello@`, `support@`, `security@`, `admin@`, `abuse@`, `postmaster@`; đích là hộp thư chủ sở hữu (đích phải được xác minh). Cân nhắc Catch-all (có thể tăng thư rác; quyết định ADR).
+- **P1-T30 [OWNER + AGENT]** Tạo địa chỉ chuyển tiếp: `contact@`, `security@`, `privacy@`, `admin@`, `abuse@`, `postmaster@`; đích là hộp thư chủ sở hữu (đích phải được xác minh). Cân nhắc Catch-all (có thể tăng thư rác; quyết định ADR).
 - **P1-T31 [AGENT]** **SPF/DKIM/DMARC:**
   - SPF: `v=spf1 include:_spf.mx.cloudflare.net ~all` (bổ sung `include:` của dịch vụ gửi thư khi dùng).
   - DKIM: thêm khi chọn dịch vụ gửi đi (mỗi dịch vụ cung cấp bản ghi riêng).

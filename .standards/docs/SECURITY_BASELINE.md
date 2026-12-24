@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.36.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.38.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -173,9 +173,14 @@ git config core.hooksPath .githooks
 | --- | --- | --- |
 | Quét secret trên toàn diễn biến PR | gitleaks | Có |
 | Phân tích tĩnh tìm lỗ hổng | CodeQL (Public) hoặc Semgrep OSS | Có với mức Cao trở lên |
-| Lỗ hổng phụ thuộc | `npm audit` / `pip-audit` / `dotnet list package --vulnerable` / OSV-Scanner | Có với mức Cao trở lên |
+| Lỗ hổng phụ thuộc | `npm audit` / `pip-audit` / `dotnet list package --vulnerable` / `quet-osv.py` | Có với mức Cao trở lên |
 | Cổng kiểm quy ước | `scripts/check-standards.sh` | Có |
 | Lint + test | Theo ngôn ngữ | Có |
+
+`python3 -I .standards/scripts/quet-osv.py` (từ v3.38.0, KN-0067) đọc `package-lock.json`, `Cargo.lock`, `pubspec.lock`, `packages.lock.json`, `requirements*.txt` của repo, gồm gói gián tiếp, rồi đối chiếu OSV; không cần cài gì.
+Repo nhiều ngôn ngữ `SHOULD` chạy trên CI ở mỗi PR và hằng tuần: đầu tiên chỉ cảnh báo, sạch rồi thì thêm `--chan`. Mã 3 là chưa hỏi được OSV, `MUST NOT` coi là sạch.
+Dòng `LƯU Ý` nêu gói, tệp không quét được (nguồn ngoài kho công khai, không ghim, thiếu tệp khoá): `MUST` đọc, đó là phần chưa kiểm.
+Miễn trừ ở `.osv-mien-tru.tsv` theo mã và tên gói, có lý do, hạn không quá 180 ngày; gói độc hại không miễn được.
 
 ### 4.4. Lớp 4 - giám sát liên tục
 
@@ -310,7 +315,7 @@ Phần lớn mã chạy trong sản phẩm là mã của người khác. Đối 
   - Bản vá mang thuộc tính bảo mật (mã hoá kho) thì ứng dụng `MUST` kiểm lúc chạy và từ chối mở khi không đạt (ví dụ `PRAGMA cipher` khác thuật toán đã chọn).
   - `MUST NOT` gộp PR Dependabot nâng crate đang vá hay crate kéo theo nó: thay bằng PR riêng chép lại bản vá. Nâng thư viện C đi kèm (`sqlite3mc-src`) thì so
     danh sách `#ifndef HAVE_CIPHER_*` để tắt thuật toán mới bật mặc định, và giữ bindings cùng bản SQLite thật.
-- `SHOULD` sinh SBOM (`syft`, hoặc `npm sbom`) cho mỗi bản phát hành.
+- `SHOULD` sinh SBOM (`quet-osv.py --khong-mang --sbom <tệp>`, hoặc `syft`) cho mỗi bản phát hành.
 - **Repo fork/hard fork theo dõi bảo mật của dự án gốc** (`MUST`, từ v3.30.0, phiếu KN-0064, 16/12/2026): mọi repo còn giữ mã của
   dự án khác (có `.standards-upstream`, ADR "fork", hoặc NOTICE ghi bản phái sinh) - kể cả repo đã thôi gộp mã gốc và tự vá - `MUST` có
   workflow theo lịch (>= 1 lần/tuần + `workflow_dispatch`) đọc advisory đã công bố (`/repos/<gốc>/security-advisories?state=published`)
@@ -645,7 +650,7 @@ không theo `KEY=VALUE`, cảnh báo tệp mang tên bí mật đang bị git th
 ### 12.3. Phát hiện - báo - xoay bí mật (MUST)
 
 1. Agent phát hiện bí mật **có nguy cơ lộ hoặc bị lạm dụng** - lộ trong output/chat/log/git/tin nhắn, quyền tệp mở, bản rõ
-   trên ổ Windows/đám mây, token phạm vi quá rộng hoặc không hạn, khoá dùng chung nhiều dịch vụ - `MUST` báo **ngay** chủ
+   trên ổ Windows/đám mây, token phạm vi quá rộng, khoá dùng chung nhiều dịch vụ - `MUST` báo **ngay** chủ
    dự án: tên bí mật (không giá trị), nơi lưu, nơi lộ, thời điểm, mức độ, đề xuất xoay.
 2. Cùng lúc `MUST` tạo phiếu `logs/handover/YYYYMMDD_XK-<NNNN>_xoay-<nen-tang>.md` (mã cấp bằng `tsu-phieu moi XK xoay-<nen-tang>`, ADR-0017; khuôn cũ `YYYYMMDD-XK<n>` vẫn được hook nhắc) theo mẫu
    [`templates/XOAY_KHOA.md`](templates/XOAY_KHOA.md) ở repo sở hữu bí mật. Phiếu `XK` còn `MỞ` thì hook `SessionStart`
@@ -705,7 +710,7 @@ check bắt buộc hay nhờ phiên khác duyệt/gộp hộ - kích lại bằn
 
 | Tầng | Dùng cho | Nơi giữ, đặt tên | Bắt buộc |
 | --- | --- | --- | --- |
-| 0 - CI (đích chuẩn) | Deploy production khi merge `main` | Environment secret `production` của TỪNG repo; `MUST NOT` org secret dùng chung cho token ghi | `environment: production` chỉ nhánh `main`; repo có dữ liệu cá nhân production thêm required reviewer (từ v3.16.0, ADR-0022: agent duyệt hộ CHỈ qua công cụ rào chắn `duyet-moi-truong.py`, Environment khoá ký bắt rà độc lập opus; chủ dự án tự giữ quyền duyệt bằng `prevent_self_review`); action ghim SHA; OIDC/ngắn hạn khi nền tảng hỗ trợ; token CI tách khỏi token máy agent |
+| 0 - CI (đích chuẩn) | Deploy production khi merge `main` | Environment secret `production` của TỪNG repo; `MUST NOT` org secret dùng chung cho token ghi | `environment: production` chỉ nhánh `main`; repo có dữ liệu cá nhân production thêm required reviewer (từ v3.16.0, ADR-0022: chỉ `nguyentrangtinhsu` duyệt, bằng tay, như mọi Environment khoá ký, ADR-0022 mục 2.2.1); action ghim SHA; OIDC/ngắn hạn khi nền tảng hỗ trợ; token CI tách khỏi token máy agent |
 | 1 - Máy agent | Việc thường ngày trên máy, deploy xem trước/khẩn cấp | `~/.config/tsumind/<nen-tang>-<tai-khoan>-<nhom-quyen>.env` (vd. `cloudflare-tsumind-pages.env`) | Token sở hữu bởi account khi nền tảng có (Cloudflare Account API token); ghi production <= 30 ngày, còn lại <= 90 ngày; lọc IP khi được; nhóm ghi/xoá hạ tầng nhạy (DNS, WAF, Access, ruleset) chỉ phiên điều phối dùng - trừ zone khách do agent repo khách vận hành (ADR-0003 mục 4.3, v3.18.0) |
 | 2 - Theo dự án | Chỉ khi: nền tảng cô lập được theo tài nguyên (R2 bucket, zone, repo GitHub, domain Resend, khoá dự án Supabase/Neon); HOẶC dự án ở tài khoản khác/khách (`ubnd*`...); HOẶC dữ liệu cá nhân production chưa lên tầng 0 | `~/.config/tsumind/<repo>-<nền tảng>.env`, ghi lý do trong `AGENTS.md` của repo | Không gộp token khách vào token TsuMIND; ghim tài khoản, `--kiem`, hạn ngắn như tầng 1 |
 | 3 - Chỉ đọc | `--kiem`, giám sát, kiểm kê | `~/.config/tsumind/<nen-tang>-<tai-khoan>-doc.env` | Chỉ quyền đọc; hạn <= 90 ngày |
@@ -725,8 +730,8 @@ check bắt buộc hay nhờ phiên khác duyệt/gộp hộ - kích lại bằn
    hồi token cũ - không gián đoạn dịch vụ.
 4. Sổ hạn (HT1): mỗi token có hạn `MUST` có một dòng trong sổ hạn của máy `~/.local/share/tsumind/so-han.tsv` (CHỈ siêu dữ liệu:
    tệp, biến, nền tảng, dự án, quyền, ngày tạo, ngày hết hạn; `MUST NOT` giá trị, vài ký tự đầu/cuối hay id token), ghi bằng
-   `python3 ~/.claude/hooks/so-han.py them ...`. Ngày nhắc = hết hạn - 14 ngày; hook đầu phiên nhắc khi tới ngày nhắc, khi đã hết
-   hạn, hoặc khi token không có hạn. Tạo lại/Roll token ⇒ sửa sổ cùng lúc và sinh lại lịch (`so-han.py ics`). Hạn đo bằng API chỉ
+   `python3 ~/.claude/hooks/so-han.py them ...`. Nhắc từ 3 ngày trước hạn, mỗi ngày một lần, chỉ ở phiên điều phối
+   (`AGENT_PROTOCOL.md` mục 7.5, HD-0257); token không có hạn thì không nhắc. Tạo lại/Roll token ⇒ sửa sổ cùng lúc và sinh lại lịch (`so-han.py ics`). Hạn đo bằng API chỉ
    đọc (vd. Cloudflare `tokens/verify` → `expires_on`); nền tảng không trả hạn ⇒ ghi `khong-ro`, chủ dự án điền theo bảng điều khiển.
 5. Token tầng 1 Cloudflare chỉ `Pages · Edit` (phiếu HD8, 03/12/2026): wrangler 4.169 `pages project create` mặc định ủy quyền sang
    Workers (gọi `/workers/scripts/...`) ⇒ bị từ chối `No access to the specified resource`. Dùng `--force` MỘT lần cho lệnh tạo dự án;
@@ -787,6 +792,8 @@ mạng ngoài danh sách ⇒ dừng, báo chủ dự án (thay đổi làm yếu
    (sửa email tác giả commit cho `kiem-tai-khoan-may.sh --pr`); bị chặn ⇒ đưa chủ dự án dòng `!`, không đổi cách viết.
    **Approve qua rào chắn** (v3.12.0, ADR-0015): `allow` duy nhất cho Approve là chạy công cụ `duyet-pr.py` đã cài ở thư mục hook máy
    (agent không ghi được); `deny` mọi lệnh dùng token người duyệt và mọi `gh pr review * --approve` - không còn Approve trần.
+   Máy còn quy tắc `ask` cho lệnh gộp của công cụ duyệt PR thì `ask` thắng `allow` và vẫn bắt bấm Yes: công cụ áp mẫu tự gỡ quy tắc đó
+   (HD-0255, chủ dự án 24/12/2026: duyệt và gộp không hỏi). Quy tắc `ask` khác, kể cả cho công cụ duyệt Environment, giữ nguyên: chủ dự án tự quyết.
    Quy tắc `allow` rộng kiểu `gh pr merge:*` hay `gh pr review:*` `MUST` thu hẹp về mẫu. Mỗi quy tắc `allow` tắt lớp kiểm của bộ phân loại
    cho đúng lệnh đó trên MỌI phiên của máy - chỉ thêm lệnh đã có rào chắn tất định (hook) phía sau.
    **Ba mức cho lệnh hạ tầng** (v3.10.0, chủ dự án ủy quyền chọn 03/12/2026): `allow` cho việc đọc/liệt kê/tải lên/thay đổi CỤC BỘ
@@ -880,7 +887,7 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
    khoá khôi phục BitLocker, mã khôi phục 2FA, khoá ký `MUST NOT` chỉ có trên máy đó; chủ dự án xác nhận từng dòng nằm ngoài máy.
 3. **Sổ kiểm kê dữ liệu toàn máy**: mọi nơi có dữ liệu (repo, VHDX, cơ sở dữ liệu cục bộ, `.env`, khoá ký, cấu hình công cụ) có một dòng ghi mức phân loại
    (mục 2), tầng sao lưu và cách khôi phục; dòng không thuộc tầng nào là lỗi chặn. Sổ chỉ ghi đường dẫn và siêu dữ liệu.
-4. **Khôi phục nguyên máy**: RPO 30 phút với mã nguồn, 2 giờ với tầng nóng ADR-0040; RTO <= 4 giờ theo sổ tay dựng lại máy (ADR-0042 mục 2.8).
+4. **Khôi phục nguyên máy**: RPO 30 phút với mã nguồn (đẩy nhánh), 24 giờ với phần chỉ có trên máy (ADR-0040); RTO <= 4 giờ theo sổ tay dựng lại máy (ADR-0042 mục 2.8).
 5. **Thải bỏ ổ**: ổ hỏng hoặc ngừng dùng phá vật lý hoặc xoá an toàn trước khi rời tay; `MUST NOT` bán hay gửi bảo hành khi chưa xoá.
 
 ---

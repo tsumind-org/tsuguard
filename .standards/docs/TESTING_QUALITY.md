@@ -1,4 +1,6 @@
-# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.9.0)
+# CHUẨN KIỂM THỬ VÀ CHẤT LƯỢNG MÃ (v2.10.0)
+
+> **v2.10.0** (24/12/2026, bộ quy ước v13.136.0, phiếu KN-0067, Phase UB4): mục 6.2 kiểm deploy website theo nội dung, không theo mã 200.
 
 > **v2.8.0** (17/12/2026, bộ quy ước v13.103.0, phiếu KN-0065 từ tsutmylink): mục 5 mã chạy trên Cloudflare Workers phải có lượt kiểm trên
 > workerd hoặc staging; điều kiện dùng `redirect: 'error'`.
@@ -165,6 +167,18 @@ KHÔNG sửa mã.
   `gradle/verification-metadata.xml` để ghim checksum phụ thuộc.
 - Repo gần hạn mức cache 10 GB: dọn cache `refs/pull/<n>/merge` của PR đã đóng (`gh cache list` rồi `gh cache delete <id>`, hoặc API
   `DELETE /repos/<o>/<r>/actions/caches/<id>`) để cache của nhánh mặc định không bị đẩy ra.
+
+### 6.2. Kiểm sau deploy theo nội dung (v2.10.0, KN-0067)
+
+Mã 200 hay trang theo dõi "còn sống" chỉ chứng minh có MỘT bản đang chạy, có thể vẫn là bản cũ.
+
+- Workflow deploy website tĩnh `SHOULD` chạy `python3 -I .standards/scripts/kiem-deploy.py --dist <thư mục vừa deploy> --url https://<tên miền> --bat-buoc-dau` ngay sau bước deploy: so mọi tệp với bản vừa dựng,
+  thử lại trong 90 giây chờ mạng phân phối, tệp nào khác thì đỏ.
+- Trước bước deploy, ghi `{"commit":"<SHA>"}` vào `version.json` của thư mục dựng. Đổi header bảo mật (`_headers`), `_redirects` hay mã Worker không làm đổi tệp nào tải về được, chỉ dấu này cho biết bản cũ còn chạy.
+- Website dựng HTML lúc có yêu cầu (máy chủ, nonce CSP theo lượt) không so từng byte được: chỉ so `version.json`.
+- Script báo LƯU Ý khi Cloudflare che địa chỉ email (Email Address Obfuscation). Người tắt JavaScript sẽ không đọc được email liên hệ, nên zone phải tắt tính năng này.
+
+---
 
 ## 7. Chất lượng mã
 

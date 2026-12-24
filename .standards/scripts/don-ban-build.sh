@@ -161,6 +161,12 @@ main() {
     echo "   (ổ C chỉ lấy lại khi chủ dự án nén VHDX - mục 6.6)"
   else
     echo "Chạy lại với: $0 --ap-dung --yes   (chỉ xoá đúng các dòng trên, chỉ khi git coi là tệp sinh ra)"
+    local tam; tam="$(dirname "$(readlink -f "$0")")/thu-muc-tam.py"
+    if [ -f "$tam" ] && command -v python3 >/dev/null; then
+      echo "== Thư mục tạm của phiên (mục 6.5, chỉ liệt kê)"
+      python3 -I "$tam" --kiem || true
+      python3 -I "$tam" --liet-ke || true
+    fi
   fi
 }
 

@@ -58,8 +58,7 @@ production rời máy agent - nơi bề mặt tấn công lớn nhất.
 
 - Deploy production chạy trong GitHub Actions khi merge `main`, `environment: production` (protection rules, chỉ nhánh `main`).
 - Secret ở **Environment secret `production` của TỪNG repo**. Repo có dữ liệu cá nhân production thêm **required reviewer** cho
-  Environment (từ ADR-0022: agent duyệt hộ qua công cụ rào chắn `duyet-moi-truong.py`; chủ dự án muốn tự duyệt thì bật
-  `prevent_self_review` + chỉ mình là người duyệt). `MUST NOT` dùng org secret dùng chung cho token ghi.
+  Environment (chỉ `nguyentrangtinhsu`, chủ dự án bấm duyệt bằng tay: ADR-0022 mục 2.2.1). `MUST NOT` dùng org secret dùng chung cho token ghi.
 - Token CI **tách khỏi** token máy agent: cùng nhóm quyền, khác token (lộ một bên không kéo theo bên kia).
 - Action ghim SHA (`SECURITY_BASELINE.md` mục 5); OIDC/thông tin xác thực ngắn hạn ở nền tảng nào hỗ trợ.
 - Thứ tự triển khai: repo có dữ liệu cá nhân production trước (qulythuchi, repo đồng bộ/Pro), rồi web tĩnh/Pages.

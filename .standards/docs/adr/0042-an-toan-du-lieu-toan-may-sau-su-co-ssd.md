@@ -18,18 +18,18 @@
 ## 2. Quyết định
 
 1. **Giám sát sức khoẻ ổ hằng ngày (H1).** Mọi máy giữ dữ liệu TsuMIND kiểm SMART mỗi ngày (Windows: `smartctl` hoặc `Get-StorageReliabilityCounter`; Linux:
-   `smartd`), ghi vào tệp trạng thái đọc được từ máy khác (máy chính: dòng `SMART` trong `SAOLUU_PC.md`): mức mòn %, số lỗi thiết bị, sector tái cấp phát, UNC,
+   `smartd`), ghi vào tệp trạng thái đọc được từ máy khác (máy chính: dòng `SMART` trong `SAOLUU_DELL.md`): mức mòn %, số lỗi thiết bị, sector tái cấp phát, UNC,
    nhiệt độ, tổng ghi. Ngưỡng: mòn **>= 70%** ⇒ phiếu nhắc mua ổ; **>= 90%**, hoặc lỗi thiết bị / UNC / tái cấp phát **tăng dù 1 đơn vị** ⇒ dừng việc nặng, sao lưu
    ngay, phiếu khẩn cho chủ dự án. `MUST NOT` coi `SMART PASSED` là bằng chứng ổ khoẻ.
 2. **Việc chưa đẩy không quá 30 phút (H2).** Agent cục bộ commit + đẩy nhánh làm việc ít nhất 30 phút một lần và sau mỗi bước xong; chưa sẵn PR thì đẩy nhánh nháp
    `wip/<chu-de>` (không mở PR, không `main`, không ép). Đóng phiên: `git status`, `git log --branches --not --remotes`, `git stash list` đều trống. Tệp ngoài git
-   (`.env`, khoá, dữ liệu thử) phải thuộc tầng nóng ADR-0040 và có dòng trong sổ kiểm kê 2.6.
+   (`.env`, khoá, dữ liệu thử) phải nằm trong phạm vi sao lưu ADR-0040 và có dòng trong sổ kiểm kê 2.6.
 3. **Giới hạn tải ghi cục bộ (H3).** Tối đa **2 phiên agent cục bộ** song song trên máy chính; phần vượt chuyển cloud (ADR-0034, khi mở lại) hoặc xếp hàng.
    Build/test nặng qua `nang` (một lượt cả máy, trần RAM, không swap - LM-079). Mỗi tháng tính ngân sách ghi: (TBW hãng công bố - đã ghi) / tốc độ ghi đo được;
    dưới 6 tháng ⇒ phiếu cho chủ dự án.
 4. **Phần cứng tối thiểu cho máy giữ dữ liệu (NÊN, chủ dự án quyết).** SSD có DRAM, TLC, TBW >= 600 TB cho 1 TB; không dùng ổ không DRAM, QLC, không rõ hãng cho máy
    chạy agent. Kiểm pin hằng tháng (`powercfg /batteryreport`) để máy tắt an toàn khi mất điện.
-5. **Khôi phục nguyên máy (H4).** Mục tiêu: **RPO 30 phút** với mã nguồn (qua 2.2), **2 giờ** với tầng nóng (ADR-0040), **RTO <= 4 giờ**. Máy một khe ổ (E5570) dùng
+5. **Khôi phục nguyên máy (H4).** Mục tiêu: **RPO 30 phút** với mã nguồn (qua 2.2), **24 giờ** với phần ngoài git (ADR-0040 mục 2.6, sửa 23/12/2026), **RTO <= 4 giờ**. Máy một khe ổ (E5570) dùng
    ổ USB ngoài cho ảnh hệ thống hằng tuần (không tính là "thiết bị khác" của 3-2-1). Diễn tập hằng tháng thêm: khôi phục thử một thư mục ngoài git từ restic.
 6. **Sổ kiểm kê dữ liệu toàn máy.** Một tệp liệt kê mọi nơi có dữ liệu (repo, VHDX của WSL, cơ sở dữ liệu cục bộ, `.env`, khoá ký, tài liệu, tải về, cấu hình công cụ
    `~/.claude`, `~/.config/gh`, `~/.ssh`), mỗi dòng ghi mức phân loại (`SECURITY_BASELINE.md` mục 2), tầng sao lưu đang bảo vệ và cách khôi phục. Dòng không thuộc
@@ -46,7 +46,7 @@
 
 ## 3. Đã áp dụng ngay trên máy chính (ổ Lexar tạm, LM-078 mục 4)
 
-- 2.1: tác vụ Windows `TsuMIND kiem SMART o SSD` ghi `C:\TsuMIND\smart.log`, báo động khi lỗi tăng hoặc tái cấp phát > 0; dòng `SMART` vào `SAOLUU_PC.md` (LM-082 M4).
+- 2.1: tác vụ Windows `TsuMIND kiem SMART o SSD` ghi `C:\TsuMIND\smart.log`, báo động khi lỗi tăng hoặc tái cấp phát > 0; dòng `SMART` vào `SAOLUU_DELL.md` (LM-082 M4).
 - 2.3: tối đa 2 phiên cục bộ; không build, không cài SDK/`node_modules` nặng cho tới khi có ổ mới. `nang` chặn swap (`13.114.2`, LM-079).
 - 2.2: việc dở của 8 repo đã đẩy lên `cuu/20261222-wip-*` khi khôi phục.
 

@@ -261,7 +261,7 @@ Chủ dự án chốt 02/12/2026 (thay bản v3.0.0 "GĐ1 Web/Windows/Android �
 
 | Định hướng sản phẩm | Thứ tự bắt buộc |
 | --- | --- |
-| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** trước/cùng bản đầu: chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản, bố cục và khối tính năng không trùng sản phẩm khác (`PRODUCT_POLICY.md` 5.1) |
+| Mọi dự án phát hành cho người dùng | **Website giới thiệu riêng** trước/cùng bản đầu: chuyên nghiệp, hiện đại, ưu tiên gọn gàng/tối giản, được dùng giao diện website chung của hệ (`PRODUCT_POLICY.md` 5.1) |
 | Chỉ Windows | Website → phần mềm Windows **hoàn thiện**: tệp cài `.exe` (theo người dùng, ký) + lệnh cài qua terminal (`winget install --id <id> -e`, `scoop install tsumind/<app>`) + cập nhật một chạm + đủ quy ước hệ |
 | Windows + Android | Website → Windows (hoàn thiện, qua cổng) → Android |
 | Windows + Android + iOS/macOS/Linux | Website → Windows → Android → **DỪNG, hỏi chủ dự án** ngày bắt đầu từng nền tảng còn lại |
@@ -362,8 +362,8 @@ Mọi project mới `MUST` đi hết 8 bước sau **trước khi** viết dòng
    nhắc phương án nào khác.
 6. **Khởi tạo cấu trúc chuẩn** theo [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md)
    và checklist khởi tạo tại [`SECURITY_BASELINE.md`](SECURITY_BASELINE.md) mục 10.1.
-7. **Viết `docs/THREAT_MODEL.md`** bản đầu (mục 5.2 điểm 5) và đăng ký website sản phẩm `<ten>.tsumind.com` với
-   bố cục riêng (`PRODUCT_POLICY.md` mục 5.1).
+7. **Viết `docs/THREAT_MODEL.md`** bản đầu (mục 5.2 điểm 5) và đăng ký website sản phẩm `<ten>.tsumind.com` 
+   (giao diện: `PRODUCT_POLICY.md` mục 5.1).
 8. **Rà soát bởi ít nhất một người hoặc agent khác** trước khi merge cấu trúc
    khởi tạo vào nhánh chính.
 

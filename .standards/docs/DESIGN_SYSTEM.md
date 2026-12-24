@@ -1,12 +1,14 @@
-# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.3.1
+# QUY ƯỚC GIAO DIỆN TOÀN PROJECT (DESIGN SYSTEM) - v5.4.0
 
 > Áp dụng cho MỌI website, tool, phần mềm desktop (Electron/C#/Python/C++), app trong hệ sinh thái.
 > Nguồn giá trị duy nhất: `tokens/design-tokens.json` (lớp nền chung) và `tokens/products/<id>.json` (lớp bản sắc).
+> **v5.4.0** (24/12/2026, bộ quy ước v13.143.0, [ADR-0051](adr/0051-giao-dien-website-dung-chung.md), chủ dự án): website các sản phẩm **được dùng chung một
+> giao diện** `tokens/web-default.json`; sản phẩm muốn khác thì khai riêng (mục 1.2). Bỏ luật cấm trùng bố cục.
 > **v5.2.0** (13/12/2026, bộ quy ước v13.90.0, phiếu XD-0061, chủ dự án): **chọn màu chủ đạo bất kỳ, không tránh trùng** + bảng màu
 > dùng chung `tokens/color-presets.json` (mục 1.2.0, có "xanh dương tươi" gradient bóng kính); tương phản biểu tượng/menu với nền thật
 > và thứ tự bộ chọn **Sáng / Tối / Hệ thống** thành cổng `check-giao-dien-app.py` (mục 1.1); TsuScan đổi sang `xanh-tuoi`.
 > **v5.1.0** (10/12/2026, bộ quy ước v13.77.0, [ADR-0033](adr/0033-mau-duoc-trung-chuan-app-chung.md), chủ dự án): màu **được trùng** giữa
-> các sản phẩm, chỉ bố cục website phải khác (mục 1.2); một chuẩn giao diện cho mọi app - kính nhẹ, nút gradient dịu (mục 5.1).
+> các sản phẩm (mục 1.2); một chuẩn giao diện cho mọi app - kính nhẹ, nút gradient dịu (mục 5.1).
 > **v5.0.0** (10/12/2026, bộ quy ước v13.73.0, ADR-0030): bỏ chủ đề Pro (mục 1.3).
 > `tokens/tokens.css`, `tokens/products.css` là bản **sinh tự động** từ JSON - KHÔNG sửa tay, sinh lại bằng
 > `node scripts/build-tokens.mjs`.
@@ -23,7 +25,7 @@
 > **Từ v5.0.0 (tsumind-standards, quyết định 21/11/2026 - chủ dự án giao agent chọn phương án): hai lớp.**
 > **Lớp nền chung** (mục 1.1) giống nhau ở mọi sản phẩm: nền đen tuyền / trắng, chữ, viền, màu trạng thái, ngưỡng
 > tương phản. **Lớp bản sắc** (mục 1.2) khai riêng từng sản phẩm: màu nhấn và, cho website, kiểu bố cục, bo góc, hoạ
-> tiết, font tiêu đề. Từ v5.1.0 (ADR-0033) màu được trùng nhau, chỉ bố cục website phải khác; chất lượng (độ đọc, tiếp
+> tiết, font tiêu đề. Màu và giao diện website được trùng nhau (ADR-0033, ADR-0051); chất lượng (độ đọc, tiếp
 > cận, hành vi) đồng đều. Chế độ **Ấm** đã gỡ hẳn khỏi token; chỉ còn **Sáng / Tối / Hệ thống**, mặc định **Hệ thống**
 > (`PRODUCT_POLICY.md` mục 1). Giá trị đã lưu `warm` `MUST` được đọc thành `light`.
 >
@@ -104,7 +106,7 @@ tương tác** (viền nút phụ, viền ô nhập): chính nó nói cho ngư�
 
 - Mọi lập trình viên/agent **được chọn bất kỳ màu chủ đạo nào** hợp sản phẩm (theo logo, người dùng, hoặc chủ dự án chọn) cho phần mềm,
   tool, app, website. **Không cần và `MUST NOT` mất công tránh trùng** sản phẩm khác: một màu (vd. xanh dương tươi trẻ trung, năng động,
-  hiện đại) dùng cho nhiều sản phẩm cùng lúc là đúng quy ước. Sản phẩm phân biệt nhau bằng logo, tên, nội dung và bố cục website, không bằng màu.
+  hiện đại) dùng cho nhiều sản phẩm cùng lúc là đúng quy ước. Sản phẩm phân biệt nhau bằng logo, tên và nội dung, không bằng màu hay bố cục.
 - Gradient nút chính, bóng mềm, kính mờ (mục 5.1) tự có cho **mọi** màu: `gen-product-palette.mjs` sinh `primary-from`/`primary-to`/
   `primary-shadow`/`glow` từ `hue` + `chroma` và cổng `check-products.mjs` đo tương phản - không ai phải tự pha.
 - **Bảng màu dùng chung** `tokens/color-presets.json`: các màu đã kiểm sẵn (dùng ngay, không cần thử độ sáng). Dùng: trong
@@ -124,15 +126,20 @@ tương tác** (viền nút phụ, viền ô nhập): chính nó nói cho ngư�
 - Giới hạn duy nhất còn lại (an toàn, không phải chống trùng): cách `danger` ≥ 15° (nút chính không giống nút Xoá), `chroma` ≥ 0.04, đạt WCAG.
 
 Mỗi sản phẩm có giao diện (website, app desktop, app di động) `MUST` có đúng một tệp `tokens/products/<id>.json` ở
-repo này, theo lược đồ `tokens/products/product.schema.json`. Màu, bo góc, font, hoạ tiết **được trùng** sản phẩm khác
-(ADR-0033); chỉ bố cục website phải khác. `layout`, `shape`, `motif`, `fontDisplay` chỉ áp cho **website** - app dùng chuẩn chung mục 5.1. Tệp khai:
+repo này, theo lược đồ `tokens/products/product.schema.json`. Màu, bo góc, font, hoạ tiết và bố cục website **được trùng**
+sản phẩm khác (ADR-0033, [ADR-0051](adr/0051-giao-dien-website-dung-chung.md)). `layout`, `shape`, `motif`, `fontDisplay` chỉ áp cho **website** - app dùng chuẩn chung mục 5.1.
+
+**Giao diện website chung** `tokens/web-default.json`: năm trường `layout`, `shape`, `motif`, `fontDisplay`, `fontMono` là **tuỳ chọn**. Không
+khai trường nào thì lấy giá trị ở tệp này (hiện là `trinh-dien`, `mem`, `quang-sang`, Be Vietnam Pro, JetBrains Mono); khai trường nào thì
+chỉ khác trường đó. Website mới `SHOULD` dùng giao diện chung. Website đang chạy không phải làm lại. Dù giống nhau, logo và tên của chính
+sản phẩm `MUST` có ở thanh đầu, và đạt WCAG. Tệp khai:
 
 | Trường | Nội dung | Ràng buộc |
 | --- | --- | --- |
 | `seed` + `hue` + `chroma` | Màu đo từ logo hoặc chủ dự án chọn (ghi nguồn, ngày, lý do) | **Được trùng** sản phẩm khác. Cách `danger` ≥ 15° sắc độ OKLCH ở CẢ Sáng và Tối; `chroma` ≥ 0.04 |
-| `layout` | Kiểu bố cục chữ ký website (mục 1.2.2) | Cặp `layout` + `motif` `MUST NOT` trùng sản phẩm khác |
-| `shape` | Bộ bo góc website (mục 1.2.3) | Được trùng |
-| `motif` | Hoạ tiết chữ ký ở hero website (mục 1.2.4) | Được trùng khi `layout` khác |
+| `layout` | Kiểu bố cục website (mục 1.2.2) | Tuỳ chọn, được trùng |
+| `shape` | Bộ bo góc website (mục 1.2.3) | Tuỳ chọn, được trùng |
+| `motif` | Hoạ tiết chữ ký ở hero website (mục 1.2.4) | Tuỳ chọn, được trùng |
 | `fontDisplay` | Font tiêu đề h1-h3 và số liệu lớn | Chỉ trong danh sách của lược đồ (đều có bộ ký tự tiếng Việt, giấy phép OFL); thân bài luôn là `--font-family` |
 | `fontMono` | Font mã, lệnh cài, thông số, phiên bản (`--font-mono`) | `JetBrains Mono` (nền) hoặc `Chivo Mono`, cách chọn ở mục 4.1 |
 
@@ -177,7 +184,8 @@ duy nhất giữa TsuMIND và TsuFiles; logo giữ màu gốc), TsuScan (logo xa
 
 - Web: nạp `.standards/tokens/tokens.css` rồi `.standards/tokens/products.css`, đặt
   `<html data-product="<id>" data-theme="light|dark">`. Không chép mã màu vào CSS riêng.
-- Desktop/di động: đọc `.standards/tokens/products/<id>.json` lúc build (mục 7) và gộp đè lên `color.light`/`color.dark`.
+- Desktop/di động: đọc `.standards/tokens/products/<id>.json` lúc build (mục 7) và gộp đè lên `color.light`/`color.dark`. Bộ sinh đọc
+  `fontDisplay`, `fontMono`, `shape`, `layout` hay `motif` `MUST` gộp `.standards/tokens/web-default.json` làm giá trị nền (ADR-0051).
 - Thêm sản phẩm mới hoặc đổi màu: PR vào repo này (tệp JSON + chạy `gen-product-palette.mjs` + `build-tokens.mjs`),
   cổng kiểm xanh rồi mới sync xuống. `MUST NOT` ghi đè vai trò nhấn tại chỗ ở repo con.
 - Khối liên kết về hệ sinh thái (chân trang có logo TsuMIND, thẻ trên tsumind.com/apps) giữ nhận diện TsuMIND, không
@@ -215,7 +223,7 @@ Flutter không dùng gói `tsumind_ui` (KN-0037): bộ sinh token gộp `colors.
 #### 1.2.4. Hoạ tiết chữ ký (`motif`)
 
 Một hoạ tiết **tĩnh** (không chuyển động) ở nền hero và ảnh `og-image`, vẽ bằng `accent`/`glow` của chính sản phẩm,
-độ phủ ≤ 15% để không giảm tương phản chữ đè lên. Được dùng lại ở sản phẩm khác khi `layout` khác.
+độ phủ ≤ 15% để không giảm tương phản chữ đè lên. Được dùng lại ở sản phẩm khác.
 
 `quang-sang` quầng sáng đỉnh trang · `luoi-quet` vạch quét ngang · `mach-in` đường mạch in · `the-xep` thẻ xếp chồng
 lệch · `quy-dao` vòng quỹ đạo · `canh-sen` cánh sen nối điểm · `duong-bieu-do` đường biểu đồ lưu lượng ·
@@ -306,8 +314,8 @@ người dùng chép nhiều nhất. Hai giá trị:
 | `JetBrains Mono` | Giá trị nền; số 0 có chấm, nét kỹ thuật | Sản phẩm có font tiêu đề mềm/nhân văn (Nunito, Quicksand, Be Vietnam Pro) và sản phẩm đã dùng JetBrains Mono làm font tiêu đề (một họ, không trộn hai phông mono) |
 
 - Chọn trong PR thêm/sửa `tokens/products/<id>.json`; ghi lý do khi lệch bảng trên (vd. Tsu Guard: tiêu đề Be Vietnam Pro
-  nhưng màn đầu là terminal ⇒ `Chivo Mono`). Phông mã là MỘT nét của bản sắc - được trùng sản phẩm khác; thứ bắt buộc
-  khác nhau chỉ là bố cục website (mục 1.2).
+  nhưng màn đầu là terminal ⇒ `Chivo Mono`). Phông mã là MỘT nét của bản sắc - được trùng sản phẩm khác
+  (mục 1.2).
 - `tokens/products.css` ghi đè `--font-mono` khi `fontMono` khác nền; CSS riêng `MUST` dùng `var(--font-mono)`, không
   ghi tên phông.
 - Web tự host (mục 4 "Nạp font"): Chivo Mono là phông biến thiên, một tệp mỗi subset - chép
@@ -378,7 +386,7 @@ sạch, hiện đại, tối giản, có bóng và kính vừa đủ. Giá trị
 - **Nhẹ**: không lồng kính trong kính, không làm mờ vùng đang cuộn dài, không animation làm mờ. Máy không hỗ trợ làm mờ, người dùng tắt độ
   trong suốt (`prefers-reduced-transparency`, cài đặt Windows) hoặc bật tương phản cao ⇒ `MUST` dùng nền đặc.
 - `MUST NOT` tự đặt mã gradient, bóng hay độ mờ ở repo con. Flutter dùng widget của gói `tsumind_ui`.
-- Website `SHOULD` dùng cùng kiểu nút chính; bố cục website vẫn riêng (mục 1.2, `PRODUCT_POLICY.md` mục 5.1).
+- Website `SHOULD` dùng cùng kiểu nút chính và giao diện website chung (mục 1.2, `PRODUCT_POLICY.md` mục 5.1).
 - App đã phát hành chuyển ở lần phát hành kế có sửa giao diện. Repo fork chỉ áp cho màn hình của mình.
 
 ## 6. Quy ước tên phiên bản phát hành (app/tool/phần mềm - KHÔNG áp dụng website)

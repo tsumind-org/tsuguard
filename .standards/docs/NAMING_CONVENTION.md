@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Tên tài liệu | TsuMIND Naming Convention (TMNC) |
-| Phiên bản | 1.10.1 (bộ quy ước `v13.98.1`: mục 21.4 điểm 4 cổng quét thêm `packaging/package.json`, cấu hình Tauri, Homebrew, MSIX, `.desktop`; mã gói trong hằng/trường; miễn trừ theo chuỗi, có hạn - LO-0043). 1.10.0 (bộ quy ước `v13.98.0`: mục 21.4 mã gói và định danh cài đặt `tsudev` → `tsumind` ở bản phát hành kế + bảng theo kênh + cổng `check-ma-goi.py` - phiếu HD-0217). 1.9.2 (bộ quy ước `v13.93.0`: mục 21.2 thêm đường `/.well-known/tsudev/` - phiếu XD-0062). 1.9.1 (bộ quy ước `v13.66.0`: mục 21.3 cảnh báo khi `NAMING_OLD=` rỗng tắt `naming-old.txt` - phiếu KN-0041). 1.9.0 (bộ quy ước `v13.64.0`: mục 21.3 cảnh báo dương tính giả của `NAMING_OLD`, mẫu lookahead, tệp `naming-old.txt` - phiếu KN-0039). 1.8.2 (bộ quy ước `v13.56.0`: mục 21.3 kiểm cổng thật đỏ trước khi nghiệm thu, câu nguồn gốc kèm `<chủ>/<repo>` - phiếu KN-0035). 1.8.1 (bộ quy ước `v13.50.1`: mục 13 trình định dạng dời chú thích, `project.pbxproj` - qulythuchi). 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
+| Phiên bản | 1.11.0 (mục 6.2 bố cục `<owner>/<repo>` - ADR-0049). 1.10.1 (bộ quy ước `v13.98.1`: mục 21.4 điểm 4 cổng quét thêm `packaging/package.json`, cấu hình Tauri, Homebrew, MSIX, `.desktop`; mã gói trong hằng/trường; miễn trừ theo chuỗi, có hạn - LO-0043). 1.10.0 (bộ quy ước `v13.98.0`: mục 21.4 mã gói và định danh cài đặt `tsudev` → `tsumind` ở bản phát hành kế + bảng theo kênh + cổng `check-ma-goi.py` - phiếu HD-0217). 1.9.2 (bộ quy ước `v13.93.0`: mục 21.2 thêm đường `/.well-known/tsudev/` - phiếu XD-0062). 1.9.1 (bộ quy ước `v13.66.0`: mục 21.3 cảnh báo khi `NAMING_OLD=` rỗng tắt `naming-old.txt` - phiếu KN-0041). 1.9.0 (bộ quy ước `v13.64.0`: mục 21.3 cảnh báo dương tính giả của `NAMING_OLD`, mẫu lookahead, tệp `naming-old.txt` - phiếu KN-0039). 1.8.2 (bộ quy ước `v13.56.0`: mục 21.3 kiểm cổng thật đỏ trước khi nghiệm thu, câu nguồn gốc kèm `<chủ>/<repo>` - phiếu KN-0035). 1.8.1 (bộ quy ước `v13.50.1`: mục 13 trình định dạng dời chú thích, `project.pbxproj` - qulythuchi). 1.8.0 (bộ quy ước `v13.49.0`: mục 13 miễn trừ hẹp nhất, `NAMING_MAX` - phiếu KN-0029). 1.7.0 (bộ quy ước `v13.37.0`: mục 3.3, 11.6 tên/tagline tiếng Anh thành tuỳ chọn - ADR-0021). 1.6.0 (bộ quy ước `v13.33.0`: mục 21.3 tên cũ của sản phẩm và dự án gốc - phiếu HD-0009). 1.5.0 (bộ quy ước `v13.27.0`: mục 21 ưu tiên TsuMIND + `tsumind.com` - phiếu HD-0006). 1.4.0 (bộ quy ước `v13.20.0`: mục 20 định danh kỹ thuật tiếng Anh, team `maintainers` - phiếu TEN1). 1.3.0 (bộ quy ước `v13.15.0`: mục 19 không gian định danh theo ADR-0017; 10.2 thêm loại nhánh `perf`, `sec`). 1.2.0 (bộ quy ước `v12.2.0`: 6.2 thư mục dự án theo ADR-0010). 1.1.1 - `v11.1.1` (14.2 tệp UTF-16) |
 | Trạng thái | Bắt buộc áp dụng (Normative) |
 | Phạm vi | Mọi dự án, repo, website, ứng dụng, thư viện, script, pipeline thuộc hệ sinh thái TsuMIND |
 | Đối tượng | Lập trình viên, kỹ sư DevOps, người viết tài liệu, **và mọi AI agent/coding agent** |
@@ -229,9 +229,8 @@ Ví dụ đúng: `tsucwico`, `tsucwico-cli`, `tsucwico-docs`, `tsumind-web`.
 Ví dụ sai: `TsuCWICO`, `Tsu Cwico`, `tsu_cwico`, `tsuwico`, `Cwico-new`, `cwico-final-v2`.
 
 ### 6.2 Thư mục dự án (`~/projects/*`)
-- **Từ `v12.2.0` (ADR-0010)**: repo nằm ở `~/projects/<org>/<kind>-<slug>` - quy tắc đầy đủ, regex, tên chuẩn và ánh xạ tên remote ở
-  [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md). Thay quy tắc cũ "thư mục PHẢI trùng slug repo": repo đã có người dùng cài GIỮ tên remote,
-  ánh xạ ở `.tsu/project.json`. Repo mới đặt remote = `<kind>-<slug>` nên thư mục vẫn trùng remote.
+- **Từ 24/12/2026 (ADR-0049)**: repo nằm ở `~/projects/<owner>/<repo>`, trùng từng ký tự với tên trên GitHub. Tạo, đổi tên, dời, xoá theo
+  [`PROJECTS_LAYOUT.md`](PROJECTS_LAYOUT.md) mục 7. Repo mới đặt tên theo mục 6.1, không bắt buộc tiền tố loại dự án.
 - Cây BÊN TRONG repo: [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md); ví dụ dưới đây chỉ minh hoạ phần trong repo.
 - Thư mục con dùng `kebab-case` (ngoại lệ: thư mục quy ước của ngôn ngữ, ví dụ Python package dùng `snake_case`, C# project dùng PascalCase theo namespace).
 
@@ -350,7 +349,7 @@ Ví dụ PowerShell cho cmdlet công khai: `Get-TsuCwicoLeftover`, `Invoke-TsuCw
 | Hạng mục | Quy tắc | Ví dụ |
 |---|---|---|
 | Nhánh chính | `main` | |
-| Nhánh làm việc | `<loại>/<mô-tả-kebab>` với loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release`, `perf`, `sec` (mục 19) | `feat/deep-registry-scan` |
+| Nhánh làm việc | `<máy>/<loại>/<mô-tả-kebab>` với máy ∈ `dell`, `lm`, `vp` (ADR-0048; phiên cloud `claude/...`, nhánh mở trước 24/12/2026 giữ tên), loại ∈ `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `release`, `perf`, `sec` (mục 19) | `dell/feat/deep-registry-scan` |
 | Commit | Conventional Commits, tiếng Anh, thì hiện tại | `feat(scanner): add leftover folder detection` |
 | Scope commit | Tên module viết thường | `scanner`, `ui`, `installer` |
 | Tag phát hành | `v` + SemVer | `v1.2.0`, `v1.3.0-beta.1` |
