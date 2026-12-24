@@ -11,7 +11,7 @@ Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Nhật ký nộp: `logs/st
 - Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender (dữ liệu
   1.467.144.0) không phát hiện mối đe doạ.
 - Nhận định: nhiều khả năng báo nhầm. Nhãn là điểm học máy mức thấp, không nêu họ mã độc; bộ cài mới và chưa ký Authenticode. Trapmine từng
-  gắn cùng nhãn cho bộ cài NSIS của Tsu Cwico 26.11.1002.
+  gắn cùng nhãn cho bộ cài NSIS của một sản phẩm khác trong hệ sinh thái (bản 26.11.1002, repo `tsucwico`).
 
 ## 2. Thư gửi Trapmine
 
