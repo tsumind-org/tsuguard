@@ -10,7 +10,7 @@
     "windows"
   ],
   "update_gate": {
-    "since": "0.1.0",
+    "since": "26.12.2401",
     "test": "apps/tray/src-tauri/src/update_gate.rs",
     "badge": {
       "icons": "apps/tray/src-tauri/badges",

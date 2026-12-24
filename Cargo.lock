@@ -1190,7 +1190,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard"
-version = "0.1.0"
+version = "26.12.2401"
 dependencies = [
  "crc32fast",
  "jiff",
@@ -1208,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-agent"
-version = "0.1.0"
+version = "26.12.2401"
 dependencies = [
  "base64",
  "crc32fast",
@@ -1224,7 +1224,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-core"
-version = "0.1.0"
+version = "26.12.2401"
 dependencies = [
  "aho-corasick",
  "base64",
@@ -1246,7 +1246,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-winacl"
-version = "0.1.0"
+version = "26.12.2401"
 dependencies = [
  "windows-sys 0.101.0",
 ]

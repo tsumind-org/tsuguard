@@ -54,6 +54,7 @@ jobs:
           toolchain: 1.100.1
       - name: Thư viện hệ thống cho Tauri (Linux)
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
       - run: cargo test --locked -p tsuguard-core
@@ -74,6 +75,7 @@ jobs:
         with:
           toolchain: 1.100.1
           targets: x86_64-unknown-linux-musl
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
       - run: cargo build --release --locked -p tsuguard --target x86_64-unknown-linux-musl
       - name: ELF phải tĩnh và chạy được

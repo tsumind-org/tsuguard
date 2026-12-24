@@ -930,7 +930,7 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 - [~] (24/12/2026: `packaging/giay_phep_ben_thu_ba.py` + `tauri.release.conf.json`, kiểm ở lần dựng đầu) Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
-- [ ] Updater (ADR-0013 mục 5-7): sinh khoá phát hành trên máy sạch, ghim `keys::RELEASE` (sửa test `chua_co_khoa_phat_hanh_truoc_p7`),
+- [~] (24/12/2026: đã ghim `tsuguard-updater-2026`; còn mục bản kê và thử từ bản N-1) Updater (ADR-0013 mục 5-7): khoá phát hành, ghim `keys::RELEASE`,
       pipeline ký mô tả gói; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
 - [x] (xong ở Phase PK) (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2

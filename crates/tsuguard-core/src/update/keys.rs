@@ -21,9 +21,17 @@ pub const VERSIONS: &[PinnedKey] = &[(
     ],
 )];
 
-/// Khoá ký gói phát hành của Tsu Guard (`tsuguard_<V>_update-windows-x64.json.sig`, ADR-0013 mục 5). RỖNG tới khi chủ dự
-/// án sinh khoá trên máy sạch (P7, ADR-0017). Rỗng ⇒ `update install` từ chối tải gói.
-pub const RELEASE: &[PinnedKey] = &[];
+/// Khoá ký gói phát hành của Tsu Guard (`tsuguard_<V>_update-windows-x64.json.sig`, ADR-0013 mục 5). Chủ dự án tạo
+/// 24/12/2026, khoá riêng chỉ ở Environment `release` và bản sao ngoại tuyến có mật khẩu. `data/updater/jwks.json` là bản công khai,
+/// test đỏ khi hai nơi lệch nhau. Danh sách rỗng ⇒ `update install` từ chối tải gói.
+pub const RELEASE: &[PinnedKey] = &[(
+    "tsuguard-updater-2026",
+    [
+        0x7e, 0xc3, 0xf2, 0x7c, 0x2a, 0xb3, 0x01, 0xc6, 0xdc, 0x06, 0x07, 0x8b, 0x7e, 0xe2, 0x5c,
+        0xbe, 0x8f, 0x58, 0x4a, 0x48, 0x31, 0xfc, 0x5f, 0x5a, 0xa1, 0x0f, 0x68, 0x64, 0x7f, 0xd7,
+        0xd9, 0x94,
+    ],
+)];
 
 /// Khoá ứng với `kid`, nếu được ghim.
 pub fn find<'a>(keys: &'a [PinnedKey], kid: &str) -> Option<&'a [u8; 32]> {
@@ -83,9 +91,16 @@ mod tests {
     }
 
     #[test]
-    fn chua_co_khoa_phat_hanh_truoc_p7() {
-        // Đổi test này cùng lúc ghim khoá phát hành thật (P7, máy sạch) - không bao giờ ghim khoá test.
-        assert!(RELEASE.is_empty());
+    fn khoa_phat_hanh_tach_khoi_khoa_ban_ke() {
+        assert_eq!(RELEASE.len(), 1);
+        let khoa = find(RELEASE, "tsuguard-updater-2026");
+        assert!(khoa.is_some());
+        // Khoá bản kê không ký được gói và ngược lại (ADR-0013 mục 5).
+        assert!(
+            VERSIONS
+                .iter()
+                .all(|(kid, k)| *kid != "tsuguard-updater-2026" && Some(k) != khoa)
+        );
         assert!(find(VERSIONS, "tsu-versions-2025").is_none());
         assert!(find(VERSIONS, "").is_none());
     }

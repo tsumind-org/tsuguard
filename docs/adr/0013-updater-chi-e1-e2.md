@@ -49,8 +49,12 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 5. **E2**: `GET <DOWNLOAD_BASE>/v<latest>/tsuguard_<latest>_update-windows-x64.json` + `.sig` (khuôn `APP_INTEGRITY` 2.7.1, đổi 24/12/2026
    từ `release.json`; `arch` và `asset` cũng nằm trong phần ký) (JWS EdDSA bằng **khoá phát hành Tsu Guard**, ghim ở
    `keys::RELEASE`), phiên bản nằm TRONG phần ký và phải bằng `latest` của bản kê + lớn hơn bản đang chạy; bộ cài tải từng
-   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi chạy bộ cài ngầm (`/S`) sau khi người dùng bấm cập nhật. `keys::RELEASE` **RỖNG** tới khi chủ dự án sinh khoá trên máy sạch (P7, ADR-0017) ⇒ `update install` từ
-   chối và chỉ đưa trang tải. Không bao giờ ghim khoá test.
+   khúc, dừng khi vượt cỡ đã ký, đúng SHA-256 mới đổi tên từ `.part`; rồi chạy bộ cài ngầm (`/S`) sau khi người dùng bấm cập nhật. `keys::RELEASE` ghim
+   `tsuguard-updater-2026` từ 24/12/2026 (danh sách rỗng ⇒ `update install` từ chối và chỉ đưa trang tải). Không bao giờ ghim khoá test.
+   Ngoại lệ so với yêu cầu "máy sạch" trước đây của ADR này và PLAN: chủ dự án chọn tự tạo khoá trên máy làm việc (Windows cài lại 22/12/2026, posture 0 IOC),
+   khoá chỉ ở RAM lúc tạo, nạp thẳng vào Environment `release`, bản sao có mật khẩu để ngoại tuyến. Rủi ro còn lại: mã độc hay agent chạy cùng
+   tài khoản đúng lúc đó có thể đọc được; nghi lộ thì phát hành bản ghim khoá mới và GỠ khoá cũ; bản đã cài chỉ tin khoá
+   cũ nên bản chuyển tiếp phải ký bằng khoá cũ, hoặc người dùng tải và cài tay.
 6. **Phạm vi cổng**: chỉ bản Windows có phiên bản đúng khuôn. Bản tự dựng (`0.1.0`, `cargo install`) và bản trong WSL
    (cập nhật bằng `tsuguard.exe wsl sync`, ADR-0011) ⇒ `NotApplicable`. Kênh `scoop` nhận diện qua đường dẫn
    `\scoop\apps\tsuguard\`; winget dùng chung bộ cài GitHub nên là kênh `github`.
@@ -93,7 +97,7 @@ chữ ký (E1) và chỉ cập nhật bằng gói đã ký (E2, `APP_INTEGRITY` 
 ## 6. Còn lại (PLAN)
 
 - Khay: kiểm khi mở + 6 giờ/lần + modal khoá vi/en nguyên văn (P7).
-- Khoá phát hành sinh trên máy sạch, ghim `keys::RELEASE`, pipeline ký mô tả gói (P7; `.github/workflows/release.yml`, `packaging/mo_ta_goi.py`).
+- (Xong 24/12/2026) Khoá phát hành, ghim `keys::RELEASE`, pipeline ký mô tả gói (P7; `.github/workflows/release.yml`, `packaging/mo_ta_goi.py`).
 - Đo bằng proxy + chế độ máy bay trên Windows (mục PE kế tiếp).
 
 ## 7. Chủ dự án

@@ -83,8 +83,24 @@ class PhienBan(unittest.TestCase):
 
     def test_moi_noi_khai_cung_mot_phien_ban(self):
         import re
-        ban = {t: re.search(m, (dat_phien_ban.ROOT / t).read_text(encoding="utf-8"))[2] for t, m in dat_phien_ban.NOI.items()}
-        self.assertEqual(len(set(ban.values())), 1, ban)
+        ban = {}
+        for tep, mau, toi_da in dat_phien_ban.cac_noi():
+            thay = [m[2] for m in re.finditer(mau, tep.read_text(encoding="utf-8"))][: toi_da or None]
+            self.assertTrue(thay, tep)
+            ban[f"{tep.name}:{mau}"] = sorted(set(thay))
+        self.assertEqual(len({v for ds in ban.values() for v in ds}), 1, ban)
+
+    def test_cargo_lock_khop_phien_ban(self):
+        import re
+        ban = re.search(dat_phien_ban.TOML, (dat_phien_ban.ROOT / "Cargo.toml").read_text(encoding="utf-8"))[2]
+        self.assertEqual(list(dat_phien_ban.khoa_cargo_lech(ban)), [])
+        self.assertTrue(list(dat_phien_ban.khoa_cargo_lech("1.2.3")))
+
+    def test_khong_sot_phu_thuoc_noi_bo_nao(self):
+        import re
+        co = {str(t.relative_to(dat_phien_ban.ROOT)) for t in (dat_phien_ban.ROOT / "crates").glob("*/Cargo.toml")
+              if re.search(dat_phien_ban.NOI_BO, t.read_text(encoding="utf-8"))}
+        self.assertEqual(co, {t for t, m in dat_phien_ban.NOI_MOI_LAN.items() if m == dat_phien_ban.NOI_BO})
 
 
 if __name__ == "__main__":

@@ -27,7 +27,9 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~13~~ | ~~Posture lệch mốc 8 mục (OneDrive, Edge, EdgeWebView, TsuFiles)~~ - **xong 14/12/2026**: chủ dự án chạy `tsuguard posture --accept-baseline` sau khi agent kiểm chữ ký (7/8 Microsoft hợp lệ, `TsuFiles.exe` chưa ký); posture sạch, 8 mục đã hết | - | - | - |
 | ~~14~~ | ~~PR Dependabot #52/#62 bị xếp MAJOR~~ - **xong 14/12/2026** (chủ dự án yêu cầu PR nâng cấp riêng): **#67** đã gộp (devDeps khay + Cargo.lock khay; gói kéo theo đổi major chỉ ở công cụ test: bcp-47 3, bcp-47-match 3, @oxc-project/types 0.161, r-efi 7), đóng #52/#62 | - | - | - |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
-| 1 | Khoá ký phát hành: tạo khoá updater của Tsu Guard trên thiết bị sạch, nạp vào Environment phát hành, đưa phần công khai để ghim (`keys::RELEASE`) . TRƯỚC khi nạp khoá: tạo Environment `release` (người duyệt là chủ dự án, chỉ thẻ `v*`) và ruleset thẻ `v*` (cấm sửa, xoá) - hook không cho agent làm | C (khoá ký) | Chặn bản phát hành đầu (P7) | `docs/adr/0013-*.md` mục 5-7 |
+| ~~1~~ | ~~Khoá ký phát hành, Environment `release`, ruleset thẻ~~ - **xong 24/12/2026** (chủ dự án): Environment `release` (duyệt `nguyentrangtinhsu`, chỉ thẻ `v*`, quản trị không vượt), ruleset `release-tags` + `release-tags-admin-only`, `VT_API_KEY`. Khoá updater `tsuguard-updater-2026` do chủ dự án tự tạo bằng script chạy trong RAM trên máy làm việc này (chủ dự án chọn, thay vì thiết bị riêng), bản sao có mật khẩu đã mở thử được; lần tạo đầu bị bỏ vì chưa sao lưu được, chưa ký gì | - | - | - |
+| 19 | Sau khi chạy `release.yml` cho thẻ `v26.12.2401`: xem kết quả VirusTotal rồi công bố Release nháp | C (công bố) | Chưa có bản để tải | Trang Releases của repo |
+| 20 | (Environment `versions` đã tạo 24/12/2026) `TSU_VERSIONS_TOKEN` + biến `PHAT_HANH_SAN_SANG=true` để bản kê phiên bản nhận bản mới | Phiên điều phối | Ứng dụng không biết có bản mới | Phiếu `XD-0055` ở tsumind |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
 | ~~15~~ | ~~Thay khoá lịch sử và xem lại mốc tư thế sau lần cài lại Windows 22/12/2026~~ - **xong 24/12/2026** (chủ dự án giao, agent chạy): `history rekey` giữ khoá và lịch sử cũ, chuỗi toàn vẹn; chủ dự án xác nhận 8 mục lệch, `posture --accept-baseline`, quét lại sạch | - | - | - |
 | ~~16~~ | ~~Git >= 2.54 và `tsuguard install --git`~~ - **xong 24/12/2026**: Git 2.56.1; bản phát triển cài vào `~/.cargo/bin/tsuguard` (`cargo install --debug --locked --path crates/tsuguard-cli`, để đường dẫn không phụ thuộc `target/` và chỗ đặt repo). Thử bằng secret giả: hook pre-push chặn khi đích là repo công khai, cảnh báo khi commit và khi đẩy tới đường dẫn trên máy | - | - | - |
@@ -263,9 +265,9 @@ Lộ trình chốt 26/11/2026 (chi tiết + checklist: `docs/PLAN.md` "Lộ trì
 
 - 24/12/2026 - **Đã gộp #85, #86, #87, #88, #89** (đồng bộ 13.128.0; Phase TM: AGPL, gỡ GitHub/ủng hộ, chỉ tiếng Việt; walkdir 3.1.1 +
   rusqlite 0.44; P7: mô tả gói 2.7.1 + `release.yml`; công cụ website). CI nay chạy cả test khay và cài/gỡ ngầm bộ cài thử trên Windows.
-  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. `scripts/do-mang.sh linux` đo lại 24/12/2026: 0 gói IP, ĐẠT. Phần còn lại của PLAN chờ hàng 1 và phần ảnh Windows PB7 cần chụp màn hình (👤 màn hình),
-  đo chế độ máy bay PE (👤). **Bước tiếp**: có khoá updater ⇒ ghim
-  `data/updater/jwks.json` + `keys::RELEASE`, đặt phiên bản, đẩy thẻ. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
+  Thêm `fuzz-git.yml` (fuzz ngắn + ma trận Git, hằng tuần). `release.yml` chưa chạy lần nào. `scripts/do-mang.sh linux` đo lại 24/12/2026: 0 gói IP, ĐẠT. Phần còn lại của PLAN chờ hàng 19, 20 và phần ảnh Windows PB7 cần chụp màn hình (👤 màn hình),
+  đo chế độ máy bay PE (👤). **Bước tiếp**: gộp PR phát hành 26.12.2401 (đã ghim khoá,
+  đặt phiên bản) ⇒ đẩy thẻ, theo dõi `release.yml`. Đề nghị 👤 thêm check "Cổng kiểm quy ước" vào ruleset `main-protection`.
 
 - 14/12/2026 (khuya) - **Rà 20 phiếu cũ** trong `logs/handover/`: ĐÓNG 10 (AV1 ⇒ mục P7, QR1, UI2 - đo CLS 0-0,042, 02, GH1, 06,
   HD9R, DP-0003, HD-0047 - sửa `AGENTS.md` B.5 theo ADR-0024); ĐANG XỬ LÝ 10 (TM7 + HD-0007 + HD-0018 ⇒ **Phase TM** mới trong PLAN; HD-0029
