@@ -45,3 +45,16 @@ export function phienBanQuyenRiengTu(): number {
   if (!m) throw new Error('PRIVACY.md thiếu dòng "Phiên bản văn bản"');
   return Number(m[1]);
 }
+
+// Các mục phiên bản trong CHANGELOG.md.
+export function nhatKy(): string {
+  const md = readFileSync(join(GOC, 'CHANGELOG.md'), 'utf8');
+  const dau = md.indexOf('\n## ');
+  if (dau < 0) throw new Error('CHANGELOG.md chưa có mục phiên bản');
+  return marked.parse(md.slice(dau), { async: false }) as string;
+}
+
+// Bản phát hành mới nhất; đích tải nằm ở public/_redirects.
+const ban = JSON.parse(readFileSync(join(GOC, 'website/ban-phat-hanh.json'), 'utf8')) as
+  { phienBan: string; ngay: string; kichThuoc: number; sha256: string };
+export const BAN = { ...ban, mb: (ban.kichThuoc / 1048576).toFixed(1).replace('.', ',') };

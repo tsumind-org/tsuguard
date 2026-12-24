@@ -910,8 +910,8 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 
 ## Phase P7 - Đóng gói Windows, ký số (chặng 2)
 
-- [ ] Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
-- [~] (24/12/2026: job `elf-wsl` của `release.yml` đã viết, chưa chạy lần nào) CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
+- [~] (24/12/2026: `.exe` đã phát hành 26.12.2401; còn winget và Scoop) Đóng gói Windows: `.exe` cài theo người dùng, winget (`tsumind.TsuGuard`), Scoop theo `.standards/docs/PACKAGING.md` + `DISTRIBUTION_TRUST.md`
+- [x] (24/12/2026: chạy thật ở lượt phát hành 51511184655, có trong bộ cài 26.12.2401) CI dựng `x86_64-unknown-linux-musl` tĩnh, đưa vào gói Windows (ADR-0011) - KHÔNG asset Linux riêng. Lưu ý (P4b 03/12/2026): `libsqlite3-sys`
       (bundled) cần trình biên dịch C cho musl (`musl-tools` hoặc `cargo-zigbuild` ghim phiên bản); `wsl install` đã kiểm bằng ELF glibc
 - [x] `wsl install|sync` kiểm `uname -m` từng bản WSL: khác `x86_64` (máy Windows 11 ARM, distro `aarch64`) ⇒ bỏ qua bản đó, báo rõ "chưa hỗ trợ
       aarch64" thay vì `Exec format error` (đánh đổi một target x64, ADR-0009 2.2.1 bộ quy ước - `docs/vi/PHAT-TRIEN.md` mục 1)
@@ -925,12 +925,12 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
-- [ ] Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
+- [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
 - [~] (24/12/2026: `packaging/giay_phep_ben_thu_ba.py` + `tauri.release.conf.json`, kiểm ở lần dựng đầu) Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
-- [~] (24/12/2026: đã ghim `tsuguard-updater-2026`; còn mục bản kê và thử từ bản N-1) Updater (ADR-0013 mục 5-7): khoá phát hành, ghim `keys::RELEASE`,
+- [~] (24/12/2026: đã ghim `tsuguard-updater-2026`; bản kê có `tsuguard` 26.12.2401; còn thử cập nhật từ bản N-1, làm khi có bản thứ hai) Updater (ADR-0013 mục 5-7): khoá phát hành, ghim `keys::RELEASE`,
       pipeline ký mô tả gói; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
 - [x] (xong ở Phase PK) (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2

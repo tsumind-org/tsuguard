@@ -7,7 +7,7 @@ bí mật hay dữ liệu cá nhân; dữ liệu kiểm thử chỉ là bí mậ
 
 ## 2. Phiên bản được hỗ trợ
 
-Chỉ bản phát hành mới nhất nhận bản vá bảo mật. Hiện sản phẩm chưa có bản phát hành.
+Chỉ bản phát hành mới nhất nhận bản vá bảo mật.
 
 ## 3. Báo cáo lỗ hổng
 
