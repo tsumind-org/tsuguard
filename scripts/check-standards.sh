@@ -257,7 +257,7 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
   is_sigstore_bundle() {
     [[ "$1" == *.sigstore.json ]] || return 1
     command -v python3 >/dev/null 2>&1 || return 1
-    python3 -I - "$1" <<'PYEOF' 2>/dev/null
+    python3 -I -X utf8 - "$1" <<'PYEOF' 2>/dev/null
 import json, sys
 try:
     b = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -419,7 +419,7 @@ if [[ $IS_CENTRAL == 0 ]] && git rev-parse --git-dir >/dev/null 2>&1; then
     echo "5l. Android versionCode (VERSIONING.md mục 2.2.1)"
     if ! command -v python3 >/dev/null 2>&1; then
       warn "thiếu python3 - không kiểm được versionCode"
-    elif ! vc_out="$(git -c core.quotePath=false ls-files -z -- '*pubspec.yaml' '*build.gradle' '*build.gradle.kts' | python3 -I -c '
+    elif ! vc_out="$(git -c core.quotePath=false ls-files -z -- '*pubspec.yaml' '*build.gradle' '*build.gradle.kts' | python3 -I -X utf8 -c '
 import re, sys
 VER = re.compile(r"^([0-9]{2})\.([1-9][0-9]?)\.([0-3][0-9][0-9]{2})(?:-(?:beta|rc)\.[0-9]+)?$")
 # Gradle: chỉ nhận dòng hằng trọn vẹn (biểu thức, biến => bỏ qua); ghép versionName/versionCode trong CÙNG khối {...}.
@@ -482,7 +482,7 @@ if [[ $IS_CENTRAL == 0 ]] && git rev-parse --git-dir >/dev/null 2>&1; then
   REL_RE='gh release create|action-gh-release|tauri-apps/tauri-action|upload-google-play|goreleaser|electron-builder[^#]*--publish'
   rel_wf="$(grep -lE "$REL_RE" .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null | head -1 || true)"
   if [[ -f app-integrity.json ]]; then
-    if ai_err="$(python3 -I - app-integrity.json <<'PY' 2>&1
+    if ai_err="$(python3 -I -X utf8 - app-integrity.json <<'PY' 2>&1
 import json, os, sys
 try:
     d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -550,7 +550,7 @@ PY
   if [[ -f app-integrity.json ]]; then
     vr_today="$(date +%Y%m%d)"
     if [[ "${STANDARDS_TEST:-}" == 1 && "${STANDARDS_TODAY:-}" =~ ^[0-9]{8}$ ]]; then vr_today="$STANDARDS_TODAY"; fi
-    if vr_out="$(python3 -I - app-integrity.json <<'PY' 2>&1
+    if vr_out="$(python3 -I -X utf8 - app-integrity.json <<'PY' 2>&1
 import glob, json, os, re, sys
 try:
     d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -671,7 +671,7 @@ PY
   # v12.1.1 (đề xuất tsufiles): workflow CHỈ có `workflow_dispatch` (không push/pull_request/schedule/workflow_call/release...) coi là
   # đã TẮT - không tự chạy; còn lại giữ (fail-closed: không đọc được khối on: thì coi là đang bật).
   wf_bat() { # wf_bat <tệp...> ⇒ in các tệp KHÔNG phải chỉ-dispatch
-    python3 -I - "$@" <<'WFPY'
+    python3 -I -X utf8 - "$@" <<'WFPY'
 import re, sys
 for f in sys.argv[1:]:
     try:
@@ -796,7 +796,7 @@ if compgen -G ".github/workflows/*.y*ml" >/dev/null; then
   else
     case "$KTP_GATE" in
       *.sh) ktp_out="$(bash "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
-      *)    ktp_out="$(python3 -I "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
+      *)    ktp_out="$(python3 -I -X utf8 "$KTP_GATE" --root "$ROOT" 2>&1)"; ktp_rc=$? ;;
     esac
     case "$ktp_rc" in
       0) pass "không có job Windows ARM64 tự chạy (hoặc đã khai ngoại lệ có ADR)"
@@ -849,7 +849,7 @@ if [[ ! -f "$MG_GATE" ]]; then
   warn "thiếu $MG_GATE - nâng bộ quy ước lên >= 13.98.0 (./scripts/sync-standards.sh)"
 else
   # Hạn + ngày hôm nay xử lý trong check-ma-goi.py (--han; STANDARDS_TODAY chỉ nhận khi STANDARDS_TEST=1) - có ca kiểm thử.
-  mg_out="$(python3 -I "$MG_GATE" --root "$ROOT" --han 20270201 2>&1)"; mg_rc=$?
+  mg_out="$(python3 -I -X utf8 "$MG_GATE" --root "$ROOT" --han 20270201 2>&1)"; mg_rc=$?
   mg_mien="$(printf '%s\n' "$mg_out" | sed -n 's/^LƯU Ý //p' | head -1 | cut -c1-200)"
   [[ -n "$mg_mien" ]] && warn "mã gói: $mg_mien"
   if [[ $mg_rc == 0 ]]; then
@@ -859,7 +859,7 @@ else
     mg_tom="$(printf '%s\n' "$mg_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
     [[ -n "$mg_tom" ]] || mg_tom="cổng lỗi: $(printf '%s\n' "$mg_out" | tail -2 | paste -sd ' ' -)"
     if [[ $mg_rc == 3 ]]; then
-      warn "$mg_n dòng còn mã gói tsudev (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $MG_GATE --root . xem đủ): $mg_tom"
+      warn "$mg_n dòng còn mã gói tsudev (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I -X utf8 $MG_GATE --root . xem đủ): $mg_tom"
     else
       fail "$mg_n dòng còn mã gói tsudev (đổi ở bản phát hành kế, mục 21.4): $mg_tom"
     fi
@@ -876,7 +876,7 @@ LK_GATE="$STD_DIR/scripts/check-lien-ket-github.py"
 if [[ ! -f "$LK_GATE" ]]; then
   warn "thiếu $LK_GATE - nâng bộ quy ước lên >= 13.99.0 (./scripts/sync-standards.sh)"
 else
-  lk_out="$(python3 -I "$LK_GATE" --root "$ROOT" --han 20270201 2>&1)"; lk_rc=$?
+  lk_out="$(python3 -I -X utf8 "$LK_GATE" --root "$ROOT" --han 20270201 2>&1)"; lk_rc=$?
   lk_mien="$(printf '%s\n' "$lk_out" | sed -n 's/^LƯU Ý //p' | paste -sd ';' - | cut -c1-300)"
   [[ -n "$lk_mien" ]] && warn "liên kết GitHub: $lk_mien"
   if [[ $lk_rc == 0 ]]; then
@@ -886,7 +886,7 @@ else
     lk_tom="$(printf '%s\n' "$lk_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
     [[ -n "$lk_tom" ]] || lk_tom="cổng lỗi: $(printf '%s\n' "$lk_out" | tail -2 | paste -sd ' ' -)"
     if [[ $lk_rc == 3 ]]; then
-      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $LK_GATE --root . xem đủ): $lk_tom"
+      warn "$lk_n dòng còn dẫn tới GitHub của hệ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I -X utf8 $LK_GATE --root . xem đủ): $lk_tom"
     else
       fail "$lk_n dòng còn dẫn tới GitHub của hệ (mục 3.10, đánh dấu GHLINK-MAY nếu là lớp máy): $lk_tom"
     fi
@@ -900,7 +900,7 @@ CL_GATE="$STD_DIR/scripts/check-chu-github-la.py"
 [[ $IS_CENTRAL == 1 ]] && CL_GATE="scripts/check-chu-github-la.py"
 if [[ ! -f "$CL_GATE" ]]; then
   warn "thiếu $CL_GATE - nâng bộ quy ước lên >= 13.127.0 (./scripts/sync-standards.sh)"
-elif cl_out="$(python3 -I "$CL_GATE" --root "$ROOT" 2>&1)"; then
+elif cl_out="$(python3 -I -X utf8 "$CL_GATE" --root "$ROOT" 2>&1)"; then
   pass "không có địa chỉ GitHub, tap hay action thuộc tsumind/ của người khác${cl_out:+ ($cl_out)}"
 else
   fail "dùng tsumind/ làm chủ GitHub (đúng: tsumind-org/): $(printf '%s\n' "$cl_out" | head -5 | paste -sd ';' -)"
@@ -916,7 +916,7 @@ if [[ $IS_CENTRAL == 1 ]]; then
 elif [[ ! -f "$UH_GATE" ]]; then
   warn "thiếu $UH_GATE - nâng bộ quy ước lên >= 13.128.0 (./scripts/sync-standards.sh)"
 else
-  uh_out="$(python3 -I "$UH_GATE" --root "$ROOT" --han 20270201 2>&1)"; uh_rc=$?
+  uh_out="$(python3 -I -X utf8 "$UH_GATE" --root "$ROOT" --han 20270201 2>&1)"; uh_rc=$?
   uh_mien="$(printf '%s\n' "$uh_out" | sed -n 's/^LƯU Ý //p' | head -1)"
   [[ -n "$uh_mien" ]] && warn "ủng hộ: $uh_mien"
   if [[ $uh_rc == 0 ]]; then
@@ -926,7 +926,7 @@ else
     uh_tom="$(printf '%s\n' "$uh_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-140 | paste -sd ';' -)"
     [[ -n "$uh_tom" ]] || uh_tom="cổng lỗi: $(printf '%s\n' "$uh_out" | tail -2 | paste -sd ' ' -)"
     if [[ $uh_rc == 3 ]]; then
-      warn "$uh_n chỗ còn kêu gọi ủng hộ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I $UH_GATE --root . xem đủ): $uh_tom"
+      warn "$uh_n chỗ còn kêu gọi ủng hộ (hạn 01/02/2027, sau đó chặn merge; chạy python3 -I -X utf8 $UH_GATE --root . xem đủ): $uh_tom"
     else
       fail "$uh_n chỗ còn kêu gọi ủng hộ (ADR-0047): $uh_tom"
     fi
@@ -950,14 +950,14 @@ else
   if [[ "${GITHUB_EVENT_NAME:-}" == pull_request* && "${GITHUB_REF:-}" =~ ^refs/pull/([0-9]+)/ && -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]]; then
     dv_args+=(--pr "${BASH_REMATCH[1]}")
   fi
-  dv_out="$(python3 -I "$DV_GATE" "${dv_args[@]}" 2>&1)"; dv_rc=$?
+  dv_out="$(python3 -I -X utf8 "$DV_GATE" "${dv_args[@]}" 2>&1)"; dv_rc=$?
   dv_ln="$(printf '%s\n' "$dv_out" | sed -n 's/^LƯU Ý //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
   if [[ $dv_rc == 0 ]]; then
     [[ -n "$dv_ln" ]] && warn "dấu vết AI: $dv_ln"
     pass "không có dấu vết AI ở commit mới, mô tả PR, tệp công khai (check-dau-vet-ai.py)"
   elif [[ $dv_rc == 3 ]]; then
     dv_n="$(printf '%s\n' "$dv_out" | grep -c '^LƯU Ý .*mang dấu vết AI' || true)"
-    warn "$dv_n dòng tệp công khai còn dấu vết AI (hạn 16/01/2027, sau đó chặn merge; chạy python3 -I $DV_GATE --root . --toan-bo xem đủ): $dv_ln"
+    warn "$dv_n dòng tệp công khai còn dấu vết AI (hạn 16/01/2027, sau đó chặn merge; chạy python3 -I -X utf8 $DV_GATE --root . --toan-bo xem đủ): $dv_ln"
   else
     dv_tom="$(printf '%s\n' "$dv_out" | sed -n 's/^VI PHẠM //p' | head -3 | cut -c1-160 | paste -sd ';' -)"
     [[ -n "$dv_tom" ]] || dv_tom="cổng lỗi: $(printf '%s\n' "$dv_out" | tail -2 | paste -sd ' ' -)"
@@ -1173,9 +1173,9 @@ if [[ $IS_CENTRAL == 1 ]]; then
   echo "6c. Tham chiếu \"\`TEN.md\` mục X.Y\" / \"ADR-NNNN mục X\" trỏ tới mục có thật (bài học LO3)"
   if ! command -v python3 >/dev/null 2>&1; then
     warn "thiếu python3 - bỏ qua kiểm tham chiếu mục"
-  elif ! python3 -I scripts/check-section-refs.py --tu-kiem >/dev/null 2>&1; then
-    fail "check-section-refs.py tự kiểm trượt - chạy: python3 -I scripts/check-section-refs.py --tu-kiem"
-  elif refs_loi="$(python3 -I scripts/check-section-refs.py . 2>/dev/null)"; then
+  elif ! python3 -I -X utf8 scripts/check-section-refs.py --tu-kiem >/dev/null 2>&1; then
+    fail "check-section-refs.py tự kiểm trượt - chạy: python3 -I -X utf8 scripts/check-section-refs.py --tu-kiem"
+  elif refs_loi="$(python3 -I -X utf8 scripts/check-section-refs.py . 2>/dev/null)"; then
     pass "mọi tham chiếu mục trỏ tới tiêu đề/ý có thật"
   else
     while IFS= read -r l; do [[ -n "$l" ]] && fail "$l"; done <<<"$refs_loi"
@@ -1190,10 +1190,10 @@ if [[ $IS_CENTRAL == 1 ]]; then
       fail "ghi-github-guard.py trượt kiểm thử - chạy: python3 scripts/agent-hooks/test-ghi-github-guard.py"
     fi
     if [[ -f scripts/agent-hooks/test-dau-vet-ai-guard.py ]]; then
-      if python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/agent-hooks/test-dau-vet-ai-guard.py >/dev/null 2>&1; then
         pass "dau-vet-ai-guard.py: chặn dấu vết AI - mọi ca kiểm thử đạt, mẫu khớp cổng CI (AGENT_PROTOCOL 6.1)"
       else
-        fail "dau-vet-ai-guard.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-dau-vet-ai-guard.py"
+        fail "dau-vet-ai-guard.py trượt kiểm thử - chạy: python3 -I -X utf8 scripts/agent-hooks/test-dau-vet-ai-guard.py"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-quyen-guard.py ]]; then
@@ -1204,41 +1204,41 @@ if [[ $IS_CENTRAL == 1 ]]; then
       fi
     fi
     if [[ -f scripts/test-tsu-phieu.py ]]; then
-      if python3 -I scripts/test-tsu-phieu.py >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/test-tsu-phieu.py >/dev/null 2>&1; then
         pass "tsu-phieu.py: cấp mã phiếu (đồng thời, đối chiếu, cổng 5k, dọn) - mọi ca kiểm thử đạt (ADR-0017)"
       else
-        fail "tsu-phieu.py trượt kiểm thử - chạy: python3 -I scripts/test-tsu-phieu.py"
+        fail "tsu-phieu.py trượt kiểm thử - chạy: python3 -I -X utf8 scripts/test-tsu-phieu.py"
       fi
     fi
     if [[ -f scripts/test-kiem-quyen-claude.py ]]; then
-      if python3 -I scripts/test-kiem-quyen-claude.py >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/test-kiem-quyen-claude.py >/dev/null 2>&1; then
         pass "kiem-quyen-claude.py: khuôn quy tắc quyền, trùng, xung đột deny - mọi ca kiểm thử đạt (SECURITY_BASELINE 12.9 điểm 2a)"
       else
-        fail "kiem-quyen-claude.py trượt kiểm thử - chạy: python3 -I scripts/test-kiem-quyen-claude.py"
+        fail "kiem-quyen-claude.py trượt kiểm thử - chạy: python3 -I -X utf8 scripts/test-kiem-quyen-claude.py"
       fi
-      if python3 -I scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json >/dev/null 2>&1; then
         pass "templates/claude-permissions.json: mọi quy tắc đúng khuôn, không trùng, không xung đột"
       else
         fail "templates/claude-permissions.json có quy tắc lỗi - chạy: python3 scripts/kiem-quyen-claude.py --tep templates/claude-permissions.json"
       fi
     fi
     if [[ -f scripts/test-kiem-lien-tuc-khoa.py ]]; then
-      if python3 -I scripts/test-kiem-lien-tuc-khoa.py >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/test-kiem-lien-tuc-khoa.py >/dev/null 2>&1; then
         pass "kiem-lien-tuc-khoa.py: Ed25519 (RFC 8032), minisign/Tauri, OpenPGP, khuôn tuyên bố - mọi ca kiểm thử đạt (DISTRIBUTION_TRUST 2.1)"
       else
-        fail "kiem-lien-tuc-khoa.py trượt kiểm thử - chạy: python3 -I scripts/test-kiem-lien-tuc-khoa.py"
+        fail "kiem-lien-tuc-khoa.py trượt kiểm thử - chạy: python3 -I -X utf8 scripts/test-kiem-lien-tuc-khoa.py"
       fi
-      if python3 -I scripts/kiem-lien-tuc-khoa.py --nhap templates/lien-tuc-khoa/ma-san-pham.json >/dev/null 2>&1; [[ $? -eq 3 ]]; then
+      if python3 -I -X utf8 scripts/kiem-lien-tuc-khoa.py --nhap templates/lien-tuc-khoa/ma-san-pham.json >/dev/null 2>&1; [[ $? -eq 3 ]]; then
         pass "templates/lien-tuc-khoa/ma-san-pham.json: mẫu tuyên bố đúng khuôn (bản nháp chưa ký)"
       else
         fail "mẫu tuyên bố liên tục khoá sai khuôn - chạy: python3 scripts/kiem-lien-tuc-khoa.py --nhap templates/lien-tuc-khoa/ma-san-pham.json"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-ap-mau-quyen.py ]]; then
-      if python3 -I scripts/agent-hooks/test-ap-mau-quyen.py >/dev/null 2>&1; then
+      if python3 -I -X utf8 scripts/agent-hooks/test-ap-mau-quyen.py >/dev/null 2>&1; then
         pass "ap-mau-quyen.py: gộp mẫu có kiểm khuôn, dọn QUA-RONG, --kiem chỉ đọc, idempotent - mọi ca đạt (HD-0002)"
       else
-        fail "ap-mau-quyen.py trượt kiểm thử - chạy: python3 -I scripts/agent-hooks/test-ap-mau-quyen.py"
+        fail "ap-mau-quyen.py trượt kiểm thử - chạy: python3 -I -X utf8 scripts/agent-hooks/test-ap-mau-quyen.py"
       fi
     fi
     if [[ -f scripts/agent-hooks/test-duyet-pr.py ]]; then

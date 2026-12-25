@@ -77,7 +77,7 @@ git lạ. Những điểm đó do test của repo và bản rà độc lập b�
 
 | Repo | `product` | Máy chủ API | Máy chủ thử | Đẩy | Chủ dự án duyệt |
 | --- | --- | --- | --- | --- | --- |
-| `TsuTmyLINK/tsutmylink` | `tsutmylink` | `api-tmylink.tsumind.com` | `api-thu-tmylink.tsumind.com` | `fcm` | 21/12/2026 (theo phiếu `XD-0088`); 23/12/2026 ủy quyền phiên bộ quy ước xử lý mọi phiếu đang chờ |
+| `TsuTmyLINK/tsutmylink` | `tsutmylink` | `api-tmylink.tsumind.com` | `api-thu-tmylink.tsumind.com` | `fcm` | 21/12/2026 (theo phiếu `XD-0088`); 23/12/2026 ủy quyền phiên bộ quy ước xử lý mọi phiếu đang chờ; 24/12/2026 ủy quyền phiên tự quyết, phiên chọn giữ |
 
 Mục này chỉ có đúng một bảng. Cột "Đẩy" là `fcm` hoặc `khong`.
 

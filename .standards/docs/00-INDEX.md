@@ -84,6 +84,11 @@
 - [ADR-0049](adr/0049-bo-cuc-owner-repo-cho-moi-may.md) - **bố cục `~/projects/<owner>/<repo>` cho mọi máy**, trùng remote GitHub; dời bằng `projects-move.py`, chủ dự án duyệt bảng trước
 - [ADR-0050](adr/0050-cau-hinh-phat-hanh-do-agent-hoan-thien.md) - agent tự rà và hoàn thiện **cấu hình phát hành** bằng công cụ khuôn cứng; khoá ký do chủ dự án tạo
 - [ADR-0051](adr/0051-giao-dien-website-dung-chung.md) - **website các sản phẩm được dùng chung một giao diện** (`tokens/web-default.json`), muốn khác thì khai riêng
+- [ADR-0052](adr/0052-ba-may-agent-cung-quyen.md) - **ba máy (TSUMIND-DEV, laptop DELL, laptop LM) có quyền như nhau cho agent**, mỗi máy access token riêng
+- [ADR-0053](adr/0053-loc-ip-cho-token-dung-tren-may.md) - **lọc IP nguồn cho token dùng trên máy**, danh sách IP chỉ nằm trong kho
+- [ADR-0054](adr/0054-duong-mang-website-chinh-hub-web.md) - **website chính khai đường mạng loại `hub-web`**, chủ dự án duyệt từng máy chủ
+- [ADR-0055](adr/0055-mot-repo-mot-may-co-phien-ghi.md) - **mỗi repo một lúc chỉ một máy có phiên ghi**, kiểm bản cũ bằng `kiem-mot-may.py` trước khi sửa
+- [ADR-0056](adr/0056-chan-dung-khi-bi-can-thiep.md) - **chặn dùng khi app bị can thiệp**: ĐỀ XUẤT, chờ chủ dự án chọn phương án
 - Các ADR khác: [`adr/`](adr/) (0001-0007, 0013-0017).
 
 ## Đọc theo vai trò

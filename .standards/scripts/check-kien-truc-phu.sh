@@ -7,7 +7,7 @@
 # Chạy: bash scripts/check-kien-truc-phu.sh [--root DIR]
 set -u
 command -v python3 >/dev/null 2>&1 || { echo "LƯU Ý: thiếu python3 - bỏ qua cổng 5j"; exit 2; }
-exec python3 -I - "$@" <<'PY'
+exec python3 -I -X utf8 - "$@" <<'PY'
 """check-kien-truc-phu.sh - cổng 5j: kiến trúc phụ trong CI chỉ chạy tay (ADR-0009 mục 2.2.1, phiếu KN5 03/12/2026).
 
 Job dựng/chạy trên kiến trúc phụ (runner ARM: `windows-11-arm`, `*-arm`, `*-arm64`; đích Windows ARM64: `win-arm64`,

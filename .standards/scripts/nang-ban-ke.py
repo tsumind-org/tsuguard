@@ -566,4 +566,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    # Windows mặc định cp1252, `-I` bỏ qua PYTHONUTF8: tự đặt để in được tiếng Việt.
+    for luong in (sys.stdout, sys.stderr):
+        luong.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

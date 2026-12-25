@@ -16,8 +16,8 @@ bộ canh chỉ hiện thông báo, không gọi agent dậy. LM-102 bị LM-103
 1. `MUST NOT` đồng bộ thư mục làm việc hay `.git` giữa các máy bằng công cụ đồng bộ tệp. Mỗi máy tự `git clone`.
 2. `main` chỉ đổi qua PR (ruleset hiện hành). Cách gộp theo từng repo, ADR này không thêm yêu cầu lịch sử tuyến tính.
 3. Nhánh mới mang tiền tố máy: `dell/<loại>/<mô-tả>`, `lm/...`, `vp/...`; phiên cloud giữ `claude/...`. Nhánh đang mở không đổi tên. Hai máy `MUST NOT` đẩy cùng một nhánh.
-4. Một phạm vi việc chỉ một máy làm: bắt đầu thì đẩy nhánh và mở PR nháp ngay. Máy khác thấy PR nháp cùng phạm vi thì không nhận việc đó.
-5. `git fetch --prune` trước khi làm. Nhánh **chưa đẩy** thì rebase lên `origin/main`; nhánh **đã đẩy** thì merge `origin/main` vào, vì đẩy ép bị cấm.
+4. (Thay bởi [ADR-0055](0055-mot-repo-mot-may-co-phien-ghi.md), 25/12/2026) Mỗi **repo** một lúc chỉ một máy có phiên ghi; bắt đầu thì đẩy nhánh và mở PR nháp ngay. Máy khác chỉ đọc hoặc gửi phiếu.
+5. `git fetch --prune` trước khi làm, kiểm bằng `kiem-mot-may.py` (ADR-0055 mục 2.2). Nhánh **chưa đẩy** thì rebase lên `origin/main`; nhánh **đã đẩy** thì merge `origin/main` vào, vì đẩy ép bị cấm.
 6. Đẩy việc dở theo nhịp 30 phút và khi đóng phiên (`AGENT_PROTOCOL.md` mục 7.4 điểm 6), sau khi `gitleaks` đạt.
 7. Mỗi máy một token `gh` và một khoá SSH ký commit riêng của tài khoản `agent`; không chép giữa các máy. Commit thêm trailer `Machine: dell|lm|vp`.
    Trước khi gỡ một khoá ký "lạ", tìm commit gần đây ký bằng khoá đó trên mọi nhánh: khoá không có ở máy mình chưa chắc là khoá bỏ (LM-111).
@@ -33,7 +33,7 @@ bộ canh chỉ hiện thông báo, không gọi agent dậy. LM-102 bị LM-103
 10. Mọi máy dùng bố cục `~/projects/<owner>/<repo>` ([ADR-0049](0049-bo-cuc-owner-repo-cho-moi-may.md)). LM đã đúng; máy chính và `TSUMIND-DEV` dời theo `PROJECTS_MIGRATION.md`.
 11. Chỉ deploy production qua CI (tầng 0, ADR-0003); build và chạy thử cục bộ thì được. LM áp dụng ngay. Máy chính và `TSUMIND-DEV` chuyển dần: repo nào có workflow deploy đã chạy đạt
     thì cấm deploy cục bộ ở repo đó (chủ dự án chốt trong phiên LM, phiếu LM-110). Tiến độ: phiếu `HD-0253`.
-12. Kiểm việc trùng trước khi nhận: xét **mọi** PR đang mở của repo, không chỉ PR từ nhánh có tiền tố máy, vì nhánh mở trước ADR này không mang tiền tố.
+12. Kiểm việc trùng trước khi nhận (`python3 .standards/scripts/viec-trung.py <tệp hoặc thư mục>`, từ `v13.145.0`; mã 1 là có PR khác đang giữ): xét **mọi** PR đang mở của repo, không chỉ PR từ nhánh có tiền tố máy, vì nhánh mở trước ADR này không mang tiền tố.
 
 ### 2.2. Kênh phiếu máy chính - LM
 

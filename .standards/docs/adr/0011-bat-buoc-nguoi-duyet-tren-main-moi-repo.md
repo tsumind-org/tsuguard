@@ -24,7 +24,7 @@ Máy agent chỉ có MỘT tài khoản duyệt khác tác giả (`nguyentrangti
 | --- | --- |
 | `conditions.ref_name.include` | `["~DEFAULT_BRANCH"]` |
 | `enforcement` | `active` |
-| `bypass_actors` | `[]` - KHÔNG ngoại lệ (kể cả admin, DeployKey, app) |
+| `bypass_actors` | `[]` - kể cả admin, DeployKey, app; ngoại lệ duy nhất ở mục 2.8 |
 | luật | `deletion`, `non_fast_forward`, `pull_request`, check bắt buộc (`required_status_checks` trong ruleset HOẶC branch protection cổ điển) |
 | `required_approving_review_count` | `1` |
 | `dismiss_stale_reviews_on_push` | `true` - push mới xoá duyệt cũ |
@@ -80,6 +80,25 @@ Branch protection cổ điển (nếu repo còn dùng) `required_approving_revie
 Toàn hệ mã nguồn mở, chi phí 0 đồng: KHÔNG mua GitHub Secret Protection / Code Security / Advanced Security hay gói trả phí khác cho bảo mật.
 Tính năng trả phí được thay bằng công cụ miễn phí theo bảng `SECURITY_BASELINE.md` mục 11.1. `secret_scanning_non_provider_patterns` và
 `secret_scanning_validity_checks` để `disabled` là trạng thái chấp nhận - không phải cảnh báo cần dọn.
+
+### 2.7. Ngoại lệ 0 người duyệt (từ `v13.146.0`, phiếu XD-0092)
+
+`tsumind-org/tsu2015` giữ 0 người duyệt như đang có. Căn cứ: phiếu XD-0092 ghi chủ dự án chọn mức này trong phiên tsu2015; ngày 24/12/2026 chủ dự án
+uỷ quyền phiên bộ quy ước tự chọn phương án cho phiếu, phiên chọn giữ. Repo này vẫn `MUST` bắt buộc PR, check xanh, chặn force-push và xoá nhánh, 0 bypass.
+Danh sách ngoại lệ là `MOT_NGUOI` trong `scripts/ruleset-mau.py`. Thêm repo cần quyết định của chủ dự án cho đúng repo đó. Mọi repo khác giữ mục 2.1 và 2.3.
+Agent vẫn không tự ghi ruleset: chủ dự án chạy `ruleset-mau.py --ghi`.
+
+### 2.8. Khoá deploy của bot ở `scoop-bucket` (từ `v13.150.1`)
+
+Chủ dự án duyệt ngày 24/12/2026, xác nhận lại ngày 25/12/2026: khoá deploy của bot excavator ở riêng `tsumind-org/scoop-bucket` được đẩy thẳng `main`. Điều kiện:
+
+1. Repo có đúng **một** deploy key ghi được, tên bắt đầu bằng `tsumind-bot excavator`. GitHub áp bypass `DeployKey` cho mọi deploy key, nên thêm khoá ghi thứ hai là mất điều kiện;
+   `ruleset-mau.py` khi đó báo lệch và gỡ bypass ở mọi ruleset nhánh của repo trong lần `--ghi`. Tên khoá không phải bằng chứng: ai có quyền admin repo vẫn đặt được khoá cùng tên.
+2. Khoá riêng chỉ nằm ở environment `bot` (chỉ nhánh `main`), chỉ job đẩy dùng, job đó không chạy mã tải về và chỉ đổi phiên bản, mã băm theo hướng tăng (`docs/THREAT_MODEL.md` của repo đó).
+3. Bypass của khoá bỏ qua cả check bắt buộc, không chỉ lượt duyệt; chặn ép đẩy và xoá nhánh vẫn áp cho khoá (ruleset riêng không có bypass).
+4. Admin, app, vai trò khác vẫn không được bypass. PR của người và agent vẫn cần duyệt như mục 2.1.
+
+Danh sách là `KHOA_BOT` trong `scripts/ruleset-mau.py`. Thêm repo cần quyết định của chủ dự án cho đúng repo đó.
 
 ## 3. Hệ quả
 
