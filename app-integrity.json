@@ -22,6 +22,10 @@
     },
     "relaunch": {
       "test": "crates/tsuguard-cli/src/update_cmd.rs"
+    },
+    "no_skip_test": {
+      "test": "apps/tray/src-tauri/src/update_gate.rs",
+      "case": "hop_dong_mau_chung_ra_huy_hieu_va_modal"
     }
   },
   "legacy_mechanism": null,
