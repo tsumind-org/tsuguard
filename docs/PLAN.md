@@ -527,26 +527,25 @@ chỉ https, chọn theo id - không URL tuỳ ý) ⇒ khai `allow_open_in_brows
 
 ## Kế hoạch huy hiệu
 
-Theo bộ quy ước `CERTIFICATION.md` mục 2-3 + ADR-0012 (phiếu HH1, 03/12/2026). Loại sản phẩm: app Windows (+ CLI, phần chạy trong
-WSL) + website sản phẩm ⇒ C1-C7, C9. Repo **Private** và chưa phát hành (ADR-0010: cấm Public, khoá ký, build phát hành tới khi XK3
-đóng) ⇒ chưa lập hồ sơ nào. Không có bản Android (ADR-0009, `AGENTS.md` B.1) ⇒ C8 không áp dụng. Trả lời hồ sơ: đúng sự thật, bằng
-chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egress.json` + `PRIVACY.md` + kết quả `scripts/do-mang.sh`.
+Theo bộ quy ước `CERTIFICATION.md` mục 2-3 + ADR-0012 (phiếu HH1). Loại sản phẩm: app Windows (+ CLI, phần chạy trong WSL) + website sản
+phẩm ⇒ C1-C7, C9. Repo Public từ 14/12/2026 (ADR-0016), bản đầu 26.12.2401 ngày 24/12/2026. Không có bản Android ⇒ C8 không áp dụng. Trả lời
+hồ sơ đúng sự thật, bằng chứng trên `main`; mọi câu về mạng/dữ liệu lấy từ `network-egress.json` + `PRIVACY.md` + kết quả `scripts/do-mang.sh`.
 
 | Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
 | --- | --- | --- | --- | --- | --- |
-| C1 | OpenSSF Best Practices | không áp dụng: Private (ADR-0010) - soạn ngay khi chuyển Public | `docs/certification/openssf-best-practices.md` (chưa có) | 30 ngày sau khi Public | agent, 👤 đăng nhập |
-| C2 | OpenSSF Scorecard | không áp dụng: Private - thêm `scorecard.yml` ghim SHA cùng lúc chuyển Public | `.github/workflows/scorecard.yml` (chưa có) | cùng ngày Public | agent |
-| C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | chưa - P7 (SBOM đã ⏸ từ PN) | `docs/certification/release-attestation.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C4 | Microsoft Partner Center (Store) + IARC | chưa (chỉ đường miễn phí) - một tài khoản Partner Center chung cả hệ (👤), sau bản phát hành đầu | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | 👤 tài khoản + agent soạn |
-| C5 | winget-pkgs / Scoop | chưa - P7 (kênh chính theo ADR-0009) | `docs/certification/winget-scoop.md` (chưa có) | bản phát hành đầu | agent (CI) |
-| C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa - chặn bởi XK3 (khoá ký chỉ sinh trên máy sạch); SignPath cần repo Public | `docs/certification/code-signing.md` (chưa có) | khi XK3 đóng | 👤 |
-| C7 | Microsoft WDSI báo nhầm | chưa - chỉ khi có tệp bị gắn cờ (công cụ bảo mật đọc tiến trình/registry dễ bị nhầm ⇒ chuẩn bị sẵn mô tả) | `docs/certification/wdsi.md` (chưa có) | trong 3 ngày từ khi bị gắn cờ | agent soạn, 👤 đăng nhập |
+| C1 | OpenSSF Best Practices | đang soạn (26/12/2026), nộp sau khi `CONTRIBUTING.md` vào `main` | `docs/certification/openssf-best-practices.md` | 13/01/2027 | agent |
+| C2 | OpenSSF Scorecard | đang làm (26/12/2026): workflow đã thêm, chờ điểm lần chạy đầu trên `main` | `.github/workflows/scorecard.yml` | 31/12/2026 | agent |
+| C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | attestation có từ 26.12.2401; SBOM chưa | `.github/workflows/release.yml` | bản phát hành kế | agent (CI) |
+| C4 | Microsoft Partner Center (Store) + IARC | chưa nộp. Tài khoản chung của hệ đã có (KN-0074), MUST NOT mở tài khoản mới; MSIX dùng `Publisher` = `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691`, `PublisherDisplayName` = `TsuMIND`, `Identity Name` do Partner Center cấp; chỉ giữ tên khi sắp nộp (hết hiệu lực sau 3 tháng) | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | agent |
+| C5 | winget-pkgs / Scoop | Scoop có `tsumind/tsuguard`; winget đã nộp 24/12/2026 (winget-pkgs#516027), kiểm tự động đạt, chờ người duyệt | `packaging/winget.py` | chờ Microsoft | agent |
+| C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa nộp; hết điều kiện chặn (repo Public, AGPL-3.0, đã có bản phát hành) | `docs/certification/code-signing.md` (chưa có) | sau khi C1 đạt | agent soạn, 👤 nộp |
+| C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026 | `docs/store/antivirus.md` | theo dõi | agent |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
-| C9 | Google Search Console + Bing Webmaster | chưa - sau khi dựng `guard.tsumind.com` (PW) | `docs/certification/search-console.md` (chưa có) | 14 ngày sau khi website lên | 👤 xác minh DNS, agent theo dõi |
+| C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2 (đo 26/12/2026); nộp sitemap do phiên điều phối (phiếu `WEB-0048`) | `website/public/robots.txt` | 07/01/2027 | phiên điều phối |
 | C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 | C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 
-Hồ sơ cửa hàng/nền tảng đang có: **không có** (chưa phát hành, chưa có `docs/store/`).
+Hồ sơ cửa hàng/nền tảng đang có: `docs/store/antivirus.md`.
 
 ## Phase P-1r - Ứng phó sự cố phần còn lại (id cũ "P-1 (phần còn lại)", đổi 03/12/2026 theo ADR-0017) - 👤 chủ dự án, dự kiến 02/2027
 
