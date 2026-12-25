@@ -20,8 +20,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > 14/12/2026 (ADR-0016): repo đã **Public**; secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật. 👤 Tạo ruleset `main-protection` (hook chặn agent): `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input <tệp JSON mẫu theo tsufiles, 7 check CI>`. PR #55 đã chạy lại CI.
 
 > 26/12/2026: Phase PE và HD-0214 không còn việc agent tự làm được: PE chờ bật chế độ máy bay thật trên Windows (ngắt mạng của chính máy
-> này, việc #22), HD-0214 chờ bản phát hành thứ hai để thử cập nhật từ 26.12.2401. Đang làm: huy hiệu C1 (OpenSSF) và C2 (Scorecard), PLAN "Kế hoạch huy hiệu".
-> Sau khi PR vào `main`: tạo và nộp hồ sơ bằng `~/projects/logs/tools/bestpractices/bp-wsl.cjs`, xem cảnh báo Scorecard lần chạy đầu.
+> này, việc #22), HD-0214 chờ bản phát hành thứ hai để thử cập nhật từ 26.12.2401. PR #104 đã gộp: Scorecard 8/10, hồ sơ OpenSSF đã soạn.
+> Bước tiếp: 👤 đăng nhập (việc #23) ⇒ agent tạo, điền thử rồi nộp hồ sơ C1; khoá 3 lệnh `npm i` theo hash (PLAN, dòng C2); fuzz bộ đọc cập nhật (Phase P7).
 
 Danh sách duyệt theo lô (ADR-0014 mục 2.6 bộ quy ước v13.8.0): chỉ nhóm DỪNG (2.3) và nhóm C (2.5). Việc khác agent tự làm, kể cả PR
 chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực hiện"). Phiên điều phối gom mục này khi chủ dự án hỏi.
@@ -36,6 +36,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~20~~ | ~~Bản kê phiên bản nhận bản mới (XD-0055)~~ - **xong 24/12/2026**: `Kenh phat hanh` lượt 51518517912 nâng kênh `github` lên 26.12.2401; kênh `scoop` nâng sau khi scoop-bucket #77 gộp (HD-0258); winget chưa có gói | - | - | - |
 | 21 | winget `tsumind.TsuGuard` 26.12.2401: chủ dự án đã nộp 24/12/2026 (microsoft/winget-pkgs#516027), chờ Microsoft duyệt. Gộp xong thì `Kenh phat hanh` tự nâng kênh `winget`; agent thêm lệnh winget vào website và gửi phiếu WEB | Chờ bên ngoài | Chưa cài được bằng winget; tải trực tiếp và Scoop vẫn đủ | `gh pr view 516027 -R microsoft/winget-pkgs` |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
+| 23 | Đăng nhập GitHub `tsumind-tsudev` trong công cụ nộp hồ sơ OpenSSF (phiên cũ đã hết hạn) | C (đăng nhập) | Repo Public chưa có huy hiệu bắt buộc, hạn 13/01/2027 | `bp-wsl.cjs new https://github.com/tsumind-org/tsuguard https://guard.tsumind.com --headed`; bản gốc còn trỏ `playwright-core` và Chromium cũ, agent đưa bản đã sửa đường dẫn |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
 | ~~15~~ | ~~Thay khoá lịch sử và xem lại mốc tư thế sau lần cài lại Windows 22/12/2026~~ - **xong 24/12/2026** (chủ dự án giao, agent chạy): `history rekey` giữ khoá và lịch sử cũ, chuỗi toàn vẹn; chủ dự án xác nhận 8 mục lệch, `posture --accept-baseline`, quét lại sạch | - | - | - |
 | ~~16~~ | ~~Git >= 2.54 và `tsuguard install --git`~~ - **xong 24/12/2026**: Git 2.56.1; bản phát triển cài vào `~/.cargo/bin/tsuguard` (`cargo install --debug --locked --path crates/tsuguard-cli`, để đường dẫn không phụ thuộc `target/` và chỗ đặt repo). Thử bằng secret giả: hook pre-push chặn khi đích là repo công khai, cảnh báo khi commit và khi đẩy tới đường dẫn trên máy | - | - | - |

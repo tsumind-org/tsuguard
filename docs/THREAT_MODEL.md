@@ -84,4 +84,10 @@ ra ngoài, regex trong cấu hình repo gây ReDoS).
 ## 4. Rủi ro chấp nhận (có thời hạn)
 
 - Đến hết P-1: máy dev bị coi là đã bị chiếm quyền; mọi commit cục bộ phải rà bằng mắt khi chuyển máy (ADR-0002).
+- Cảnh báo OpenSSF Scorecard không sửa được ở repo (đo 26/12/2026, điểm 8/10):
+  - `Vulnerabilities`: RUSTSEC-2026-0370, 0371, 0372 là thông báo ngừng bảo trì `zvariant`, `zbus_names`, `zvariant_derive` (đã gộp vào `zbus` 6),
+    không phải lỗ hổng. Chỉ có trong `Cargo.lock` của khay qua `tauri-plugin-opener` 2.7.3, phần dành cho Linux; bản Windows không dùng.
+    Xem lại khi `tauri-plugin-opener` chuyển sang `zbus` 6.
+  - `Maintained`: repo tạo chưa đủ 90 ngày. Tự hết đầu tháng 03/2027.
+  - `Branch-Protection`: trần của mẫu ruleset ADR-0011, để mở.
 - Người dùng có quyền admin trên chính máy mình luôn tắt được Tsu Guard. Đây là công cụ hỗ trợ, không phải DLP cưỡng chế.
