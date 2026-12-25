@@ -534,7 +534,7 @@ hồ sơ đúng sự thật, bằng chứng trên `main`; mọi câu về mạng
 | Mã | Huy hiệu | Trạng thái | Hồ sơ | Hạn | Người làm |
 | --- | --- | --- | --- | --- | --- |
 | C1 | OpenSSF Best Practices | đã soạn, đã rà độc lập (26/12/2026); chờ 👤 đăng nhập GitHub trong công cụ để tạo và nộp | `docs/certification/openssf-best-practices.md` | 13/01/2027 | 👤 đăng nhập, agent nộp |
-| C2 | OpenSSF Scorecard | đạt 8/10 (26/12/2026), ngưỡng 7. Còn sửa được: 3 lệnh `npm i` trong script chưa khoá theo hash (`spikes/p0-3-git-hooks/run.sh`, `scripts/ghep-huy-hieu-khay.sh`); phần còn lại ở `THREAT_MODEL.md` mục 4 | `.github/workflows/scorecard.yml` | xong | agent |
+| C2 | OpenSSF Scorecard | đạt 8/10 (26/12/2026), ngưỡng 7. Các lệnh `npm` trong script đã khoá bằng lockfile (26/12/2026); cảnh báo còn lại ở `THREAT_MODEL.md` mục 4 | `.github/workflows/scorecard.yml` | xong | agent |
 | C3 | Ký + chứng thực bản phát hành (Sigstore/attestation, SBOM) | attestation có từ 26.12.2401; SBOM chưa | `.github/workflows/release.yml` | bản phát hành kế | agent (CI) |
 | C4 | Microsoft Partner Center (Store) + IARC | chưa nộp. Tài khoản chung của hệ đã có (KN-0074), MUST NOT mở tài khoản mới; MSIX dùng `Publisher` = `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691`, `PublisherDisplayName` = `TsuMIND`, `Identity Name` do Partner Center cấp; chỉ giữ tên khi sắp nộp (hết hiệu lực sau 3 tháng) | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | agent |
 | C5 | winget-pkgs / Scoop | Scoop có `tsumind/tsuguard`; winget đã nộp 24/12/2026 (winget-pkgs#516027), kiểm tự động đạt, chờ người duyệt | `packaging/winget.py` | chờ Microsoft | agent |

@@ -11,6 +11,7 @@ GIT=$1
 WORK=$2
 MGR=$3
 HOOK_CMD_PATH=${4:-$WORK/tsuguard-hook.sh}
+KHOA_NPM="$(cd "$(dirname "${BASH_SOURCE[0]}")/npm" && pwd)" || exit 2 # package-lock.json của husky, lefthook
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -51,15 +52,14 @@ g init -q repo
 cd repo || exit 2
 g remote add origin ../remote.git
 
-printf '{"name":"p03","version":"0.0.0","private":true}\n' >package.json
+cp "$KHOA_NPM/$MGR/package.json" "$KHOA_NPM/$MGR/package-lock.json" . || exit 2
+npm ci --ignore-scripts --silent --no-audit --no-fund >/dev/null || exit 2
 if [ "$MGR" = husky ]; then
-    npm i -D --silent --no-audit --no-fund husky@9.1.7 >/dev/null 2>&1
     npx --no husky init >/dev/null 2>&1
     echo 'echo husky >> .git/order.log' >.husky/pre-commit
     echo 'echo husky-push >> .git/order.log' >.husky/pre-push
     echo "husky: core.hooksPath=$(g config core.hooksPath)"
 else
-    npm i -D --silent --no-audit --no-fund lefthook@2.2.4 >/dev/null 2>&1
     cat >lefthook.yml <<'EOF'
 pre-commit:
   commands:

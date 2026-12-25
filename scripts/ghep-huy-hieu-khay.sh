@@ -11,7 +11,7 @@ GOC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ICON="$GOC/assets/brand/app/icon-1024.png"
 CONG_CU="$GOC/.standards/templates/update-badge/ghep-huy-hieu.mjs"
 DICH="$GOC/apps/tray/src-tauri/badges"
-SHARP="sharp@0.35.5"   # ghim đúng phiên bản README của bộ biểu tượng chung
+KHOA_SHARP="$GOC/tools/huy-hieu-khay"   # khoá sharp 0.35.5, đúng phiên bản README của bộ biểu tượng chung
 
 [ -f "$ICON" ] || { echo "thiếu biểu tượng gốc: $ICON" >&2; exit 2; }
 [ -f "$CONG_CU" ] || { echo "thiếu công cụ ghép (sync bộ quy ước >= 13.14.0): $CONG_CU" >&2; exit 2; }
@@ -19,7 +19,8 @@ SHARP="sharp@0.35.5"   # ghim đúng phiên bản README của bộ biểu tư�
 TAM="$(mktemp -d)"
 trap 'rm -rf "$TAM"' EXIT
 # sharp cài vào thư mục tạm riêng: công cụ nạp sharp theo package.json của thư mục hiện hành.
-(cd "$TAM" && npm init -y >/dev/null && npm i --no-audit --no-fund --silent "$SHARP" >/dev/null)
+cp "$KHOA_SHARP/package.json" "$KHOA_SHARP/package-lock.json" "$TAM/"
+(cd "$TAM" && npm ci --ignore-scripts --no-audit --no-fund --silent >/dev/null)
 
 RA="$TAM/ra"
 (cd "$TAM" && node "$CONG_CU" --icon "$ICON" --ra "$RA" --ten tray --hc >/dev/null)
