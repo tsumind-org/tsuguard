@@ -755,7 +755,7 @@ diện đồng bộ, sắc nét, đúng chuẩn một công cụ chuyên nghiệ
 HD-0141 (chuẩn giao diện app), HD-0184 (không hiện nền tảng đã dừng), HD-0105 (gỡ Pro, nút Ủng hộ, modal ra ngoài app), HD-0072 (cài
 đặt + cập nhật một chạm), HD-0084 (nâng bản kê). Làm được trước XK3: không khoá ký, không phát hành; bản thử để chụp ảnh là bản
 KHÔNG ký, KHÔNG phát hành, dựng theo tiền lệ P4b-dev (ADR-0010 vẫn cấm build bản phát hành trên máy).
-Một ngữ cảnh một Phase: PB1-PB7 làm tuần tự, xong mục nào đánh `[x]` ngay; ngữ cảnh nặng thì chốt vào STATE rồi `/clear`.
+PB1-PB7 làm tuần tự, xong mục nào đánh `[x]` ngay rồi làm tiếp; ngữ cảnh nặng thì chốt vào STATE trước.
 
 ### PB1 - Đồng bộ chuẩn (bộ quy ước hiện `13.26.0`, các phiếu đòi tới `13.79.0` trở lên)
 

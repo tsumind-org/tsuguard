@@ -1,8 +1,8 @@
-# SỔ TAY DỰNG LẠI MÁY CHÍNH SAU MẤT Ổ - agent và chủ dự án TsuMIND (v1.5.0)
+# SỔ TAY DỰNG LẠI MÁY CHÍNH SAU MẤT Ổ - agent và chủ dự án TsuMIND (v1.6.0)
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.5.0 (25/12/2026) |
+| **Phiên bản** | 1.6.0 (25/12/2026) |
 | **Nguồn** | ADR-0042 mục 2.8; lần dựng lại thật 22/12/2026 sau sự cố SSD (LM-078..098, PC-053..060, KN-0069) |
 | **Liên quan** | ADR-0040 (sao lưu LM), `SECURITY_BASELINE.md` 12.1, 12.9, 12.12, 12.13, `AGENT_PROTOCOL.md` 7.2 + 7.4, `PROJECTS_LAYOUT.md` |
 | **Mục tiêu** | RTO <= 4 giờ; không mất nhánh/việc dở nào còn trong snapshot; không lộ bí mật; không xung đột với GitHub |
@@ -20,7 +20,7 @@ giữ ở nơi riêng tư: `~/.ssh/config`, kho bí mật, sổ kiểm kê máy.
 | 1 | Cài Windows (UEFI + GPT, mục 12), WSL2 Ubuntu (mục 14), đặt IP cáp LAN `<IP-may-chinh>` | 👤 | `ping <IP-may-sao-luu>` < 1 ms |
 | 2 | BitLocker + cất khoá khôi phục ngoài máy (`SECURITY_BASELINE.md` 12.13 điểm 2) | 👤 | khoá có ở tài khoản Microsoft và giấy/kho bí mật |
 | 3 | Nối lại kênh phiếu LM (mục 2) | agent + 👤 trên LM | `sftp tsumind-lm` liệt kê được `/phieu` |
-| 4 | `gh auth login` hai tài khoản; active LUÔN là tài khoản vai trò `agent` (ADR-0005) | 👤 | `kiem-tai-khoan-may.sh` OK |
+| 4 | Cài `mo-trinh-duyet` (mục 20.1), rồi `gh auth login` hai tài khoản; active LUÔN là tài khoản vai trò `agent` (ADR-0005) | 👤 | `kiem-tai-khoan-may.sh` OK |
 | 5 | Nạp bí mật vào kho (`tsu-kv dat-khoa`), gồm bó `saoluu-lm` | 👤 | `tsu-kv liet-ke --bo saoluu-lm` thấy 2 biến, đúng độ dài |
 | 6 | Khôi phục snapshot cuối của máy cũ vào thư mục tạm (mục 3) | agent | `restic restore` xong, cỡ khớp `stats --mode restore-size` |
 | 7 | Clone mọi repo từ GitHub, đối chiếu ref với kho gương LM (mục 4) | agent | khớp 100% ref |
@@ -103,6 +103,11 @@ Kiểm: `Get-Service sshd` = Stopped/Disabled; `Get-NetFirewallRule -Name OpenSS
   phần còn lại mở chủ đề mới vòng 1.
 - Hook quyền còn báo nhầm `[...]` trong biểu thức `jq` và heredoc chỉ đọc có nhắc đường dẫn `~/.claude/...`: viết `map(...)` thay chỉ mục, ghi tệp bằng công cụ ghi tệp.
 - Bộ kiểm tự động chặn script tự trích mật khẩu Wi-Fi hay tự bật `sshd` (coi là làm yếu giám sát): phần đó chủ dự án tự dán, `MUST NOT` tìm đường vòng (`SECURITY_BASELINE.md` 12.9).
+- Bộ lọc `--jq` có `[.a,.b]` cũng bị hiểu là mẫu đường dẫn: dùng `--json` không kèm bộ lọc đó. Nội dung PR nhắc lệnh cấu hình quyền: soạn bằng công cụ ghi tệp
+  rồi truyền `--body-file`.
+- `powershell.exe -Command -` đọc từ stdin: khối nhiều dòng (`foreach`, `function`) cần dòng trống ở cuối, thiếu thì khối bị bỏ qua mà không báo lỗi. Script nhiều dấu
+  nháy thì đưa qua stdin hoặc tệp; tệp `.ps1` có tiếng Việt lưu UTF-8 có BOM và đặt `[Console]::OutputEncoding=[Text.Encoding]::UTF8`.
+- Gọi lệnh Windows khi đang đứng ở `/mnt/c` để tránh cảnh báo đường dẫn UNC. Lỗi `UtilAcceptVsock ... accept4 failed 110` là lỗi tạm: chạy lại một lần với `timeout`.
 
 ## 10. Cứu hộ máy không boot được: PXE từ LM qua cáp trực tiếp (trước bước 1)
 
@@ -143,7 +148,7 @@ Chỉ dùng để **đọc** ổ và chẩn đoán; phiên có người trên LM
 3. Windows: `LongPathsEnabled=1`, `git config --global core.longpaths true`; Windows Terminal mặc định Ubuntu; `%USERPROFILE%\.local\bin` vào PATH.
 4. Clone `tsumind-standards` → `scripts/terminal/cai-may.sh` (👤, ghi vào thư mục hook) → `test-tmux.sh`, `test-nang.sh` (máy có swap phải 9/9 - LM-079).
 5. Gộp `settings.json` theo `scripts/agent-hooks/README.md` + `ap-mau-quyen.py --ghi`: 👤 chạy (12.9); agent chỉ soạn script và chạy `--kiem`.
-6. `gh auth login` từng tài khoản trong `tai-khoan-may.tsv`, đặt active đúng vai ⇒ `kiem-tai-khoan-may.sh` OK. Bẫy: đăng nhập nhầm tài khoản `ngoai-pham-vi` trước.
+6. Cài `mo-trinh-duyet` trước (mục 20.1), rồi `gh auth login` từng tài khoản trong `tai-khoan-may.tsv`, đặt active đúng vai ⇒ `kiem-tai-khoan-may.sh` OK. Bẫy: đăng nhập nhầm tài khoản `ngoai-pham-vi` trước.
 7. VHDX mới tạo KHÔNG sparse: giữ nguyên, chỉ xét `--set-sparse` theo ADR-0039 (khi đã có bản sao đầy đủ ở máy khác).
 
 ## 15. Kênh phiếu: tranh số và đánh thức
@@ -263,6 +268,22 @@ Quy tắc biểu tượng:
 Bẫy: không tách hồ sơ bằng `--user-data-dir` (`SECURITY_BASELINE.md` mục 12.14); mã taskbar của Firefox phụ thuộc đường dẫn hồ sơ nên script đọc trên từng máy.
 **Chưa thử** việc tạo hồ sơ Edge trên máy chưa từng có hồ sơ: lần dựng máy kế tiếp ghi kết quả vào đây.
 
+### 20.1. Liên kết đăng nhập: không tự mở trình duyệt (HD-0270)
+
+Windows chỉ có một trình duyệt mặc định, nên lệnh đăng nhập tự mở trình duyệt dễ vào nhầm tài khoản. Mỗi máy WSL cài một lần, trước lần `gh auth login` đầu tiên. Máy mới chưa có
+bộ quy ước thì clone trước: `git clone https://github.com/tsumind-org/tsumind-standards ~/projects/tsumind-org/tsumind-standards` (repo công khai, không cần đăng nhập). Chạy từ gốc repo:
+
+```bash
+install -Dm755 scripts/mo-trinh-duyet ~/.local/bin/mo-trinh-duyet
+echo 'export BROWSER="$HOME/.local/bin/mo-trinh-duyet"  # chỉ hiện và chép liên kết đăng nhập' >> ~/.bashrc
+```
+
+- Lệnh đăng nhập sẽ hiện liên kết và chép vào clipboard. Terminal và tmux đang mở phải mở lại mới có hiệu lực.
+- `MUST NOT` dùng `explorer.exe` làm `BROWSER` hay để mở liên kết: địa chỉ có `?` làm nó mở thư mục Documents. Mở **tệp** bằng `explorer.exe` thì không sao.
+- Khi hướng dẫn chủ dự án đăng nhập, agent ghi rõ dán liên kết vào trình duyệt nào.
+- Chỉ dán liên kết do lệnh mình vừa chạy in ra, xem tên miền trước khi đăng nhập. `MUST NOT` gửi liên kết đăng nhập đang dở cho ai.
+- Giới hạn: công cụ tự gọi PowerShell để mở trình duyệt thì vẫn mở trình duyệt mặc định.
+
 ## 21. App chạy trực tiếp và tường lửa mồ côi (KN-0075)
 
 Sau khi cài lại Windows hoặc nhận máy cũ: rà app chạy trực tiếp, thư mục dữ liệu và quy tắc tường lửa trỏ tới tệp không còn, theo `DISK_AND_WSL_SAFETY.md` mục 8.
@@ -272,6 +293,7 @@ Chỉ liệt kê; chủ dự án duyệt từng tên rồi mới gỡ. **Xong kh
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.6.0 | 25/12/2026 | Mục 20.1 liên kết đăng nhập không tự mở trình duyệt (HD-0270); mục 9 thêm bẫy gọi Windows từ WSL (KN-0078) |
 | 1.5.0 | 25/12/2026 | Bước 10a-10c; mục 20 trình duyệt theo tài khoản (HD-0260, HD-0262); mục 21 app chạy trực tiếp và tường lửa mồ côi (KN-0075) |
 | 1.4.1 | 24/12/2026 | Mục 18 điểm 8 thư mục tạm của phiên (KN-0073) |
 | 1.4.0 | 23/12/2026 | Mục 15 điểm 3, mục 19 máy Windows thứ ba và cấu hình git chung (ADR-0048, LM-099, LM-100) |

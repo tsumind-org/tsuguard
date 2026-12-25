@@ -250,7 +250,7 @@ Agent làm việc            ->  giao thêm việc: lệnh 2.3a
    |                      ->  trước commit:   lệnh 2.3c
    |                      ->  file bị khóa:   lệnh 2.3d
    v
-Hết task, hoặc muốn dừng, hoặc ngữ cảnh sắp cạn
+Hết việc làm được, hoặc chủ dự án muốn dừng
    |
    v
 Dán LỆNH KẾT THÚC PHIÊN (2.2)  ->  ghi STATE + phiếu bàn giao + nhả khóa + dọn dẹp

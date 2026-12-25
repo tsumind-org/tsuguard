@@ -933,6 +933,26 @@ else
   fi
 fi
 
+# 5u. Hồ sơ cửa hàng khớp mã (STORE_SUBMISSION.md mục 3.1, HD-0271): tên gói, quyền, giới hạn ký tự. LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027.
+#     Phần cần mạng và ngày đối chiếu chính sách chỉ chạy lúc sắp gửi: check-store-declarations.py --truoc-khi-gui.
+echo
+echo "5u. Hồ sơ cửa hàng khớp mã (STORE_SUBMISSION.md mục 3.1)"
+SD_GATE="$STD_DIR/scripts/check-store-declarations.py"
+if [[ $IS_CENTRAL == 1 || ! -f docs/store/google-play.md ]]; then
+  pass "không có hồ sơ Google Play"
+elif [[ ! -f "$SD_GATE" ]]; then
+  warn "thiếu $SD_GATE - nâng bộ quy ước lên >= 13.155.0 (./scripts/sync-standards.sh)"
+elif sd_out="$(python3 -I -X utf8 "$SD_GATE" --root "$ROOT" 2>&1)"; then
+  pass "$sd_out"
+else
+  sd_tom="$(printf '%s\n' "$sd_out" | head -4 | paste -sd ';' -)"
+  if [[ "$(date +%Y%m%d)" -lt 20270201 ]]; then
+    warn "hồ sơ cửa hàng (hạn 01/02/2027, sau đó chặn merge): $sd_tom"
+  else
+    fail "hồ sơ cửa hàng: $sd_tom"
+  fi
+fi
+
 # 5o. Không dấu vết AI ở commit mới, mô tả PR, tệp công khai (AGENT_PROTOCOL.md 6.1 lớp 3, HD-0017 mục 2.3, Phase DV1). Commit mới
 #     của nhánh/PR và mô tả PR: TRƯỢT ngay. Tệp công khai đã có từ trước: LƯU Ý tới hết 15/01/2027 (phiếu con sửa), TRƯỢT từ 16/01/2027.
 #     Lịch sử `main` KHÔNG kiểm (HD-0017 mục 2.5). CI: checkout `fetch-depth: 0` + GH_TOKEN chỉ đọc để kiểm mô tả PR.

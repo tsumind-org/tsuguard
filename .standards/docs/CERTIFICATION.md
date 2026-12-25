@@ -91,7 +91,8 @@ Trạng thái: `chưa` / `đang soạn` / `đã nộp <ngày>` / `đạt <mức>
 
 **Công cụ OpenSSF** (máy agent, ngoài repo): `~/projects/logs/tools/bestpractices/` - `bp.cjs` (`inspect`/`new`/`fill` chạy thử/
 `fill --submit`), `bp-url.cjs` (sửa URL sau đổi tên); trình duyệt Chromium của Playwright qua WSLg, hồ sơ đăng nhập
-`~/.config/tsumind/bp-profile` (700, chỉ một tiến trình một lúc). Định dạng `<kenh>.json`:
+`~/.config/tsumind/bp-profile` (700, chỉ một tiến trình một lúc). Chỉ bộ công cụ OpenSSF này còn dùng Chromium; mọi biểu mẫu khác mở trình duyệt theo
+`STORE_SUBMISSION.md` mục 2, `MUST NOT` dựng thêm cách mở thứ ba. Định dạng `<kenh>.json`:
 `{ "fields": {...}, "criteria": { "<tiêu chí>": ["Met"|"Unmet"|"N/A", "<justification tiếng Anh + URL>"] } }`.
 
 ## 5. Bảo trì

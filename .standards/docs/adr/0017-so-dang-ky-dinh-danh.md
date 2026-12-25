@@ -29,6 +29,9 @@ cần khuôn + nơi cấp + cổng ghi thành văn trước khi trùng.
 ### 2.1. Khuôn mã phiếu: số tuần tự toàn hệ + cấp phát (chủ dự án chốt)
 
 - Mã `<LOAI>-<NNNN>` (vd. `HD-0042`): số **không reset** theo ngày/repo, mỗi `LOAI` một dãy, tối thiểu 4 chữ số (vượt 9999 thì 5 chữ số).
+- Mỗi máy một dãy số (từ `v13.154.0`, phiếu XD-0100): số chia 4 dư 1 là máy `vp`, dư 2 là `dell`, dư 3 là `lm`, dư 0 để dành. Công cụ lấy số nhỏ
+  nhất lớn hơn mọi số đã thấy và thuộc dãy của máy, nên hai máy cấp cùng lúc không trùng dù không thấy sổ của nhau. Mã `PRJ-NNNN` theo cùng luật.
+  Số vì thế có khoảng nhảy, không phải thiếu phiếu.
 - Tệp: `logs/handover/YYYYMMDD_<MÃ>_<chu-de>.md` (gạch dưới giữa các phần; khuôn cũ dùng gạch nối `YYYYMMDD-<MÃ>` nên hai khuôn
   **không bao giờ** trùng nhau về cú pháp).
 - Phiếu con gửi từng repo: `<LOAI>-<NNNN>.<repo>` (vd. `DP-0003.tsufiles`), cùng số với phiếu cha.

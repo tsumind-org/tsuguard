@@ -31,7 +31,9 @@
 #   5. Mọi đích xong ⇒ in kết luận; đỏ ⇒ in tên job + dòng lỗi/test hỏng (không mở log dài). Đích là PR ⇒ đối chiếu check bắt buộc của
 #      ruleset + bảo vệ nhánh cổ điển của nhánh đích: thiếu tên nào ⇒ in ra, thoát 5. Xanh mà PR vẫn `blocked` ⇒ in LƯU Ý (mã 0).
 #
-# Mã thoát: 0 mọi check xanh · 1 có check đỏ · 2 hết trần HAN_CHO (mặc định 5400 giây) · 3 hết trần, không có run nào VÀ GitHub đang
+# LO-0071: check không bắt buộc của ứng dụng ngoài đỏ (vd. CodeQL có cảnh báo mới), chưa xong sau TRE giây, hoặc còn luồng bình luận mở ⇒ in "CÒN VIỆC"
+# thay cho "XANH", mã vẫn 0: mã 0 thì phải đọc dòng kết luận, chỉ "XANH" mới là xong.
+# Mã thoát: 0 mọi check github-actions và check bắt buộc xanh · 1 có check đỏ · 2 hết trần HAN_CHO (mặc định 5400 giây) · 3 hết trần, không có run nào VÀ GitHub đang
 #           sự cố (chạy lại sau khi githubstatus hết sự cố) · 4 lỗi dùng/công cụ · 5 xanh nhưng thiếu check bắt buộc của ruleset
 #           (thường do workflow thiếu `workflow_dispatch` nên không tự kích được - GIT_WORKFLOW 4.6) · 6 PR đã gộp hoặc đã đóng nên thôi chờ.
 # LO-0066: check có `conclusion` thì coi là xong dù `status` còn kẹt `in_progress`; `stale` và `startup_failure` là đỏ; workflow hỏng lúc khởi động
@@ -210,6 +212,27 @@ ngoai_do() { # ngoai_do <sha> <base>: check bắt buộc KHÔNG do github-action
   comm -12 <(printf '%s\n' "$can") <(printf '%s\n%s\n' "$co" "$x" | sed '/^$/d' | sort -u)
 }
 
+ngoai_moi() { # ngoai_moi <sha> <hong|cho>: tên check ứng dụng ngoài và commit status, kể cả KHÔNG bắt buộc, đang đỏ hoặc chưa xong (LO-0071)
+  local co x loc="$DO" tt='.state == "failure" or .state == "error"'
+  [[ "$2" == hong ]] || { loc="$XONG | not"; tt='.state == "pending"'; }
+  co=$(doc_api "repos/$REPO/commits/$1/check-runs?per_page=100" "$MOI_NHAT_MOI_APP | .[] | select(.app.slug != \"github-actions\") | select($loc) | .name") || return 1
+  x=$(doc_api "repos/$REPO/commits/$1/status" ".statuses[] | select($tt) | .context") || return 1
+  printf '%s\n%s\n' "$co" "$x" | sed '/^$/d' | sort -u
+}
+
+luong_mo() { # luong_mo <số PR> <base> ⇒ rỗng = không còn luồng mở | "chan <n>" = còn n luồng, ruleset đòi (hoặc không đọc được ruleset) | "luu <n>" = còn n luồng, không đòi | "?"
+  local doi n rc=0
+  doi=$(doc_api "repos/$REPO/rules/branches/$2" '[.[] | select(.type == "pull_request") | .parameters.required_review_thread_resolution] | any') || rc=$?
+  (( rc != 1 )) || { echo "?"; return 0; }
+  (( rc != 44 )) || doi=false   # 44 = không có luật; 43 = thiếu quyền đọc ruleset (repo Private gói Free): vẫn đọc luồng, còn luồng thì coi như bị đòi
+  (( rc != 43 )) || doi=true
+  # shellcheck disable=SC2016  # $o, $r, $n là biến của GraphQL
+  n=$(gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}' \
+        -f o="${REPO%%/*}" -f r="${REPO#*/}" -F n="$1" --jq '.data.repository.pullRequest.reviewThreads | if .pageInfo.hasNextPage then "?" else ([.nodes[] | select(.isResolved | not)] | length) end' 2>/dev/null) || n="?"
+  if [[ ! "$n" =~ ^[0-9]+$ ]]; then [[ "$doi" != true ]] || echo "?"
+  elif (( n > 0 )); then echo "$([[ "$doi" == true ]] && echo chan || echo luu) $n"; fi
+}
+
 ds_bat_buoc() { # ds_bat_buoc <base>: tên check bắt buộc của nhánh base. Mã 1 = KHÔNG XÁC ĐỊNH (API lỗi tạm thời)
   local can x rc
   # Hai nguồn: ruleset (rules/branches) + bảo vệ nhánh cổ điển (branches/<base>/protection - cần quyền admin, thiếu quyền thì bỏ qua).
@@ -252,7 +275,7 @@ in_loi() { # in_loi <sha>: tên job đỏ (mới nhất theo tên) + dòng lỗi
 }
 
 echo "ci-cho: $REPO, đích: ${DICH[*]} (trần ${HAN_CHO}s, tự dispatch sau ${TRE}s: $([[ $KICH == 1 ]] && echo có || echo không))"
-declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=() LOI_API=() KET_LUC=() LOI_RUN=() DA_BAO_SOT=()
+declare -A THAY_LUC=() DA_KICH=() DA_DISPATCH=() XANH_LUC=() DA_BAO_TRE=() KQ=() XANH_TONG=() DA_BAO_RUN=() THIEU_LUC=() DA_BAO_THIEU=() LOI_API=() KET_LUC=() LOI_RUN=() DA_BAO_SOT=() NGOAI_LUC=() DA_BAO_NGOAI=()
 bat_dau=$SECONDS
 da_bao=0
 while :; do
@@ -337,6 +360,16 @@ while :; do
           fi
         fi
       fi
+      if (( so_do == 0 )); then # (d) LO-0071: check ngoài còn chạy có thể đỏ ngay sau đó ⇒ chờ thêm tới TRE giây
+        cho=$(thu_lai ngoai_moi "$sha" cho) || loi_api "đọc check của ứng dụng ngoài"
+        if [[ -n "$cho" ]]; then
+          : "${NGOAI_LUC[$sha]:=$SECONDS}"
+          if (( SECONDS - NGOAI_LUC[$sha] < TRE )); then
+            [[ -n "${DA_BAO_NGOAI[$sha]:-}" ]] || { DA_BAO_NGOAI[$sha]=1; echo "ci-cho: $d xanh $tong check nhưng ứng dụng ngoài chưa xong: $(paste -sd, <<<"$cho") - chờ thêm tới ${TRE}s"; }
+            continue
+          fi
+        fi
+      fi
       KQ[$d]="$sha $tong $so_do ${base:--}"
       xong=$((xong + 1))
       continue
@@ -405,7 +438,22 @@ for d in "${DICH[@]}"; do
       echo "  ⇒ workflow tạo check đó chưa chạy (thiếu workflow_dispatch? paths-ignore?) - GIT_WORKFLOW 4.6"
       (( ma == 1 )) || ma=5
     else
-      echo "ci-cho: XANH $d (${sha:0:12}) - $tong check github-actions"
+      canh=$(thu_lai ngoai_moi "$sha" hong) || loi_api "đọc check của ứng dụng ngoài"
+      cho=$(thu_lai ngoai_moi "$sha" cho) || loi_api "đọc check của ứng dụng ngoài"
+      luong="" chua_xet=""
+      if [[ "$base" != - && "$d" =~ ^[0-9]+$ ]]; then luong=$(luong_mo "$d" "$base"); else chua_xet=" (chưa xét luồng bình luận: đưa số PR để kiểm)"; fi
+      if [[ -z "$canh$cho" && ( -z "$luong" || "$luong" == luu* ) ]]; then
+        echo "ci-cho: XANH $d (${sha:0:12}) - $tong check github-actions$chua_xet"
+        [[ -z "$luong" ]] || echo "  LƯU Ý: còn ${luong#luu } luồng bình luận chưa giải quyết (ruleset không đòi)"
+      else # LO-0071: không gọi là XANH để agent không báo nhầm là xong
+        echo "ci-cho: CÒN VIỆC $d (${sha:0:12}) - $tong check github-actions đạt, nhưng CHƯA coi là xong:"
+        [[ -z "$canh" ]] || sed 's/^/  - check đỏ (không bắt buộc): /' <<<"$canh"
+        [[ -z "$cho" ]] || sed 's/^/  - check chưa xong: /' <<<"$cho"
+        case "$luong" in
+          chan*) echo "  - ${luong#chan } luồng bình luận chưa giải quyết, có thể bị chặn gộp" ;;
+          "?") echo "  - không đọc đủ luồng bình luận: tự xem trên PR trước khi báo xong" ;;
+        esac
+      fi
       while IFS=$'\t' read -r ten _ job; do
         [[ -z "$ten" ]] || echo "  LƯU Ý: check '$ten' đã có kết luận nhưng GitHub còn để in_progress, có thể chặn gộp ⇒ gh run rerun -R $REPO --job $job"
       done <<<"$(check_ket "$sha")"

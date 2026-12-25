@@ -5,6 +5,9 @@ Mã phiếu: `<LOAI>-<NNNN>` (vd. `HD-0042`), số tuần tự TOÀN HỆ theo t
 từng repo: `<LOAI>-<NNNN>.<repo>`. Tệp: `logs/handover/YYYYMMDD_<MÃ>_<chu-de>.md`. Phiên không có sổ (máy khác, đám mây):
 mã tạm `<LOAI>-T<4 ký tự Crockford base32>`, đổi sang số chính bằng `chinh-thuc` khi về máy agent.
 
+Mỗi máy một dãy số riêng (XD-0100): số chia 4 dư 1 = vp, 2 = dell, 3 = lm. Hai máy cấp cùng lúc không trùng. Nhãn máy:
+`git config --global tsumind.may <nhãn>` (ADR-0055).
+
 Cấp mã luôn `git fetch` mọi repo của máy trước (ADR-0055, HD-0263). Repo nhận không fetch được: `moi` cấp mã tạm, lệnh khác dừng (mã 2).
 
 Lệnh:
@@ -20,10 +23,12 @@ Lệnh:
   kiem [--root DIR]            CỔNG 5k: khuôn tên phiếu mới, mã đầu phiếu = tên tệp, không trùng, chủ đề an toàn
   don --kiem|--xoa [--root DIR] [--ngay 30]
                                liệt kê (--kiem) / xoá khỏi cây (--xoa) phiếu ĐÓNG cũ không còn được tham chiếu
+  prj                          mã dự án PRJ-NNNN kế tiếp (đọc .tsu/project.json mọi repo + bản đồ máy), không ghi gì
   adr-so [--root DIR]          số ADR kế tiếp, tính trên MỌI nhánh local + remote (tránh hai nhánh cùng số)
   ra [--goc DIR]               rà toàn ~/projects: mã ngắn cũ trùng chủ đề, phiếu khuôn mới trùng
 
-Môi trường (cho test/máy khác): TSU_SO_PHIEU (đường dẫn sổ), TSU_PHIEU_QUET (các gốc đối chiếu, cách bằng ':').
+Môi trường (cho test/máy khác): TSU_SO_PHIEU (đường dẫn sổ), TSU_PHIEU_QUET (các gốc đối chiếu, cách bằng ':'),
+TSU_PHIEU_MAY (nhãn máy, rỗng = không nhãn), TSU_PROJECTS_MAP (bản đồ dự án).
 Mã thoát: 0 đạt, 1 TRƯỢT/lỗi dùng, 2 không kiểm được, 3 chỉ có LƯU Ý (kiem).
 """
 from __future__ import annotations
@@ -270,6 +275,28 @@ def so_hoac_dung(root: Path, loai: str) -> int:
     return so
 
 
+DU_MAY = {"vp": 1, "dell": 2, "lm": 3}  # số dư khi chia 4; dư 0 để dành cho máy thứ tư. MUST NOT đổi số của máy đã có
+MAY_THEO_TEN = {"tsumind-dev": "vp"}  # giữ khớp agent-hooks/kiem-mot-may.py
+
+
+def nhan_may() -> str:
+    v = os.environ.get("TSU_PHIEU_MAY")
+    if v is None:
+        v = subprocess.run(["git", "config", "--global", "--get", "tsumind.may"], capture_output=True, text=True).stdout
+        v = v.strip() or MAY_THEO_TEN.get(socket.gethostname().split(".")[0].lower(), "")
+    return v.strip().lower()
+
+
+def so_ke(best: int) -> int:
+    """Số kế tiếp thuộc dãy của máy này (XD-0100)."""
+    may = nhan_may()
+    n = best + 1
+    if may not in DU_MAY:
+        print("LƯU Ý: máy chưa khai nhãn nên số có thể trùng máy khác - chạy `git config --global tsumind.may dell|lm|vp`.", file=sys.stderr)
+        return n
+    return n + (DU_MAY[may] - n) % 4
+
+
 def cap_so(so: So, loai: str, root: Path | None = None, best: int = 0) -> str:
     best = max(best, so_lon_nhat_git(root, loai) if root else 0)
     for r in so.dong():
@@ -277,7 +304,7 @@ def cap_so(so: So, loai: str, root: Path | None = None, best: int = 0) -> str:
         if m and m.group("loai") == loai and m.group("so").isdigit():
             best = max(best, int(m.group("so")))
     best = max(best, so_lon_nhat_quet(loai))
-    return f"{loai}-{best + 1:04d}"
+    return f"{loai}-{so_ke(best):04d}"
 
 
 def ma_tam(loai: str) -> str:
@@ -737,6 +764,19 @@ def lenh_don(a: argparse.Namespace) -> int:
     return 0
 
 
+def lenh_prj(a: argparse.Namespace) -> int:
+    rx = re.compile(r"PRJ-(\d{4,})")
+    ban_do = os.environ.get("TSU_PROJECTS_MAP") or Path.home() / ".local/share/tsumind/projects-map.tsv"
+    best = 0
+    for f in [Path(ban_do), *(r / ".tsu" / "project.json" for r in cac_repo_may())]:
+        try:
+            best = max([best, *(int(x) for x in rx.findall(f.read_text(encoding="utf-8")))])
+        except OSError:
+            continue
+    print(f"PRJ-{so_ke(best):04d}")
+    return 0
+
+
 def lenh_adr_so(a: argparse.Namespace) -> int:
     root = goc_repo(a.root)
     if not lay_moi(root):
@@ -810,6 +850,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sp.add_parser("don"); g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--kiem", action="store_true"); g.add_argument("--xoa", action="store_true")
     p.add_argument("--root"); p.add_argument("--ngay", type=int, default=30); p.set_defaults(fn=lenh_don)
+    p = sp.add_parser("prj"); p.set_defaults(fn=lenh_prj)
     p = sp.add_parser("adr-so"); p.add_argument("--root"); p.set_defaults(fn=lenh_adr_so)
     p = sp.add_parser("ra"); p.add_argument("--goc"); p.set_defaults(fn=lenh_ra)
     a = ap.parse_args(argv)

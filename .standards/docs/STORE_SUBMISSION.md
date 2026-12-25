@@ -1,4 +1,4 @@
-# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.4.0)
+# NỘP DUYỆT CỬA HÀNG VÀ NỀN TẢNG - QUY TRÌNH AGENT ĐIỀN BIỂU MẪU (v1.7.0)
 
 > Quyết định chủ dự án 19/11/2026: agent của từng dự án `MUST` có quy trình **đề xuất chủ dự án mở một phiên riêng**
 > trong đó agent **tự mở trình duyệt và tự điền** từng trường của các biểu mẫu nộp duyệt (Google Play Console,
@@ -27,6 +27,9 @@ Vì vậy trong mọi biểu mẫu, hồ sơ, mô tả cửa hàng, ghi chú ph�
   không - chính sách nội dung do AI tạo của Google Play) thì trả lời **đúng hành vi thật của bản nộp**, đối chiếu mã như
   mọi trường khác (mục 0, mục 3). App không có tính năng đó ⇒ "Không", và có mã làm nguồn. Khai sai về tính năng là lý do
   bị gỡ app, ngược với mục tiêu được duyệt; không chắc ⇒ dừng, hỏi 👤.
+- Ô khai **hình ảnh, video do AI tạo** ở trang cửa hàng (Google Play, trang trợ giúp 17262077): trả lời theo nguồn gốc thật của từng tệp trong
+  `assets/store/`. Ảnh chụp app thật hoặc ảnh do script của repo vẽ thì không gắn nhãn; ảnh từ công cụ tạo ảnh AI `MUST` gắn nhãn. Tệp hồ sơ ghi
+  nguồn gốc từng ảnh; không biết nguồn gốc thì thay ảnh khác, không đoán.
 
 ## 1. Khi nào agent đề xuất mở phiên nộp duyệt
 
@@ -77,7 +80,7 @@ Lệch ⇒ sửa nguồn rồi mới điền.
 **Công cụ:** trình duyệt do agent điều khiển được (tiện ích Claude in Chrome, hoặc Playwright/Chrome DevTools MCP chạy
 hồ sơ trình duyệt riêng). Trên máy Windows + WSL của TsuMIND, trình duyệt mặc định cho phiên nộp là
 **Microsoft Edge** với **hồ sơ riêng** (`--user-data-dir` trỏ thư mục `tsudev-edge-nop-duyet`, không dùng hồ sơ cá
-nhân của 👤; thư mục này là ngoại lệ có điều kiện của `SECURITY_BASELINE.md` mục 12.14: nộp xong thì đăng xuất và xoá): agent mở Edge có cổng gỡ lỗi từ xa và điều khiển bằng Playwright `connectOverCDP` (hoặc Playwright
+nhân của 👤; thư mục này là ngoại lệ có điều kiện của `SECURITY_BASELINE.md` mục 12.14 điểm 3: nộp xong thì đăng xuất và xoá, trừ khi dùng tài khoản riêng của agent và đủ mọi điều kiện ở đó): agent mở Edge có cổng gỡ lỗi từ xa và điều khiển bằng Playwright `connectOverCDP` (hoặc Playwright
 `channel: "msedge"`). Cách nối đã kiểm chứng (cổng, chế độ mạng WSL) ghi vào AKB `dieu-phoi` ngay phiên đầu tiên làm
 được, các phiên sau `akb search "edge cdp"`. Phiên nộp chạy **một kênh, một sản phẩm** để vừa ngữ cảnh.
 
@@ -117,6 +120,39 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
 - [ ] Không có câu chữ/lựa chọn "do AI thực hiện"; người khai là chủ dự án; câu hỏi về tính năng AI của app trả lời
       đúng mã (mục 0.1).
 
+## 3.1. Điều kiện được gửi (MUST - chủ dự án 25/12/2026, HD-0271)
+
+Áp cho **mọi** kênh (Google Play, Microsoft Store, winget, Scoop, GitHub Releases, cổng báo nhầm antivirus, chứng nhận) và cho cả bản cập nhật.
+Thiếu một điều thì `MUST NOT` gửi:
+
+1. Mỗi câu khai có nguồn: tệp và dòng mã, manifest của **đúng gói sắp gửi**, hoặc trang công khai. Không có nguồn thì dừng, không đoán.
+2. Đã đọc trang chính sách chính thức của mục đó trong chính phiên này, có ghi ngày.
+3. Lưu xong thì tải lại trang và đọc lại từng giá trị; trang tổng quan không còn lỗi. Còn cảnh báo thì ghi lý do chấp nhận.
+4. Gói đúng bản: mã băm khớp bản workflow đã ký, vân tay chứng thư khớp tệp ghim, đúng tên gói và phiên bản.
+5. Trang chính sách quyền riêng tư trả 200, nội dung khớp tờ khai dữ liệu và khớp mã.
+6. Không có bí mật trong gói, ảnh, ghi chú, nhật ký; không có dữ liệu cá nhân ngoài phần nền tảng bắt buộc khai.
+7. Bản cập nhật đổi quyền, đường mạng, SDK hay dữ liệu thì sửa tờ khai **cùng lượt** gửi bản.
+
+Mục tiêu là được duyệt mọi lần; thước đo là không còn lý do từ chối nào đã biết (mục 0). `MUST NOT` khai lệch sự thật để dễ được duyệt.
+Bị từ chối, hoặc tự phát hiện khai sai: sửa ngay, chép nguyên văn lý do, ghi AKB, gửi phiếu `KN`. Khai sai đã công khai thì báo chủ dự án trong ngày.
+
+**Cổng máy kiểm** cho hồ sơ Google Play: `.standards/scripts/check-store-declarations.py`.
+
+- Mỗi lượt CI (mục 5u của `check-standards.sh`): tên gói và mọi quyền trong mã phải được khai trong hồ sơ, tên và mô tả đúng giới hạn ký tự. Nhắc quyền ở câu
+  phủ định ("đã gỡ", "không xin") không tính là khai. LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027.
+- Ngay trước khi gửi, chạy thêm trên manifest đã gộp của gói (dạng XML: `bundletool dump manifest --bundle=<tệp.aab>` với `.aab`, `apkanalyzer manifest print` với `.apk`):
+
+  ```bash
+  python3 -I .standards/scripts/check-store-declarations.py --truoc-khi-gui --manifest <manifest-da-gop.xml>
+  ```
+
+  Lệnh này bắt buộc có manifest của gói, `IDENTITY.md` và bảng đúng mẫu mục 2; còn chặn ô giá trị trống, trang quyền riêng tư không trả 200, ngày đối chiếu
+  quá 7 ngày. 7 ngày chỉ là mức chặn của máy: điều 2 vẫn đòi đọc lại chính sách trong chính phiên gửi.
+- Cổng chỉ thấy chỗ lệch máy đọc được. Đạt cổng không thay cho điều 1 tới 7.
+
+**Ưu tiên API** cho bản cập nhật định kỳ: Google Play Developer API, winget, Scoop chạy trong CI. Trình duyệt chỉ dùng cho việc API không làm được: tạo app, tải gói đầu tiên,
+tuyên bố pháp lý. Tài khoản dịch vụ có quyền hẹp nhất (`SECURITY_BASELINE.md` mục 12.6).
+
 ## 4. Từng kênh
 
 ### 4.1. Google Play Console (có tài khoản)
@@ -134,6 +170,17 @@ Lý do từ chối nhận được ⇒ chép nguyên văn vào `logs/store/<kenh
   rồi gỡ quyền `com.android.vending.BILLING` và thư viện Play Billing ở bản kế.
 - Đăng ký package name + chứng chỉ ký cho APK ngoài Play (xác minh nhà phát triển Android - `DISTRIBUTION_TRUST.md`
   mục 1.3).
+
+**Chuẩn bị theo thứ tự phụ thuộc** (đo khi tạo app Tsu Lịch 25/12/2026, phiếu HD-0269):
+
+1. Trang quyền riêng tư `tsumind.com/privacy/<ma>` trả 200 trước phiên điền: thiếu thì tờ An toàn dữ liệu chỉ lưu nháp được.
+2. Chốt tên gói trước bước tạo app: tạo app là đăng ký luôn tên gói, không đổi được về sau.
+3. App phát thêm ngoài Play: tắt mục "tự động bảo vệ" (bật sẵn, chèn mã của Google vào app).
+4. Xem thẻ của app nằm ở danh mục nào rồi mới chọn danh mục (thẻ "Lịch" ở Năng suất).
+5. Có danh sách người thử kín trước ngày muốn phát hành ít nhất 14 ngày.
+
+Thao tác trên trang: ô chọn thì đưa con trỏ vào rồi nhấn phím cách (`check()` của Playwright có lúc không ăn); chờ trang bằng độ dài chữ đứng yên,
+không dựa vào `progressbar`; đặt giới hạn thời gian cho lệnh chụp ảnh; nhận hộp thoại `beforeunload` khi rời trang còn thay đổi chưa lưu.
 
 ### 4.1.1. Lịch Play Console + quy trình agent thao tác (MUST - chủ dự án 05/12/2026, phiếu DP-0008)
 
@@ -157,7 +204,7 @@ quyền truy cập cho người duyệt) sai với bản mới - gom một đợ
    không chuyển tiếp địa chỉ IP hay định danh; cấu hình Worker `tsumind` không bật ghi log hay đẩy log. Cloudflare vẫn thấy địa chỉ IP khi truyền dữ
    liệu, như mọi dịch vụ mạng. Trước khi khai: đọc lại định nghĩa "thu thập" trên trang của Google, và xem trên trang quản trị Cloudflare rằng Workers Logs
    của `tsumind` đang tắt (mã không cho biết thiết lập bật tay).
-3. **Mở trình duyệt** (mục 2 "Công cụ"), 👤 tự đăng nhập. Agent `MUST NOT` lưu cookie/phiên/hồ sơ đăng nhập ra tệp trong repo hay
+3. **Mở trình duyệt** (mục 2 "Công cụ"): agent tự mở hồ sơ trình duyệt riêng, 👤 chỉ đăng nhập và nhập mã xác minh. Agent `MUST NOT` lưu cookie/phiên/hồ sơ đăng nhập ra tệp trong repo hay
    ngoài hồ sơ trình duyệt riêng, không chụp màn hình có thông tin tài khoản vào repo.
 4. **Điền**: agent tự điền/sửa/xoá/thêm từng trường theo bảng bước 2; mỗi màn lưu xong thì đọc lại giá trị trên trang và đối chiếu.
 5. **Trước bước không đảo ngược** - "Gửi để xem xét"/"Phát hành", xoá bản phát hành hay kênh thử, đổi định danh gói, đổi giá/sản
