@@ -92,7 +92,7 @@ cụ nhận ra repo để dời thay vì clone trùng.
 Bắt buộc ở gốc mọi repo đã chuyển. Schema [`templates/projects/project.schema.json`](../templates/projects/project.schema.json), mẫu
 [`project.example.json`](../templates/projects/project.example.json). Khuôn `"v": 2` (ADR-0049) bỏ `org`, `slug` của `"v": 1`. Quy tắc:
 
-- `id` dạng `PRJ-NNNN`, cấp tuần tự từ bản đồ máy `~/.local/share/tsumind/projects-map.tsv`, bất biến, không tái dùng, không mang nghĩa.
+- `id` dạng `PRJ-NNNN`, cấp bằng `tsu-phieu prj` (mỗi máy một dãy số, ADR-0017 mục 2.1; không tự đoán số), bất biến, không tái dùng, không mang nghĩa.
 - `repo.remote` PHẢI trùng `<owner>/<repo>` của đường dẫn.
 - `aliases`: mọi tên cũ (thư mục cũ, remote cũ, slug phân phối, tên AKB) - để tra ngược.
 - Không chứa bí mật, đường dẫn tuyệt đối của máy, email cá nhân. Chỉ trỏ TÊN nhóm bí mật (`secrets_group`, ADR-0007), không giá trị.
@@ -136,7 +136,7 @@ Quy tắc:
 ### 7.1. Tạo mới
 
 1. Chọn owner và tên; `scripts/projects-inventory.sh --kiem-ten <owner>/<repo>` thoát 0; đối chiếu danh sách tên cũ bất khả xâm phạm.
-2. Tạo repo **Private** trên GitHub trước (ruleset, secret scanning theo `SECURITY_BASELINE.md`). `MUST NOT` bắt đầu bằng `git init` trong `~/projects`.
+2. Tạo repo **Private** trên GitHub trước (ruleset, secret scanning theo `SECURITY_BASELINE.md`; khi chuyển Public thì tạo ngay ruleset thẻ `v*`, ADR-0050 mục 2.1.1). `MUST NOT` bắt đầu bằng `git init` trong `~/projects`.
 3. `git clone --filter=blob:none <url> ~/projects/<owner>/<repo>`; ghi `tsumind.repo-id`.
 4. Thêm `.tsu/project.json`, `AGENTS.md`, `CLAUDE.md` (`@AGENTS.md`), `.claude/settings.json`, `.gitignore` theo [`GITIGNORE_POLICY.md`](GITIGNORE_POLICY.md), đồng bộ
    `.standards/`.

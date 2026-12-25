@@ -20,6 +20,15 @@ Cấu hình phát hành (ruleset thẻ, Environment ký, secret) nằm ngoài m�
 Repo có sản phẩm cài được thì agent của repo `MUST` chạy `scripts/cau-hinh-phat-hanh.py --kiem <owner/repo>` từ bản sao bộ quy ước trước khi báo "sẵn sàng
 phát hành" và mỗi khi đồng bộ bản quy ước mới. Mục trượt thì tự sửa phần được phép; phần còn lại gom thành MỘT danh sách cho chủ dự án.
 
+### 2.1.1. Mọi repo có thẻ `v*` (từ `v13.156.0`, phiếu HD-0277, chủ dự án đồng ý 25/12/2026)
+
+Mọi repo Public của ba org ở mục 2.2 `MUST` có `release-tags` và `release-tags-admin-only` trước thẻ `v*` đầu tiên, kể cả repo không có sản phẩm cài được (thư viện,
+bộ quy ước). Agent của repo tự tạo bằng `cau-hinh-phat-hanh.py --ghi --chi-the <owner/repo>`, không chờ chủ dự án.
+
+- Repo Private ở gói Free không đặt được ruleset (ADR-0006): tạo ngay khi chuyển sang Public, trước thẻ kế tiếp.
+- Trước khi tạo, kiểm workflow: thẻ phải do người hoặc agent đẩy bằng tài khoản quản trị. Workflow tạo thẻ bằng `GITHUB_TOKEN` sẽ bị chặn, sửa workflow trước.
+- `gh-ra-quet.sh --cong` báo vi phạm khi repo có thẻ `v*` mà còn ai xoá, ghi đè được thẻ, hoặc ngoài quản trị còn ai tạo được thẻ.
+
 ### 2.2. Phạm vi agent được ghi
 
 Chỉ qua `cau-hinh-phat-hanh.py --ghi`, chỉ repo của `tsumind-org`, `TsuGameLabs`, `TsuTmyLINK`:

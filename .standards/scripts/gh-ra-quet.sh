@@ -155,6 +155,29 @@ if [ -f "$TMP/rulesets.json" ]; then
     if [ "$n" = "?" ] || [ "$BYPASS" = "?" ]; then BYPASS="?"; else BYPASS=$((BYPASS + n)); fi
   done
 fi
+# HD-0277: repo có thẻ phát hành `v*` thì thẻ phải được khoá: không ai xoá hay ghi đè, chỉ admin (vai trò 5) tạo. Gộp luật của mọi ruleset thẻ đang bật áp cho `v*`.
+# Repo Private gói Free: API ruleset trả 403 (ADR-0006) ⇒ chỉ báo. Repo Public mà không đọc được ruleset ⇒ chưa kết luận.
+THE_THIEU=""; THE_BAO=""
+if lay_ds the gh api "repos/$R/git/matching-refs/tags/v" \
+   && [ "$(dem the '[.[]|select(.ref|test("^refs/tags/v[0-9]"))]|length')" -gt 0 ]; then
+  if [ ! -f "$TMP/rulesets.json" ]; then
+    if [ "$(dem repo '.private')" = true ]; then THE_BAO="repo Private, không đọc được ruleset: thẻ v* chưa được khoá (ADR-0006), tạo ngay khi chuyển Public"
+    else LOI_DOC+=("ruleset-the"); fi
+  else
+    luat=""
+    for id in $(jq -r '.[]|select(.target=="tag" and .enforcement=="active")|.id' "$TMP/rulesets.json"); do
+      if x=$(gh api "repos/$R/rulesets/$id" --jq '
+          (.conditions.ref_name // {}) as $d
+          | (if has("bypass_actors") then (.bypass_actors // []) else [{}] end) as $vuot
+          | if ((($d.include // [])|any(. == "refs/tags/v*" or . == "~ALL" or . == "refs/tags/*")) and (($d.exclude // [])|length) == 0) then
+              (.rules // [])[].type as $t
+              | if $t == "creation" then (if ($vuot|all(.actor_type == "RepositoryRole" and .actor_id == 5)) then $t else empty end)
+                elif ($vuot|length) == 0 then $t else empty end
+            else empty end' 2>/dev/null); then luat="$luat $x"; else LOI_DOC+=("ruleset-the"); fi
+    done
+    for l in deletion update creation; do grep -qw -- "$l" <<<"$luat" || THE_THIEU="${THE_THIEU:+$THE_THIEU }$l"; done
+  fi
+fi
 cfg() { dem repo ".security_and_analysis.$1.status // \"-\""; }
 # XD-0034: Scorecard `BranchProtectionID` chạm trần thiết kế ADR-0011 (1 người duyệt, không bật "up-to-date") - không sửa được ở repo.
 # Chỉ khi ruleset nhánh mặc định ĐẠT RQ1 (>= 1 người duyệt, bypass_actors đọc được và = 0) mới tách nó khỏi vi phạm --cong, vẫn in "chỉ báo".
@@ -212,6 +235,7 @@ fi
 # HD-0252: main bỏ xa bản đã phát hành. Mã 4 = quá trần; mã khác 0 hoặc thiếu tệp = chưa kết luận, không bỏ qua im lặng.
 tre_rc=0; TRE=$(python3 -I "$(dirname "$0")/check-do-tre-phat-hanh.py" "$R" 2>/dev/null) || tre_rc=$?
 case "$tre_rc" in 0) ;; 4) VI_PHAM+=("$(tr '\n' ' ' <<<"$TRE")") ;; *) LOI_DOC+=("do-tre-phat-hanh") ;; esac
+[ -n "$THE_THIEU" ] && VI_PHAM+=("thẻ phát hành v* chưa được ruleset khoá, thiếu luật: $THE_THIEU (ADR-0050 2.1.1) - chạy scripts/cau-hinh-phat-hanh.py --kiem --chi-the $R")
 case "$DO" in -|0) ;; *) VI_PHAM+=("workflow đỏ trên $BR hoặc startup_failure: $DO") ;; esac
 [ "${#LOI_DOC[@]}" -gt 0 ] && VI_PHAM+=("chưa kết luận: không đọc được ${LOI_DOC[*]} từ GitHub (mạng, hạn mức, quyền) - chạy lại")
 case "$SS" in -|0) ;; *) VI_PHAM+=("secret scanning mở: $SS (HARD STOP 4(c))") ;; esac
@@ -226,8 +250,11 @@ esac
 
 # ---------- Quét cục bộ (--sau) ----------
 AUDIT="-"; AUDIT_CAO=0; GL="-"; TG="-"; PHIEU_CU=0; NHANH_GOP=0
+la_ban_sao_git() { # .git của worktree là tệp ⇒ hỏi git; worktree hỏng liên kết hay repo rỗng ⇒ không, vì gitleaks sẽ quét 0 commit và báo sạch giả
+  [ -e "$THU_MUC/.git" ] && git -C "$THU_MUC" rev-parse --verify -q HEAD >/dev/null 2>&1
+}
 quet_sau() {
-  [ -d "$THU_MUC/.git" ] || { echo "(--sau: $THU_MUC không phải bản sao git - bỏ qua)"; return; }
+  la_ban_sao_git || { echo "(--sau: $THU_MUC không phải bản sao git - bỏ qua)"; VI_PHAM+=("rà sâu không chạy được: $THU_MUC không phải bản sao git dùng được"); return; }
   local tong=0 co=0 thieu=0 n m
   local -a hong=() net=()
   # npm/cargo audit thoát khác 0 cả khi CÓ lỗ hổng (phiếu LO4) nên mã thoát không phân biệt được với "hỏng": chỉ nhận khi đầu ra có đúng
@@ -369,6 +396,7 @@ else
   echo; echo "-- Ruleset $BR: số người duyệt bắt buộc = $DUYET (chuẩn RQ1: 1), bypass_actors = $BYPASS (chuẩn: 0, '?' = không đủ quyền đọc)"
   [ -f "$TMP/rules.json" ] && jq -r '.[]|.type' "$TMP/rules.json" | sort -u | tr '\n' ' '; echo
   [ -n "$LUAT_THIEU" ] && echo "   thiếu luật mẫu ADR-0011 2.1: $LUAT_THIEU (Scorecard BranchProtectionID không được miễn - KN-0041)"
+  [ -n "$THE_BAO" ] && echo "   chỉ báo (HD-0277): $THE_BAO"
   echo; echo "-- Cấu hình bảo mật"
   for k in secret_scanning secret_scanning_push_protection dependabot_security_updates secret_scanning_non_provider_patterns secret_scanning_validity_checks; do
     printf '%-40s %s\n' "$k" "$(cfg "$k")"
@@ -385,7 +413,7 @@ else
 fi
 
 # ---------- Nhật ký rà sâu (--ghi-nhat-ky, HD-0061) ----------
-if [ "$GHI" = 1 ] && [ ! -d "$THU_MUC/.git" ]; then
+if [ "$GHI" = 1 ] && ! la_ban_sao_git; then
   echo "Không ghi nhật ký: $THU_MUC không phải bản sao git (rà sâu không chạy)" >&2
 elif [ "$GHI" = 1 ]; then
   NK="$THU_MUC/logs/RA_QUET.md"; mkdir -p "$THU_MUC/logs"
