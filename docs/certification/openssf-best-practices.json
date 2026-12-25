@@ -39,7 +39,7 @@
     ],
     "documentation_interface": [
       "Met",
-      "tsuguard --help lists every command, its options and the exit codes; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md"
+      "tsuguard --help lists the commands, their user-facing options and the exit codes; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md"
     ],
     "sites_https": [
       "Met",

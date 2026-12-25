@@ -3,7 +3,7 @@
 Hồ sơ tự chứng nhận mức passing trên bestpractices.dev, theo `.standards/docs/CERTIFICATION.md`. Nguồn để điền là
 [`openssf-best-practices.json`](openssf-best-practices.json); bảng dưới là bản cho người đọc. Chỗ chưa đạt ghi `Unmet`.
 
-- **Trạng thái**: đã soạn, chưa nộp (nộp sau khi PR thêm `CONTRIBUTING.md` vào `main`)
+- **Trạng thái**: đã soạn, chưa tạo trên trang: chờ chủ dự án đăng nhập GitHub trong công cụ
 - **Đối chiếu**: 26/12/2026, bản 26.12.2401
 - **Còn `Unmet`**: `test_most` (chưa đo độ phủ), `build_floss_tools` (bản Windows liên kết bằng MSVC). Kiểm trên biểu mẫu trước khi nộp
   rằng cả hai không chặn passing
@@ -18,7 +18,7 @@ Hồ sơ tự chứng nhận mức passing trên bestpractices.dev, theo `.stand
 | `floss_license_osi` | Met | AGPL-3.0-only is OSI approved; GitHub detects the license as AGPL-3.0. |
 | `license_location` | Met | LICENSE at the repository root, notices in NOTICE: https://github.com/tsumind-org/tsuguard/blob/main/LICENSE |
 | `documentation_basics` | Met | README.md (what it is, download, commands to try it), docs/ARCHITECTURE.md and docs/THREAT_MODEL.md, in Vietnamese; the command line lists its commands with --help: https://github.com/tsumind-org/tsuguard/blob/main/README.md |
-| `documentation_interface` | Met | tsuguard --help lists every command, its options and the exit codes; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md |
+| `documentation_interface` | Met | tsuguard --help lists the commands, their user-facing options and the exit codes; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md |
 | `sites_https` | Met | The website (https://guard.tsumind.com), the repository and the downloads on GitHub Releases are served over HTTPS; the website sends HSTS. |
 | `discussion` | Met | GitHub Issues and pull requests are public, searchable and URL-addressable: https://github.com/tsumind-org/tsuguard/issues |
 | `english` | Met | CONTRIBUTING.md has an English section (summary, bug reports, security reports, contributing) and the issue forms accept English. The product and the other documents are in Vietnamese: https://github.com/tsumind-org/tsuguard/blob/main/CONTRIBUTING.md#english |
