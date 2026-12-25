@@ -1,4 +1,4 @@
-# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.12.0)
+# AN TOÀN Ổ ĐĨA, VHDX VÀ WSL - mọi sản phẩm và agent TsuMIND (v1.13.0)
 
 > Bài học từ sự cố 27-28/11/2026 (phiếu `logs/handover/20261128-WR1_*`): `ext4.vhdx` của WSL bị hỏng sau một script thu nhỏ
 > VHDX chạy dở trên ổ `C:` còn 7% trống; 346 tệp giữ nguyên kích thước nhưng toàn byte 0, kể cả object git cũ hàng tháng.
@@ -7,7 +7,7 @@
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.12.0 (24/12/2026, bộ quy ước v13.137.0, KN-0073 từ ubnd: mục 6.4 thêm dọn scratchpad và dịch vụ thử, mục 6.5 đo thay vì đoán, công cụ `thu-muc-tam.py`). 1.9.1 (23/12/2026, bộ quy ước v13.118.0, LO-0064: mục 6.6 rào chắn mới của `don-ban-build.sh`). 1.9.0 (22/12/2026, bộ quy ước v13.115.0, ADR-0042: mục 7 điểm 9-11 sức khoẻ ổ, ngân sách ghi, ảnh hệ thống) |
+| **Phiên bản** | 1.13.0 (25/12/2026, bộ quy ước v13.150.0, KN-0075: mục 8 gỡ phần mềm Windows). 1.12.0 (24/12/2026, bộ quy ước v13.137.0, KN-0073 từ ubnd: mục 6.4 thêm dọn scratchpad và dịch vụ thử, mục 6.5 đo thay vì đoán, công cụ `thu-muc-tam.py`). 1.9.1 (23/12/2026, bộ quy ước v13.118.0, LO-0064: mục 6.6 rào chắn mới của `don-ban-build.sh`). 1.9.0 (22/12/2026, bộ quy ước v13.115.0, ADR-0042: mục 7 điểm 9-11 sức khoẻ ổ, ngân sách ghi, ảnh hệ thống) |
 | **Áp dụng** | Mã mới và bản phát hành kế tiếp của sản phẩm có thao tác ghi lên ổ đĩa/phân vùng/VHDX; mọi phiên agent; mục 5, 6 cho mọi lập trình viên, agent và máy WSL |
 | **Liên quan** | `SECURITY_BASELINE.md` mục 12.2 (bí mật lúc lưu trữ), `AGENT_PROTOCOL.md` mục 6, `TESTING_QUALITY.md` |
 
@@ -259,10 +259,23 @@ Phiên điều phối điền sau khi chủ dự án báo xong và agent đã đ
     cache toolchain nằm trong `loai-tru.txt` và dọn theo mục 6. Máy có swap: build qua `nang` (trần RAM, không swap - LM-079).
 11. **Khôi phục nguyên máy** (ADR-0042 mục 2.5): máy một khe ổ dùng ổ USB ngoài cho ảnh hệ thống hằng tuần; diễn tập hằng tháng khôi phục thử một thư mục ngoài git.
 
+## 8. Rà và gỡ phần mềm Windows (MUST, từ v1.13.0, KN-0075)
+
+Chỉ làm khi chủ dự án yêu cầu ở chính phiên đó. Lệnh và bẫy PowerShell: AKB `LES-20261224-2017-6172`.
+
+1. **Kiểm kê, chỉ đọc**: mục gỡ cài đặt (HKLM, WOW6432Node, HKCU), app Store, khởi động cùng Windows, tác vụ, dịch vụ, shortcut hỏng, thư mục dữ liệu mồ côi, quy tắc tường lửa trỏ
+   tới tệp đã mất. App chạy trực tiếp không có trong danh sách phần mềm đã cài.
+2. **Trình danh sách tên cụ thể** kèm nội dung bên trong và đề xuất; chủ dự án duyệt rồi mới gỡ. Phần mềm điều khiển từ xa phải hỏi riêng.
+3. **Gỡ đúng tên, đúng đường dẫn đã duyệt**, sau khi kiểm tiến trình và dịch vụ đang chạy. `MUST NOT` gỡ theo mẫu tên, dọn registry hàng loạt, đụng `%TEMP%`, driver, VHDX hay phần mềm sao lưu.
+4. **Truy vấn lại** đúng các mục ở bước 1; xong khi kết quả rỗng.
+
+Script chạy bằng `powershell.exe -File` có chữ tiếng Việt `MUST` lưu UTF-8 có BOM (script tải về rồi chạy thẳng kiểu `irm | iex` thì không thêm BOM). `WScript.Shell` không lưu được shortcut vào thư mục có tên tiếng Việt: đặt tên không dấu.
+
 ## Lịch sử
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.13.0 | 25/12/2026 | Mục 8 rà và gỡ phần mềm Windows (KN-0075) |
 | 1.11.0 | 23/12/2026 | Mục 7 điểm 5, 7: một lượt mỗi ngày khung 21 giờ, bỏ tầng nóng, chỉ phiên điều phối nhắc (ADR-0040 mục 2.6) |
 | 1.9.1 | 23/12/2026 | Mục 6.6: `don-ban-build.sh` không chạm repo lồng nhau, giữ thư mục có bí mật (LO-0064) |
 | 1.9.0 | 22/12/2026 | Mục 7 điểm 9-11: SMART hằng ngày, ngân sách ghi TBW, ảnh hệ thống hằng tuần (ADR-0042, LM-078) |

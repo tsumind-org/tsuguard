@@ -395,6 +395,16 @@ Chọn xong ngôn ngữ thì phiên bản công cụ **không** tự chọn: m�
 chờ 7 ngày, thử 1-2 repo trước). Thư viện của dự án không bị ép cùng bản (lockfile + Dependabot, ADR-0004). Cổng: mục 5p của
 `check-standards.sh`.
 
+**Nâng lên Flutter 3.50** (đã gặp ở 5 repo, 24/12/2026):
+
+- Android đòi AGP từ 9.1.1, Kotlin từ 2.4.10, Gradle từ 9.3.1; bộ đang dùng chung là AGP 9.3.1, Kotlin 2.4.20, Gradle 9.5.0. App còn khối `kotlinOptions` thì đổi sang
+  `kotlin { compilerOptions { ... } }`; plugin cũ cần `android.newDsl=false` và `android.builtInKotlin=false`.
+- Gradle 9 gỡ `Project.exec` và `jcenter()`: cargokit nằm trong repo phải dùng `ExecOperations`. `compileSdk` từ 36.1 có số phụ (`android-37.0`), cargokit phải cắt phần sau dấu chấm.
+- Dựng bản release bằng JDK 21: lint của AGP 9.3 gọi `List.removeLast()`, JDK 17 (mặc định của `ubuntu-24.04`) thì lỗi. Bản debug không lộ lỗi này.
+- `tray_manager` dưới 0.9 không biên dịch được với Dart 3.14.
+- Sinh lại chuỗi và mã cầu nối bằng đúng bản công cụ repo ghim, khác bản là CI đỏ. `flutter/material.dart` bị báo lỗi thời: bỏ qua theo từng dòng, không tắt luật cho cả repo.
+- `MUST` dựng thử APK **release** (không chỉ debug) trước khi gộp nếu CI của repo không dựng: ba lỗi trên chỉ lộ khi dựng.
+
 ---
 
 ## 8. Yêu cầu riêng cho agent AI

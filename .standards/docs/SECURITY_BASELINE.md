@@ -1,4 +1,4 @@
-# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.38.0)
+# CHUẨN BẢO MẬT BẮT BUỘC - mọi project/tool/phần mềm TsuMIND (v3.40.0)
 
 > **Bất khả xâm phạm.** File này là chuẩn tối thiểu, không phải danh sách gợi ý.
 >
@@ -162,8 +162,8 @@ git config core.hooksPath .githooks
   bắt buộc cổng kiểm CI xanh, cấm force-push, cấm xóa nhánh.
 - `MUST` (ADR-0011, chủ dự án chốt 03/12/2026) ruleset nhánh mặc định MỌI repo đòi **1 người duyệt**
   (`required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, `require_last_push_approval: true`,
-  `required_review_thread_resolution: true`), `bypass_actors` rỗng (kể cả admin, DeployKey). `MUST NOT` hạ hay
-  thêm ngoại lệ, kể cả tạm thời. Ruleset mẫu và ai duyệt: [ADR-0011](adr/0011-bat-buoc-nguoi-duyet-tren-main-moi-repo.md).
+  `required_review_thread_resolution: true`), `bypass_actors` rỗng (kể cả admin, DeployKey; ngoại lệ có tên ở ADR-0011 mục 2.8).
+  `MUST NOT` tự hạ hay thêm ngoại lệ, kể cả tạm thời. Ruleset mẫu và ai duyệt: [ADR-0011](adr/0011-bat-buoc-nguoi-duyet-tren-main-moi-repo.md).
 
 ### 4.3. Lớp 3 - kiểm trên CI (mỗi PR)
 
@@ -215,7 +215,7 @@ mở quá 7 ngày; workflow nhánh mặc định xanh; ruleset đúng mẫu ADR-
    dismiss "won't fix" kèm trích dẫn mục đó. `MUST NOT` dismiss im lặng hay dismiss cảnh báo sửa được. Code-Review/Branch-Protection
    KHÔNG dismiss - sửa bằng ruleset ADR-0011. **Trần thiết kế (v3.23.0, phiếu XD-0034)**: Scorecard `BranchProtectionID` vẫn còn khi
    ruleset đã đúng ADR-0011 (1 người duyệt, không bật "up-to-date branches") - không sửa được ở repo. `gh-ra-quet.sh --cong` KHÔNG tính nó
-   là vi phạm khi ruleset nhánh mặc định đạt RQ1 (>= 1 người duyệt, `bypass_actors` đọc được và = 0) VÀ còn đủ luật mẫu ADR-0011 mục 2.1
+   là vi phạm khi ruleset nhánh mặc định đạt RQ1 (>= 1 người duyệt, `bypass_actors` đọc được và = 0; `scoop-bucket` có ngoại lệ ADR-0011 mục 2.8 nên vẫn bị báo, là chủ ý) VÀ còn đủ luật mẫu ADR-0011 mục 2.1
    (`deletion`, `non_fast_forward`, `pull_request`, check bắt buộc: luật ruleset có >= 1 check hoặc branch protection cổ điển `enforcement_level: everyone` - v3.24.0, phiếu KN-0041;
    thiếu luật nào thì in tên luật thiếu và vẫn tính vi phạm), in dòng "chỉ báo"; vẫn không
    dismiss. `CodeReviewID` vẫn tính (đo lịch sử commit thật - đẩy thẳng, gộp không duyệt - là vi phạm sửa được).
@@ -739,6 +739,8 @@ check bắt buộc hay nhờ phiên khác duyệt/gộp hộ - kích lại bằn
    domain Pages dùng token Pages, bản ghi DNS là nhóm hạ tầng - phiên điều phối tạo.
 6. Chủ dự án tạo gì, ở đâu, để agent tự động thao tác GitHub (App/OAuth/PAT chi tiết), Google Cloud, Cloudflare, Telegram:
    [`API_ACCESS.md`](API_ACCESS.md) (v3.25.0, phiếu KN-0044).
+7. **Lọc IP nguồn** (từ v3.39.0, [ADR-0053](adr/0053-loc-ip-cho-token-dung-tren-may.md), chủ dự án 24/12/2026): token dùng trên máy `MUST` lọc IP khi nền tảng hỗ trợ; token
+   không lọc `MUST` ghi lý do vào sổ hạn (token CI là ngoại lệ thường gặp). `MUST NOT` ghi IP thật ngoài kho, thêm IP mạng di động, hay mở cho mọi IP để chạy tạm.
 
 ### 12.7. Kho bí mật có CLI cho máy agent (MUST - ADR-0007, 02/12/2026, v3.6.0)
 
@@ -889,6 +891,15 @@ Sự cố 05/12/2026: deploy key của bot excavator (scoop-bucket) và bot cậ
    (mục 2), tầng sao lưu và cách khôi phục; dòng không thuộc tầng nào là lỗi chặn. Sổ chỉ ghi đường dẫn và siêu dữ liệu.
 4. **Khôi phục nguyên máy**: RPO 30 phút với mã nguồn (đẩy nhánh), 24 giờ với phần chỉ có trên máy (ADR-0040); RTO <= 4 giờ theo sổ tay dựng lại máy (ADR-0042 mục 2.8).
 5. **Thải bỏ ổ**: ổ hỏng hoặc ngừng dùng phá vật lý hoặc xoá an toàn trước khi rời tay; `MUST NOT` bán hay gửi bảo hành khi chưa xoá.
+
+### 12.14. Hồ sơ trình duyệt có đăng nhập thật (MUST - KN-0076, 25/12/2026, v3.40.0)
+
+1. `MUST NOT` mở hồ sơ Edge/Chrome có đăng nhập thật bằng `--user-data-dir`. Ở thư mục không chuẩn, trình duyệt nhân Chromium tắt mã hoá gắn với ứng dụng: cookie và mật khẩu
+   chuyển từ dạng `v20` về `v10`, dễ bị mã độc lấy hơn, và mất phần lớn phiên đăng nhập. Tách tài khoản bằng `--profile-directory` trong thư mục chuẩn (`MACHINE_REBUILD.md` mục 20).
+2. `--user-data-dir` chỉ dùng cho kiểm thử, với thư mục mới và dữ liệu bỏ được. `MUST NOT` sao chép hồ sơ thật sang thư mục kiểm thử hay sang máy khác.
+3. Ngoại lệ duy nhất: phiên nộp duyệt (`STORE_SUBMISSION.md` mục 2), vì trình duyệt nhân Chromium không mở cổng gỡ lỗi từ xa trên thư mục chuẩn. Thư mục dùng riêng cho
+   việc đó, chỉ đăng nhập trang đang nộp, cổng gỡ lỗi chỉ nghe `127.0.0.1`; nộp xong 👤 đăng xuất, agent đóng trình duyệt và xoá thư mục.
+4. Đổi cách lưu hồ sơ thì đo trước và sau: số cookie và ba ký tự đầu (`v10`/`v20`), không đọc giá trị. Giữ bản gốc tới khi đối chiếu xong.
 
 ---
 

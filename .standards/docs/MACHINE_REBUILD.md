@@ -1,8 +1,8 @@
-# SỔ TAY DỰNG LẠI MÁY CHÍNH SAU MẤT Ổ - agent và chủ dự án TsuMIND (v1.4.0)
+# SỔ TAY DỰNG LẠI MÁY CHÍNH SAU MẤT Ổ - agent và chủ dự án TsuMIND (v1.5.0)
 
 | Mục | Nội dung |
 | --- | --- |
-| **Phiên bản** | 1.4.0 (23/12/2026) |
+| **Phiên bản** | 1.5.0 (25/12/2026) |
 | **Nguồn** | ADR-0042 mục 2.8; lần dựng lại thật 22/12/2026 sau sự cố SSD (LM-078..098, PC-053..060, KN-0069) |
 | **Liên quan** | ADR-0040 (sao lưu LM), `SECURITY_BASELINE.md` 12.1, 12.9, 12.12, 12.13, `AGENT_PROTOCOL.md` 7.2 + 7.4, `PROJECTS_LAYOUT.md` |
 | **Mục tiêu** | RTO <= 4 giờ; không mất nhánh/việc dở nào còn trong snapshot; không lộ bí mật; không xung đột với GitHub |
@@ -27,6 +27,9 @@ giữ ở nơi riêng tư: `~/.ssh/config`, kho bí mật, sổ kiểm kê máy.
 | 8 | Đối chiếu snapshot với clone: cứu nhánh/việc dở (mục 5) | agent | mọi nhánh chưa gộp đã có `cuu/<ngay>-*` trên GitHub |
 | 9 | Khôi phục phần ngoài git, giữ bố cục cũ (mục 6) | agent | hook, công cụ, đường dẫn cũ chạy được |
 | 10 | Cài lại hook + mẫu quyền từ bộ quy ước (`cai-may.sh`, `ap-mau-quyen.py --ghi`) | 👤 | `cai-may.sh --kiem` không THIẾU/LỆCH |
+| 10a | Khai nhãn máy: `git config --global tsumind.may dell\|lm\|vp` (ADR-0055) | agent | `kiem-mot-may.py` in đúng nhãn |
+| 10b | Trình duyệt theo tài khoản (mục 20) | agent + 👤 đăng nhập | script in `KET QUA: du` |
+| 10c | Rà app chạy trực tiếp và tường lửa mồ côi (mục 21) | agent + 👤 duyệt | truy vấn lại rỗng |
 | 11 | Lượt sao lưu đầu + bật lịch (mục 7) | agent | `trang-thai-sao-luu --ngan` mã 0, LM biên nhận snapshot |
 | 12 | Gỡ đường vào dựng lúc cứu máy (mục 8) | agent + 👤 UAC | 3 lệnh kiểm đạt |
 | 13 | Xoá thư mục khôi phục tạm (chứa bản sao `.env`), phiếu "HOÀN TẤT" đối chiếu đủ bảng việc | agent | không còn thư mục tạm; LM biên nhận đóng |
@@ -232,10 +235,44 @@ không kiểm được (5, 7) đạt dòng Xong khi riêng.
    Git trên Windows đặt thêm `core.autocrlf false`, `core.longpaths true`. Giữ `pull.ff only` thay vì `pull.rebase true`: rebase nhánh đã đẩy dẫn tới đẩy ép, là việc bị cấm.
    **Xong khi** `git config --global --get-regexp '^(fetch|rerere|pull|core)'` ra đủ các giá trị trên.
 
+## 20. Trình duyệt theo tài khoản (HD-0260, HD-0262)
+
+Mỗi tài khoản một hồ sơ, một shortcut, một biểu tượng, một nút taskbar. Danh sách hồ sơ và ảnh đại diện chỉ ở kho riêng tư `agent-kb`, thư mục `_global/trinh-duyet/`.
+`MUST NOT` chép `danh-sach.json`, thư mục `anh/`, email hay tên hồ sơ cá nhân vào repo này.
+
+1. Hỏi chủ dự án máy này cần hồ sơ nào, rồi thêm tên máy vào mục `may` của `danh-sach.json`. Không tự chép danh sách của máy khác.
+2. Cài Firefox Developer Edition nếu danh sách có hồ sơ Firefox.
+3. Chạy từ gốc repo này, trong WSL:
+
+   ```bash
+   ds=~/projects/tsumind-org/agent-kb/_global/trinh-duyet/danh-sach.json   # sửa theo chỗ clone agent-kb trên máy
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w scripts/trinh-duyet-may.ps1)" -DanhSach "$(wslpath -w "$ds")" -Cai
+   ```
+
+   👤 bấm Yes khi Windows hỏi quyền. Script nhắc đóng Edge thì đóng rồi chạy lại; chạy lại không tạo trùng.
+4. 👤 Đăng nhập từng trình duyệt; trong mỗi Edge mở `edge://settings/startHomeNTP` chọn mở thẻ phiên trước; ghim shortcut vào taskbar. `MUST NOT` chép cookie hay mật khẩu từ máy khác.
+5. Chạy lại không có `-Cai`. **Xong khi** in `KET QUA: du` (mã 0).
+
+Quy tắc biểu tượng:
+
+- Mỗi hồ sơ một hình riêng: ảnh đại diện của tài khoản hoặc logo dự án; chưa có ảnh thì một ký hiệu Segoe MDL2 (`bieu_tuong`, mã hex 4 ký tự).
+- Kèm khung màu riêng (`mau`) và 2 chữ viết tắt (`chu`). `MUST NOT` gắn logo trình duyệt vào biểu tượng.
+- Hai hồ sơ không dùng hình hay màu gần giống nhau; xem thử ở cỡ 48 px và 24 px trước khi chốt. Script chỉ bắt được trùng hẳn.
+- Ảnh tài khoản Google lấy từ bộ nhớ đệm thì phải đối chiếu đúng chủ; chỉ đọc tệp ảnh, không đọc cookie hay phiên đăng nhập.
+
+Bẫy: không tách hồ sơ bằng `--user-data-dir` (`SECURITY_BASELINE.md` mục 12.14); mã taskbar của Firefox phụ thuộc đường dẫn hồ sơ nên script đọc trên từng máy.
+**Chưa thử** việc tạo hồ sơ Edge trên máy chưa từng có hồ sơ: lần dựng máy kế tiếp ghi kết quả vào đây.
+
+## 21. App chạy trực tiếp và tường lửa mồ côi (KN-0075)
+
+Sau khi cài lại Windows hoặc nhận máy cũ: rà app chạy trực tiếp, thư mục dữ liệu và quy tắc tường lửa trỏ tới tệp không còn, theo `DISK_AND_WSL_SAFETY.md` mục 8.
+Chỉ liệt kê; chủ dự án duyệt từng tên rồi mới gỡ. **Xong khi** truy vấn lại không còn mục đã duyệt gỡ.
+
 ## Lịch sử
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
+| 1.5.0 | 25/12/2026 | Bước 10a-10c; mục 20 trình duyệt theo tài khoản (HD-0260, HD-0262); mục 21 app chạy trực tiếp và tường lửa mồ côi (KN-0075) |
 | 1.4.1 | 24/12/2026 | Mục 18 điểm 8 thư mục tạm của phiên (KN-0073) |
 | 1.4.0 | 23/12/2026 | Mục 15 điểm 3, mục 19 máy Windows thứ ba và cấu hình git chung (ADR-0048, LM-099, LM-100) |
 | 1.3.0 | 23/12/2026 | Mục 18 toolchain và cấu hình máy, script `kiem-may.sh` (KN-0071 từ ubnd) |

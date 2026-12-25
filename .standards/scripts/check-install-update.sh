@@ -6,7 +6,8 @@
 # Workflow phát hành của repo con `MUST` chạy cổng này TRƯỚC khi tạo Release/đẩy lên cửa hàng; mã thoát khác 0 = không phát hành.
 # check-standards.sh mục 5e cũng gọi cổng này (LƯU Ý tới hạn, sau hạn TRƯỢT).
 #
-#   .standards/scripts/check-install-update.sh [--root <thư mục repo>]
+#   .standards/scripts/check-install-update.sh [--root <thư mục repo>] [--phat-hanh]
+#   --phat-hanh: lượt này sẽ xuất bản dù không chạy theo thẻ (workflow_dispatch có ô nhập phiên bản hoặc "publish") ⇒ áp luật J như thẻ.
 #
 # Kiểm (chỉ đọc, không mạng):
 #   A. app-integrity.json: có (khi repo có workflow phát hành hoặc bộ cài), "install_scope" + "silent_update" hợp lệ,
@@ -32,22 +33,31 @@
 #   H. (HD-0214) "silent_update": true ⇒ "update_gate.relaunch" = {"test": tệp có thật, "device_check": ngày + máy thử thật} hoặc
 #      {"na": lý do} - app tự mở lại sau cập nhật (APP_INTEGRITY.md 2.7.2).
 #      Thiếu hẳn trường ⇒ LƯU Ý theo hạn; ĐÃ khai mà sai (relaunch.test không có thật) ⇒ TRƯỢT ngay (khai thì phải đúng).
+#   I. (HD-0261) "update_gate.no_skip_test" = {"test": tệp test có thật, "case": tên ca} - ca "có bản mới, chưa dưới mức tối thiểu ⇒ khoá,
+#      không có nút bỏ qua" (APP_INTEGRITY.md I2, 2.2). Tên ca đầy đủ trong nháy hoặc tên hàm, ngoài chú thích, không bị tắt; hoặc {"na": lý do} khi không có giao diện.
+#      LƯU Ý tới hết 28/02/2027, TRƯỢT từ 01/03/2027.
+#   J. "update_gate.test" (test "bản cũ thấy yêu cầu cập nhật") trỏ tệp có thật. Ở PR: LƯU Ý, để repo chưa làm cổng vẫn đồng bộ được.
+#      Khi chạy theo thẻ phát hành (GITHUB_REF = refs/tags/...) hoặc có cờ --phat-hanh: TRƯỢT ngay - app chưa có cổng cập nhật thì không phát hành (8.1).
 #   F, G, H: LƯU Ý tới hết 31/01/2027, TRƯỢT từ 01/02/2027 (STANDARDS_TODAY chỉ nhận khi STANDARDS_TEST=1).
 # Ngoài phạm vi đọc (electron-builder, Velopack, MSIX, bộ cài tự viết khác): tự rà theo INSTALL_LOCATIONS.md mục 3.
 # Macro (#define X "..."/#define X = "..." của Inno, !define X "..."/!define X giá_trị của NSIS) được thế trước khi kiểm.
 set -euo pipefail
 
 ROOT="."
+PHAT_HANH=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="$2"; shift 2 ;;
+    --phat-hanh) PHAT_HANH=1; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     *) echo "tham số lạ: $1" >&2; exit 2 ;;
   esac
 done
 cd "$ROOT"
+export PHAT_HANH
 
-exec python3 -I - <<'PY'
+# -X utf8: máy Windows mặc định cp1252, in tiếng Việt là hỏng; `-I` bỏ qua PYTHONUTF8 nên phải truyền cờ.
+exec python3 -I -X utf8 - <<'PY'
 import json, os, re, subprocess, sys
 
 loi, ok, luu = [], [], []
@@ -145,6 +155,29 @@ def bo_chu_thich_ma(q, txt):
         return "\n".join(re.sub(r"(^|\s)#.*$", " ", d) for d in txt.splitlines())
     txt = re.sub(r"/\*.*?\*/", " ", txt, flags=re.S)
     return "\n".join(re.sub(r"(^|[^:])//.*$", r"\1", d) for d in txt.splitlines())
+
+DUOI_TEST = (".dart", ".kt", ".java", ".cs", ".fs", ".vb", ".rs", ".go", ".swift", ".py", ".sh", ".ps1", ".c", ".cc", ".cpp",
+             ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx")
+SKIP_RE = re.compile(r"(?i)\b(skip|xit|xtest|xdescribe|todo|fixme|ignore|disabled)\b(?!\s*[:=]\s*(false|null)\b)")
+
+def ca_test(q, ten):
+    """Ca test tên `ten` trong tệp q: "co", "bo-qua" (có mà bị tắt) hoặc "khong". Tên phải là chuỗi trong nháy hoặc tên hàm được khai báo, ngoài chú thích."""
+    e = re.escape(ten)
+    mau = re.compile(r"[\"'`]" + e + r"[\"'`]" + (r"|\b(?:fn|def|fun|func|function|void|Task)\s+" + e + r"\b" if re.fullmatch(r"\w+", ten) else ""))
+    ds = [x for x in bo_chu_thich_ma(q, doc(q)).splitlines() if x.strip()]
+    kq = "khong"
+    for i, x in enumerate(ds):
+        if not mau.search(x):
+            continue
+        # Dấu tắt ca nằm cùng dòng, hoặc ở các dòng thuộc tính ngay trên ([Fact(Skip=...)], #[ignore], @Disabled).
+        xet = [mau.sub("", x)]
+        j = i - 1
+        while j >= 0 and re.match(r"\s*(@|\[|#\[)", ds[j]):
+            xet.append(ds[j]); j -= 1
+        if not any(SKIP_RE.search(y) for y in xet):
+            return "co"
+        kq = "bo-qua"
+    return kq
 
 def co_loi_goi_runas(src):
     """Tệp mã có lời gọi nâng quyền runas thật (ngoài chú thích). Bằng chứng tĩnh - người duyệt vẫn đọc tệp source (đích runas)."""
@@ -247,6 +280,32 @@ if os.path.isfile("app-integrity.json"):
                 loi.append(f'app-integrity.json: "update_gate.relaunch.test" = {rl.get("test")!r} - phải là tệp test có thật trong repo')
             elif not (isinstance(rl.get("device_check"), str) and re.search(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", rl["device_check"])):
                 bao_han('app-integrity.json: "update_gate.relaunch.device_check" phải ghi ngày DD/MM/YYYY + máy đã thử thật cập nhật từ bản N-1 (APP_INTEGRITY.md 2.7.2)')
+        # J. chưa có cổng cập nhật thì không phát hành (8.1): PR chỉ nhắc, thẻ phát hành thì chặn.
+        ut = g.get("test")
+        if not (isinstance(ut, str) and ut and trong_repo(ut)):
+            m = f'app-integrity.json: "update_gate.test" = {ut!a} - phải là tệp test có thật "bản cũ thấy yêu cầu cập nhật" (APP_INTEGRITY.md mục 6, 8.1)'
+            if os.environ.get("PHAT_HANH") == "1" or os.environ.get("GITHUB_REF", "").startswith("refs/tags/"):
+                loi.append(m + "; chưa có cổng cập nhật thì không phát hành")
+            else:
+                luu.append(m + " (thẻ phát hành sẽ bị chặn)")
+        # I. có bản mới thì khoá, không có nút bỏ qua (HD-0261)
+        ns = g.get("no_skip_test")
+        if isinstance(ns, dict) and isinstance(ns.get("na"), str) and ns["na"].strip():
+            pass
+        elif ns is None:
+            bao_han('app-integrity.json: thiếu "update_gate.no_skip_test" {"test", "case"} - ca "có bản mới, chưa dưới mức tối thiểu: khoá, không có nút bỏ qua" (APP_INTEGRITY.md I2, HD-0261)', "20270301")
+        elif not isinstance(ns, dict):
+            loi.append('app-integrity.json: "update_gate.no_skip_test" phải là {"test": <tệp>, "case": <tên ca>} hoặc {"na": lý do}')
+        elif not (isinstance(ns.get("test"), str) and ns["test"].isprintable() and ns["test"].endswith(DUOI_TEST) and trong_repo(ns["test"]) and os.path.normpath(ns["test"]) in TEP):
+            loi.append(f'app-integrity.json: "update_gate.no_skip_test.test" = {ns.get("test")!a} - phải là tệp mã test có thật, do git theo dõi')
+        elif not (isinstance(ns.get("case"), str) and ns["case"].isprintable() and len(ns["case"].strip()) >= 10):
+            loi.append('app-integrity.json: "update_gate.no_skip_test.case" phải là tên ca test (từ 10 ký tự)')
+        else:
+            kq = ca_test(ns["test"], ns["case"])
+            if kq == "khong":
+                loi.append(f'app-integrity.json: không thấy ca "{ns["case"]}" trong {ns["test"]} (tên đầy đủ, trong nháy trên một dòng hoặc là tên hàm, ngoài chú thích)')
+            elif kq == "bo-qua":
+                loi.append(f'app-integrity.json: ca "{ns["case"]}" trong {ns["test"]} đang bị tắt (skip/ignore)')
         # F. cổng "đã nối" trong workflow phát hành (HD-0211)
         vr = d.get("version_raise")
         if rel_wf and isinstance(vr, dict) and not isinstance(vr.get("na"), str):

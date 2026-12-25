@@ -77,7 +77,7 @@ Lệch ⇒ sửa nguồn rồi mới điền.
 **Công cụ:** trình duyệt do agent điều khiển được (tiện ích Claude in Chrome, hoặc Playwright/Chrome DevTools MCP chạy
 hồ sơ trình duyệt riêng). Trên máy Windows + WSL của TsuMIND, trình duyệt mặc định cho phiên nộp là
 **Microsoft Edge** với **hồ sơ riêng** (`--user-data-dir` trỏ thư mục `tsudev-edge-nop-duyet`, không dùng hồ sơ cá
-nhân của 👤): agent mở Edge có cổng gỡ lỗi từ xa và điều khiển bằng Playwright `connectOverCDP` (hoặc Playwright
+nhân của 👤; thư mục này là ngoại lệ có điều kiện của `SECURITY_BASELINE.md` mục 12.14: nộp xong thì đăng xuất và xoá): agent mở Edge có cổng gỡ lỗi từ xa và điều khiển bằng Playwright `connectOverCDP` (hoặc Playwright
 `channel: "msedge"`). Cách nối đã kiểm chứng (cổng, chế độ mạng WSL) ghi vào AKB `dieu-phoi` ngay phiên đầu tiên làm
 được, các phiên sau `akb search "edge cdp"`. Phiên nộp chạy **một kênh, một sản phẩm** để vừa ngữ cảnh.
 
@@ -151,6 +151,12 @@ quyền truy cập cho người duyệt) sai với bản mới - gom một đợ
    `network-egress.json`, manifest gộp của bản release (vd. `processReleaseMainManifest`: không quyền `INTERNET` ⇒ An toàn dữ liệu
    "không thu thập, không chia sẻ"). Đọc trang trợ giúp chính thức của Google cho mỗi mục khai trong chính phiên đó, ghi ngày đọc
    vào cột "Ngày đối chiếu chính sách". Khai báo `MUST` khớp hành vi thật của đúng bản gửi, không theo trí nhớ hay hồ sơ cũ.
+   **Câu hỏi chung: tải bản kê phiên bản từ `tsumind.com` có để lại dữ liệu người dùng không?** (đọc mã `main` của `tsumind` ngày 24/12/2026,
+   DP-0010). App chỉ gửi yêu cầu `GET` tới bản kê, không kèm định danh; app có gửi header
+   `X-Tsu-App` (`APP_INTEGRITY.md` I5) thì header đó chỉ gồm sản phẩm, phiên bản, kênh, nền tảng. Mã phục vụ (`pages/api/versions`, `content-service`) không đọc, không ghi và
+   không chuyển tiếp địa chỉ IP hay định danh; cấu hình Worker `tsumind` không bật ghi log hay đẩy log. Cloudflare vẫn thấy địa chỉ IP khi truyền dữ
+   liệu, như mọi dịch vụ mạng. Trước khi khai: đọc lại định nghĩa "thu thập" trên trang của Google, và xem trên trang quản trị Cloudflare rằng Workers Logs
+   của `tsumind` đang tắt (mã không cho biết thiết lập bật tay).
 3. **Mở trình duyệt** (mục 2 "Công cụ"), 👤 tự đăng nhập. Agent `MUST NOT` lưu cookie/phiên/hồ sơ đăng nhập ra tệp trong repo hay
    ngoài hồ sơ trình duyệt riêng, không chụp màn hình có thông tin tài khoản vào repo.
 4. **Điền**: agent tự điền/sửa/xoá/thêm từng trường theo bảng bước 2; mỗi màn lưu xong thì đọc lại giá trị trên trang và đối chiếu.

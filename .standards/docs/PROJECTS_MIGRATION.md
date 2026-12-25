@@ -23,7 +23,7 @@
 | Máy | Trạng thái |
 | --- | --- |
 | Laptop LM | Đã đúng bố cục (45 repo, 23/12/2026) |
-| Máy chính DELL | 24/12/2026: đã dời 39/44 repo, 0 lỗi. Còn 4 repo chờ phiên đang chạy đóng và `tsumind-standards` dời cuối |
+| Máy chính DELL | 24/12/2026: đã dời đủ 44/44 repo, 0 lỗi; symlink giữ tới khoảng 23/01/2027 |
 | `TSUMIND-DEV` | Sau khi máy chính nghiệm thu xong |
 
 ## 2. Các bước trên một máy

@@ -9,4 +9,4 @@ set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "LƯU Ý: thiếu python3 - bỏ qua cổng 5k"; exit 2; }
 [[ -f "$here/tsu-phieu.py" ]] || { echo "LƯU Ý: thiếu $here/tsu-phieu.py - chạy lại ./scripts/sync-standards.sh"; exit 2; }
-exec python3 -I "$here/tsu-phieu.py" kiem "$@"
+exec python3 -I -X utf8 "$here/tsu-phieu.py" kiem "$@"
