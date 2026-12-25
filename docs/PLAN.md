@@ -541,7 +541,7 @@ hồ sơ đúng sự thật, bằng chứng trên `main`; mọi câu về mạng
 | C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa nộp; hết điều kiện chặn (repo Public, AGPL-3.0, đã có bản phát hành) | `docs/certification/code-signing.md` (chưa có) | sau khi C1 đạt | agent soạn, 👤 nộp |
 | C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026 | `docs/store/antivirus.md` | theo dõi | agent |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
-| C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2 (đo 26/12/2026); nộp sitemap do phiên điều phối (phiếu `WEB-0048`) | `website/public/robots.txt` | 07/01/2027 | phiên điều phối |
+| C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2 (đo 26/12/2026, `downloadUrl` thêm cùng ngày); chờ phiên điều phối nộp sitemap (phiếu `XD-0110`) | `website/public/robots.txt` | 07/01/2027 | phiên điều phối |
 | C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 | C11 | Quyền tác giả phần mềm/logo | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
 
@@ -923,6 +923,8 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
       đã đủ thực chất (khoá riêng sản phẩm, `version == latest`, cỡ + SHA-256, khoá rỗng ⇒ fail closed, test (f) =
       `ha_cap_lech_phien_ban_...`) nhưng lệch khuôn: tên `<repo>_<V>_update-windows-x64.json(.sig)`, trường `arch` + `asset` (một gói
       thay mảng `files`), URL dựng từ hằng số + `latest`. Đổi cả `update/release.rs` + pipeline phát hành + ADR-0013 cùng lúc
+- [ ] Fuzz bộ đọc của phần cập nhật (`update/{manifest,release,jws}.rs`) và JSON của hook Claude (`claude.rs`): 11 đích hiện có chưa phủ
+      (rà độc lập PR #104, 26/12/2026)
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing

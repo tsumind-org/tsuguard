@@ -25,6 +25,7 @@ cargo test --workspace --locked
 (cd apps/tray && npm ci --ignore-scripts && npm run typecheck && npm test)   # khay
 ```
 
+- Test cổng Git cần Git >= 2.54. Máy có bản cũ hơn: chạy `scripts/build-test-git.sh`, rồi đặt `TSUGUARD_TEST_GIT=~/.local/opt/git-2.56.1/bin`.
 - **Chính sách kiểm thử (bắt buộc)**: tính năng hoặc thay đổi hành vi phải kèm test tự động trong cùng PR. Sửa lỗi phải kèm test hồi quy.
 - Mã đọc dữ liệu không tin cậy (tệp trong repo được quét, cấu hình, IPC, tệp nén, `.tsubak`) phải thêm hoặc cập nhật đích fuzz ở `fuzz/`.
 - Rust cấm `unsafe`; ngoại lệ duy nhất là lớp gọi API Windows ở `crates/tsuguard-winacl`. Không tự cài đặt mật mã.
@@ -43,7 +44,8 @@ sent to an AI agent, or in files missing from `.gitignore`. All processing is lo
 - **Code**: ask first by opening a *Feature request*. Code from outside TsuMIND is merged only after a written agreement that lets TsuMIND
   relicense it.
 - **Pull requests**: branch from `main`; the required CI checks must pass and a reviewer must approve before the squash merge.
-- **Acceptance requirements**: the commands above (rustfmt, clippy with zero warnings, all tests).
+- **Acceptance requirements**: the commands above (rustfmt, clippy with zero warnings, all tests). The Git gate tests
+  need Git 2.54 or later; with an older Git, run `scripts/build-test-git.sh` and set `TSUGUARD_TEST_GIT=~/.local/opt/git-2.56.1/bin`.
 - **Test policy (mandatory)**: every new feature or behaviour change MUST add automated tests in the same pull request, and every bug fix MUST
   add a regression test. Code that parses untrusted input must add or update a fuzz target in `fuzz/`.
 - `unsafe` Rust is forbidden except for the Windows API layer in `crates/tsuguard-winacl`. No home-made cryptography. No network access outside

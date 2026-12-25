@@ -40,6 +40,7 @@ const jsonLd = duongDan === '/' ? JSON.stringify({
   operatingSystem: 'Windows',
   description: moTa,
   url: SITE,
+  downloadUrl: new URL('/download/windows', SITE).href,
   isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
   publisher: { '@type': 'Organization', name: 'TsuMIND', url: TRANG_HE_SINH_THAI },

@@ -35,11 +35,11 @@
     ],
     "documentation_basics": [
       "Met",
-      "README.md (what it is, install, main commands), docs/ARCHITECTURE.md and docs/THREAT_MODEL.md, in Vietnamese: https://github.com/tsumind-org/tsuguard/blob/main/README.md"
+      "README.md (what it is, download, commands to try it), docs/ARCHITECTURE.md and docs/THREAT_MODEL.md, in Vietnamese; the command line lists its commands with --help: https://github.com/tsumind-org/tsuguard/blob/main/README.md"
     ],
     "documentation_interface": [
       "Met",
-      "README.md shows the main commands and the tsuguard command line documents its own commands and options with --help; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md"
+      "tsuguard --help lists every command, its options and the exit codes; the design is in docs/ARCHITECTURE.md: https://github.com/tsumind-org/tsuguard/blob/main/docs/ARCHITECTURE.md"
     ],
     "sites_https": [
       "Met",
@@ -134,8 +134,8 @@
       "cargo, npm, Tauri and NSIS."
     ],
     "build_floss_tools": [
-      "Met",
-      "Rust, Node.js, Tauri, NSIS and the Linux build tools are FLOSS. The Windows binaries are linked with the Microsoft MSVC toolchain; the engine and command line also build with FLOSS tools only on Linux."
+      "Unmet",
+      "The released Windows binaries are linked with the Microsoft MSVC toolchain, which is not FLOSS. The other tools (Rust, Node.js, Tauri, NSIS) are, and the engine and command line build with FLOSS tools only on Linux."
     ],
     "test": [
       "Met",
@@ -179,7 +179,7 @@
     ],
     "know_secure_design": [
       "Met",
-      "The threat model (STRIDE) records the design principles applied: local processing, least privilege, fail closed, signed updates, treating every scanned repository as hostile: https://github.com/tsumind-org/tsuguard/blob/main/docs/THREAT_MODEL.md"
+      "The threat model (STRIDE) records the design decisions: local processing, a local socket restricted to its owner, updates rejected without a valid signature, every scanned repository treated as hostile. The Git and agent hooks deliberately fail open on internal errors so that they never block work: https://github.com/tsumind-org/tsuguard/blob/main/docs/THREAT_MODEL.md"
     ],
     "know_common_errors": [
       "Met",
@@ -191,11 +191,11 @@
     ],
     "crypto_call": [
       "Met",
-      "No cryptographic algorithm is implemented here: ring, rustls, sha2, hmac and the tsubak crate are used, and Windows DPAPI protects the local key."
+      "No cryptographic algorithm is implemented here: ring, rustls, sha2 and hmac are used directly, dryoc provides Argon2id and XChaCha20-Poly1305 through the tsubak crate, and Windows DPAPI protects the local key."
     ],
     "crypto_floss": [
       "Met",
-      "ring, rustls, sha2, hmac and tsubak are FLOSS."
+      "ring, rustls, sha2, hmac, dryoc and tsubak are FLOSS."
     ],
     "crypto_keylength": [
       "Met",
@@ -231,7 +231,7 @@
     ],
     "vulnerabilities_fixed_60_days": [
       "Met",
-      "No known unpatched vulnerability of medium or higher severity: 0 open Dependabot alerts and 0 open code scanning alerts on 26/12/2026; cargo audit and npm audit run in CI."
+      "No known unpatched vulnerability of medium or higher severity: 0 open Dependabot alerts and 0 open CodeQL alerts on 26/12/2026; cargo audit and npm audit run in CI."
     ],
     "vulnerabilities_critical_fixed": [
       "Met",
@@ -259,11 +259,11 @@
     ],
     "dynamic_analysis": [
       "Met",
-      "cargo-fuzz (libFuzzer with AddressSanitizer) runs 11 targets over the parsers of untrusted input, every week and when that code changes: https://github.com/tsumind-org/tsuguard/blob/main/.github/workflows/fuzz-git.yml"
+      "cargo-fuzz (libFuzzer with AddressSanitizer) runs 11 targets: scanned content, rules, patches, repository configuration, IPC requests, history lines, key file header, archive listings and .tsubak files. It runs on pull requests that change the related code and is scheduled weekly: https://github.com/tsumind-org/tsuguard/blob/main/.github/workflows/fuzz-git.yml"
     ],
     "dynamic_analysis_unsafe": [
       "N/A",
-      "The code written by this project is Rust and TypeScript, not C or C++. SQLite is included as an unmodified third-party library."
+      "The project's own code contains no C or C++: it is Rust and TypeScript, with Python, JavaScript, PowerShell and shell scripts. Unsafe Rust is limited to one crate that wraps Windows API calls. SQLite is included as an unmodified third-party library."
     ],
     "dynamic_analysis_enable_assertions": [
       "Met",
