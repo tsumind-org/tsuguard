@@ -1,0 +1,51 @@
+name: Báo lỗi / Bug report
+description: Tsu Guard chạy sai / Tsu Guard behaves incorrectly
+title: '[Lỗi] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lỗ hổng bảo mật: KHÔNG mở Issue, gửi thư theo `SECURITY.md`. Đừng dán bí mật thật (token, mật khẩu, khoá).
+        Security vulnerabilities: do NOT open an issue, follow `SECURITY.md`. Never paste a real secret.
+        Viết tiếng Việt hoặc tiếng Anh. You may write in Vietnamese or English.
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản / Version
+      description: Kết quả của `tsuguard --version` / Output of `tsuguard --version`
+      placeholder: 26.12.2401
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Thành phần / Component
+      options:
+        - Ứng dụng khay / Tray app
+        - Dòng lệnh / Command line
+        - Phần chạy trong WSL / WSL part
+        - Bộ cài, cập nhật / Installer, updater
+        - Website, tài liệu / Website, documentation
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Hệ điều hành / Operating system
+      placeholder: Windows 11 x64, WSL Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Bước tái hiện / Steps to reproduce
+      description: Che bí mật và dữ liệu cá nhân trước khi gửi / Redact secrets and personal data
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Mong đợi và thực tế / Expected vs actual
+    validations:
+      required: true

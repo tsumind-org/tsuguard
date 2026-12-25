@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Báo lỗ hổng bảo mật / Report a vulnerability
+    url: https://guard.tsumind.com/security/
+    about: KHÔNG mở Issue công khai cho lỗ hổng. Do NOT open a public issue for vulnerabilities.

@@ -1,0 +1,22 @@
+name: Đề xuất / Feature request
+description: Đề nghị thêm hoặc đổi một tính năng / Propose a new feature or a change
+title: '[Đề xuất] '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Viết tiếng Việt hoặc tiếng Anh. You may write in Vietnamese or English.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề / Problem
+      description: Việc gì chưa làm được, trong tình huống nào? / What can you not do today, and when?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Đề xuất / Proposal
+    validations:
+      required: true

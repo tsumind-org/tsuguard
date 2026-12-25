@@ -9,7 +9,7 @@ TARGETS=${TARGETS:-"scan_bytes rules_toml parse_patch ipc_request history_line r
 mkdir -p logs
 declare -A PID
 for t in $TARGETS; do
-  cargo "+${RUST_NIGHTLY:-nightly}" fuzz run -O "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \
+  cargo "+${RUST_NIGHTLY:-nightly}" fuzz run -O -a "$t" -- -max_total_time="$T" -max_len=65536 -timeout=10 -rss_limit_mb=2048 \
     > "logs/$t.log" 2>&1 &
   PID[$t]=$!
 done
