@@ -3,10 +3,10 @@
 Hồ sơ tự chứng nhận mức passing trên bestpractices.dev, theo `.standards/docs/CERTIFICATION.md`. Nguồn để điền là
 [`openssf-best-practices.json`](openssf-best-practices.json); bảng dưới là bản cho người đọc. Chỗ chưa đạt ghi `Unmet`.
 
-- **Trạng thái**: đã soạn, chưa tạo trên trang: chờ chủ dự án đăng nhập GitHub trong công cụ
+- **Trạng thái**: passing 100% (nộp 26/12/2026), hồ sơ 18734: <https://www.bestpractices.dev/projects/18734>
 - **Đối chiếu**: 26/12/2026, bản 26.12.2401
-- **Còn `Unmet`**: `test_most` (chưa đo độ phủ), `build_floss_tools` (bản Windows liên kết bằng MSVC). Kiểm trên biểu mẫu trước khi nộp
-  rằng cả hai không chặn passing
+- **Còn `Unmet`**: `test_most` (chưa đo độ phủ), `build_floss_tools` (bản Windows liên kết bằng MSVC). Cả hai không chặn
+  passing. Mức kế là silver (đang 15%)
 
 | Tiêu chí | Trạng thái | Bằng chứng |
 | --- | --- | --- |
