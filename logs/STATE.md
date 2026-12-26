@@ -11,7 +11,7 @@
 Phiếu XK3 đóng 17/12/2026 ⇒ điều kiện chặn của ADR-0010 đã hết (ADR-0017): CI được deploy website và dựng bản phát hành. Vẫn cấm agent
 sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
-> Dọn build (27/12/2026): ~1,7 GB (`fuzz/target`, `node_modules` của khay và website, `website/dist`); giữ `target` (2,1 GB, công cụ dọn không tự xoá).
+> Dọn build (27/12/2026): ~0,7 GB (`node_modules` của khay và website); còn `fuzz/target` 1,03 GB, `website/dist` (công cụ giữ vì vừa ghi dưới 120 phút) và `target` 2,1 GB.
 > Dọn build (24/12/2026): ~2,3 GB (`target/debug`, bản dựng khay và phần sinh lại được).
 
 ## Chờ chủ dự án
