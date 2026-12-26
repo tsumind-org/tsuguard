@@ -293,6 +293,19 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
         }
         mode(0o644)?;
     }
+    // Git lỗi tạm thời (chỉ mục hỏng) khác với sạch: git chạy lại được thì vẫn báo.
+    let index = repo.join(".git/index");
+    let saved = std::fs::read(&index).ok();
+    std::fs::write(&index, "hỏng")?;
+    assert_eq!(hook("PostToolUse", "f", &repo)?, "");
+    match saved {
+        Some(data) => std::fs::write(&index, data)?,
+        None => std::fs::remove_file(&index)?,
+    }
+    assert!(
+        hook("PostToolUse", "f", &repo)?.contains("config.js"),
+        "git lỗi một lần làm mất cảnh báo"
+    );
     // Nhiều cảnh báo cũ đã gỡ không được làm chậm các lần gọi sau.
     const OLD: usize = 20;
     for i in 0..OLD {
@@ -325,6 +338,26 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     let before = marks()?;
     assert_eq!(hook("PostToolUse", "c", &repo)?, "");
     assert_eq!(marks()?, before, "mọi tệp cũ đã kiểm xong, không quét lại");
+    // Tệp cũ mất quyền đọc không được chiếm hết hạn quét của tệp có secret thật.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |m| -> std::io::Result<()> {
+            (0..OLD).try_for_each(|i| {
+                std::fs::set_permissions(
+                    repo.join(format!("cu{i}.js")),
+                    std::fs::Permissions::from_mode(m),
+                )
+            })
+        };
+        mode(0o000)?;
+        let mut told = false;
+        for _ in 0..OLD {
+            told |= hook("PostToolUse", "e", &repo)?.contains("config.js");
+        }
+        mode(0o644)?;
+        assert!(told, "tệp không đọc được bỏ đói cảnh báo thật");
+    }
     for i in 0..OLD {
         std::fs::remove_file(repo.join(format!("cu{i}.js")))?;
     }

@@ -135,7 +135,7 @@ fn open_alerts(cwd: &Path, file: Option<&Path>) -> Option<Open> {
 
 fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<String>> {
     // Tệp không đổi từ lần kiểm trước thì chỉ tốn một lần `stat`: cảnh báo cũ đã gỡ không được làm chậm mọi lần gọi.
-    let pending: Vec<_> = open_alerts(cwd, file)?
+    let mut pending: Vec<_> = open_alerts(cwd, file)?
         .into_iter()
         .filter_map(|(path, keys)| {
             let Some(stamp) = stamp(&path, &keys) else {
@@ -151,6 +151,8 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
     if pending.is_empty() {
         return None;
     }
+    // Tệp lần trước chưa kiểm được (mất quyền đọc, git lỗi) xếp cuối: không chiếm hết hạn quét của tệp khác.
+    pending.sort_by_key(|(path, ..)| seen.0.contains(&tried_mark(path)));
     let (mut scanner, _) = gate::scanner_for(cwd, false).ok()?;
     let started = Instant::now();
     let mut lines = Vec::new();
@@ -181,8 +183,11 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
             ));
         }
         if !complete {
-            continue; // chưa biết tệp có sạch không: lần gọi sau kiểm lại
+            // Chưa biết tệp có sạch không: lần gọi sau kiểm lại.
+            seen.0.insert(tried_mark(&path));
+            continue;
         }
+        seen.0.remove(&tried_mark(&path));
         // Đã gỡ ⇒ quên dấu "đã báo": đặt lại thì báo lại.
         for key in keys.difference(&found) {
             seen.0.remove(&shown_mark(&path, key));
@@ -225,6 +230,10 @@ fn mark(kind: &str, path: &Path, rest: &str) -> String {
 
 fn shown_mark(path: &Path, key: &str) -> String {
     mark("bao", path, key)
+}
+
+fn tried_mark(path: &Path) -> String {
+    mark("thu", path, "")
 }
 
 /// Trạng thái tệp + tập cảnh báo mở của nó. `None` = không còn là tệp.

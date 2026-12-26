@@ -187,7 +187,8 @@ pub fn scan_file(scanner: &mut Scanner, path: &Path) -> Vec<Alert> {
     scan_file_checked(scanner, path).0
 }
 
-/// Như [`scan_file`], kèm cờ kết quả có đầy đủ không: `false` khi không đọc được tệp hoặc chưa hỏi được git, lúc đó
+/// Như [`scan_file`], kèm cờ kết quả có đầy đủ không: `false` khi không đọc được tệp hoặc chưa hỏi được git (repo lỗi bị
+/// xem như ngoài repo), lúc đó
 /// danh sách rỗng KHÔNG có nghĩa là tệp sạch.
 pub fn scan_file_checked(scanner: &mut Scanner, path: &Path) -> (Vec<Alert>, bool) {
     let base = path.parent().unwrap_or(path);
@@ -195,11 +196,8 @@ pub fn scan_file_checked(scanner: &mut Scanner, path: &Path) -> (Vec<Alert>, boo
         crate::config::load_config(base, None).unwrap_or_else(|_| crate::config::user_config());
     scanner.set_config(config);
     let report = scanner.scan_dir(path);
-    let complete = report.errors.is_empty()
-        && !report
-            .findings
-            .iter()
-            .any(|f| f.context.in_repo && f.context.ignored.is_none());
+    let complete =
+        report.errors.is_empty() && !report.findings.iter().any(|f| f.context.ignored.is_none());
     let alerts = report
         .findings
         .iter()

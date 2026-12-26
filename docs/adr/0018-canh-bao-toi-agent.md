@@ -37,7 +37,7 @@ Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấ
   1 MB); `PreToolUse` 18 ms; `SessionStart` 102 ms. Khi dồn 300 cảnh báo cũ đã gỡ, các lần gọi đầu mất 150-200 ms (máy tải nặng: tối đa 418 ms) cho tới khi kiểm hết.
 - Thông điệp vẫn không có giá trị hay bản che: `body` của cảnh báo S4 có bản che nên không được chuyển tiếp. Đường dẫn chứa secret bị ẩn; đường dẫn khác được
   thoát ký tự vô hình/đổi chiều, đặt trong ngoặc kép và ghi rõ là dữ liệu (tên tệp do người khác đặt có thể mang chỉ dẫn).
-- Tệp không đọc được hoặc chưa hỏi được git thì chưa coi là đã kiểm; lần gọi sau kiểm lại. Tệp vượt giới hạn kích thước quét không được báo.
+- Tệp không đọc được hoặc chưa hỏi được git thì chưa coi là đã kiểm; lần gọi sau kiểm lại, xếp sau các tệp khác. Tệp vượt giới hạn kích thước quét không được báo.
 - Chỉ đổi `.gitignore` mà không đổi tệp thì cảnh báo tới ở phiên hoặc lần nén ngữ cảnh kế tiếp.
 - `$TSUGUARD_HOME/agent-feed/` giữ mã băm đánh dấu cảnh báo đã báo và tệp đã kiểm, tên tệp là băm mã phiên, tự xoá sau 7 ngày.
 - Chưa phủ: daemon S4 chạy gốc trên Windows (Phase PT2); agent khác Claude Code (Phase PT4).
