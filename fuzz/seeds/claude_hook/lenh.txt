@@ -1,0 +1,1 @@
+cd ~/a; A=1 env cargo +nightly publish -p b --manifest-path 'c d' | docker image push r/x:1 && gh release create v1 "f g" -n h -F i\ j

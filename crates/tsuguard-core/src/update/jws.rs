@@ -66,7 +66,9 @@ pub fn verify_detached(
     let header_json = URL_SAFE_NO_PAD
         .decode(header_b64)
         .map_err(|_| SigError::Malformed)?;
-    let header: Header = serde_json::from_slice(&header_json).map_err(|_| SigError::Malformed)?;
+    // RFC 7515 mục 5.2: header phải là UTF-8. Kiểm riêng vì `serde_json::from_slice` không kiểm chuỗi trong trường bỏ qua.
+    let header_json = std::str::from_utf8(&header_json).map_err(|_| SigError::Malformed)?;
+    let header: Header = serde_json::from_str(header_json).map_err(|_| SigError::Malformed)?;
     if header.alg.as_deref() != Some(ALG) {
         return Err(SigError::WrongAlgorithm);
     }
@@ -120,7 +122,7 @@ pub(crate) mod test_support {
         Ok(vec![(TEST_KID, public)])
     }
 
-    pub(crate) fn sign(seed: u8, header: &str, body: &[u8]) -> Result<Vec<u8>, String> {
+    pub(crate) fn sign(seed: u8, header: impl AsRef<[u8]>, body: &[u8]) -> Result<Vec<u8>, String> {
         let h = URL_SAFE_NO_PAD.encode(header);
         let input = format!("{h}.{}", URL_SAFE_NO_PAD.encode(body));
         let sig = pair(seed)?.sign(input.as_bytes());
@@ -128,7 +130,7 @@ pub(crate) mod test_support {
     }
 
     pub(crate) fn sign_ok(body: &[u8]) -> Result<Vec<u8>, String> {
-        sign(7, &format!(r#"{{"alg":"EdDSA","kid":"{TEST_KID}"}}"#), body)
+        sign(7, format!(r#"{{"alg":"EdDSA","kid":"{TEST_KID}"}}"#), body)
     }
 }
 
@@ -152,7 +154,7 @@ mod tests {
             verify_detached(br#"{"v":2}"#, &good, &keys),
             Err(SigError::BadSignature)
         );
-        let other = sign(8, &format!(r#"{{"alg":"EdDSA","kid":"{TEST_KID}"}}"#), body)?;
+        let other = sign(8, format!(r#"{{"alg":"EdDSA","kid":"{TEST_KID}"}}"#), body)?;
         assert_eq!(
             verify_detached(body, &other, &keys),
             Err(SigError::BadSignature)
@@ -184,6 +186,20 @@ mod tests {
         Ok(())
     }
 
+    /// Fuzz `update_jws` tìm ra: byte không phải UTF-8 trong trường lạ của header từng được nhận.
+    #[test]
+    fn header_khong_phai_utf8_bi_tu_choi() -> Result<(), String> {
+        let mut header = format!(r#"{{"alg":"EdDSA","kid":"{TEST_KID}","la":"x"}}"#).into_bytes();
+        let verify = |h: &[u8]| -> Result<_, String> {
+            Ok(verify_detached(b"{}", &sign(7, h, b"{}")?, &keys(7)?))
+        };
+        assert_eq!(verify(&header)?, Ok(TEST_KID));
+        let at = header.len() - 3;
+        header[at] = 0xff;
+        assert_eq!(verify(&header)?, Err(SigError::Malformed));
+        Ok(())
+    }
+
     #[test]
     fn khoa_that_khong_nhan_chu_ky_cua_khoa_test() -> Result<(), String> {
         let keys = crate::update::keys::VERSIONS;
@@ -195,7 +211,7 @@ mod tests {
         );
         // Kid cũ đã gỡ (HD-0200) và kid lạ: bị từ chối ngay vì không ghim.
         for kid in ["tsu-versions-2026", "tsu-versions-2099"] {
-            let sig = sign(7, &format!(r#"{{"alg":"EdDSA","kid":"{kid}"}}"#), b"{}")?;
+            let sig = sign(7, format!(r#"{{"alg":"EdDSA","kid":"{kid}"}}"#), b"{}")?;
             assert_eq!(
                 verify_detached(b"{}", &sig, keys),
                 Err(SigError::UnknownKey)

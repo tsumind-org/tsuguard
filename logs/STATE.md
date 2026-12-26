@@ -21,7 +21,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 
 > 26/12/2026: Phase PE và HD-0214 không còn việc agent tự làm được: PE chờ bật chế độ máy bay thật trên Windows (ngắt mạng của chính máy
 > này, việc #22), HD-0214 chờ bản phát hành thứ hai để thử cập nhật từ 26.12.2401. PR #104 đã gộp: Scorecard 8/10. Hồ sơ OpenSSF 18734 đạt passing.
-> Bước tiếp: fuzz bộ đọc cập nhật và JSON của hook Claude (Phase P7).
+> Fuzz bộ đọc cập nhật và JSON của hook Claude: xong 26/12/2026 (4 đích mới, số liệu ở PLAN Phase P7). Hồ sơ OpenSSF đã nộp ghi 11 đích,
+> nay là 15: sửa ở lần cập nhật hồ sơ kế. Bước tiếp của P7: chờ winget (#21) và bản phát hành thứ hai để thử cập nhật thật từ 26.12.2401.
 
 Danh sách duyệt theo lô (ADR-0014 mục 2.6 bộ quy ước v13.8.0): chỉ nhóm DỪNG (2.3) và nhóm C (2.5). Việc khác agent tự làm, kể cả PR
 chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực hiện"). Phiên điều phối gom mục này khi chủ dự án hỏi.

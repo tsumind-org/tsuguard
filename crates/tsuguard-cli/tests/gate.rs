@@ -405,6 +405,21 @@ fn internal_error_fails_open() {
     assert!(text(&c).contains("lỗi nội bộ"), "{}", text(&c));
 }
 
+/// Đầu vào hook quá giới hạn 8 MiB bị cắt (ở đây cắt giữa một ký tự nhiều byte): cho qua nhưng phải có cảnh báo.
+#[test]
+fn oversized_claude_input_warns() {
+    let e = Env::new("claude-oversized");
+    for pad in ["", "a"] {
+        let raw = format!(
+            r#"{{"hook_event_name":"UserPromptSubmit","prompt":"{pad}{}"}}"#,
+            "ă".repeat(4 << 20)
+        );
+        let o = e.tsuguard_stdin(&["hook", "claude"], &raw, &[]);
+        assert!(o.status.success(), "{}", text(&o));
+        assert!(text(&o).contains("systemMessage"), "{}", text(&o));
+    }
+}
+
 impl Env {
     pub fn tsuguard_stdin(&self, args: &[&str], stdin: &str, extra: &[(&str, &str)]) -> Output {
         use std::io::Write;

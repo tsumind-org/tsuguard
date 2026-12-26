@@ -12,7 +12,10 @@ on:
       - crates/tsuguard-core/src/keyfile.rs
       - crates/tsuguard-core/src/rules/**
       - crates/tsuguard-core/src/scan/**
+      - crates/tsuguard-core/src/update/**
       - crates/tsuguard-agent/src/ipc.rs
+      - crates/tsuguard-cli/src/claude_input.rs
+      - crates/tsuguard-cli/src/publish_cmd.rs
       - spikes/p0-3-git-hooks/**
       - scripts/build-test-git.sh
       - .github/workflows/fuzz-git.yml
@@ -48,6 +51,7 @@ jobs:
       - run: TARGETS="scan_bytes rules_toml parse_patch ipc_request" fuzz/run.sh 60
       - run: TARGETS="history_line repo_config key_header archive_list" fuzz/run.sh 60
       - run: TARGETS="tsubak_open tsubak_inner tsubak_payload" fuzz/run.sh 60
+      - run: TARGETS="update_jws update_manifest update_release claude_hook" fuzz/run.sh 60
       - name: Log khi có lỗi (đầu vào do fuzzer tự sinh, không có dữ liệu thật)
         if: failure()
         run: tail -n 60 fuzz/logs/*.log

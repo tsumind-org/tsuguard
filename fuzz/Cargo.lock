@@ -951,7 +951,10 @@ dependencies = [
 name = "tsuguard-fuzz"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "libfuzzer-sys",
+ "regex",
+ "ring",
  "serde_json",
  "tsubak",
  "tsuguard-agent",
