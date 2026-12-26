@@ -20,6 +20,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > daemon theo dõi 0 thư mục cho tới khi lên bản mới hoặc sửa tay (dòng 24). Đã thêm Phase PT2 (daemon Windows), PT3 (lỗ hổng mã), PT4 (thống kê).
 > PR #109: rà độc lập lượt 1 chưa cho gộp (quét lại cảnh báo cũ 6,8-16,3 s mỗi lần gọi với 300 mục); đã sửa, đo lại tối đa 212 ms. Lượt 2 không còn lỗi
 > chặn gộp; các mục nhỏ đã sửa cùng PR. Chưa thử hook mới trong phiên Claude Code thật (chờ bản phát hành).
+> Fuzz ngắn ở CI của PR này tìm ra lỗi có sẵn trên `main`: tar khai kích thước sát `u64::MAX` làm bộ đọc mục lục tràn số (bản có kiểm tràn thì panic, bản
+> phát hành đọc tiếp sai chỗ). Đã sửa cùng PR, kèm test và hạt giống `fuzz/seeds/archive_list/`. Mục nhỏ còn lại của lượt rà nằm ở Phase PT4.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.

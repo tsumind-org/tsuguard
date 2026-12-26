@@ -993,6 +993,8 @@ Nghiệm thu: báo cáo độ chính xác và độ phủ từng luật; agent t
 
 - [ ] `tsuguard stats` và trang thống kê ở khay: số lần chặn/cảnh báo theo ngày, cổng, luật, repo; số đã xử lý, thời gian xử lý; chỉ lưu trên máy
 - [ ] Tên tệp chứa secret cũng phải bị ẩn ở cổng Git, toast và lịch sử (PT1 mới xử lý ở hook Claude và `bypass.jsonl`); daemon tự đóng cảnh báo đã gỡ
+- [ ] `bypass.jsonl`: ẩn cả `repo`/`remote` khi chính tên thư mục hoặc đích đẩy chứa secret
+- [ ] Hook Claude quét lại: xoay vòng giữa các tệp chưa kiểm được để không bỏ đói lẫn nhau (cần nhiều tệp mất quyền đọc cùng lúc git lỗi); giảm thời gian tốn cho tệp mất quyền đọc lâu dài
 - [ ] Theo dõi vòng đời: cảnh báo còn mở, đã gỡ, tái xuất hiện, đã xoay khoá; nhắc lại khi còn mở quá hạn
 - [ ] Agent khác Claude Code: khảo sát cơ chế hook của Codex CLI, Cursor, Gemini CLI, Copilot; công cụ nào không có hook thì dùng cổng Git, S4 và toast
 - [ ] Xét che secret trong đầu ra trước khi agent thấy (`updatedToolOutput`) khi hình dạng đầu ra từng công cụ đã được kiểm chứng
