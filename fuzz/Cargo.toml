@@ -17,6 +17,9 @@ tsuguard-core = { path = "../crates/tsuguard-core" }
 tsuguard-agent = { path = "../crates/tsuguard-agent" }
 tsubak = { git = "https://github.com/tsumind-org/tsulink", rev = "3bfd5c5031c67fc3ab63987a2a831876fb14225c" }
 serde_json = "1.0.154"
+base64 = "0.23.1"
+regex = "1.13.2"
+ring = "0.17.14"
 
 [[bin]]
 name = "scan_bytes"
@@ -94,6 +97,34 @@ bench = false
 [[bin]]
 name = "tsubak_payload"
 path = "fuzz_targets/tsubak_payload.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "update_jws"
+path = "fuzz_targets/update_jws.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "update_manifest"
+path = "fuzz_targets/update_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "update_release"
+path = "fuzz_targets/update_release.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "claude_hook"
+path = "fuzz_targets/claude_hook.rs"
 test = false
 doc = false
 bench = false

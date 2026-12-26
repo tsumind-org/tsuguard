@@ -405,6 +405,36 @@ fn internal_error_fails_open() {
     assert!(text(&c).contains("lỗi nội bộ"), "{}", text(&c));
 }
 
+/// Bash vẫn `cd` được qua nhiều bước dài; Tsu Guard không theo kịp thì phải cảnh báo, không im lặng quét thư mục khác.
+#[test]
+fn publish_after_overlong_cd_warns() {
+    let e = Env::new("claude-long-cd");
+    let step = "./".repeat(1500);
+    let input = serde_json::json!({
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": { "command": format!("cd {step}; cd {step}; cargo publish") },
+    });
+    let o = e.tsuguard_stdin(&["hook", "claude"], &input.to_string(), &[]);
+    assert!(o.status.success(), "{}", text(&o));
+    assert!(text(&o).contains("không rõ thư mục"), "{}", text(&o));
+}
+
+/// Đầu vào hook quá giới hạn 8 MiB bị cắt (ở đây cắt giữa một ký tự nhiều byte): cho qua nhưng phải có cảnh báo.
+#[test]
+fn oversized_claude_input_warns() {
+    let e = Env::new("claude-oversized");
+    for pad in ["", "a"] {
+        let raw = format!(
+            r#"{{"hook_event_name":"UserPromptSubmit","prompt":"{pad}{}"}}"#,
+            "ă".repeat(4 << 20)
+        );
+        let o = e.tsuguard_stdin(&["hook", "claude"], &raw, &[]);
+        assert!(o.status.success(), "{}", text(&o));
+        assert!(text(&o).contains("systemMessage"), "{}", text(&o));
+    }
+}
+
 impl Env {
     pub fn tsuguard_stdin(&self, args: &[&str], stdin: &str, extra: &[(&str, &str)]) -> Output {
         use std::io::Write;

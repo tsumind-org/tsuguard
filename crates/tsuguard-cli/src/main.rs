@@ -3,6 +3,7 @@
 mod agent_cmd;
 mod audit_cmd;
 mod claude;
+mod claude_input;
 mod export;
 mod gate;
 mod gate_status;
@@ -10,6 +11,7 @@ mod hook;
 mod install;
 mod policy_cmd;
 mod publish;
+mod publish_cmd;
 mod report;
 mod scan;
 mod shell;

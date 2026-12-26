@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"MultiEdit","tool_input":{"file_path":"a","edits":[{"new_string":"x"},{"new_string":"y"}]}}

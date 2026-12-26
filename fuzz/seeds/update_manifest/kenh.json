@@ -1,0 +1,1 @@
+{"v":1,"issued_at":1798000000,"expires_at":1798600000,"products":{"tsuguard":{"channels":{"github":{"latest":"26.12.2501","url":"https://guard.tsumind.com/","recent":["26.12.2501","26.12.2401"],"platforms":{"windows":{"latest":"26.12.2502","url":"https://tsumind.com/apps","paused":false,"recent":["26.12.2502"]}}},"scoop":{"latest":"26.12.2501"}}}}}
