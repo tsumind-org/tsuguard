@@ -995,6 +995,7 @@ Nghiệm thu: báo cáo độ chính xác và độ phủ từng luật; agent t
 - [ ] Tên tệp chứa secret cũng phải bị ẩn ở cổng Git, toast và lịch sử (PT1 mới xử lý ở hook Claude và `bypass.jsonl`); daemon tự đóng cảnh báo đã gỡ
 - [ ] `bypass.jsonl`: ẩn cả `repo`/`remote` khi chính tên thư mục hoặc đích đẩy chứa secret
 - [ ] Hook Claude quét lại: xoay vòng giữa các tệp chưa kiểm được để không bỏ đói lẫn nhau (cần nhiều tệp mất quyền đọc cùng lúc git lỗi); giảm thời gian tốn cho tệp mất quyền đọc lâu dài
+- [ ] Tar có một mục hỏng: vẫn xét các tên đã đọc được trước mục đó rồi mới ghi lỗi (hiện bỏ cả danh sách); test ".env rồi tới mục hỏng"
 - [ ] Theo dõi vòng đời: cảnh báo còn mở, đã gỡ, tái xuất hiện, đã xoay khoá; nhắc lại khi còn mở quá hạn
 - [ ] Agent khác Claude Code: khảo sát cơ chế hook của Codex CLI, Cursor, Gemini CLI, Copilot; công cụ nào không có hook thì dùng cổng Git, S4 và toast
 - [ ] Xét che secret trong đầu ra trước khi agent thấy (`updatedToolOutput`) khi hình dạng đầu ra từng công cụ đã được kiểm chứng
