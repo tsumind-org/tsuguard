@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-agent"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "base64",
  "notify",
@@ -927,7 +927,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-core"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "aho-corasick",
  "base64",
@@ -963,7 +963,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-winacl"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "windows-sys 0.101.0",
 ]

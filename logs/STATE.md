@@ -25,6 +25,9 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > phát hành đọc tiếp sai chỗ). Đã sửa cùng PR, kèm test và hạt giống `fuzz/seeds/archive_list/`. Mục nhỏ còn lại của lượt rà nằm ở Phase PT4.
 > PR #109 ĐÃ GỘP 27/12/2026 qua `duyet-pr.py --gop` (làn C, rà độc lập opus 5 lượt, lượt cuối NÊN GỘP tại `8460ee8`, CI 21/21 đạt). Bước tiếp: phát hành bản kế,
 > cập nhật máy này, chạy lại `tsuguard install --claude`, thử bằng token giả trong Claude Code thật (mục cuối Phase PT1).
+> 27/12/2026: chuẩn bị bản 26.12.2701 (nhánh `feat/phat-hanh-26.12.2701`). Rà trước phát hành: cấu hình phát hành đạt 5/5; quét định kỳ 0 vi phạm; 3 cảnh báo
+> Scorecard đang mở không chặn phát hành (repo mới dưới 90 ngày; mức bảo vệ nhánh; RUSTSEC-2026-0370..0372 chỉ báo `zvariant`/`zbus_names` ngừng bảo trì, chỉ
+> kéo vào ở Linux, không có trong gói Windows hay ELF WSL). Bước ký chờ chủ dự án duyệt Environment `release` (ADR-0050: agent không duyệt hộ).
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.

@@ -3935,7 +3935,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "tsuguard-agent"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "base64 0.23.1",
  "notify",
@@ -3950,7 +3950,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-core"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "aho-corasick",
  "base64 0.23.1",
@@ -3972,7 +3972,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-tray"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "serde_json",
  "tauri",
@@ -3988,7 +3988,7 @@ dependencies = [
 
 [[package]]
 name = "tsuguard-winacl"
-version = "26.12.2401"
+version = "26.12.2701"
 dependencies = [
  "windows-sys 0.101.0",
 ]
