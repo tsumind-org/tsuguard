@@ -861,10 +861,7 @@ impl Weekly {
 /// Tuỳ chọn mặc định từ cấu hình người dùng: gốc = `[posture] project_roots` hoặc `~/projects`.
 pub fn default_options(config: &tsuguard_core::config::Config) -> (AuditOptions, u64) {
     let home = crate::paths::home_dir();
-    let expand = |s: &String| match s.strip_prefix("~/") {
-        Some(rest) => home.join(rest),
-        None => PathBuf::from(s),
-    };
+    let expand = |s: &String| crate::paths::expand_home(s);
     let mut roots: Vec<PathBuf> = config.project_roots.iter().map(expand).collect();
     if roots.is_empty() {
         roots.push(home.join("projects"));

@@ -943,3 +943,62 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 - [x] `CHANGELOG.md`, `SECURITY.md` liên hệ thật (24/12/2026); website: Phase PW
 
 Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
+
+## Phase PT1 - Cảnh báo thời gian thực tới chính agent (ADR-0018; chủ dự án yêu cầu 26/12/2026)
+
+- [x] (27/12/2026) Cảnh báo hook Claude kèm `additionalContext` cho agent, ngoài `systemMessage` cho người dùng
+- [x] (27/12/2026) Cổng `claude_output`: quét đầu ra lệnh, `Read`, `Grep`, `WebFetch`, MCP; nhận công cụ `PowerShell`
+- [x] (27/12/2026) Cảnh báo S4 của daemon tới agent đang sửa đúng repo; quét lại trước khi báo; một lần mỗi phiên
+- [x] (27/12/2026) `project_roots` dạng `~/...` được mở rộng ở mọi nơi đọc (trước đó daemon theo dõi 0 thư mục)
+- [x] (27/12/2026) `SessionStart` báo khi daemon đã cài mà không chạy hoặc theo dõi 0 thư mục
+- [x] (27/12/2026) `install --claude` nâng cấp hook bản cũ, gỡ vẫn đúng từng byte
+- [ ] Phát hành bản kế (CI ký, chủ dự án duyệt Environment `release`), cập nhật máy này từ 26.12.2401 rồi thử lại bằng token giả trong
+      Claude Code thật ở cả WSL và Windows
+
+Nghiệm thu: trên bản đã cài, agent nhận được cảnh báo (không có giá trị) khi ghi secret vào tệp chưa gitignore, khi đầu ra lệnh có secret, và khi
+một script khác ghi secret vào repo đang sửa; hook thêm dưới 150 ms trung vị mỗi lần gọi.
+
+## Phase PT2 - Daemon chạy gốc trên Windows
+
+Hiện daemon (S4, S7, S8, S9) chỉ chạy trong WSL; repo nằm trên ổ Windows và Claude Code gốc Windows chỉ có hook và cổng Git.
+
+- [ ] ADR: IPC named pipe có ACL chỉ cho đúng SID người dùng, từ chối client từ xa; cập nhật `THREAT_MODEL.md` trước khi viết mã
+- [ ] `ipc::serve`/`request` cho Windows cùng giao thức `PROTO`; `agent_feed` dùng lại nguyên
+- [ ] S4 trên thư mục Windows (`ReadDirectoryChangesW` qua `notify`); tràn bộ đệm ⇒ quét bù, không mất sự kiện im lặng
+- [ ] Một daemon một người dùng, tự chạy cùng khay, theo người dùng, không UAC, không tác vụ quyền cao
+- [ ] Khay gộp cảnh báo của daemon Windows và daemon từng bản WSL, ghi rõ nguồn, không báo trùng
+- [ ] Trình cài hỏi bật hook Claude Code phía Windows ở lần chạy đầu; gỡ đúng từng byte
+- [ ] Đo: RAM dưới 60 MB, CPU nghỉ gần 0, ghi tệp ⇒ cảnh báo dưới 2 giây; job CI Windows chạy test S4 thật
+
+Nghiệm thu: máy Windows không có WSL vẫn có đủ S1, S2, S4, S8 và agent nhận cảnh báo như PT1.
+
+## Phase PT3 - Phát hiện lỗ hổng trong mã, phụ thuộc và cấu hình ngay khi sửa
+
+Chỉ chạy trên máy (ADR-0008 bộ quy ước): không gửi mã hay danh sách phụ thuộc đi đâu.
+
+- [ ] ADR phạm vi: chỉ các mẫu có độ chính xác đo được; không thay trình phân tích chuyên dụng. Nêu rõ giới hạn trong tài liệu
+- [ ] Luật mã nguồn theo ngôn ngữ (TypeScript, Python, Rust, PowerShell, shell): ghép chuỗi vào SQL/lệnh hệ thống, tắt kiểm TLS, giải tuần tự
+      dữ liệu không tin cậy, mật mã yếu, `eval` dữ liệu ngoài; chỉ báo trên dòng agent vừa thêm
+- [ ] Cấu hình: workflow GitHub Actions quyền rộng, action không ghim SHA, `pull_request_target` checkout mã ngoài; Dockerfile chạy root/chép
+      `.env`; cấu hình bucket hay CORS mở
+- [ ] Phụ thuộc: cảnh báo khi agent thêm gói mới có dấu hiệu lạ (tên gần giống gói phổ biến, script cài đặt, URL ngoài registry, thiếu lockfile)
+- [ ] Lỗ hổng đã biết: gói dữ liệu OSV rút gọn, ký bằng CI, đi kèm bản cập nhật (E2), tra ngoại tuyến. Tải dữ liệu riêng theo lịch thì cần ADR
+      và chủ dự án duyệt trước
+- [ ] Nối vào hook Claude (`PreToolUse` ghi tệp, `PostToolUse`), cổng Git và S4 qua cùng `Policy`; mặc định chỉ cảnh báo
+- [ ] Bộ mẫu đúng/sai cho từng luật trong `tests/`; luật nào báo nhầm trên 5% thì tắt mặc định
+
+Nghiệm thu: báo cáo độ chính xác và độ phủ từng luật; agent thêm mã lỗi mẫu nhận cảnh báo trong cùng lượt; quét một tệp dưới 200 ms.
+
+## Phase PT4 - Thống kê, phủ agent khác và đo chất lượng
+
+- [ ] `tsuguard stats` và trang thống kê ở khay: số lần chặn/cảnh báo theo ngày, cổng, luật, repo; số đã xử lý, thời gian xử lý; chỉ lưu trên máy
+- [ ] Tên tệp chứa secret cũng phải bị ẩn ở cổng Git, toast và lịch sử (PT1 mới xử lý ở hook Claude và `bypass.jsonl`); daemon tự đóng cảnh báo đã gỡ
+- [ ] `bypass.jsonl`: ẩn cả `repo`/`remote` khi chính tên thư mục hoặc đích đẩy chứa secret
+- [ ] Hook Claude quét lại: xoay vòng giữa các tệp chưa kiểm được để không bỏ đói lẫn nhau (cần nhiều tệp mất quyền đọc cùng lúc git lỗi); giảm thời gian tốn cho tệp mất quyền đọc lâu dài
+- [ ] Theo dõi vòng đời: cảnh báo còn mở, đã gỡ, tái xuất hiện, đã xoay khoá; nhắc lại khi còn mở quá hạn
+- [ ] Agent khác Claude Code: khảo sát cơ chế hook của Codex CLI, Cursor, Gemini CLI, Copilot; công cụ nào không có hook thì dùng cổng Git, S4 và toast
+- [ ] Xét che secret trong đầu ra trước khi agent thấy (`updatedToolOutput`) khi hình dạng đầu ra từng công cụ đã được kiểm chứng
+- [ ] Bộ thử đầu-cuối bằng secret giả cho mọi đường (prompt, ghi, lệnh, đầu ra, script, commit, push, phát hành) chạy trước mỗi bản phát hành
+- [ ] Đo báo nhầm trên các repo thật của máy; ngưỡng chấp nhận ghi trong `docs/`
+
+Nghiệm thu: bộ thử đầu-cuối đạt trên Windows gốc và WSL; số liệu thống kê khớp nhật ký; 0 giá trị secret trong mọi đầu ra.

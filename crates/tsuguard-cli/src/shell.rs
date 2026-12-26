@@ -174,7 +174,7 @@ pub fn message(d: &Decision) -> String {
         );
     }
     out.push_str(
-        "   Secret vẫn đã nằm trong tiến trình/terminal: nếu là thật, xoay khoá. Lần sau nạp từ tệp đã gitignore\n   (`set -a; . ./.env; set +a`) thay vì gõ giá trị. Dương tính giả: [[allow]] trong ~/.config/tsuguard/config.toml.\n",
+        "   Secret vẫn đã nằm trong tiến trình/terminal: nếu là thật, xoay khoá. Lần sau nạp từ tệp đã gitignore\n   (`set -a; . ./.env; set +a`) thay vì gõ giá trị. Dương tính giả: [[allow]] trong config.toml của người dùng.\n",
     );
     out
 }

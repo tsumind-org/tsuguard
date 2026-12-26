@@ -15,6 +15,14 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 
 ## Chờ chủ dự án
 
+> 27/12/2026: Phase PT1 xong phần mã (ADR-0018), còn bản phát hành kế để máy này nhận. Máy này đã cài 26.12.2401 ở cả Windows (khay, cổng Git; thử
+> thật: commit cảnh báo, đẩy lên đích công khai bị chặn) và WSL (daemon `systemd --user`, cổng Git, hook Claude). Bản đang cài còn lỗi `~/projects`:
+> daemon theo dõi 0 thư mục cho tới khi lên bản mới hoặc sửa tay (dòng 24). Đã thêm Phase PT2 (daemon Windows), PT3 (lỗ hổng mã), PT4 (thống kê).
+> PR #109: rà độc lập lượt 1 chưa cho gộp (quét lại cảnh báo cũ 6,8-16,3 s mỗi lần gọi với 300 mục); đã sửa, đo lại tối đa 212 ms. Lượt 2 không còn lỗi
+> chặn gộp; các mục nhỏ đã sửa cùng PR. Chưa thử hook mới trong phiên Claude Code thật (chờ bản phát hành).
+> Fuzz ngắn ở CI của PR này tìm ra lỗi có sẵn trên `main`: tar khai kích thước sát `u64::MAX` làm bộ đọc mục lục tràn số (bản có kiểm tràn thì panic, bản
+> phát hành đọc tiếp sai chỗ). Đã sửa cùng PR, kèm test và hạt giống `fuzz/seeds/archive_list/`. Mục nhỏ còn lại của lượt rà nằm ở Phase PT4.
+
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
 > 14/12/2026 (ADR-0016): repo đã **Public**; secret scanning + push protection, CodeQL, báo lỗ hổng riêng đã bật. 👤 Tạo ruleset `main-protection` (hook chặn agent): `GH_TOKEN=$(gh auth token --user tsumind-tsudev) gh api -X POST repos/tsumind-org/tsuguard/rulesets --input <tệp JSON mẫu theo tsufiles, 7 check CI>`. PR #55 đã chạy lại CI.
@@ -36,6 +44,8 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~19~~ | ~~Công bố bản đầu 26.12.2401~~ - **xong 24/12/2026** (chủ dự án giao công bố, chấp nhận cờ báo nhầm của Trapmine và đã gửi thư cho hãng; theo dõi ở `logs/store/antivirus.md`) | - | - | - |
 | ~~20~~ | ~~Bản kê phiên bản nhận bản mới (XD-0055)~~ - **xong 24/12/2026**: `Kenh phat hanh` lượt 51518517912 nâng kênh `github` lên 26.12.2401; kênh `scoop` nâng sau khi scoop-bucket #77 gộp (HD-0258); winget chưa có gói | - | - | - |
 | 21 | winget `tsumind.TsuGuard` 26.12.2401: chủ dự án đã nộp 24/12/2026 (microsoft/winget-pkgs#516027), chờ Microsoft duyệt. Gộp xong thì `Kenh phat hanh` tự nâng kênh `winget`; agent thêm lệnh winget vào website và gửi phiếu WEB | Chờ bên ngoài | Chưa cài được bằng winget; tải trực tiếp và Scoop vẫn đủ | `gh pr view 516027 -R microsoft/winget-pkgs` |
+| 24 | Tạm sửa `project_roots` trên máy này: đổi `~/projects` thành `/home/tsumind/projects` trong `~/.config/tsumind/tsuguard/config.toml` rồi `systemctl --user restart tsuguard` (hook máy chặn agent mở tệp này) | C (máy của chủ dự án) | S4 không theo dõi thư mục nào tới bản phát hành kế | `tsuguard agent status` phải có `watched_dirs` lớn hơn 0 |
+| 25 | Bật hook Claude Code phía Windows (sửa `settings.json`, agent không được đụng) | C (quyền agent) | Claude Code chạy gốc Windows chưa được S2 bảo vệ | PowerShell: `& "$env:LOCALAPPDATA\Tsu Guard\tsuguard.exe" install --claude` |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
 | ~~23~~ | ~~Đăng nhập GitHub trong công cụ nộp hồ sơ OpenSSF~~ - **xong 26/12/2026**: chủ dự án đăng nhập, agent điền và nộp; hồ sơ 18734 đạt passing 100% | - | - | - |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |

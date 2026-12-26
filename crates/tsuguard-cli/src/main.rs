@@ -1,6 +1,7 @@
 //! `tsuguard` - CLI của Tsu Guard. Lệnh: `scan`, `posture`, `history`. Chỉ đọc máy; chỉ ghi dữ liệu của chính nó.
 
 mod agent_cmd;
+mod agent_feed;
 mod audit_cmd;
 mod claude;
 mod claude_input;

@@ -209,6 +209,7 @@ fn evaluate(event: &Event, stdin: &str, cwd: &Path) -> Result<Outcome, String> {
     if let Some((_, url, _)) = &remote_info {
         gate::log_bypasses(
             &decision,
+            &scanner,
             gate_kind,
             &top.display().to_string(),
             &redact_url(url),

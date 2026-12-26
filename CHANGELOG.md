@@ -2,6 +2,16 @@
 
 Mỗi bản phát hành có một mục `## YY.M.DDNN`; mục đó cũng là ghi chú phát hành.
 
+## Chưa phát hành
+
+- Cảnh báo của hook Claude Code nay tới cả agent, không chỉ hiện cho người dùng.
+- Quét đầu ra công cụ: agent đọc hoặc in ra bí mật thì được nhắc không lặp lại và báo người dùng.
+- Cảnh báo theo dõi tệp được chuyển tới agent đang sửa đúng dự án đó.
+- Hook nhận thêm công cụ PowerShell trên Windows.
+- Sửa lỗi `project_roots` viết dạng `~/...` làm chương trình nền không theo dõi thư mục nào.
+- Văn bản quyền riêng tư lên phiên bản 7: ai đã bật theo dõi bộ nhớ tạm cần đọc và đồng ý lại.
+- Chạy lại `tsuguard install --claude` để hook đang có nhận thêm các sự kiện mới.
+
 ## 26.12.2401
 
 Bản phát hành đầu tiên.

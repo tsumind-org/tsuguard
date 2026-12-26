@@ -189,6 +189,12 @@ fn skip(r: &mut impl Read, n: u64) -> Result<(), String> {
     }
 }
 
+/// Kích thước nội dung tar tính cả phần đệm tới bội 512. Số đọc từ tệp có thể sát `u64::MAX` ⇒ lỗi, không tràn.
+fn padded(size: u64) -> Result<u64, String> {
+    size.checked_next_multiple_of(512)
+        .ok_or_else(|| bad("kích thước tar"))
+}
+
 /// Đọc `size` byte (≤ `MAX_NAME`) làm tên/bản ghi PAX, rồi bỏ phần đệm.
 fn read_meta(r: &mut impl Read, size: u64) -> Result<Vec<u8>, String> {
     if size > MAX_NAME {
@@ -201,7 +207,7 @@ fn read_meta(r: &mut impl Read, size: u64) -> Result<Vec<u8>, String> {
     if buf.len() as u64 != size {
         return Err(bad("tên mục cắt cụt"));
     }
-    skip(r, size.next_multiple_of(512) - size)?;
+    skip(r, padded(size)? - size)?;
     Ok(buf)
 }
 
@@ -240,7 +246,7 @@ pub fn list_tar(mut r: impl Read) -> Result<Vec<Entry>, String> {
                 continue;
             }
             b'g' | b'K' => {
-                skip(&mut r, size.next_multiple_of(512))?;
+                skip(&mut r, padded(size)?)?;
                 continue;
             }
             _ => {}
@@ -264,7 +270,7 @@ pub fn list_tar(mut r: impl Read) -> Result<Vec<Entry>, String> {
                 name,
                 encrypted: false,
             });
-            skip(&mut r, size.next_multiple_of(512))?;
+            skip(&mut r, padded(size)?)?;
         }
         if out.len() >= MAX_ENTRIES {
             break;
@@ -386,6 +392,18 @@ mod tests {
             Some(Format::Encrypted)
         );
         assert_eq!(detect("notes.txt", b"hello"), None);
+    }
+
+    /// Fuzz tìm ra: kích thước base-256 sát `u64::MAX` làm phép tròn lên 512 tràn số.
+    #[test]
+    fn tar_size_near_u64_max_is_error() {
+        for kind in *b"0gKLx" {
+            let mut h = tar_header("x", 0, kind);
+            h[124..128].copy_from_slice(&[0x80, 0, 0, 0]);
+            h[128..136].fill(0xff);
+            h.extend(tar_header("sau", 0, b'0'));
+            assert!(list_tar(h.as_slice()).is_err(), "loại {kind}");
+        }
     }
 
     #[test]

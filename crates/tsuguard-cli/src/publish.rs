@@ -591,6 +591,7 @@ pub fn check(target: &Target, cwd: &Path) -> Result<Checked, String> {
     );
     gate::log_bypasses(
         &decision,
+        &scanner,
         Gate::Publish,
         &cwd.display().to_string(),
         &target.label(),

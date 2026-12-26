@@ -21,7 +21,17 @@ use crate::paths;
 use crate::shell::Shell;
 
 pub const MIN_GIT: (u32, u32) = (2, 54);
-const CLAUDE_MATCHER: &str = "Bash|Write|Edit|MultiEdit|NotebookEdit";
+const CLAUDE_PRE: &str = "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit";
+/// Quét đầu ra (`claude_input::has_scanned_output`) + công cụ ghi tệp (nhận cảnh báo của daemon ngay sau khi sửa).
+const CLAUDE_POST: &str = "Bash|PowerShell|BashOutput|TaskOutput|Read|Grep|WebFetch|Write|Edit|MultiEdit|NotebookEdit|mcp__.*";
+/// Sự kiện Tsu Guard đăng ký. Bản trước PT1 chỉ có `PreToolUse` + `UserPromptSubmit` ⇒ `install --claude` thêm phần thiếu.
+const CLAUDE_EVENTS: [(&str, Option<&str>); 5] = [
+    ("PreToolUse", Some(CLAUDE_PRE)),
+    ("UserPromptSubmit", None),
+    ("PostToolUse", Some(CLAUDE_POST)),
+    ("PostToolUseFailure", Some(CLAUDE_POST)),
+    ("SessionStart", None),
+];
 
 struct Opts {
     git: bool,
@@ -169,7 +179,7 @@ fn write_atomic(p: &Path, data: &[u8]) -> Result<(), String> {
 }
 
 /// Mục nhật ký cài đặt còn hiệu lực (chưa gỡ) của `target`.
-fn active_install(target: &str) -> Result<Option<Value>, String> {
+pub fn active_install(target: &str) -> Result<Option<Value>, String> {
     let text = match std::fs::read_to_string(log_path()) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -312,19 +322,29 @@ fn is_ours(hook: &Value) -> bool {
         .is_some_and(|c| c.contains("tsuguard") && c.ends_with(" hook claude"))
 }
 
-fn has_ours(v: &Value) -> bool {
-    v.pointer("/hooks")
-        .and_then(Value::as_object)
-        .is_some_and(|h| {
-            h.values().filter_map(Value::as_array).flatten().any(|g| {
-                g.get("hooks")
-                    .and_then(Value::as_array)
-                    .is_some_and(|hs| hs.iter().any(is_ours))
-            })
-        })
+fn group_is_ours(group: &Value) -> bool {
+    group
+        .get("hooks")
+        .and_then(Value::as_array)
+        .is_some_and(|hs| hs.iter().any(is_ours))
 }
 
-/// Thêm mục hook của Tsu Guard (không đụng mục khác).
+/// Lệnh hook của Tsu Guard đang có trong `settings.json`.
+fn our_command(v: &Value) -> Option<String> {
+    v.get("hooks")?
+        .as_object()?
+        .values()
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter_map(|g| g.get("hooks")?.as_array())
+        .flatten()
+        .find(|h| is_ours(h))?
+        .get("command")?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// Thêm mục hook của Tsu Guard còn thiếu (không đụng mục khác).
 pub fn add_claude_hooks(settings: &mut Value, command: &str) -> Result<(), String> {
     let root = settings
         .as_object_mut()
@@ -346,14 +366,24 @@ pub fn add_claude_hooks(settings: &mut Value, command: &str) -> Result<(), Strin
         );
         Value::Object(m)
     };
-    for (event, matcher) in [
-        ("PreToolUse", Some(CLAUDE_MATCHER)),
-        ("UserPromptSubmit", None),
-    ] {
-        let list = hooks.entry(event).or_insert_with(|| json!([]));
-        list.as_array_mut()
-            .ok_or_else(|| format!("\"hooks.{event}\" không phải mảng"))?
-            .push(entry(matcher));
+    for (event, matcher) in CLAUDE_EVENTS {
+        let list = hooks
+            .entry(event)
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+            .ok_or_else(|| format!("\"hooks.{event}\" không phải mảng"))?;
+        let mut ours = list.iter_mut().filter(|g| group_is_ours(g)).peekable();
+        if ours.peek().is_none() {
+            list.push(entry(matcher));
+            continue;
+        }
+        // Nhóm chỉ chứa hook của Tsu Guard: đưa bộ lọc công cụ về bản hiện hành. Nhóm dùng chung: không đụng.
+        for g in ours {
+            let alone = g["hooks"].as_array().is_some_and(|h| h.len() == 1);
+            if let (true, Some(m)) = (alone, matcher) {
+                g["matcher"] = json!(m);
+            }
+        }
     }
     Ok(())
 }
@@ -401,13 +431,13 @@ fn install_claude(o: &Opts) -> Result<String, String> {
             .map_err(|e| format!("{fs}: JSON không hợp lệ ({e}) - không sửa"))?,
         _ => json!({}),
     };
-    if has_ours(&v) {
-        if active_install("claude")?.is_some() {
-            return Ok(format!("Hook Claude Code: đã cài trong {fs} (giữ nguyên)."));
-        }
-        return Err(format!(
-            "{fs} đã có hook tsuguard nhưng không có trong nhật ký cài đặt - không ghi đè."
-        ));
+    if let Some(cmd) = our_command(&v) {
+        let Some(active) = active_install("claude")? else {
+            return Err(format!(
+                "{fs} đã có hook tsuguard nhưng không có trong nhật ký cài đặt - không ghi đè."
+            ));
+        };
+        return upgrade_claude(o, &file, before.as_deref(), v, &cmd, active);
     }
     let cmd = self_command("hook claude")?;
     add_claude_hooks(&mut v, &cmd)?;
@@ -429,7 +459,52 @@ fn install_claude(o: &Opts) -> Result<String, String> {
         "command": cmd,
     }))?;
     Ok(format!(
-        "Hook Claude Code: đã thêm PreToolUse ({CLAUDE_MATCHER}) + UserPromptSubmit vào {fs}; hook sẵn có (noleak-guard...) giữ nguyên. Mở lại phiên Claude Code để nạp."
+        "Hook Claude Code: đã thêm {} vào {fs}; hook sẵn có (noleak-guard...) giữ nguyên. Mở lại phiên Claude Code để nạp.",
+        CLAUDE_EVENTS.map(|(e, _)| e).join(", ")
+    ))
+}
+
+/// Hook đã cài bởi bản cũ: thêm sự kiện còn thiếu, giữ nguyên lệnh đang dùng. Gỡ về sau vẫn đúng: tệp chưa bị sửa từ lúc
+/// cài ⇒ giữ mốc và bản sao lưu GỐC (gỡ trả lại đúng từng byte); đã bị sửa ⇒ để trống `sha256_after` nên gỡ chỉ bỏ phần
+/// của Tsu Guard.
+fn upgrade_claude(
+    o: &Opts,
+    file: &Path,
+    before: Option<&[u8]>,
+    mut v: Value,
+    cmd: &str,
+    mut active: Value,
+) -> Result<String, String> {
+    let fs = file.display().to_string();
+    let old = v.clone();
+    add_claude_hooks(&mut v, cmd)?;
+    if v == old {
+        return Ok(format!("Hook Claude Code: đã cài trong {fs} (giữ nguyên)."));
+    }
+    let events = CLAUDE_EVENTS.map(|(e, _)| e).join(", ");
+    if o.dry_run {
+        return Ok(format!(
+            "[dry-run] sẽ nâng hook Claude Code trong {fs} lên đủ sự kiện: {events} (mục khác giữ nguyên)."
+        ));
+    }
+    let data = to_pretty(&v)?;
+    let untouched = before.map(sha256_hex).as_deref() == active["sha256_after"].as_str();
+    let mut note = String::new();
+    if !untouched {
+        // Người dùng đã sửa từ lần cài: bản sao lưu gốc không có phần sửa đó.
+        let (_, _, copy) = backup("claude", file)?;
+        note = format!(" Bản trước khi nâng: {copy}.");
+    }
+    write_atomic(file, &data)?;
+    active["ts"] = json!(now());
+    active["sha256_after"] = json!(if untouched {
+        sha256_hex(&data)
+    } else {
+        String::new()
+    });
+    log(active)?;
+    Ok(format!(
+        "Hook Claude Code: đã nâng trong {fs} lên đủ sự kiện: {events}; bộ lọc công cụ của nhóm Tsu Guard về mặc định.{note} Mở lại phiên Claude Code để nạp."
     ))
 }
 
@@ -896,7 +971,7 @@ mod tests {
         });
         let mut v = original.clone();
         add_claude_hooks(&mut v, "'/opt/tsuguard' hook claude")?;
-        assert!(has_ours(&v));
+        assert!(our_command(&v).is_some());
         assert_eq!(
             v.pointer("/hooks/PreToolUse")
                 .and_then(Value::as_array)

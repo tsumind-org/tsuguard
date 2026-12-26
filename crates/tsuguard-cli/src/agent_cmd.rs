@@ -37,7 +37,11 @@ pub fn run_daemon(args: &[String]) -> Result<ExitCode, String> {
         }
     }
     let config = tsuguard_agent::config::user_config();
-    let roots: Vec<PathBuf> = config.project_roots.iter().map(PathBuf::from).collect();
+    let roots: Vec<PathBuf> = config
+        .project_roots
+        .iter()
+        .map(|r| paths::expand_home(r))
+        .collect();
     if roots.is_empty() {
         eprintln!(
             "⚠️  Chưa khai báo thư mục dự án (project_roots trong {}) - S4 theo dõi tệp không chạy.",

@@ -1,24 +1,32 @@
-//! `tsuguard hook claude`: cổng S2 cho Claude Code (`PreToolUse` Bash/Write/Edit/MultiEdit/NotebookEdit,
-//! `UserPromptSubmit`). Đọc JSON trên stdin; chặn ⇒ mã 2 + lý do trên stderr; cảnh báo ⇒ mã 0 + JSON `systemMessage`.
+//! `tsuguard hook claude`: cổng S2 cho Claude Code. Đọc JSON trên stdin.
+//!
+//! - `PreToolUse`, `UserPromptSubmit`: chặn ⇒ mã 2 + lý do trên stderr; cảnh báo ⇒ mã 0 + JSON.
+//! - `PostToolUse`, `PostToolUseFailure`: đầu ra công cụ đã vào ngữ cảnh, không chặn được ⇒ chỉ cảnh báo.
+//! - `SessionStart`, `UserPromptSubmit`, `PostToolUse*`: kèm cảnh báo S4 của daemon cho repo agent đang sửa (`agent_feed`).
+//!
+//! Cảnh báo đi hai đường (ADR-0018): `systemMessage` cho người dùng và `hookSpecificOutput.additionalContext` cho
+//! agent - Claude Code không đưa `systemMessage` vào ngữ cảnh mô hình.
 //!
 //! Thông điệp gửi về Claude Code **không chứa bản che** (chỉ luật, mức, vị trí, vân tay): đầu ra hook nằm trong ngữ
 //! cảnh mô hình và bản ghi phiên. JSON hỏng / lỗi nội bộ / hết giờ ⇒ cho qua (PLAN mục 2). Sống chung, không thay
 //! `noleak-guard.py`.
 
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use serde_json::Value;
 use tsuguard_core::finding::Finding;
-use tsuguard_core::policy::{Action, Gate};
+use tsuguard_core::policy::Gate;
 
 use crate::claude_input::{Target, target};
 use crate::gate::{self, Decision};
-use crate::scan::safe;
+use crate::scan::{PATH_NOTE, safe, shown_path};
 
 /// Giới hạn dữ liệu đọc từ stdin. Lớn hơn ⇒ JSON bị cụt, không đọc được ⇒ cho qua kèm cảnh báo.
 const MAX_INPUT: u64 = 8 << 20;
+/// Số phát hiện liệt kê trong một thông điệp (nặng nhất trước).
+const MAX_LISTED: usize = 15;
 
 pub fn run() -> ExitCode {
     let mut raw = String::new();
@@ -33,8 +41,7 @@ pub fn run() -> ExitCode {
     }
     let timeout = gate::hook_timeout();
     match gate::with_timeout(timeout, move || evaluate(&raw)) {
-        Some(Ok(Some((decision, t, notes)))) => respond(&decision, &t, &notes),
-        Some(Ok(None)) => ExitCode::SUCCESS,
+        Some(Ok(outcome)) => outcome.respond(),
         Some(Err(e)) => {
             warn_json(&format!(
                 "Tsu Guard: lỗi nội bộ, không kiểm được ({}) - cho qua.",
@@ -49,22 +56,80 @@ pub fn run() -> ExitCode {
     }
 }
 
-/// (quyết định, phần đã quét, lưu ý kèm theo).
-type Evaluated = (Decision, Target, Vec<String>);
+/// Kết quả một lần gọi hook: các đoạn thông điệp (không giá trị, không bản che) và có chặn không.
+#[derive(Default)]
+struct Outcome {
+    event: String,
+    messages: Vec<String>,
+    blocked: bool,
+}
 
-fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
+impl Outcome {
+    fn respond(&self) -> ExitCode {
+        if self.messages.is_empty() {
+            return ExitCode::SUCCESS;
+        }
+        let msg = clip(&self.messages.join("\n"));
+        if self.blocked {
+            eprintln!("{msg}");
+            return ExitCode::from(2);
+        }
+        println!(
+            "{}",
+            serde_json::json!({
+                "systemMessage": msg,
+                "hookSpecificOutput": { "hookEventName": self.event, "additionalContext": msg },
+            })
+        );
+        ExitCode::SUCCESS
+    }
+}
+
+/// Claude Code giới hạn 10 000 ký tự mỗi trường ⇒ tự cắt, giữ phần đầu (mức nặng nhất xếp trước).
+fn clip(msg: &str) -> String {
+    const MAX: usize = 9_000;
+    if msg.chars().count() <= MAX {
+        return msg.to_owned();
+    }
+    let head: String = msg.chars().take(MAX).collect();
+    format!("{head}\n... (đã cắt bớt)")
+}
+
+fn evaluate(raw: &str) -> Result<Outcome, String> {
     let input: Value =
         serde_json::from_str(raw).map_err(|_| "JSON hook không hợp lệ".to_owned())?;
-    let Some(t) = target(&input) else {
-        return Ok(None);
-    };
     let cwd = input
         .get("cwd")
         .and_then(Value::as_str)
         .map(PathBuf::from)
         .filter(|p| p.is_dir())
         .unwrap_or_else(|| PathBuf::from("."));
-    let (scanner, policy) = gate::scanner_for(&cwd, false)?;
+    let mut out = Outcome {
+        event: input
+            .get("hook_event_name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        ..Outcome::default()
+    };
+    if let Some(t) = target(&input) {
+        let (decision, notes) = scan_target(&t, &cwd)?;
+        // Đầu ra đã nằm trong ngữ cảnh: chính sách đặt "chặn" cũng chỉ còn báo được.
+        out.blocked = decision.blocked() && t.gate != Gate::ClaudeOutput;
+        if !decision.items.is_empty() {
+            out.messages.push(message(&decision, &t));
+        }
+        out.messages.extend(notes);
+    }
+    if !out.blocked {
+        out.messages
+            .extend(crate::agent_feed::messages(&input, &out.event, &cwd));
+    }
+    Ok(out)
+}
+
+fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String> {
+    let (scanner, policy) = gate::scanner_for(cwd, false)?;
     let mut findings: Vec<Finding> = Vec::new();
     for (path, data) in &t.parts {
         findings.extend(scanner.scan_bytes(path, data.as_bytes()));
@@ -73,19 +138,24 @@ fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
         findings.extend(scanner.scan_bytes(p, b""));
     }
     findings.retain(|f| !scanner.config.is_allowed(f));
+    if t.gate == Gate::ClaudeOutput {
+        // Luật theo tên tệp không chứng minh giá trị đã vào ngữ cảnh.
+        findings.retain(|f| f.line > 0);
+    }
     let mut decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
-    gate::log_bypasses(&decision, t.gate, &cwd.display().to_string(), "")?;
+    gate::log_bypasses(&decision, &scanner, t.gate, &cwd.display().to_string(), "")?;
     // S5: lệnh phát hành trong lệnh Bash ⇒ quét đúng nội dung sắp phát hành (cổng `publish`).
     let mut notes = Vec::new();
     if matches!(t.gate, Gate::ClaudeBash | Gate::ClaudeBashEgress) {
         let cmd = t.parts.first().map(|p| p.1.as_str()).unwrap_or_default();
-        for (target, dir) in crate::publish_cmd::in_command_line(cmd, &cwd) {
+        for (target, dir) in crate::publish_cmd::in_command_line(cmd, cwd) {
             let checked = dir
                 .ok_or_else(|| "không rõ thư mục chạy lệnh".to_owned())
                 .and_then(|dir| crate::publish::check(&target, &dir));
             match checked {
                 Ok(ch) => {
-                    decision.items.extend(ch.decision.items);
+                    // Đứng trước mục ngang hàng: tệp nằm ngoài câu lệnh nên agent khó tự thấy.
+                    decision.items.splice(0..0, ch.decision.items);
                     decision.repo_suppressed += ch.decision.repo_suppressed;
                 }
                 Err(e) => notes.push(format!(
@@ -97,10 +167,16 @@ fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
         }
     }
     notes.dedup();
-    Ok(Some((decision, t, notes)))
+    decision.sort();
+    // Mục ngoài danh sách không được in nên không cần xử lý (mỗi đường dẫn là một lần quét).
+    for i in decision.items.iter_mut().take(MAX_LISTED) {
+        i.finding.path = shown_path(&scanner, &i.finding.path);
+    }
+    Ok((decision, notes))
 }
 
-/// Thông điệp không có giá trị hay bản che.
+/// Thông điệp không có giá trị hay bản che; `finding.path` đã qua [`shown_path`]. Lời dặn đứng trước danh sách để không
+/// bao giờ bị cắt mất.
 pub fn message(d: &Decision, t: &Target) -> String {
     let mut lines = vec![format!(
         "Tsu Guard [{}]: {} phát hiện trong {}",
@@ -108,12 +184,31 @@ pub fn message(d: &Decision, t: &Target) -> String {
         d.items.len(),
         t.label
     )];
-    for i in &d.items {
+    if t.gate == Gate::ClaudeOutput {
+        lines.push("Giá trị đã nằm trong ngữ cảnh phiên này: KHÔNG lặp lại, không ghi vào tệp, lệnh, commit hay tin nhắn. Báo người dùng (loại + nguồn); nếu là khoá thật thì đề nghị xoay khoá.".into());
+    } else if !d.blocked() && !d.items.is_empty() {
+        lines.push("Kiểm lại trước khi làm tiếp: giá trị thật chỉ được nằm trong tệp đã gitignore hoặc kho bí mật; không commit tệp này khi còn secret.".into());
+    }
+    if d.blocked() && t.gate != Gate::ClaudeOutput {
+        lines.push(match t.gate {
+            Gate::ClaudePrompt => "Prompt bị chặn, CHƯA gửi đi. Gõ lại không kèm secret (dùng tên biến môi trường/tệp .env thay vì dán giá trị). Nếu secret là thật và đã dán ở nơi khác: xoay khoá.".into(),
+            _ => "Đã chặn. Không đưa giá trị secret vào lệnh/tệp gửi ra ngoài: truyền qua biến môi trường hoặc tệp đã gitignore.".into(),
+        });
+        lines.push(format!(
+            "Dương tính giả: người dùng đặt TSUGUARD_ALLOW=<vân tay> cho tiến trình Claude Code, hoặc thêm [[allow]] vào {}. Xem: tsuguard policy explain",
+            crate::paths::config_dir().join("config.toml").display()
+        ));
+    }
+    if !d.items.is_empty() {
+        lines.push(PATH_NOTE.into());
+    }
+    for i in d.items.iter().take(MAX_LISTED) {
         let f = &i.finding;
-        let loc = if f.line == 0 {
-            safe(&f.path)
+        // Đầu ra công cụ được gom từ nhiều trường: số dòng không ứng với tệp nào.
+        let loc = if f.line == 0 || t.gate == Gate::ClaudeOutput {
+            f.path.clone()
         } else {
-            format!("{}:{}", safe(&f.path), f.line)
+            format!("{}:{}", f.path, f.line)
         };
         lines.push(format!(
             "- {} [{}] {} ({}) tại {loc}; vân tay {}",
@@ -123,42 +218,17 @@ pub fn message(d: &Decision, t: &Target) -> String {
                 i.action.label_vi().to_owned()
             },
             f.severity.label_vi(),
-            f.rule,
-            safe(&f.description),
+            safe(&f.rule),
+            safe(&f.description).chars().take(160).collect::<String>(),
             f.fingerprint
         ));
     }
-    if d.blocked() {
-        lines.push(match t.gate {
-            Gate::ClaudePrompt => "Prompt bị chặn, CHƯA gửi đi. Gõ lại không kèm secret (dùng tên biến môi trường/tệp .env thay vì dán giá trị). Nếu secret là thật và đã dán ở nơi khác: xoay khoá.".into(),
-            _ => "Đã chặn. Không đưa giá trị secret vào lệnh/tệp gửi ra ngoài: truyền qua biến môi trường hoặc tệp đã gitignore.".into(),
-        });
-        lines.push("Dương tính giả: đặt TSUGUARD_ALLOW=<vân tay> cho tiến trình Claude Code, hoặc thêm [[allow]] vào ~/.config/tsuguard/config.toml. Xem: tsuguard policy explain".into());
+    if d.items.len() > MAX_LISTED {
+        lines.push(format!("- và {} mục nữa", d.items.len() - MAX_LISTED));
     }
     lines.join("\n")
 }
 
 fn warn_json(msg: &str) {
     println!("{}", serde_json::json!({ "systemMessage": msg }));
-}
-
-fn respond(d: &Decision, t: &Target, notes: &[String]) -> ExitCode {
-    if d.items.is_empty() {
-        if !notes.is_empty() {
-            warn_json(&notes.join("\n"));
-        }
-        return ExitCode::SUCCESS;
-    }
-    let mut msg = message(d, t);
-    for n in notes {
-        msg.push('\n');
-        msg.push_str(n);
-    }
-    if d.items.iter().any(|i| i.action == Action::Block) {
-        eprintln!("{msg}");
-        ExitCode::from(2)
-    } else {
-        warn_json(&msg);
-        ExitCode::SUCCESS
-    }
 }

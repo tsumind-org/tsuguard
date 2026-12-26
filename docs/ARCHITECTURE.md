@@ -74,6 +74,7 @@ Phase P2 (xong 27/11/2026): cổng S1 + S2 theo ADR-0005, ADR-0007.
   cung ứng từ `git --raw --numstat -z`, không chạy gì trong repo).
 - CLI: `hook.rs` (`tsuguard hook git`; Git không truyền tên sự kiện cho hook khai báo ⇒ pre-push nhận diện bằng tham
   số `<remote> <url>`), `claude.rs` (`tsuguard hook claude`, JSON stdin; chặn mã 2; thông điệp không có bản che),
+  `agent_feed.rs` (PT1, ADR-0018: đưa cảnh báo S4 của daemon tới agent đang sửa đúng repo đó),
   `gate.rs` (quyết định + `TSUGUARD_ALLOW` + `bypass.jsonl` + chạy có hạn giờ, fail-open), `install.rs`
   (`install|uninstall`: sao lưu + sha256 + `install-log.jsonl`, gỡ đúng từng byte; ghi nguyên tử; `--dry-run` chỉ in phần
   thêm vào, không in lại `settings.json`), `policy_cmd.rs` (`policy explain`), `gate_status.rs` (posture: cổng đã cài,

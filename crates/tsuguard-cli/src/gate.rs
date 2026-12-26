@@ -14,6 +14,7 @@ use tsuguard_core::scan::Scanner;
 use tsuguard_core::secret::{Fingerprint, FingerprintKey};
 
 use crate::paths;
+use crate::scan::{HIDDEN_PATH, path_has_secret};
 
 /// Một phát hiện đã quyết.
 pub struct Decided {
@@ -33,6 +34,16 @@ pub struct Decision {
 }
 
 impl Decision {
+    /// Chặn trước, rồi nặng trước: danh sách bị cắt ngắn không làm mất mục quan trọng.
+    pub fn sort(&mut self) {
+        self.items.sort_by_key(|d| {
+            (
+                std::cmp::Reverse(d.action),
+                std::cmp::Reverse(d.finding.severity),
+            )
+        });
+    }
+
     pub fn blocked(&self) -> bool {
         self.items.iter().any(|d| d.action == Action::Block)
     }
@@ -90,30 +101,37 @@ pub fn decide(
             finding: f,
         });
     }
-    items.sort_by_key(|d| {
-        (
-            std::cmp::Reverse(d.action),
-            std::cmp::Reverse(d.finding.severity),
-        )
-    });
-    Decision {
+    let mut decision = Decision {
         items,
         repo_suppressed: suppressed,
-    }
+    };
+    decision.sort();
+    decision
 }
 
 /// Ghi mỗi lần vượt vào `$TSUGUARD_HOME/bypass.jsonl` (không có giá trị secret).
-pub fn log_bypasses(d: &Decision, gate: Gate, repo: &str, remote: &str) -> Result<(), String> {
+pub fn log_bypasses(
+    d: &Decision,
+    scanner: &Scanner,
+    gate: Gate,
+    repo: &str,
+    remote: &str,
+) -> Result<(), String> {
     let path = paths::data_dir().join("bypass.jsonl");
     let ts = jiff::Timestamp::now().to_string();
     for item in d.items.iter().filter(|i| i.bypassed) {
+        let shown = if path_has_secret(scanner, &item.finding.path) {
+            HIDDEN_PATH
+        } else {
+            &item.finding.path
+        };
         let line = serde_json::json!({
             "ts": ts,
             "gate": gate.key(),
             "repo": repo,
             "remote": remote,
             "rule": item.finding.rule,
-            "path": item.finding.path,
+            "path": shown,
             "fingerprint": item.finding.fingerprint.to_string(),
         });
         paths::append_private(&path, &line.to_string())

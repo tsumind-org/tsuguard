@@ -86,13 +86,15 @@ pub enum Gate {
     ClaudeBash,
     ClaudeWrite,
     ClaudePrompt,
+    /// Đầu ra công cụ đã vào ngữ cảnh agent (`PostToolUse`): không chặn được nữa, chỉ báo.
+    ClaudeOutput,
     /// Dòng lệnh shell tương tác (S3): chỉ cảnh báo + giữ dòng khỏi lịch sử (không chặn được lệnh đã gõ).
     Shell,
     /// Lệnh phát hành gói/ảnh/tệp (S5: npm/cargo publish, docker push, gh release upload).
     Publish,
 }
 
-pub const GATES: [Gate; 10] = [
+pub const GATES: [Gate; 11] = [
     Gate::PreCommit,
     Gate::PushPublic,
     Gate::PushPrivate,
@@ -101,6 +103,7 @@ pub const GATES: [Gate; 10] = [
     Gate::ClaudeBash,
     Gate::ClaudeWrite,
     Gate::ClaudePrompt,
+    Gate::ClaudeOutput,
     Gate::Shell,
     Gate::Publish,
 ];
@@ -127,6 +130,7 @@ impl Gate {
             Self::ClaudeBash => "claude_bash",
             Self::ClaudeWrite => "claude_write",
             Self::ClaudePrompt => "claude_prompt",
+            Self::ClaudeOutput => "claude_output",
             Self::Shell => "shell",
             Self::Publish => "publish",
         }
@@ -169,6 +173,8 @@ impl Gate {
             {
                 Action::Block
             }
+            // Mức thấp trong đầu ra (tệp mẫu, băm...) chỉ làm nhiễu ngữ cảnh agent.
+            Self::ClaudeOutput if s == Low => Action::Off,
             Self::PushPrivate if s == Critical => Action::Block,
             _ => Action::Warn,
         }
@@ -192,6 +198,7 @@ pub(crate) struct RawPolicy {
     claude_bash: Option<RawTable>,
     claude_write: Option<RawTable>,
     claude_prompt: Option<RawTable>,
+    claude_output: Option<RawTable>,
     shell: Option<RawTable>,
     publish: Option<RawTable>,
     #[serde(default)]
@@ -371,6 +378,7 @@ impl Policy {
             (Gate::ClaudeBash, raw.claude_bash),
             (Gate::ClaudeWrite, raw.claude_write),
             (Gate::ClaudePrompt, raw.claude_prompt),
+            (Gate::ClaudeOutput, raw.claude_output),
             (Gate::Shell, raw.shell),
             (Gate::Publish, raw.publish),
         ];

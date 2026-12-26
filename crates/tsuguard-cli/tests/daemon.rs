@@ -121,10 +121,12 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
         env.p("tg/config.toml"),
         format!(
             "[posture]\nproject_roots = [\"{}\"]\n",
-            env.p("projects").display()
+            // HOME = <gốc>/home: buộc đi qua nhánh mở rộng `~/` (hồi quy: daemon theo dõi 0 thư mục).
+            "~/projects"
         ),
     )?;
-    let repo = env.p("projects/repo");
+    let repo = env.p("home/projects/repo");
+    std::fs::create_dir_all(&repo)?;
     let git = env
         .command(Path::new("git"))
         .args(["init", "-q"])
@@ -203,6 +205,163 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     assert!(tray_view.get("key").is_none() && tray_view.get("path").is_none());
     assert!(!tray_view.to_string().contains(&secret[4..]));
 
+    // --- PT1: cảnh báo tới agent đang sửa đúng repo này, một lần mỗi phiên, không giá trị/bản che ---
+    let hook = |event: &str, session: &str, cwd: &Path| -> std::io::Result<String> {
+        let input = serde_json::json!({"hook_event_name": event, "session_id": session, "cwd": cwd,
+            "tool_name": "Bash", "tool_input": {"command": "true"}, "tool_response": {"stdout": ""}});
+        let mut child = env
+            .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
+            .args(["hook", "claude"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        if let Some(mut stdin) = child.stdin.take() {
+            std::io::Write::write_all(&mut stdin, input.to_string().as_bytes())?;
+        }
+        let out = child.wait_with_output()?;
+        assert!(out.status.success());
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let first = hook("PostToolUse", "a", &repo)?;
+    let v: serde_json::Value = serde_json::from_str(&first)?;
+    let context = v["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or_default();
+    assert_eq!(v["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    assert!(
+        context.contains("config.js") && context.contains("github"),
+        "{first}"
+    );
+    assert!(
+        !first.contains(&secret[4..]) && !first.contains("ghp_"),
+        "{first}"
+    );
+    assert_eq!(
+        hook("PostToolUse", "a", &repo)?,
+        "",
+        "cùng phiên: không lặp"
+    );
+    assert!(hook("SessionStart", "a", &repo)?.contains("config.js"));
+    let other = env.p("projects/repo");
+    let git = env
+        .command(Path::new("git"))
+        .args(["init", "-q"])
+        .current_dir(&other)
+        .status()?;
+    assert!(git.success());
+    assert_eq!(
+        hook("PostToolUse", "b", &other)?,
+        "",
+        "repo khác: không báo"
+    );
+    // Đã gỡ secret ⇒ không báo dù daemon còn giữ bản ghi; đặt lại thì báo.
+    let content = std::fs::read(repo.join("config.js"))?;
+    std::fs::write(repo.join("config.js"), "const token = env();\n")?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "", "đã gỡ: không báo");
+    std::fs::write(repo.join("config.js"), content)?;
+    assert!(hook("PostToolUse", "c", &repo)?.contains("config.js"));
+    // Lệch dòng: cùng một secret, không báo lại; gỡ rồi đặt lại trong cùng phiên thì báo lại, đúng một mục.
+    let shifted = format!("// a\n// b\nconst token = \"{secret}\";\n");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "", "chỉ lệch dòng");
+    std::fs::write(repo.join("config.js"), "const token = env();\n")?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    let back = hook("PostToolUse", "c", &repo)?;
+    assert!(
+        back.contains("1 phát hiện") && back.contains("dòng 3"),
+        "{back}"
+    );
+    // Xoá tệp rồi tạo lại: báo lại.
+    std::fs::remove_file(repo.join("config.js"))?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    assert!(hook("PostToolUse", "c", &repo)?.contains("config.js"));
+    // Không đọc được tạm thời khác với sạch: đọc lại được thì vẫn báo.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |m| {
+            std::fs::set_permissions(repo.join("config.js"), std::fs::Permissions::from_mode(m))
+        };
+        mode(0o000)?;
+        if std::fs::read(repo.join("config.js")).is_err() {
+            assert_eq!(hook("PostToolUse", "d", &repo)?, "");
+            mode(0o644)?;
+            assert!(hook("PostToolUse", "d", &repo)?.contains("config.js"));
+        }
+        mode(0o644)?;
+    }
+    // Git lỗi tạm thời (chỉ mục hỏng) khác với sạch: git chạy lại được thì vẫn báo.
+    let index = repo.join(".git/index");
+    let saved = std::fs::read(&index).ok();
+    std::fs::write(&index, "hỏng")?;
+    assert_eq!(hook("PostToolUse", "f", &repo)?, "");
+    match saved {
+        Some(data) => std::fs::write(&index, data)?,
+        None => std::fs::remove_file(&index)?,
+    }
+    assert!(
+        hook("PostToolUse", "f", &repo)?.contains("config.js"),
+        "git lỗi một lần làm mất cảnh báo"
+    );
+    // Nhiều cảnh báo cũ đã gỡ không được làm chậm các lần gọi sau.
+    const OLD: usize = 20;
+    for i in 0..OLD {
+        std::fs::write(
+            repo.join(format!("cu{i}.js")),
+            format!("const t = \"{}\";\n", fake_github(9_000 + i as u64 * 31)),
+        )?;
+    }
+    assert!(
+        wait_until(Duration::from_secs(20), || env
+            .tsuguard(&["agent", "alerts", "--json", "--limit", "500"])
+            .is_ok_and(|o| {
+                let list = String::from_utf8_lossy(&o.stdout);
+                (0..OLD).all(|i| list.contains(&format!("cu{i}.js")))
+            })),
+        "daemon chưa thấy đủ tệp cũ"
+    );
+    for i in 0..OLD {
+        std::fs::write(repo.join(format!("cu{i}.js")), "const t = env();\n")?;
+    }
+    for _ in 0..OLD {
+        assert_eq!(hook("PostToolUse", "c", &repo)?, "", "tệp cũ đã sạch");
+    }
+    let marks = || -> std::io::Result<Vec<Vec<u8>>> {
+        walk(&env.p("tg/agent-feed"))?
+            .iter()
+            .map(std::fs::read)
+            .collect()
+    };
+    let before = marks()?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    assert_eq!(marks()?, before, "mọi tệp cũ đã kiểm xong, không quét lại");
+    // Tệp cũ mất quyền đọc không được chiếm hết hạn quét của tệp có secret thật.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |m| -> std::io::Result<()> {
+            (0..OLD).try_for_each(|i| {
+                std::fs::set_permissions(
+                    repo.join(format!("cu{i}.js")),
+                    std::fs::Permissions::from_mode(m),
+                )
+            })
+        };
+        mode(0o000)?;
+        let mut told = false;
+        for _ in 0..OLD {
+            told |= hook("PostToolUse", "e", &repo)?.contains("config.js");
+        }
+        mode(0o644)?;
+        assert!(told, "tệp không đọc được bỏ đói cảnh báo thật");
+    }
+    for i in 0..OLD {
+        std::fs::remove_file(repo.join(format!("cu{i}.js")))?;
+    }
+
     // --- P4a: xử lý cảnh báo qua IPC (khay dùng đúng các lệnh này) ---
     let id = list[0]["id"]
         .as_i64()
@@ -255,7 +414,7 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     // id không tồn tại ⇒ lỗi có kiểm soát.
     let missing = env.tsuguard(&["agent", "gitignore", "999999"])?;
     assert!(!missing.status.success());
-    let resolved = env.tsuguard(&["agent", "alerts", "--json"])?;
+    let resolved = env.tsuguard(&["agent", "alerts", "--json", "--limit", "500"])?;
     let resolved: serde_json::Value = serde_json::from_slice(&resolved.stdout)?;
     let resolutions: Vec<&str> = resolved["alerts"]
         .as_array()

@@ -109,10 +109,7 @@ pub fn status(project_roots: &[String]) -> GateStatus {
     } else {
         project_roots
             .iter()
-            .map(|r| match r.strip_prefix("~/") {
-                Some(rest) => home.join(rest),
-                None => PathBuf::from(r),
-            })
+            .map(|r| tsuguard_agent::paths::expand_home(r))
             .collect()
     };
     for r in roots.iter().filter(|r| r.is_dir()) {
