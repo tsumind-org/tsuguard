@@ -926,7 +926,7 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
 - [x] (26/12/2026) Fuzz bộ đọc của phần cập nhật và JSON của hook Claude (rà độc lập PR #104): 4 đích `update_jws`, `update_manifest`,
       `update_release` (ký đầu vào bằng khoá chỉ cho fuzz để tới được phần đọc sau chữ ký), `claude_hook` (kèm bộ tách lệnh phát hành S5);
       9 phút mỗi đích: jws 1 905 459, manifest 641 652, release 641 623, hook 748 622 lượt. Tìm ra và đã sửa: header chữ ký có byte không
-      phải UTF-8 trong trường lạ vẫn được nhận (vẫn cần đúng khoá ghim). Đọc mã tìm thêm: chuỗi `cd` lặp làm bộ nhớ tăng theo bình phương,
+      phải UTF-8 trong trường lạ vẫn được nhận (vẫn cần đúng khoá ghim). Đọc mã tìm thêm: chuỗi `cd` lặp làm bộ nhớ tăng theo bình phương (nay quá 4096 byte thì báo không rõ thư mục),
       dữ liệu hook quá 8 MiB bị cắt giữa ký tự thì im lặng cho qua (nay cảnh báo). Hạt giống ở `fuzz/seeds/`, chạy trong `fuzz-git.yml`
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`

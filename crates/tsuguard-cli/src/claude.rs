@@ -80,7 +80,10 @@ fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
     if matches!(t.gate, Gate::ClaudeBash | Gate::ClaudeBashEgress) {
         let cmd = t.parts.first().map(|p| p.1.as_str()).unwrap_or_default();
         for (target, dir) in crate::publish_cmd::in_command_line(cmd, &cwd) {
-            match crate::publish::check(&target, &dir) {
+            let checked = dir
+                .ok_or_else(|| "không rõ thư mục chạy lệnh".to_owned())
+                .and_then(|dir| crate::publish::check(&target, &dir));
+            match checked {
                 Ok(ch) => {
                     decision.items.extend(ch.decision.items);
                     decision.repo_suppressed += ch.decision.repo_suppressed;

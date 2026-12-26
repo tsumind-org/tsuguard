@@ -330,8 +330,10 @@ fn strip_prefix(argv: &[String]) -> &[String] {
 }
 
 /// Các lệnh phát hành trong một dòng lệnh Bash (S2), kèm thư mục chạy (theo `cd` đứng trước trong cùng dòng).
-pub fn in_command_line(cmd: &str, cwd: &Path) -> Vec<(Target, PathBuf)> {
-    let mut dir = cwd.to_path_buf();
+/// `None` = không rõ thư mục (`cd` tới đường dẫn quá dài): nơi gọi phải cảnh báo, không được quét thư mục khác thay.
+/// Không giữ đường dẫn dài tuỳ ý: chuỗi `cd a; npm publish; ...` làm bộ nhớ tăng theo bình phương độ dài lệnh.
+pub fn in_command_line(cmd: &str, cwd: &Path) -> Vec<(Target, Option<PathBuf>)> {
+    let mut dir = Some(cwd.to_path_buf());
     let mut out = Vec::new();
     for argv in split_command(cmd) {
         let argv = strip_prefix(&argv);
@@ -339,16 +341,16 @@ pub fn in_command_line(cmd: &str, cwd: &Path) -> Vec<(Target, PathBuf)> {
             Some("cd" | "pushd") => {
                 if let Some(d) = argv.get(1).filter(|d| !d.starts_with('-')) {
                     let next = if d.starts_with('~') {
-                        tsuguard_agent::paths::home_dir()
-                            .join(d.trim_start_matches('~').trim_start_matches('/'))
+                        Some(
+                            tsuguard_agent::paths::home_dir()
+                                .join(d.trim_start_matches('~').trim_start_matches('/')),
+                        )
+                    } else if Path::new(d).is_absolute() {
+                        Some(PathBuf::from(d))
                     } else {
-                        dir.join(d)
+                        dir.map(|dir| dir.join(d))
                     };
-                    // Đường dẫn dài hơn hệ điều hành nhận thì `cd` thật cũng lỗi và ở nguyên chỗ cũ. Không chặn ở đây thì
-                    // chuỗi `cd a; npm publish; ...` lặp lại làm bộ nhớ tăng theo bình phương độ dài lệnh.
-                    if next.as_os_str().len() <= MAX_DIR_BYTES {
-                        dir = next;
-                    }
+                    dir = next.filter(|n| n.as_os_str().len() <= MAX_DIR_BYTES);
                 }
             }
             Some(_) => {
@@ -497,21 +499,24 @@ mod tests {
                 Target::Docker {
                     image: "img:1".into()
                 },
-                PathBuf::from("/w/sub")
+                Some(PathBuf::from("/w/sub"))
             )]
         );
         assert!(in_command_line("npm test && cargo build", Path::new("/w")).is_empty());
     }
-    /// `cd` tới đường dẫn dài hơn hệ điều hành nhận thì ở nguyên chỗ cũ; chuỗi `cd` lặp không làm thư mục dài vô hạn.
+    /// `cd` quá dài ⇒ không rõ thư mục cho tới lần `cd` tuyệt đối kế, không quay về thư mục cũ.
     #[test]
-    fn cd_lap_lai_khong_lam_duong_dan_dai_vo_han() {
-        let cmd = "cd aaaaaaaaaaaaaaa; npm publish; ".repeat(2000);
+    fn cd_qua_dai_thi_khong_ro_thu_muc() {
+        let cmd = "cd aaaaaaaaaaaaaaa; npm publish; ".repeat(2000) + "cd /b; npm publish";
         let found = in_command_line(&cmd, Path::new("/w"));
-        assert_eq!(found.len(), 2000);
+        assert_eq!(found.len(), 2001);
+        assert_eq!(found[1999].1, None);
+        assert_eq!(found[2000].1, Some(PathBuf::from("/b")));
         assert!(
             found
                 .iter()
-                .all(|(_, dir)| dir.as_os_str().len() <= MAX_DIR_BYTES)
+                .flat_map(|(_, dir)| dir)
+                .all(|dir| dir.as_os_str().len() <= MAX_DIR_BYTES)
         );
     }
 }

@@ -34,7 +34,7 @@ fn check(input: &Value) {
     assert!(t.parts.iter().map(|p| &p.1).eq(&want));
     if input["tool_name"] == "Bash" && input["hook_event_name"] == "PreToolUse" {
         for (_, dir) in publish_cmd::in_command_line(&want[0], Path::new("/w")) {
-            assert!(dir.as_os_str().len() <= 4096);
+            assert!(dir.is_none_or(|d| d.as_os_str().len() <= 4096));
         }
     }
 }
