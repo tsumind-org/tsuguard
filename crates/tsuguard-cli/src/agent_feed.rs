@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tsuguard_agent::ipc::{self, Request};
-use tsuguard_agent::watch::scan_file;
+use tsuguard_agent::watch::scan_file_checked;
 
 use crate::gate;
 use crate::paths;
@@ -138,7 +138,13 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
     let pending: Vec<_> = open_alerts(cwd, file)?
         .into_iter()
         .filter_map(|(path, keys)| {
-            let stamp = stamp(&path, &keys)?;
+            let Some(stamp) = stamp(&path, &keys) else {
+                // Tệp đã xoá cũng là đã gỡ: tạo lại cùng secret thì báo lại.
+                for key in &keys {
+                    seen.0.remove(&shown_mark(&path, key));
+                }
+                return None;
+            };
             (!seen.0.contains(&stamp)).then_some((path, keys, stamp))
         })
         .collect();
@@ -153,7 +159,8 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
             break;
         }
         let mut found = BTreeSet::new();
-        for a in scan_file(&mut scanner, &path) {
+        let (alerts, complete) = scan_file_checked(&mut scanner, &path);
+        for a in alerts {
             // Khớp theo vân tay, không theo luật hay dòng: secret khác cùng luật không giữ sống cảnh báo đã gỡ.
             if !keys.contains(&a.key) || !found.insert(a.key.clone()) {
                 continue;
@@ -172,6 +179,9 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
                 safe(a.rule.as_deref().unwrap_or_default()),
                 shown_path(&scanner, &a.location)
             ));
+        }
+        if !complete {
+            continue; // chưa biết tệp có sạch không: lần gọi sau kiểm lại
         }
         // Đã gỡ ⇒ quên dấu "đã báo": đặt lại thì báo lại.
         for key in keys.difference(&found) {

@@ -297,6 +297,23 @@ fn r1_commit_warns_push_to_public_blocks_then_bypass_logged() {
     let log = std::fs::read_to_string(e.p("tg/bypass.jsonl")).unwrap_or_default();
     assert!(log.contains(&fp) && log.contains("push_public"), "{log}");
     assert!(!log.contains(&token));
+    // Tên tệp chứa secret: nhật ký chỉ ghi chỗ thay thế.
+    let in_name = fake_github(0xFACADE);
+    e.write(&format!("work/{in_name}.txt"), format!("x = {token}\n"));
+    e.git_ok("work", &["add", "-A"]);
+    e.git_ok("work", &["commit", "-qm", "ten"]);
+    let p = e.cmd_env(
+        "git",
+        &["push", "origin", "main"],
+        Some(&e.p("work")),
+        &[("TSUGUARD_ALLOW", &fp)],
+    );
+    assert!(p.status.success(), "{}", text(&p));
+    let log = std::fs::read_to_string(e.p("tg/bypass.jsonl")).unwrap_or_default();
+    assert!(
+        log.contains("<đường dẫn chứa secret>") && !log.contains(&in_name),
+        "{log}"
+    );
 }
 
 #[test]
@@ -740,6 +757,19 @@ fn claude_hook_blocks_egress_and_prompt_without_leaking() {
         out.contains("KHÔNG lặp lại") && out.contains("- và 65 mục nữa"),
         "{out}"
     );
+    // Nội dung phát hành bị chặn vẫn đứng đầu dù lệnh có nhiều mục cảnh báo.
+    e.write("phat-hanh.txt", format!("x = {token}\n"));
+    let exports: String = (1..=20)
+        .map(|i| format!("export A{i}={}\n", fake_github(i * 104_729)))
+        .collect();
+    let o = hook(
+        serde_json::json!({"hook_event_name": "PreToolUse", "cwd": e.root.display().to_string(), "tool_name": "Bash",
+            "tool_input": {"command": format!("{exports}gh release upload v1 phat-hanh.txt")}}),
+        &[],
+    );
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(2), "{out}");
+    assert!(out.contains("phat-hanh.txt"), "{out}");
     // Chỉ tên tệp đáng ngờ, không có giá trị nào vào ngữ cảnh ⇒ im lặng.
     for input in [
         serde_json::json!({"hook_event_name": "PostToolUseFailure", "error": "File does not exist"}),

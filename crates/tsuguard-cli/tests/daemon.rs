@@ -273,6 +273,26 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
         back.contains("1 phát hiện") && back.contains("dòng 3"),
         "{back}"
     );
+    // Xoá tệp rồi tạo lại: báo lại.
+    std::fs::remove_file(repo.join("config.js"))?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    assert!(hook("PostToolUse", "c", &repo)?.contains("config.js"));
+    // Không đọc được tạm thời khác với sạch: đọc lại được thì vẫn báo.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |m| {
+            std::fs::set_permissions(repo.join("config.js"), std::fs::Permissions::from_mode(m))
+        };
+        mode(0o000)?;
+        if std::fs::read(repo.join("config.js")).is_err() {
+            assert_eq!(hook("PostToolUse", "d", &repo)?, "");
+            mode(0o644)?;
+            assert!(hook("PostToolUse", "d", &repo)?.contains("config.js"));
+        }
+        mode(0o644)?;
+    }
     // Nhiều cảnh báo cũ đã gỡ không được làm chậm các lần gọi sau.
     const OLD: usize = 20;
     for i in 0..OLD {

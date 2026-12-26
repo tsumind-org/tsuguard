@@ -143,7 +143,7 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
         findings.retain(|f| f.line > 0);
     }
     let mut decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
-    gate::log_bypasses(&decision, t.gate, &cwd.display().to_string(), "")?;
+    gate::log_bypasses(&decision, &scanner, t.gate, &cwd.display().to_string(), "")?;
     // S5: lệnh phát hành trong lệnh Bash ⇒ quét đúng nội dung sắp phát hành (cổng `publish`).
     let mut notes = Vec::new();
     if matches!(t.gate, Gate::ClaudeBash | Gate::ClaudeBashEgress) {
@@ -154,7 +154,8 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
                 .and_then(|dir| crate::publish::check(&target, &dir));
             match checked {
                 Ok(ch) => {
-                    decision.items.extend(ch.decision.items);
+                    // Đứng trước mục ngang hàng: tệp nằm ngoài câu lệnh nên agent khó tự thấy.
+                    decision.items.splice(0..0, ch.decision.items);
                     decision.repo_suppressed += ch.decision.repo_suppressed;
                 }
                 Err(e) => notes.push(format!(
@@ -166,7 +167,9 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
         }
     }
     notes.dedup();
-    for i in &mut decision.items {
+    decision.sort();
+    // Mục ngoài danh sách không được in nên không cần xử lý (mỗi đường dẫn là một lần quét).
+    for i in decision.items.iter_mut().take(MAX_LISTED) {
         i.finding.path = shown_path(&scanner, &i.finding.path);
     }
     Ok((decision, notes))
