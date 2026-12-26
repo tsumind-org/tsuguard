@@ -1,5 +1,8 @@
 # Tsu Guard
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18734/badge)](https://www.bestpractices.dev/projects/18734)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tsumind-org/tsuguard/badge)](https://scorecard.dev/viewer/?uri=github.com/tsumind-org/tsuguard)
+
 Phần mềm chạy ngầm trên Windows (kể cả WSL): báo ngay khi secret sắp rời máy (commit, push, publish,
 prompt gửi agent AI, tệp không bị gitignore). Mọi xử lý diễn ra trên máy, không gửi dữ liệu đi đâu.
 
