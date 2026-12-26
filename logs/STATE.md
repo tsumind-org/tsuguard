@@ -11,6 +11,7 @@
 Phiếu XK3 đóng 17/12/2026 ⇒ điều kiện chặn của ADR-0010 đã hết (ADR-0017): CI được deploy website và dựng bản phát hành. Vẫn cấm agent
 sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiểm Infatica + posture theo `AGENTS.md` B.0.
 
+> Dọn build (27/12/2026): ~1,7 GB (`fuzz/target`, `node_modules` của khay và website, `website/dist`); giữ `target` (2,1 GB, công cụ dọn không tự xoá).
 > Dọn build (24/12/2026): ~2,3 GB (`target/debug`, bản dựng khay và phần sinh lại được).
 
 ## Chờ chủ dự án
@@ -22,6 +23,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > chặn gộp; các mục nhỏ đã sửa cùng PR. Chưa thử hook mới trong phiên Claude Code thật (chờ bản phát hành).
 > Fuzz ngắn ở CI của PR này tìm ra lỗi có sẵn trên `main`: tar khai kích thước sát `u64::MAX` làm bộ đọc mục lục tràn số (bản có kiểm tràn thì panic, bản
 > phát hành đọc tiếp sai chỗ). Đã sửa cùng PR, kèm test và hạt giống `fuzz/seeds/archive_list/`. Mục nhỏ còn lại của lượt rà nằm ở Phase PT4.
+> PR #109 ĐÃ GỘP 27/12/2026 qua `duyet-pr.py --gop` (làn C, rà độc lập opus 5 lượt, lượt cuối NÊN GỘP tại `8460ee8`, CI 21/21 đạt). Bước tiếp: phát hành bản kế,
+> cập nhật máy này, chạy lại `tsuguard install --claude`, thử bằng token giả trong Claude Code thật (mục cuối Phase PT1).
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
