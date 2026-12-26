@@ -928,6 +928,8 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
       9 phút mỗi đích: jws 1 905 459, manifest 641 652, release 641 623, hook 748 622 lượt. Tìm ra và đã sửa: header chữ ký có byte không
       phải UTF-8 trong trường lạ vẫn được nhận (vẫn cần đúng khoá ghim). Đọc mã tìm thêm: chuỗi `cd` lặp làm bộ nhớ tăng theo bình phương (nay quá 4096 byte thì báo không rõ thư mục),
       dữ liệu hook quá 8 MiB bị cắt giữa ký tự thì im lặng cho qua (nay cảnh báo). Hạt giống ở `fuzz/seeds/`, chạy trong `fuzz-git.yml`
+- [ ] Cập nhật xong trên Windows thì tự chạy `wsl sync` như ADR-0011 mục 3.4 đã hứa (rà độc lập PR #111: mã chưa có chỗ nào gọi, bản trong WSL ở lại
+      phiên bản cũ tới khi người dùng gõ tay); kèm nhắc cài lại hook khi thiếu sự kiện mới
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
