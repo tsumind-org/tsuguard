@@ -96,6 +96,7 @@ fn evaluate(raw: &str) -> Result<Option<Evaluated>, String> {
             }
         }
     }
+    notes.dedup();
     Ok(Some((decision, t, notes)))
 }
 

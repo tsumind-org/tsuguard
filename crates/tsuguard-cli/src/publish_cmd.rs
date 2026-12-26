@@ -345,10 +345,11 @@ pub fn in_command_line(cmd: &str, cwd: &Path) -> Vec<(Target, Option<PathBuf>)> 
                             tsuguard_agent::paths::home_dir()
                                 .join(d.trim_start_matches('~').trim_start_matches('/')),
                         )
-                    } else if Path::new(d).is_absolute() {
-                        Some(PathBuf::from(d))
+                    } else if let Some(dir) = dir {
+                        Some(dir.join(d))
                     } else {
-                        dir.map(|dir| dir.join(d))
+                        // `has_root`, không phải `is_absolute`: trên Windows `/b` không có tên ổ nhưng vẫn rời thư mục cũ.
+                        Path::new(d).has_root().then(|| PathBuf::from(d))
                     };
                     dir = next.filter(|n| n.as_os_str().len() <= MAX_DIR_BYTES);
                 }
