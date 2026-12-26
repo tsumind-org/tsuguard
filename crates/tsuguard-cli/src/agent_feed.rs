@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tsuguard_agent::ipc::{self, Request};
@@ -17,11 +17,13 @@ use tsuguard_agent::watch::scan_file;
 
 use crate::gate;
 use crate::paths;
-use crate::scan::safe;
+use crate::scan::{PATH_NOTE, safe, shown_path};
 
 const IPC_WAIT: Duration = Duration::from_secs(1);
 /// Số cảnh báo tối đa mỗi lần; phần còn lại tới ở lần gọi sau.
 const MAX_ITEMS: usize = 5;
+/// Hạn quét lại mỗi lần gọi (kiểm giữa hai tệp); phần còn lại tới ở lần gọi sau.
+const SCAN_BUDGET: Duration = Duration::from_millis(100);
 const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
 
 /// Thông điệp kèm theo cho sự kiện `event` (rỗng = không có gì mới). Lỗi ⇒ im lặng: đây là kênh bổ sung, không được
@@ -47,7 +49,7 @@ pub fn messages(input: &Value, event: &str, cwd: &Path) -> Vec<String> {
         .unwrap_or_default();
     let seen_file = seen_path(session);
     let mut seen = if start {
-        BTreeSet::new()
+        Seen::default()
     } else {
         read_seen(&seen_file)
     };
@@ -55,9 +57,10 @@ pub fn messages(input: &Value, event: &str, cwd: &Path) -> Vec<String> {
         .pointer("/tool_input/file_path")
         .and_then(Value::as_str)
         .map(Path::new);
+    let before = seen.0.clone();
     let lines = new_alerts(cwd, file, &mut seen).unwrap_or_default();
-    if start || !lines.is_empty() {
-        let body: String = seen.iter().map(|id| format!("{id}\n")).collect();
+    if start || seen.0 != before {
+        let body: String = seen.0.iter().map(|m| format!("{m}\n")).collect();
         if let Some(dir) = seen_file.parent()
             && paths::create_private_dir(dir).is_ok()
         {
@@ -67,7 +70,7 @@ pub fn messages(input: &Value, event: &str, cwd: &Path) -> Vec<String> {
     }
     if !lines.is_empty() {
         out.push(format!(
-            "Tsu Guard [S4]: {} phát hiện secret trong tệp CHƯA gitignore của repo:\n{}\nXử lý trước khi commit: chuyển giá trị sang tệp đã gitignore hoặc kho bí mật, không in lại giá trị; đã commit/đẩy thì báo người dùng để xoay khoá. Dương tính giả: người dùng đánh dấu ở khay Tsu Guard.",
+            "Tsu Guard [S4]: {} phát hiện secret trong tệp CHƯA gitignore của repo. Xử lý trước khi commit: chuyển giá trị sang tệp đã gitignore hoặc kho bí mật, không in lại giá trị; đã commit/đẩy thì báo người dùng để xoay khoá. Dương tính giả: người dùng đánh dấu ở khay Tsu Guard. {PATH_NOTE}\n{}",
             lines.len(),
             lines.join("\n")
         ));
@@ -97,70 +100,137 @@ fn health() -> Option<String> {
     ))
 }
 
-fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut BTreeSet<i64>) -> Option<Vec<String>> {
+/// Cảnh báo còn mở của một tệp: vân tay nào daemon đã thấy (cùng secret ở nhiều dòng cũ gộp làm một).
+type Open = Vec<(PathBuf, BTreeSet<String>)>;
+
+fn open_alerts(cwd: &Path, file: Option<&Path>) -> Option<Open> {
     let reply = ask(Request::Alerts { limit: 500 })?;
-    let mut open: Vec<(i64, PathBuf, String, String, String)> = reply["alerts"]
+    let mut alerts: Vec<(PathBuf, String)> = reply["alerts"]
         .as_array()?
         .iter()
         .filter(|v| v["sensor"] == "S4" && v["resolution"].is_null())
         .filter_map(|v| {
-            let text = |k: &str| v[k].as_str().map(str::to_owned);
             Some((
-                v["id"].as_i64().filter(|id| !seen.contains(id))?,
-                PathBuf::from(text("path")?),
-                text("rule")?,
-                text("severity")?,
-                text("location")?,
+                PathBuf::from(v["path"].as_str()?),
+                v["key"].as_str()?.to_owned(),
             ))
         })
         .collect();
-    if open.is_empty() {
+    if alerts.is_empty() {
         return None;
     }
     let roots = roots(cwd, file);
-    open.retain(|(_, path, ..)| roots.iter().any(|r| path.starts_with(r)));
-    if open.is_empty() {
+    alerts.retain(|(path, _)| roots.iter().any(|r| path.starts_with(r)));
+    let mut open: Open = Vec::new();
+    for (path, key) in alerts {
+        match open.iter_mut().find(|(p, _)| *p == path) {
+            Some((_, keys)) => {
+                keys.insert(key);
+            }
+            None => open.push((path, BTreeSet::from([key]))),
+        }
+    }
+    Some(open)
+}
+
+fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<String>> {
+    // Tệp không đổi từ lần kiểm trước thì chỉ tốn một lần `stat`: cảnh báo cũ đã gỡ không được làm chậm mọi lần gọi.
+    let pending: Vec<_> = open_alerts(cwd, file)?
+        .into_iter()
+        .filter_map(|(path, keys)| {
+            let stamp = stamp(&path, &keys)?;
+            (!seen.0.contains(&stamp)).then_some((path, keys, stamp))
+        })
+        .collect();
+    if pending.is_empty() {
         return None;
     }
     let (mut scanner, _) = gate::scanner_for(cwd, false).ok()?;
+    let started = Instant::now();
     let mut lines = Vec::new();
-    for (id, path, rule, severity, location) in open {
-        if lines.len() == MAX_ITEMS {
+    'files: for (path, keys, stamp) in pending {
+        if started.elapsed() > SCAN_BUDGET {
             break;
         }
-        // Đã gỡ: không đánh dấu "đã báo" - secret quay lại thì daemon giữ nguyên id cũ, vẫn phải báo.
-        let still = path.is_file()
-            && scan_file(&mut scanner, &path)
-                .iter()
-                .any(|a| a.rule.as_deref() == Some(rule.as_str()));
-        if still {
-            seen.insert(id);
+        let mut found = BTreeSet::new();
+        for a in scan_file(&mut scanner, &path) {
+            // Khớp theo vân tay, không theo luật hay dòng: secret khác cùng luật không giữ sống cảnh báo đã gỡ.
+            if !keys.contains(&a.key) || !found.insert(a.key.clone()) {
+                continue;
+            }
+            let mark = shown_mark(&path, &a.key);
+            if seen.0.contains(&mark) {
+                continue;
+            }
+            if lines.len() == MAX_ITEMS {
+                break 'files;
+            }
+            seen.0.insert(mark);
             lines.push(format!(
                 "- [{}] {} tại {}",
-                safe(&severity),
-                safe(&rule),
-                safe(&location)
+                safe(&a.severity),
+                safe(a.rule.as_deref().unwrap_or_default()),
+                shown_path(&scanner, &a.location)
             ));
         }
+        // Đã gỡ ⇒ quên dấu "đã báo": đặt lại thì báo lại.
+        for key in keys.difference(&found) {
+            seen.0.remove(&shown_mark(&path, key));
+        }
+        seen.0.insert(stamp);
     }
     Some(lines)
 }
 
-/// Repo của thư mục làm việc và của tệp vừa đụng tới (agent hay sửa tệp ngoài `cwd`). Giữ cả dạng chưa giải liên kết:
-/// daemon ghi đường dẫn theo đúng `project_roots` người dùng khai.
+/// Repo của thư mục làm việc và của tệp vừa đụng tới (agent hay sửa tệp ngoài `cwd`). `cwd` không thuộc repo nào (vd.
+/// `~/projects`) ⇒ không nhận cảnh báo của mọi repo bên dưới. Giữ cả dạng chưa giải liên kết: daemon ghi đường dẫn
+/// theo đúng `project_roots` người dùng khai.
 fn roots(cwd: &Path, file: Option<&Path>) -> Vec<PathBuf> {
-    let mut out = vec![
-        tsuguard_core::scan::repo_root(cwd).unwrap_or_else(|| cwd.to_path_buf()),
-        cwd.to_path_buf(),
-    ];
-    out.extend(
-        file.and_then(Path::parent)
-            .filter(|d| d.is_dir())
-            .and_then(tsuguard_core::scan::repo_root),
-    );
-    let real: Vec<PathBuf> = out.iter().filter_map(|p| p.canonicalize().ok()).collect();
-    out.extend(real);
+    let mut out = Vec::new();
+    for dir in [Some(cwd), file.and_then(Path::parent)]
+        .into_iter()
+        .flatten()
+        .filter(|d| d.is_dir())
+    {
+        if let Some(root) = tsuguard_core::scan::repo_root(dir) {
+            out.extend(root.canonicalize());
+            out.push(root);
+            out.push(dir.to_path_buf());
+        }
+    }
     out
+}
+
+/// Dấu trạng thái của phiên: chỉ là chuỗi băm, không có đường dẫn hay vân tay.
+#[derive(Default)]
+struct Seen(BTreeSet<String>);
+
+fn mark(kind: &str, path: &Path, rest: &str) -> String {
+    let text = format!("{kind}\0{}\0{rest}", path.display());
+    tsuguard_core::hash::sha256_hex(text.as_bytes())
+        .chars()
+        .take(32)
+        .collect()
+}
+
+fn shown_mark(path: &Path, key: &str) -> String {
+    mark("bao", path, key)
+}
+
+/// Trạng thái tệp + tập cảnh báo mở của nó. `None` = không còn là tệp.
+fn stamp(path: &Path, keys: &BTreeSet<String>) -> Option<String> {
+    let meta = path.metadata().ok().filter(std::fs::Metadata::is_file)?;
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    Some(mark(
+        "tep",
+        path,
+        &format!("{modified}|{}|{}", meta.len(), keys.join(",")),
+    ))
 }
 
 fn feed_dir() -> PathBuf {
@@ -173,12 +243,14 @@ fn seen_path(session: &str) -> PathBuf {
     feed_dir().join(hash.chars().take(16).collect::<String>())
 }
 
-fn read_seen(path: &Path) -> BTreeSet<i64> {
-    std::fs::read_to_string(path)
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.parse().ok())
-        .collect()
+fn read_seen(path: &Path) -> Seen {
+    Seen(
+        std::fs::read_to_string(path)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect(),
+    )
 }
 
 /// Xoá dấu "đã báo" của phiên cũ.

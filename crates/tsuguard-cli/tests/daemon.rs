@@ -260,6 +260,54 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     assert_eq!(hook("PostToolUse", "c", &repo)?, "", "đã gỡ: không báo");
     std::fs::write(repo.join("config.js"), content)?;
     assert!(hook("PostToolUse", "c", &repo)?.contains("config.js"));
+    // Lệch dòng: cùng một secret, không báo lại; gỡ rồi đặt lại trong cùng phiên thì báo lại, đúng một mục.
+    let shifted = format!("// a\n// b\nconst token = \"{secret}\";\n");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "", "chỉ lệch dòng");
+    std::fs::write(repo.join("config.js"), "const token = env();\n")?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    std::fs::write(repo.join("config.js"), &shifted)?;
+    let back = hook("PostToolUse", "c", &repo)?;
+    assert!(
+        back.contains("1 phát hiện") && back.contains("dòng 3"),
+        "{back}"
+    );
+    // Nhiều cảnh báo cũ đã gỡ không được làm chậm các lần gọi sau.
+    const OLD: usize = 20;
+    for i in 0..OLD {
+        std::fs::write(
+            repo.join(format!("cu{i}.js")),
+            format!("const t = \"{}\";\n", fake_github(9_000 + i as u64 * 31)),
+        )?;
+    }
+    assert!(
+        wait_until(Duration::from_secs(20), || env
+            .tsuguard(&["agent", "alerts", "--json", "--limit", "500"])
+            .is_ok_and(|o| {
+                let list = String::from_utf8_lossy(&o.stdout);
+                (0..OLD).all(|i| list.contains(&format!("cu{i}.js")))
+            })),
+        "daemon chưa thấy đủ tệp cũ"
+    );
+    for i in 0..OLD {
+        std::fs::write(repo.join(format!("cu{i}.js")), "const t = env();\n")?;
+    }
+    for _ in 0..OLD {
+        assert_eq!(hook("PostToolUse", "c", &repo)?, "", "tệp cũ đã sạch");
+    }
+    let marks = || -> std::io::Result<Vec<Vec<u8>>> {
+        walk(&env.p("tg/agent-feed"))?
+            .iter()
+            .map(std::fs::read)
+            .collect()
+    };
+    let before = marks()?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "");
+    assert_eq!(marks()?, before, "mọi tệp cũ đã kiểm xong, không quét lại");
+    for i in 0..OLD {
+        std::fs::remove_file(repo.join(format!("cu{i}.js")))?;
+    }
 
     // --- P4a: xử lý cảnh báo qua IPC (khay dùng đúng các lệnh này) ---
     let id = list[0]["id"]
@@ -313,7 +361,7 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     // id không tồn tại ⇒ lỗi có kiểm soát.
     let missing = env.tsuguard(&["agent", "gitignore", "999999"])?;
     assert!(!missing.status.success());
-    let resolved = env.tsuguard(&["agent", "alerts", "--json"])?;
+    let resolved = env.tsuguard(&["agent", "alerts", "--json", "--limit", "500"])?;
     let resolved: serde_json::Value = serde_json::from_slice(&resolved.stdout)?;
     let resolutions: Vec<&str> = resolved["alerts"]
         .as_array()

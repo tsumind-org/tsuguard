@@ -21,10 +21,12 @@ use tsuguard_core::policy::Gate;
 
 use crate::claude_input::{Target, target};
 use crate::gate::{self, Decision};
-use crate::scan::safe;
+use crate::scan::{PATH_NOTE, safe, shown_path};
 
 /// Giới hạn dữ liệu đọc từ stdin. Lớn hơn ⇒ JSON bị cụt, không đọc được ⇒ cho qua kèm cảnh báo.
 const MAX_INPUT: u64 = 8 << 20;
+/// Số phát hiện liệt kê trong một thông điệp (nặng nhất trước).
+const MAX_LISTED: usize = 15;
 
 pub fn run() -> ExitCode {
     let mut raw = String::new();
@@ -136,6 +138,10 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
         findings.extend(scanner.scan_bytes(p, b""));
     }
     findings.retain(|f| !scanner.config.is_allowed(f));
+    if t.gate == Gate::ClaudeOutput {
+        // Luật theo tên tệp không chứng minh giá trị đã vào ngữ cảnh.
+        findings.retain(|f| f.line > 0);
+    }
     let mut decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
     gate::log_bypasses(&decision, t.gate, &cwd.display().to_string(), "")?;
     // S5: lệnh phát hành trong lệnh Bash ⇒ quét đúng nội dung sắp phát hành (cổng `publish`).
@@ -160,10 +166,14 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
         }
     }
     notes.dedup();
+    for i in &mut decision.items {
+        i.finding.path = shown_path(&scanner, &i.finding.path);
+    }
     Ok((decision, notes))
 }
 
-/// Thông điệp không có giá trị hay bản che.
+/// Thông điệp không có giá trị hay bản che; `finding.path` đã qua [`shown_path`]. Lời dặn đứng trước danh sách để không
+/// bao giờ bị cắt mất.
 pub fn message(d: &Decision, t: &Target) -> String {
     let mut lines = vec![format!(
         "Tsu Guard [{}]: {} phát hiện trong {}",
@@ -171,27 +181,6 @@ pub fn message(d: &Decision, t: &Target) -> String {
         d.items.len(),
         t.label
     )];
-    for i in &d.items {
-        let f = &i.finding;
-        // Đầu ra công cụ được gom từ nhiều trường: số dòng không ứng với tệp nào.
-        let loc = if f.line == 0 || t.gate == Gate::ClaudeOutput {
-            safe(&f.path)
-        } else {
-            format!("{}:{}", safe(&f.path), f.line)
-        };
-        lines.push(format!(
-            "- {} [{}] {} ({}) tại {loc}; vân tay {}",
-            if i.bypassed {
-                "VƯỢT".to_owned()
-            } else {
-                i.action.label_vi().to_owned()
-            },
-            f.severity.label_vi(),
-            f.rule,
-            safe(&f.description),
-            f.fingerprint
-        ));
-    }
     if t.gate == Gate::ClaudeOutput {
         lines.push("Giá trị đã nằm trong ngữ cảnh phiên này: KHÔNG lặp lại, không ghi vào tệp, lệnh, commit hay tin nhắn. Báo người dùng (loại + nguồn); nếu là khoá thật thì đề nghị xoay khoá.".into());
     } else if !d.blocked() && !d.items.is_empty() {
@@ -206,6 +195,33 @@ pub fn message(d: &Decision, t: &Target) -> String {
             "Dương tính giả: người dùng đặt TSUGUARD_ALLOW=<vân tay> cho tiến trình Claude Code, hoặc thêm [[allow]] vào {}. Xem: tsuguard policy explain",
             crate::paths::config_dir().join("config.toml").display()
         ));
+    }
+    if !d.items.is_empty() {
+        lines.push(PATH_NOTE.into());
+    }
+    for i in d.items.iter().take(MAX_LISTED) {
+        let f = &i.finding;
+        // Đầu ra công cụ được gom từ nhiều trường: số dòng không ứng với tệp nào.
+        let loc = if f.line == 0 || t.gate == Gate::ClaudeOutput {
+            f.path.clone()
+        } else {
+            format!("{}:{}", f.path, f.line)
+        };
+        lines.push(format!(
+            "- {} [{}] {} ({}) tại {loc}; vân tay {}",
+            if i.bypassed {
+                "VƯỢT".to_owned()
+            } else {
+                i.action.label_vi().to_owned()
+            },
+            f.severity.label_vi(),
+            safe(&f.rule),
+            safe(&f.description).chars().take(160).collect::<String>(),
+            f.fingerprint
+        ));
+    }
+    if d.items.len() > MAX_LISTED {
+        lines.push(format!("- và {} mục nữa", d.items.len() - MAX_LISTED));
     }
     lines.join("\n")
 }

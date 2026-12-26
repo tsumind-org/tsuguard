@@ -75,7 +75,7 @@ fn output_target(input: &Value, event: &str) -> Option<Target> {
     let path = input
         .pointer("/tool_input/file_path")
         .and_then(Value::as_str)
-        .filter(|_| tool == "Read")
+        .filter(|_| tool == "Read" && event == "PostToolUse")
         .map_or_else(|| "<đầu ra công cụ>".to_owned(), str::to_owned);
     Some(Target {
         gate: Gate::ClaudeOutput,

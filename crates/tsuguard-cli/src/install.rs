@@ -489,6 +489,10 @@ fn upgrade_claude(
     }
     let data = to_pretty(&v)?;
     let untouched = before.map(sha256_hex).as_deref() == active["sha256_after"].as_str();
+    if !untouched {
+        // Người dùng đã sửa từ lần cài: bản sao lưu gốc không có phần sửa đó.
+        backup("claude", file)?;
+    }
     write_atomic(file, &data)?;
     active["ts"] = json!(now());
     active["sha256_after"] = json!(if untouched {
@@ -498,7 +502,7 @@ fn upgrade_claude(
     });
     log(active)?;
     Ok(format!(
-        "Hook Claude Code: đã nâng trong {fs} lên đủ sự kiện: {events}. Mở lại phiên Claude Code để nạp."
+        "Hook Claude Code: đã nâng trong {fs} lên đủ sự kiện: {events}; bộ lọc công cụ của nhóm Tsu Guard về mặc định. Mở lại phiên Claude Code để nạp."
     ))
 }
 

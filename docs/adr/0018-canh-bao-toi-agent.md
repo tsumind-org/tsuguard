@@ -20,7 +20,9 @@ Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấ
    ngữ cảnh nên không chặn được nữa; chính sách `block` ở cổng này có tác dụng như `warn`. Thông điệp dặn agent không lặp lại giá trị và báo
    người dùng xoay khoá. Mức `low` tắt mặc định để không làm nhiễu.
 3. **Kéo cảnh báo S4 về agent** (`agent_feed.rs`): ở `SessionStart`, `UserPromptSubmit`, `PostToolUse*`, hook hỏi daemon qua IPC (hạn 1 giây),
-   lọc đúng repo đang làm, quét lại tệp để chắc secret còn đó, báo một lần mỗi phiên, tối đa 5 mục mỗi lần.
+   lọc đúng repo đang làm, quét lại tệp để chắc secret còn đó (khớp theo vân tay), báo một lần mỗi phiên, tối đa 5 mục mỗi lần.
+   Tệp không đổi từ lần kiểm trước không bị quét lại; mỗi lần gọi chỉ bắt đầu quét thêm tệp trong 100 ms đầu. `cwd` ngoài mọi repo thì chỉ
+   xét repo của tệp vừa đụng tới.
 4. **Nói rõ khi lớp bảo vệ không chạy**: daemon đã cài mà không trả lời hoặc theo dõi 0 thư mục ⇒ báo ở `SessionStart`.
 5. **`install --claude` nâng cấp** hook của bản cũ lên đủ sự kiện; mốc sao lưu vẫn là tệp trước lần cài đầu, nên gỡ vẫn trả đúng từng byte.
 
@@ -33,6 +35,8 @@ Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấ
 
 - Thêm một tiến trình ngắn sau mỗi lần gọi công cụ trong phạm vi: đo 27/12/2026 trên bản release, trung vị 51 ms (đầu ra 150 byte lẫn
   1 MB); `PreToolUse` 18 ms; `SessionStart` 102 ms.
-- Thông điệp vẫn không có giá trị hay bản che: `body` của cảnh báo S4 có bản che nên không được chuyển tiếp.
-- `$TSUGUARD_HOME/agent-feed/` giữ số hiệu cảnh báo đã báo, tên tệp là băm mã phiên, tự xoá sau 7 ngày.
+- Thông điệp vẫn không có giá trị hay bản che: `body` của cảnh báo S4 có bản che nên không được chuyển tiếp. Đường dẫn chứa secret bị ẩn; đường dẫn khác được
+  thoát ký tự vô hình/đổi chiều, đặt trong ngoặc kép và ghi rõ là dữ liệu (tên tệp do người khác đặt có thể mang chỉ dẫn).
+- Chỉ đổi `.gitignore` mà không đổi tệp thì cảnh báo tới ở phiên hoặc lần nén ngữ cảnh kế tiếp.
+- `$TSUGUARD_HOME/agent-feed/` giữ mã băm đánh dấu cảnh báo đã báo và tệp đã kiểm, tên tệp là băm mã phiên, tự xoá sau 7 ngày.
 - Chưa phủ: daemon S4 chạy gốc trên Windows (Phase PT2); agent khác Claude Code (Phase PT4).
