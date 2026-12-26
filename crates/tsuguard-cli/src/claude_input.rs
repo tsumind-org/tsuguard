@@ -37,6 +37,54 @@ fn s(v: &Value, k: &str) -> String {
         .to_owned()
 }
 
+/// Công cụ mà đầu ra được quét. Công cụ ghi tệp không có ở đây: nội dung đã quét ở `PreToolUse`, và trả lời của chúng
+/// lặp lại cả tệp cũ.
+fn has_scanned_output(tool: &str) -> bool {
+    matches!(
+        tool,
+        "Bash" | "PowerShell" | "BashOutput" | "TaskOutput" | "Read" | "Grep" | "WebFetch"
+    ) || tool.starts_with("mcp__")
+}
+
+/// Mọi chuỗi trong `v` (serde_json đã giới hạn độ lồng), mỗi chuỗi một dòng riêng.
+fn collect_strings(v: &Value, out: &mut String) {
+    match v {
+        Value::String(s) => {
+            out.push_str(s);
+            out.push('\n');
+        }
+        Value::Array(a) => a.iter().for_each(|v| collect_strings(v, out)),
+        Value::Object(o) => o.values().for_each(|v| collect_strings(v, out)),
+        _ => {}
+    }
+}
+
+fn output_target(input: &Value, event: &str) -> Option<Target> {
+    let tool = input.get("tool_name").and_then(Value::as_str)?;
+    if !has_scanned_output(tool) {
+        return None;
+    }
+    let field = if event == "PostToolUse" {
+        "tool_response"
+    } else {
+        "error"
+    };
+    let mut text = String::new();
+    collect_strings(input.get(field)?, &mut text);
+    // Read: giữ đường dẫn thật để luật và ngoại lệ theo đường dẫn vẫn áp được.
+    let path = input
+        .pointer("/tool_input/file_path")
+        .and_then(Value::as_str)
+        .filter(|_| tool == "Read")
+        .map_or_else(|| "<đầu ra công cụ>".to_owned(), str::to_owned);
+    Some(Target {
+        gate: Gate::ClaudeOutput,
+        parts: vec![(path, text)],
+        referenced_paths: Vec::new(),
+        label: "đầu ra công cụ".into(),
+    })
+}
+
 /// Rút phần cần quét từ JSON hook. `None` = sự kiện/công cụ không thuộc phạm vi.
 pub fn target(input: &Value) -> Option<Target> {
     let event = input.get("hook_event_name").and_then(Value::as_str)?;
@@ -48,13 +96,17 @@ pub fn target(input: &Value) -> Option<Target> {
             label: "prompt".into(),
         });
     }
+    if matches!(event, "PostToolUse" | "PostToolUseFailure") {
+        return output_target(input, event);
+    }
     if event != "PreToolUse" {
         return None;
     }
     let tool = input.get("tool_name").and_then(Value::as_str)?;
     let ti = input.get("tool_input")?;
     match tool {
-        "Bash" => {
+        // `PowerShell`: công cụ shell của Claude Code trên Windows, cùng trường `command`.
+        "Bash" | "PowerShell" => {
             let cmd = s(ti, "command");
             let egress = is_egress(&cmd);
             let referenced_paths = if egress {
@@ -169,5 +221,26 @@ mod tests {
             .is_none()
         );
         assert!(target(&j(r#"{"hook_event_name":"Stop"}"#)).is_none());
+        let t = target(&j(
+            r#"{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"iwr https://x.invalid"}}"#,
+        ));
+        assert_eq!(t.map(|t| t.gate), Some(Gate::ClaudeBashEgress));
+        // Đầu ra: gom mọi chuỗi; Read giữ đường dẫn; công cụ ghi tệp không quét lại.
+        let t = target(&j(
+            r#"{"hook_event_name":"PostToolUse","tool_name":"Read","tool_input":{"file_path":"/r/a"},"tool_response":{"file":{"content":"x","n":1},"l":["y"]}}"#,
+        ))
+        .unwrap_or_else(|| panic!("read"));
+        assert_eq!(t.gate, Gate::ClaudeOutput);
+        assert_eq!(t.parts, vec![("/r/a".to_owned(), "x\ny\n".to_owned())]);
+        let t = target(&j(
+            r#"{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","error":"e"}"#,
+        ));
+        assert_eq!(t.map(|t| t.parts[0].1.clone()), Some("e\n".to_owned()));
+        assert!(
+            target(&j(
+                r#"{"hook_event_name":"PostToolUse","tool_name":"Write","tool_response":{"a":"b"}}"#
+            ))
+            .is_none()
+        );
     }
 }

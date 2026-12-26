@@ -1,7 +1,7 @@
 # Quyền riêng tư của Tsu Guard
 
-**Phiên bản văn bản: 6** (03/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
-mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, 10/12/2026 chuyển thư mục tạm S5 sang bộ đệm, 23/12/2026 đổi đích "Tải thủ công" sang guard.tsumind.com; không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`). Số này phải khớp `PRIVACY_VERSION` trong
+**Phiên bản văn bản: 7** (27/12/2026; v1 02/12, v2 thêm S7, S9, mốc tư thế máy S8, báo cáo kiểm định kỳ; v3 thêm S4/S7 ổ ngoài +
+mục lục tệp nén, S7 worktree phụ, S1 tệp toàn byte 0 - Phase PD; v4 thêm đường mạng kiểm phiên bản/tải cập nhật - ADR-0013; v5 công bố kết nối của WebView2 khi mở cửa sổ khay - ADR-0014; v6 thêm xuất dữ liệu ra tệp `.tsubak` - ADR-0015; 04/12/2026 chỉ đổi đường dẫn ở mục 3 theo chuẩn vị trí cài đặt, 10/12/2026 chuyển thư mục tạm S5 sang bộ đệm, 23/12/2026 đổi đích "Tải thủ công" sang guard.tsumind.com; không đọc/giữ thêm dữ liệu ⇒ giữ số 6 theo `consent.rs`; v7 hook Claude Code đọc thêm đầu ra công cụ, thêm thư mục `agent-feed/` - ADR-0018). Số này phải khớp `PRIVACY_VERSION` trong
 `crates/tsuguard-agent/src/consent.rs`. Đổi nội dung mục 2-4 thì tăng số này: mọi đồng ý cũ tự hết hiệu lực, người dùng
 phải đọc lại và đồng ý lại.
 
@@ -19,7 +19,7 @@ phải đọc lại và đồng ý lại.
 | Cảm biến | Đọc gì | Khi nào | Bật/tắt |
 | --- | --- | --- | --- |
 | S1 cổng Git | Dòng được thêm trong commit/push; nội dung tệp thêm/sửa được đọc theo khối 1 MiB **chỉ để biết có toàn byte 0 không** (dấu hiệu hỏng ổ đĩa), không giữ lại | Mỗi lần `git commit`/`git push` | `tsuguard install --git` / `uninstall --git` |
-| S2 hook Claude Code | Lệnh, nội dung tệp sắp ghi, prompt mà Claude Code gửi cho hook | Mỗi lần Claude Code gọi hook | `tsuguard install --claude` / `uninstall --claude` |
+| S2 hook Claude Code | Lệnh, nội dung tệp sắp ghi, prompt và **đầu ra công cụ** (lệnh, tệp đọc, trang web, MCP) mà Claude Code gửi cho hook; quét trong bộ nhớ, không lưu | Mỗi lần Claude Code gọi hook | `tsuguard install --claude` / `uninstall --claude` |
 | S3 shell | **Mọi dòng lệnh bạn gõ** trong bash/zsh/PowerShell (qua stdin, không qua tệp) | Ngay trước khi lệnh chạy hoặc được ghi vào lịch sử | Chỉ khi cài rõ `tsuguard install --shell bash,zsh,pwsh`; tạm tắt: `TSUGUARD_SHELL=off` |
 | S4 theo dõi tệp | Tệp trong các thư mục dự án bạn khai trong `project_roots`; **ổ ngoài/ổ rời** đang gắn lúc daemon chạy (USB exFAT/FAT32/NTFS, ổ Windows `/mnt/<ổ>` không phải ổ hệ thống; theo dõi nông 3 cấp): chỉ **tên tệp**, ≤ 4 KiB đầu của tệp tên nghi khoá/tệp nén, và **mục lục** (tên mục) tệp ZIP/tar | Khi tệp đổi | Cấu hình `~/.config/tsuguard/config.toml` |
 | S5 phát hành | **Đúng nội dung sắp phát hành**: gói `npm pack`, danh sách tệp `cargo package`, image `docker save`, tệp đính kèm và ghi chú `gh release` | Khi bạn chạy `npm/pnpm/yarn publish`, `cargo publish`, `docker push`, `gh release upload/create` qua shell đã tích hợp hoặc Claude Code | Đi cùng S2/S3 |
@@ -61,6 +61,7 @@ Các tệp có quyền 600 và nằm trong thư mục 700.
 | `history.jsonl` | Lịch sử phát hiện + thao tác (kể cả bật/tắt đồng ý), chuỗi băm HMAC chống sửa | Không, chỉ bản che + vân tay |
 | `agent.sqlite` | Cảnh báo của daemon (tiêu đề, bản che, vị trí tệp, trạng thái xử lý) | Không |
 | `consent.json` | Bạn đã đồng ý S6 chưa, lúc nào, theo văn bản phiên bản mấy | Không |
+| `agent-feed/` | Số hiệu cảnh báo đã báo cho từng phiên agent; tên tệp là băm mã phiên, tự xoá sau 7 ngày | Không |
 | `bypass.jsonl` | Các lần bạn cho qua bằng `TSUGUARD_ALLOW=<vân tay>` | Không |
 | `install-log.jsonl` + bản sao lưu | Tệp cấu hình Tsu Guard đã sửa khi cài (gitconfig, `settings.json`, tệp rc của shell) + sha256 | Không |
 | `reports/audit-NGÀY.md` | Báo cáo kiểm định kỳ S7 + S9: đường dẫn tệp/repo, loại vấn đề, lệnh gợi ý | Không |

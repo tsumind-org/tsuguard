@@ -31,7 +31,8 @@ Chọn **A**.
 
 1. **Hành động** `off < warn < block`. **Cổng**: `pre_commit`, `push_public`, `push_private`, `push_local`,
    `claude_bash_egress` (lệnh Bash có dấu hiệu gửi ra ngoài), `claude_bash`, `claude_write`, `claude_prompt`; từ P5 (ADR-0009) thêm
-   `shell` (S3, dòng lệnh gõ trong shell) và `publish` (S5, nội dung sắp phát hành).
+   `shell` (S3, dòng lệnh gõ trong shell) và `publish` (S5, nội dung sắp phát hành); từ PT1 (ADR-0018) thêm `claude_output`
+   (đầu ra công cụ đã vào ngữ cảnh agent).
 2. **Mặc định** (mức `info` luôn `off`):
 
    | Cổng | critical | high | medium | low |
@@ -43,6 +44,7 @@ Chọn **A**.
    | claude_bash_egress | **block** | **block** | warn | warn |
    | claude_bash, claude_write | warn | warn | warn | warn |
    | claude_prompt | **block** | **block** | warn | warn |
+   | claude_output (chỉ báo được, `block` có tác dụng như `warn`) | warn | warn | warn | off |
    | shell (S3; chỉ cảnh báo + giữ khỏi lịch sử, không chặn lệnh) | warn | warn | warn | warn |
    | publish (S5) | **block** | **block** | warn | warn |
 
@@ -50,7 +52,7 @@ Chọn **A**.
    trên URL đã chuẩn hoá (`host/owner/repo`, bỏ thông tin đăng nhập, cổng, `.git`). Remote không khớp mẫu nào ⇒
    **không rõ ⇒ xử như public** (chủ dự án chọn 27/11/2026: R1 bị chặn kể cả khi chưa khai báo gì). Remote là đường dẫn
    ⇒ cục bộ.
-4. **Ba lớp**: mặc định ← người dùng (`~/.config/tsuguard/config.toml`, `--config`: đặt tuỳ ý) ← repo (`.tsuguard.toml`:
+4. **Ba lớp**: mặc định ← người dùng (`~/.config/tsumind/tsuguard/config.toml`, `--config`: đặt tuỳ ý) ← repo (`.tsuguard.toml`:
    hành động hiệu lực = `max(người dùng, repo)`). Repo chỉ được khai báo remote là `public`. `scan.max_new_files` của repo
    chỉ được hạ.
 5. **Chế độ nghiêm** ở cổng push ra đích public/không rõ: phát hiện mà chỉ cấu hình *repo* bỏ qua (`[[allow]]`,
@@ -73,7 +75,7 @@ Chọn **A**.
 - Push lên repo private chưa khai báo sẽ bị chặn với secret mức cao ⇒ người dùng phải khai báo mẫu private hoặc dùng
   `TSUGUARD_ALLOW`. Chấp nhận: thà phiền một lần còn hơn lộ.
 - Chặn prompt chứa secret buộc gõ lại prompt (Claude Code không gửi prompt đó lên API) - đúng mục đích.
-- Kẻ có quyền ghi `~/.config/tsuguard/config.toml` nới được mọi thứ - cùng mức quyền đã sửa được gitconfig, chấp nhận
+- Kẻ có quyền ghi `~/.config/tsumind/tsuguard/config.toml` nới được mọi thứ - cùng mức quyền đã sửa được gitconfig, chấp nhận
   (THREAT_MODEL).
 
 ## 5. Đường lùi

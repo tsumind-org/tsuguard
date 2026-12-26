@@ -2,6 +2,21 @@
 
 use std::path::PathBuf;
 
+/// Mở rộng `~`, `~/x` (và `~\\x` trên Windows) trong đường dẫn người dùng khai ở cấu hình. MỌI nơi đọc `project_roots`
+/// phải qua hàm này: PathBuf không tự hiểu `~`, daemon từng theo dõi 0 thư mục vì thế.
+pub fn expand_home(path: &str) -> PathBuf {
+    if path == "~" {
+        return home_dir();
+    }
+    let rest = path
+        .strip_prefix("~/")
+        .or_else(|| path.strip_prefix("~\\").filter(|_| cfg!(windows)));
+    match rest {
+        Some(rest) => home_dir().join(rest),
+        None => PathBuf::from(path),
+    }
+}
+
 /// Thư mục nhà của người dùng: `HOME`, Windows dự phòng `USERPROFILE` (Windows gốc thường không đặt `HOME`; Git for
 /// Windows lại dùng `HOME` nếu có ⇒ giữ thứ tự này để khớp `~/.gitconfig` mà Git đọc). Không có ⇒ đường dẫn rỗng.
 pub fn home_dir() -> PathBuf {
@@ -233,6 +248,14 @@ pub fn append_private(path: &std::path::Path, line: &str) -> std::io::Result<()>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn expand_home_mo_rong_dau_nga() {
+        assert_eq!(expand_home("~"), home_dir());
+        assert_eq!(expand_home("~/projects"), home_dir().join("projects"));
+        assert_eq!(expand_home("/a/~/b"), PathBuf::from("/a/~/b"));
+        assert_eq!(expand_home("~khac/x"), PathBuf::from("~khac/x"));
+    }
 
     fn vars<'a>(
         pairs: &'a [(&'a str, &'a str)],

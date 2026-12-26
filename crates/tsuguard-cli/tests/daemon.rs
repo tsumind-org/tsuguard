@@ -121,10 +121,12 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
         env.p("tg/config.toml"),
         format!(
             "[posture]\nproject_roots = [\"{}\"]\n",
-            env.p("projects").display()
+            // HOME = <gốc>/home: buộc đi qua nhánh mở rộng `~/` (hồi quy: daemon theo dõi 0 thư mục).
+            "~/projects"
         ),
     )?;
-    let repo = env.p("projects/repo");
+    let repo = env.p("home/projects/repo");
+    std::fs::create_dir_all(&repo)?;
     let git = env
         .command(Path::new("git"))
         .args(["init", "-q"])
@@ -202,6 +204,62 @@ fn r4_alert_latency_and_no_secret_anywhere() -> Result<(), Box<dyn std::error::E
     assert_eq!(tray_view["guide"]["id"], "github", "{tray_view:#}");
     assert!(tray_view.get("key").is_none() && tray_view.get("path").is_none());
     assert!(!tray_view.to_string().contains(&secret[4..]));
+
+    // --- PT1: cảnh báo tới agent đang sửa đúng repo này, một lần mỗi phiên, không giá trị/bản che ---
+    let hook = |event: &str, session: &str, cwd: &Path| -> std::io::Result<String> {
+        let input = serde_json::json!({"hook_event_name": event, "session_id": session, "cwd": cwd,
+            "tool_name": "Bash", "tool_input": {"command": "true"}, "tool_response": {"stdout": ""}});
+        let mut child = env
+            .command(Path::new(env!("CARGO_BIN_EXE_tsuguard")))
+            .args(["hook", "claude"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        if let Some(mut stdin) = child.stdin.take() {
+            std::io::Write::write_all(&mut stdin, input.to_string().as_bytes())?;
+        }
+        let out = child.wait_with_output()?;
+        assert!(out.status.success());
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let first = hook("PostToolUse", "a", &repo)?;
+    let v: serde_json::Value = serde_json::from_str(&first)?;
+    let context = v["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or_default();
+    assert_eq!(v["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    assert!(
+        context.contains("config.js") && context.contains("github"),
+        "{first}"
+    );
+    assert!(
+        !first.contains(&secret[4..]) && !first.contains("ghp_"),
+        "{first}"
+    );
+    assert_eq!(
+        hook("PostToolUse", "a", &repo)?,
+        "",
+        "cùng phiên: không lặp"
+    );
+    assert!(hook("SessionStart", "a", &repo)?.contains("config.js"));
+    let other = env.p("projects/repo");
+    let git = env
+        .command(Path::new("git"))
+        .args(["init", "-q"])
+        .current_dir(&other)
+        .status()?;
+    assert!(git.success());
+    assert_eq!(
+        hook("PostToolUse", "b", &other)?,
+        "",
+        "repo khác: không báo"
+    );
+    // Đã gỡ secret ⇒ không báo dù daemon còn giữ bản ghi; đặt lại thì báo.
+    let content = std::fs::read(repo.join("config.js"))?;
+    std::fs::write(repo.join("config.js"), "const token = env();\n")?;
+    assert_eq!(hook("PostToolUse", "c", &repo)?, "", "đã gỡ: không báo");
+    std::fs::write(repo.join("config.js"), content)?;
+    assert!(hook("PostToolUse", "c", &repo)?.contains("config.js"));
 
     // --- P4a: xử lý cảnh báo qua IPC (khay dùng đúng các lệnh này) ---
     let id = list[0]["id"]

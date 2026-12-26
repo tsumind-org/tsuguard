@@ -46,10 +46,10 @@ export function phienBanQuyenRiengTu(): number {
   return Number(m[1]);
 }
 
-// Các mục phiên bản trong CHANGELOG.md.
+// Các mục phiên bản trong CHANGELOG.md; mục "Chưa phát hành" ở đầu tệp không lên website.
 export function nhatKy(): string {
   const md = readFileSync(join(GOC, 'CHANGELOG.md'), 'utf8');
-  const dau = md.indexOf('\n## ');
+  const dau = md.search(/\n## \d/);
   if (dau < 0) throw new Error('CHANGELOG.md chưa có mục phiên bản');
   return marked.parse(md.slice(dau), { async: false }) as string;
 }

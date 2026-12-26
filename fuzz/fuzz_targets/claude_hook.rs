@@ -11,6 +11,7 @@ mod publish_cmd;
 use libfuzzer_sys::fuzz_target;
 use serde_json::{Value, json};
 use std::path::Path;
+use tsuguard_core::policy::Gate;
 
 fn check(input: &Value) {
     let Some(t) = claude_input::target(input) else {
@@ -18,10 +19,19 @@ fn check(input: &Value) {
     };
     let ti = &input["tool_input"];
     let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
+    if t.gate == Gate::ClaudeOutput {
+        assert_eq!(t.parts.len(), 1);
+        if let Some(out) = input["tool_response"]["stdout"].as_str()
+            && input["hook_event_name"] == "PostToolUse"
+        {
+            assert!(t.parts[0].1.contains(out));
+        }
+        return;
+    }
     // Nội dung sắp ghi/gửi phải tới bộ quét nguyên vẹn.
     let want: Vec<String> = match input["tool_name"].as_str() {
         _ if input["hook_event_name"] == "UserPromptSubmit" => vec![text(&input["prompt"])],
-        Some("Bash") => vec![text(&ti["command"])],
+        Some("Bash" | "PowerShell") => vec![text(&ti["command"])],
         Some("Write") => vec![text(&ti["content"])],
         Some("Edit") => vec![text(&ti["new_string"])],
         Some("NotebookEdit") => vec![text(&ti["new_source"])],
@@ -51,5 +61,10 @@ fuzz_target!(|data: &[u8]| {
         "hook_event_name": "PreToolUse",
         "tool_name": "Bash",
         "tool_input": { "command": text },
+    }));
+    check(&json!({
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Bash",
+        "tool_response": { "stdout": text, "stderr": "" },
     }));
 });

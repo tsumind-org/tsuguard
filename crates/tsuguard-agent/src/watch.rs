@@ -1,4 +1,4 @@
-//! S4 - theo dõi tệp trong các thư mục gốc dự án (`project_roots` của `~/.config/tsuguard/config.toml`).
+//! S4 - theo dõi tệp trong các thư mục gốc dự án (`project_roots` của `config.toml` người dùng).
 //!
 //! - Mỗi thư mục một watch không đệ quy (inotify), bỏ thư mục nặng/sinh ra (`.git`, `node_modules`, `target`...); thư mục
 //!   mới tạo được thêm ngay. Trần số watch để không làm cạn `max_user_watches` của máy.

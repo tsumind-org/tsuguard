@@ -1,0 +1,38 @@
+# ADR-0018: Cảnh báo phải tới chính agent, theo thời gian thực
+
+- **Trạng thái**: ĐÃ CHẤP NHẬN - chủ dự án yêu cầu 26/12/2026
+- **Ngày**: 27/12/2026
+- **Liên quan**: ADR-0007 (chính sách cổng), ADR-0003 (IPC), ADR-0008 bộ quy ước (dữ liệu ở thiết bị); PLAN Phase PT1-PT4
+
+## 1. Bối cảnh
+
+Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấy ba chỗ hở:
+
+1. Mức "cảnh báo" của hook Claude Code chỉ trả `systemMessage`. Trường này hiện cho người dùng, không vào ngữ cảnh mô hình, nên agent
+   không biết mình vừa ghi secret.
+2. Đầu ra của công cụ (đọc nhầm tệp `.env`, lệnh in token) không được quét.
+3. Cảnh báo S4 của daemon chỉ thành toast. Ngoài ra `project_roots = ["~/projects"]` không được mở rộng, daemon theo dõi 0 thư mục.
+
+## 2. Quyết định
+
+1. **Hai đường cho mọi cảnh báo**: `systemMessage` (người dùng) và `hookSpecificOutput.additionalContext` (agent). Chặn vẫn là mã 2 + stderr.
+2. **Cổng `claude_output`** (`PostToolUse`, `PostToolUseFailure`): quét đầu ra lệnh, `Read`, `Grep`, `WebFetch`, công cụ MCP. Dữ liệu đã vào
+   ngữ cảnh nên không chặn được nữa; chính sách `block` ở cổng này có tác dụng như `warn`. Thông điệp dặn agent không lặp lại giá trị và báo
+   người dùng xoay khoá. Mức `low` tắt mặc định để không làm nhiễu.
+3. **Kéo cảnh báo S4 về agent** (`agent_feed.rs`): ở `SessionStart`, `UserPromptSubmit`, `PostToolUse*`, hook hỏi daemon qua IPC (hạn 1 giây),
+   lọc đúng repo đang làm, quét lại tệp để chắc secret còn đó, báo một lần mỗi phiên, tối đa 5 mục mỗi lần.
+4. **Nói rõ khi lớp bảo vệ không chạy**: daemon đã cài mà không trả lời hoặc theo dõi 0 thư mục ⇒ báo ở `SessionStart`.
+5. **`install --claude` nâng cấp** hook của bản cũ lên đủ sự kiện; mốc sao lưu vẫn là tệp trước lần cài đầu, nên gỡ vẫn trả đúng từng byte.
+
+## 3. Phương án không chọn
+
+- `updatedToolOutput` (thay đầu ra trước khi agent thấy): phải đúng hình dạng đầu ra của từng công cụ, sai thì hỏng công cụ. Xem lại ở Phase PT4.
+- Daemon tự đánh thức agent (`asyncRewake`): cần tiến trình nền cho mỗi phiên và ngắt việc đang làm. Kéo ở lần gọi công cụ kế tiếp là đủ sớm.
+
+## 4. Hệ quả
+
+- Thêm một tiến trình ngắn sau mỗi lần gọi công cụ trong phạm vi: đo 27/12/2026 trên bản release, trung vị 51 ms (đầu ra 150 byte lẫn
+  1 MB); `PreToolUse` 18 ms; `SessionStart` 102 ms.
+- Thông điệp vẫn không có giá trị hay bản che: `body` của cảnh báo S4 có bản che nên không được chuyển tiếp.
+- `$TSUGUARD_HOME/agent-feed/` giữ số hiệu cảnh báo đã báo, tên tệp là băm mã phiên, tự xoá sau 7 ngày.
+- Chưa phủ: daemon S4 chạy gốc trên Windows (Phase PT2); agent khác Claude Code (Phase PT4).
