@@ -539,7 +539,7 @@ hồ sơ đúng sự thật, bằng chứng trên `main`; mọi câu về mạng
 | C4 | Microsoft Partner Center (Store) + IARC | chưa nộp. Tài khoản chung của hệ đã có (KN-0074), MUST NOT mở tài khoản mới; MSIX dùng `Publisher` = `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691`, `PublisherDisplayName` = `TsuMIND`, `Identity Name` do Partner Center cấp; chỉ giữ tên khi sắp nộp (hết hiệu lực sau 3 tháng) | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | agent |
 | C5 | winget-pkgs / Scoop | Scoop có `tsumind/tsuguard`; winget đã nộp 24/12/2026 (winget-pkgs#516027), kiểm tự động đạt, chờ người duyệt | `packaging/winget.py` | chờ Microsoft | agent |
 | C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa nộp; hết điều kiện chặn (repo Public, AGPL-3.0, đã có bản phát hành) | `docs/certification/code-signing.md` (chưa có) | làm được từ 26/12/2026 (C1 đã đạt) | agent soạn, 👤 nộp |
-| C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026 | `docs/store/antivirus.md` | theo dõi | agent |
+| C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026; 26.12.2701 bị 1/74 hãng gắn cờ, chưa nộp | `docs/store/antivirus.md` | theo dõi | agent |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
 | C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2 (đo trang thật 26/12/2026); chờ phiên điều phối nộp sitemap (phiếu `XD-0110`) | `website/public/robots.txt` | 07/01/2027 | phiên điều phối |
 | C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
@@ -930,6 +930,8 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
       dữ liệu hook quá 8 MiB bị cắt giữa ký tự thì im lặng cho qua (nay cảnh báo). Hạt giống ở `fuzz/seeds/`, chạy trong `fuzz-git.yml`
 - [ ] Cập nhật xong trên Windows thì tự chạy `wsl sync` như ADR-0011 mục 3.4 đã hứa (rà độc lập PR #111: mã chưa có chỗ nào gọi, bản trong WSL ở lại
       phiên bản cũ tới khi người dùng gõ tay); kèm nhắc cài lại hook khi thiếu sự kiện mới
+- [ ] `wsl sync` thay tệp xong mà khởi động lại daemon lỗi thì lần chạy sau báo "đã đúng bản" và không thử lại (gặp thật 29/12/2026, WSL quá tải trả
+      `WSAETIMEDOUT`): daemon bản cũ chạy tiếp vô hạn. Sửa: chỉ ghi sổ sau khi khởi động lại được, hoặc so phiên bản daemon đang chạy; mã thoát khác 0
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
