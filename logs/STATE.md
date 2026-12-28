@@ -34,6 +34,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > lại daemon (mục mới ở PLAN P7). Thử token giả qua tệp chạy đã cài và daemon thật: đầu ra lệnh, ghi tệp chưa gitignore, script khác ghi (6,5 giây) đều
 > tới agent, không lộ giá trị, không báo lặp. Độ trễ hook CHƯA kết luận: đo lúc máy tải 18 trên 3 nhân,
 > trung vị thực 206-522 ms, thời gian CPU 97-128 ms; ngưỡng PT1 là 150 ms ⇒ đo lại khi máy rảnh. HD-0214 còn kiểm cửa sổ khay mở lại đúng màn hình.
+> CI đỏ vì RUSTSEC-2026-0724 (`zbus` 5.19.0, từ chối dịch vụ qua D-Bus) mới công bố: nâng `zbus` 5.19.1 ở khoá của khay. Chỉ có ở bản dựng Linux,
+> gói Windows và ELF WSL không chứa nên không cần phát hành lại.
 > Còn thử trong phiên Claude Code thật: chờ chủ dự án cài lại hook (hàng 25).
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
