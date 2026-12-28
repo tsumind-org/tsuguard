@@ -40,3 +40,15 @@ The release is still a draft, so the installer is not publicly downloadable yet.
 Thank you,
 TsuMIND
 ```
+
+## 3. Bản 26.12.2701 (công bố 29/12/2026)
+
+- Bộ cài: `tsuguard_26.12.2701_windows-x64-setup.exe` (NSIS, 9.784.060 byte), commit `e966287`, dựng bằng GitHub Actions (lượt 52009100100).
+- SHA-256: `e5acdcac05ad642551725841bd83da54c0acd4064da20f835c81a04542b4969e`
+- VirusTotal 27/12/2026: 1/74 engine gắn cờ độc hại, 0 nghi ngờ:
+  <https://www.virustotal.com/gui/file/e5acdcac05ad642551725841bd83da54c0acd4064da20f835c81a04542b4969e>. Job chỉ in số đếm nên **chưa xác nhận tên hãng và nhãn**; không suy ra là Trapmine.
+- Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt cả 4 tệp, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender
+  (dữ liệu 1.467.184.0) không phát hiện mối đe doạ. Tệp tải công khai sau khi công bố trùng SHA-256.
+- Chủ dự án chấp nhận cờ và cho công bố 29/12/2026.
+- Còn lại: mở đường dẫn trên lấy tên hãng và nhãn, rồi gửi thư theo mẫu mục 2 (đổi phiên bản, kích thước, SHA-256, nhãn; bỏ đoạn "The
+  release is still a draft", thay bằng đường dẫn tải công khai). Đã quá hạn nội bộ 48 giờ của `DISTRIBUTION_TRUST.md`.
