@@ -2,11 +2,12 @@
 
 Mỗi bản phát hành có một mục `## YY.M.DDNN`; mục đó cũng là ghi chú phát hành.
 
-## Chưa phát hành
+## 26.12.2901
 
 - Hook Claude Code phản hồi nhanh hơn, nhất là trên Windows: chỉ gọi git khi gốc dự án có tệp cấu hình của Tsu Guard.
 - Không còn báo nhầm "đã nằm trong ngữ cảnh" khi bí mật chỉ được lệnh ghi vào tệp; thay vào đó báo đúng tệp cần xử lý.
-- Tệp mà lệnh của agent vừa sửa được kiểm ngay, kể cả khi chương trình nền không chạy.
+- Tệp mà lệnh của agent vừa sửa được kiểm ngay, kể cả khi chương trình nền không chạy; tệp chưa kiểm kịp được nêu tên.
+- Dùng WSL: sau khi cập nhật, chạy `tsuguard.exe wsl sync` trên Windows. Không cần cài lại hook nếu đang dùng 26.12.2701.
 
 ## 26.12.2701
 
