@@ -19,7 +19,7 @@ use serde_json::Value;
 use tsuguard_core::finding::Finding;
 use tsuguard_core::policy::Gate;
 
-use crate::claude_input::{Target, target};
+use crate::claude_input::{Target, target, written};
 use crate::gate::{self, Decision};
 use crate::scan::{PATH_NOTE, safe, shown_path};
 
@@ -112,8 +112,9 @@ fn evaluate(raw: &str) -> Result<Outcome, String> {
             .to_owned(),
         ..Outcome::default()
     };
+    let mut suspects = Vec::new();
     if let Some(t) = target(&input) {
-        let (decision, notes) = scan_target(&t, &cwd)?;
+        let (decision, notes) = scan_target(&t, &cwd, &written(&input), &mut suspects)?;
         // Đầu ra đã nằm trong ngữ cảnh: chính sách đặt "chặn" cũng chỉ còn báo được.
         out.blocked = decision.blocked() && t.gate != Gate::ClaudeOutput;
         if !decision.items.is_empty() {
@@ -122,14 +123,29 @@ fn evaluate(raw: &str) -> Result<Outcome, String> {
         out.messages.extend(notes);
     }
     if !out.blocked {
-        out.messages
-            .extend(crate::agent_feed::messages(&input, &out.event, &cwd));
+        out.messages.extend(crate::agent_feed::messages(
+            &input, &out.event, &cwd, suspects,
+        ));
     }
     Ok(out)
 }
 
-fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String> {
+/// `written` = tệp mà lệnh vừa sửa; phát hiện trong đó (tệp, vân tay) thêm vào `suspects` để `agent_feed` kiểm lại tệp.
+fn scan_target(
+    t: &Target,
+    cwd: &Path,
+    written: &[(String, String)],
+    suspects: &mut Vec<(PathBuf, String)>,
+) -> Result<(Decision, Vec<String>), String> {
     let (scanner, policy) = gate::scanner_for(cwd, false)?;
+    for (path, added) in written {
+        suspects.extend(
+            scanner
+                .scan_bytes(path, added.as_bytes())
+                .iter()
+                .map(|f| (cwd.join(path), f.fingerprint.as_str().to_owned())),
+        );
+    }
     let mut findings: Vec<Finding> = Vec::new();
     for (path, data) in &t.parts {
         findings.extend(scanner.scan_bytes(path, data.as_bytes()));
@@ -141,6 +157,9 @@ fn scan_target(t: &Target, cwd: &Path) -> Result<(Decision, Vec<String>), String
     if t.gate == Gate::ClaudeOutput {
         // Luật theo tên tệp không chứng minh giá trị đã vào ngữ cảnh.
         findings.retain(|f| f.line > 0);
+        // Vị trí trong đầu ra không được in: cùng một giá trị xuất hiện nhiều lần chỉ cần một dòng.
+        let mut seen = std::collections::HashSet::new();
+        findings.retain(|f| seen.insert((f.rule.clone(), f.fingerprint.as_str().to_owned())));
     }
     let mut decision = gate::decide(findings, Vec::new(), t.gate, &policy, &gate::allow_list());
     gate::log_bypasses(&decision, &scanner, t.gate, &cwd.display().to_string(), "")?;

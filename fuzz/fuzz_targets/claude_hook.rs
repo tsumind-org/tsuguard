@@ -14,6 +14,10 @@ use std::path::Path;
 use tsuguard_core::policy::Gate;
 
 fn check(input: &Value) {
+    // Diff của lệnh chỉ dẫn tới tệp cần kiểm: không bao giờ có mục rỗng.
+    for (path, added) in claude_input::written(input) {
+        assert!(!path.is_empty() && !added.is_empty());
+    }
     let Some(t) = claude_input::target(input) else {
         return;
     };
@@ -66,5 +70,12 @@ fuzz_target!(|data: &[u8]| {
         "hook_event_name": "PostToolUse",
         "tool_name": "Bash",
         "tool_response": { "stdout": text, "stderr": "" },
+    }));
+    check(&json!({
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Bash",
+        "tool_response": { "stdout": "", "bashEditDiff": { "files": [
+            { "filePath": "/w/a", "hunks": [{ "lines": text.lines().collect::<Vec<_>>() }] },
+        ] } },
     }));
 });

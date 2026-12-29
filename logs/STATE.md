@@ -41,6 +41,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > chưa đăng nhập nên chưa thử phiên thật; gọi thẳng hook thì đạt, nhưng độ trễ 161-191 ms, vượt ngưỡng 150 ms do gọi `git` mỗi lần (PLAN PT1).
 > Dọn build: ~1,55 GB (giữ `target` 2,6 GB: bước kế còn biên dịch). Bước tiếp: sửa độ trễ Windows và lời báo `claude_output` ở PT1, hai lỗi `wsl sync`
 > ở P7, rồi phát hành bản kế.
+> 29/12/2026 (chiều): PT1 sửa xong hai mục mã (nhánh `fix/pt1-do-tre-hook-va-dau-ra-an`): hook bỏ gọi git khi gốc repo không có tệp cấu hình; cổng
+> `claude_output` bỏ trường ẩn `bashEditDiff`, dòng thêm trong đó dẫn tới kiểm tệp ngay. PT1 còn: đo lại độ trễ trên Windows, phiên thật trên Windows (hàng 25).
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
