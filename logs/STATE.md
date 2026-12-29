@@ -45,6 +45,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > `claude_output` bỏ trường ẩn `bashEditDiff`, dòng thêm trong đó dẫn tới kiểm tệp ngay. PT1 còn: đo lại độ trễ trên Windows, phiên thật trên Windows (hàng 25).
 > 29/12/2026: theo yêu cầu chủ dự án, gia hạn tại chỗ tới 28/01/2027 hai token Cloudflare bằng token gốc (giá trị, quyền không đổi):
 > `ci-tsutmylink-pages-production` (id a2d8b2d9f82c0aaefd7a1b215efb41b4), `cloudflare-tsumind-turnstile` (id be5c1c2ec401cf4c23da02ba46990d6d). Đã ghi sổ hạn.
+> 29/12/2026: chủ dự án ủy quyền ⇒ vô hiệu hoá (status=disabled, khôi phục được) token cũ `tsumind-workers-deploy-20261202`; token thay thế
+> `tsumind-workers-deploy-20261221` đang dùng. Job nào báo 401/403 thì kiểm token này trước.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
