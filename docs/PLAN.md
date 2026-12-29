@@ -965,7 +965,8 @@ Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
 - [x] (29/12/2026, chờ phát hành) `claude_output` bỏ trường agent không thấy: `bashEditDiff` của Bash (thủ phạm) và `base64` của `Read`. Dòng thêm trong
       `bashEditDiff` dẫn tới kiểm ngay tệp đó như S4, không cần daemon. Cùng giá trị lặp trong một đầu ra chỉ còn một dòng. Không chặn lặp giữa các
       lần gọi: subagent dùng chung mã phiên nhưng ngữ cảnh riêng, chặn thì có agent không được báo
-- [ ] Đo lại độ trễ hook trên Windows bằng bản dựng có hai sửa đổi trên: trung vị dưới 150 ms
+- [x] (29/12/2026) Đo lại độ trễ hook trên Windows bằng bộ cài thử của CI (PR #116), 15 lần mỗi tình huống, xen kẽ hai bản, máy đang tải nặng:
+      trung vị 60-106 ms (bản 26.12.2701 cùng lúc: 204-340 ms), đạt ngưỡng 150 ms
 
 Nghiệm thu: trên bản đã cài, agent nhận được cảnh báo (không có giá trị) khi ghi secret vào tệp chưa gitignore, khi đầu ra lệnh có secret, và khi
 một script khác ghi secret vào repo đang sửa; hook thêm dưới 150 ms trung vị mỗi lần gọi.
