@@ -54,6 +54,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > 30/12/2026: PR #118 đã gộp, chủ dự án đã duyệt ký, Release 26.12.2901 đang NHÁP. VirusTotal gắn cờ 10 rồi 13/70 (nhãn phỏng đoán `Fugrafa`,
 > `Wacatac.B!ml` và học máy); nhiều khả năng báo nhầm. Hồ sơ, nơi nộp và thư: `docs/store/antivirus.md` mục 4. Bước tiếp: nộp báo nhầm, chờ
 > Bitdefender và Microsoft, phân tích lại, rồi chủ dự án quyết định công bố. Sau công bố: chốt website và bản kê, cập nhật máy này, đóng PT1.
+> 30/12/2026: CI đỏ vì RUSTSEC-2026-0740/0741 (`zbus`, `zvariant`) mới công bố: nâng `zbus` 5.19.2, `zvariant` 5.15.2 ở khoá của khay. Chỉ có ở bản dựng
+> Linux, gói Windows không chứa nên không cần dựng lại 26.12.2901. `cargo update` tự lùi cạnh `windows-sys`: đã giữ nguyên các cạnh đó.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
