@@ -539,7 +539,7 @@ hồ sơ đúng sự thật, bằng chứng trên `main`; mọi câu về mạng
 | C4 | Microsoft Partner Center (Store) + IARC | chưa nộp. Tài khoản chung của hệ đã có (KN-0074), MUST NOT mở tài khoản mới; MSIX dùng `Publisher` = `CN=73A4CFD0-5AA5-4866-B790-5964A41C0691`, `PublisherDisplayName` = `TsuMIND`, `Identity Name` do Partner Center cấp; chỉ giữ tên khi sắp nộp (hết hiệu lực sau 3 tháng) | `docs/certification/microsoft-store.md` (chưa có) | sau P7 | agent |
 | C5 | winget-pkgs / Scoop | Scoop có `tsumind/tsuguard`; winget đã nộp 24/12/2026 (winget-pkgs#516027), kiểm tự động đạt, chờ người duyệt | `packaging/winget.py` | chờ Microsoft | agent |
 | C6 | Ký mã Windows (chỉ SignPath Foundation - miễn phí, `CERTIFICATION.md` mục 2.1) | chưa nộp; hết điều kiện chặn (repo Public, AGPL-3.0, đã có bản phát hành) | `docs/certification/code-signing.md` (chưa có) | làm được từ 26/12/2026 (C1 đã đạt) | agent soạn, 👤 nộp |
-| C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026 | `docs/store/antivirus.md` | theo dõi | agent |
+| C7 | Báo nhầm với hãng diệt virus | Trapmine gắn cờ 26.12.2401, chủ dự án đã gửi thư 24/12/2026; 26.12.2701 bị 1/74 hãng gắn cờ, chưa nộp | `docs/store/antivirus.md` | theo dõi | agent |
 | C8 | Google Play Console | không áp dụng: không có bản Android | - | - | - |
 | C9 | Search Console + Bing (Domain `tsumind.com`) | website đạt mục 2.2 (đo trang thật 26/12/2026); chờ phiên điều phối nộp sitemap (phiếu `XD-0110`) | `website/public/robots.txt` | 07/01/2027 | phiên điều phối |
 | C10 | Nhãn hiệu (Cục SHTT) | không áp dụng: có phí (nguyên tắc chi phí 0) | - | - | - |
@@ -930,13 +930,15 @@ Nghiệm thu: cổng naming chặt đạt trong CI; giao diện khay/website kh�
       dữ liệu hook quá 8 MiB bị cắt giữa ký tự thì im lặng cho qua (nay cảnh báo). Hạt giống ở `fuzz/seeds/`, chạy trong `fuzz-git.yml`
 - [ ] Cập nhật xong trên Windows thì tự chạy `wsl sync` như ADR-0011 mục 3.4 đã hứa (rà độc lập PR #111: mã chưa có chỗ nào gọi, bản trong WSL ở lại
       phiên bản cũ tới khi người dùng gõ tay); kèm nhắc cài lại hook khi thiếu sự kiện mới
+- [ ] `wsl sync` thay tệp xong mà khởi động lại daemon lỗi thì lần chạy sau báo "đã đúng bản" và không thử lại (gặp thật 29/12/2026, WSL quá tải trả
+      `WSAETIMEDOUT`): daemon bản cũ chạy tiếp vô hạn. Sửa: chỉ ghi sổ sau khi khởi động lại được, hoặc so phiên bản daemon đang chạy; mã thoát khác 0
 - [ ] Ký số bằng khoá sinh trên máy sạch (GitHub Actions secret/token phần cứng), artifact attestation, `SHA256SUMS`
 - [x] (24/12/2026: đã chạy; Trapmine gắn cờ, chủ dự án chấp nhận) Phiếu AV1 (DISTRIBUTION_TRUST 3, 3.1): Release NHÁP + job VirusTotal dùng chung; sạch mới công bố; bị gắn cờ ⇒ `docs/store/antivirus.md`
       + nộp báo nhầm <= 48 giờ (C7). Website lên mạng ⇒ kiểm `guard.tsumind.com` trên VirusTotal + Google Safe Browsing
 - [~] (24/12/2026: `packaging/giay_phep_ben_thu_ba.py` + `tauri.release.conf.json`, kiểm ở lần dựng đầu) Gói phát hành kèm giấy phép + NOTICE của phụ thuộc (có `tsubak` của tsulink, Apache-2.0 - liên kết vào `tsuguard`)
 - [ ] Tuyên bố liên tục khoá (`DISTRIBUTION_TRUST.md` 2.1, phiếu DP-0005 - không áp dụng lúc chưa có khoá): khi có khoá ký đầu tiên, nếu bộ
       quy ước yêu cầu cho sản phẩm mới ⇒ `docs/key-continuity/tsuguard.json` theo `templates/lien-tuc-khoa/`, ký trong CI
-- [~] (24/12/2026: đã ghim `tsuguard-updater-2026`; bản kê có `tsuguard` 26.12.2401; còn thử cập nhật từ bản N-1, làm khi có bản thứ hai) Updater (ADR-0013 mục 5-7): khoá phát hành, ghim `keys::RELEASE`,
+- [~] (24/12/2026: đã ghim `tsuguard-updater-2026`; bản kê có `tsuguard`; 29/12/2026: lên 26.12.2701 từ bản N-1 bằng lệnh đạt, còn bấm nút thật ở lần lên bản kế) Updater (ADR-0013 mục 5-7): khoá phát hành, ghim `keys::RELEASE`,
       pipeline ký mô tả gói; thêm mục `tsuguard` vào bản kê chung SAU KHI bộ cài tải được; `app-integrity.json` + test cổng
       "bản cũ thấy yêu cầu cập nhật" (dựng với `TSUGUARD_GATE_TEST_VERSION`)
 - [x] (xong ở Phase PK) (⇒ Phase PK, ADR-0015) Khay: kiểm bản kê khi mở + 6 giờ/lần (gọi `tsuguard update check --json`), modal khoá vi/en nguyên văn `APP_INTEGRITY` 2.2
@@ -954,8 +956,15 @@ Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
 - [x] (27/12/2026) `project_roots` dạng `~/...` được mở rộng ở mọi nơi đọc (trước đó daemon theo dõi 0 thư mục)
 - [x] (27/12/2026) `SessionStart` báo khi daemon đã cài mà không chạy hoặc theo dõi 0 thư mục
 - [x] (27/12/2026) `install --claude` nâng cấp hook bản cũ, gỡ vẫn đúng từng byte
-- [ ] Phát hành bản kế (CI ký, chủ dự án duyệt Environment `release`), cập nhật máy này từ 26.12.2401 rồi thử lại bằng token giả trong
-      Claude Code thật ở cả WSL và Windows
+- [x] (29/12/2026) Phát hành 26.12.2701, cập nhật máy này (Windows và WSL); gọi thẳng hook đã cài bằng token giả đạt 3 tình huống; độ trễ hook
+      34-96 ms khi máy rảnh ở WSL, đạt ngưỡng 150 ms (Windows chưa đạt, mục dưới)
+- [x] (29/12/2026) Phiên Claude Code thật ở WSL: đầu ra lệnh, script khác ghi tệp, agent ghi tệp đều có cảnh báo tới agent
+- [ ] Phiên Claude Code thật ở Windows: hook đã cài đủ 5 sự kiện, gọi thẳng hook đạt; chờ chủ dự án đăng nhập Claude Code trên Windows (STATE hàng 25)
+- [ ] Độ trễ hook trên Windows vượt ngưỡng: trung vị 161-191 ms khi máy rảnh, CPU chỉ 47 ms. Nguyên nhân: `load_config` và `agent_feed::roots` gọi
+      `git rev-parse` mỗi lần (đo 122 ms một lần trên Windows). Hướng: tự dò `.git` để bỏ hẳn lệnh git khi ngoài repo, gọi tối đa một lần khi trong repo;
+      MUST giữ việc git từ chối repo của chủ khác (`safe.directory`), nếu không `.tsuguard.toml` lạ được nới luật. Cần bản phát hành kế
+- [ ] Cổng `claude_output` nói "giá trị đã nằm trong ngữ cảnh" cả khi giá trị chỉ ở trường ẩn: gặp thật với lệnh Bash ghi và xoá tệp thử (đầu ra
+      agent thấy không có token, vân tay trùng nội dung tệp). Xác định tên trường, rồi đổi lời hoặc chỉ quét trường agent thấy; không báo lặp cùng vân tay
 
 Nghiệm thu: trên bản đã cài, agent nhận được cảnh báo (không có giá trị) khi ghi secret vào tệp chưa gitignore, khi đầu ra lệnh có secret, và khi
 một script khác ghi secret vào repo đang sửa; hook thêm dưới 150 ms trung vị mỗi lần gọi.

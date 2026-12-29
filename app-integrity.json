@@ -21,7 +21,8 @@
       "na": "Bản Windows chưa ký Authenticode nên chưa có chữ ký cục bộ để so; làm cùng Phase P7 (ký số)"
     },
     "relaunch": {
-      "test": "crates/tsuguard-cli/src/update_cmd.rs"
+      "test": "crates/tsuguard-cli/src/update_cmd.rs",
+      "device_check": "29/12/2026 - Windows máy dell, 26.12.2401 lên 26.12.2701 bằng lệnh update install --tray (luồng nút Cập nhật gọi): khay tự mở lại với --resume, cửa sổ hiện, dữ liệu còn; chưa bấm nút trong cửa sổ"
     },
     "no_skip_test": {
       "test": "apps/tray/src-tauri/src/update_gate.rs",
