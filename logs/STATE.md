@@ -56,6 +56,9 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > Bitdefender và Microsoft, phân tích lại, rồi chủ dự án quyết định công bố. Sau công bố: chốt website và bản kê, cập nhật máy này, đóng PT1.
 > 30/12/2026: CI đỏ vì RUSTSEC-2026-0740/0741 (`zbus`, `zvariant`) mới công bố: nâng `zbus` 5.19.2, `zvariant` 5.15.2 ở khoá của khay. Chỉ có ở bản dựng
 > Linux, gói Windows không chứa nên không cần dựng lại 26.12.2901. `cargo update` tự lùi cạnh `windows-sys`: đã giữ nguyên các cạnh đó.
+>
+> 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE đã điền nhưng chờ xác minh thư ở `security@tsumind.com`. 👤 còn: bấm thư xác minh
+> VIPRE, Microsoft (đăng nhập + captcha), GData (captcha). Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
@@ -75,7 +78,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~14~~ | ~~PR Dependabot #52/#62 bị xếp MAJOR~~ - **xong 14/12/2026** (chủ dự án yêu cầu PR nâng cấp riêng): **#67** đã gộp (devDeps khay + Cargo.lock khay; gói kéo theo đổi major chỉ ở công cụ test: bcp-47 3, bcp-47-match 3, @oxc-project/types 0.161, r-efi 7), đóng #52/#62 | - | - | - |
 | ~~0~~ | ~~Tạo ruleset `main-protection`~~ - **xong 14/12/2026** (chủ dự án chạy lệnh): id 29462651, active, bypass rỗng (`current_user_can_bypass: never`), chặn xoá/force-push, PR 1 duyệt + last-push approval, 7 check bắt buộc | - | - | - |
 | ~~1~~ | ~~Khoá ký phát hành, Environment `release`, ruleset thẻ~~ - **xong 24/12/2026** (chủ dự án): Environment `release` (duyệt `nguyentrangtinhsu`, chỉ thẻ `v*`, quản trị không vượt), ruleset `release-tags` + `release-tags-admin-only`, `VT_API_KEY`. Khoá updater `tsuguard-updater-2026` do chủ dự án tự tạo bằng script chạy trong RAM trên máy làm việc này (chủ dự án chọn, thay vì thiết bị riêng), bản sao có mật khẩu đã mở thử được; lần tạo đầu bị bỏ vì chưa sao lưu được, chưa ký gì | - | - | - |
-| ~~19~~ | ~~Công bố bản đầu 26.12.2401~~ - **xong 24/12/2026** (chủ dự án giao công bố, chấp nhận cờ báo nhầm của Trapmine và đã gửi thư cho hãng; theo dõi ở `logs/store/antivirus.md`) | - | - | - |
+| ~~19~~ | ~~Công bố bản đầu 26.12.2401~~ - **xong 24/12/2026** (chủ dự án giao công bố, chấp nhận cờ báo nhầm của Trapmine và đã gửi thư cho hãng; theo dõi ở `docs/store/antivirus.md`) | - | - | - |
 | ~~20~~ | ~~Bản kê phiên bản nhận bản mới (XD-0055)~~ - **xong 24/12/2026**: `Kenh phat hanh` lượt 51518517912 nâng kênh `github` lên 26.12.2401; kênh `scoop` nâng sau khi scoop-bucket #77 gộp (HD-0258); winget chưa có gói | - | - | - |
 | 21 | winget `tsumind.TsuGuard` 26.12.2401: chủ dự án đã nộp 24/12/2026 (microsoft/winget-pkgs#516027), chờ Microsoft duyệt. Gộp xong thì `Kenh phat hanh` tự nâng kênh `winget`; agent thêm lệnh winget vào website và gửi phiếu WEB | Chờ bên ngoài | Chưa cài được bằng winget; tải trực tiếp và Scoop vẫn đủ | `gh pr view 516027 -R microsoft/winget-pkgs` |
 | ~~24~~ | ~~Tạm sửa `project_roots` trên máy này~~ - **xong 29/12/2026**: 26.12.2701 tự mở rộng `~/projects`, daemon theo dõi 10 381 thư mục, không cần sửa cấu hình | - | - | - |

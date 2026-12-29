@@ -1,6 +1,27 @@
 # Hồ sơ báo nhầm antivirus - Tsu Guard
 
-Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Nhật ký nộp: `logs/store/antivirus.md`.
+Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Đây là sổ duy nhất (phiếu HD-0322).
+
+## Sổ theo dõi
+
+| Tệp | SHA-256 | Engine và nhãn | Ngày phát hiện | Ngày nộp | Mã hồ sơ | Ngày gỡ |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tsuguard_26.12.2401_windows-x64-setup.exe` | `30fe82bb…38f05f860` | Trapmine `Suspicious.low.ml.score` | 24/12/2026 | 24/12/2026 (chủ dự án gửi thư) | chưa có | |
+| `tsuguard_26.12.2701_windows-x64-setup.exe` | `e5acdcac…42b4969e` | Trapmine `Suspicious.low.ml.score` (chủ dự án chấp nhận, công bố 29/12/2026) | 27/12/2026 | 30/12/2026 (chung thư với 26.12.2901) | chưa có (thư) | |
+| `tsuguard_26.12.2701_windows-x64-setup.exe` | `e5acdcac…42b4969e` | Rising `Trojan.Agent/Linux!8.13268 (CLOUD)` | 30/12/2026 (phiếu HD-0322) | chưa nộp | | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | BitDefender `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | ALYac `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Arcabit `Trojan.Fugrafa.D5C6E2` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Emsisoft `Gen:Variant.Fugrafa.378594 (B)` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | eScan `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | CTX `Exe.unknown.fugrafa` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Trapmine `Suspicious.low.ml.score` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | AliCloud `Trojan:Win/Wacatac.B9nj` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | DeepInstinct `MALICIOUS` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Palo Alto Networks `Generic.ml` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | VIPRE `Gen:Variant.Fugrafa.378594` | 29/12/2026 | đã điền 30/12/2026, **chưa được nhận**: chờ xác minh địa chỉ `security@tsumind.com` | | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | GData `Gen:Variant.Fugrafa.378594` | 29/12/2026 | chưa nộp: biểu mẫu có captcha, chờ chủ dự án | | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Microsoft `Trojan:Win32/Wacatac.B!ml` | 29/12/2026 | chưa nộp: phải đăng nhập, chờ chủ dự án | | |
 
 ## 1. Bản 26.12.2401 (Release nháp)
 
@@ -50,8 +71,7 @@ TsuMIND
 - Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt cả 4 tệp, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender
   (dữ liệu 1.467.184.0) không phát hiện mối đe doạ. Tệp tải công khai sau khi công bố trùng SHA-256.
 - Chủ dự án chấp nhận cờ và cho công bố 29/12/2026.
-- Còn lại: gửi thư theo mẫu mục 2 (đổi phiên bản, kích thước, SHA-256, nhãn; bỏ đoạn "The
-  release is still a draft", thay bằng đường dẫn tải công khai). Đã quá hạn nội bộ 48 giờ của `DISTRIBUTION_TRUST.md`.
+- Thư gửi Trapmine 30/12/2026 nêu cả bản này. Rising (đo lại 30/12/2026) chưa nộp: chờ biết 26.12.2901 có thay bản này không.
 
 ## 4. Bản 26.12.2901 (Release nháp, CHƯA công bố)
 
@@ -90,6 +110,10 @@ Nhận định: nhiều khả năng báo nhầm. `Gen:Variant` là nhãn phỏng
 này nên Bitdefender gỡ thì phần lớn cũng hết. `!ml`, `Generic.ml`, `ml.score` là điểm học máy. Đây là suy luận, chưa hãng nào xác nhận.
 Số cờ TĂNG sau khi phân tích lại, nên giữ Release ở nháp tới khi Bitdefender và Microsoft trả lời.
 
+Mười thư gửi sáng 30/12/2026 (hộp thư của chủ dự án) dùng câu cũ "Its only network client is the updater": đúng với mã Tsu Guard nhưng thiếu việc bộ cài tải
+WebView2 từ Microsoft khi máy chưa có (mặc định `downloadBootstrapper` của Tauri, `NSISdl.dll` trong bộ cài) và kết nối riêng của WebView2 (ADR-0014).
+Mẫu dưới đây và biểu mẫu VIPRE đã dùng câu đúng; hãng nào trả lời thì nói rõ thêm.
+
 Thư chung (thay `<VENDOR>` và `<LABEL>` theo bảng). Tiêu đề: `False positive report: Tsu Guard 26.12.2901 installer (<LABEL>)`
 
 ```text
@@ -102,7 +126,7 @@ SHA-256: 127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
 Detection: <LABEL>
 Report: https://www.virustotal.com/gui/file/127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
 
-Tsu Guard is an open-source (AGPL-3.0) desktop tool that helps developers avoid leaking secrets such as API keys. It scans local files and Git changes on the user's own computer. Its only network client is the updater, which checks for and downloads new versions. The installer is built by GitHub Actions from public source code and is not Authenticode-signed.
+Tsu Guard is an open-source (AGPL-3.0) desktop tool that helps developers avoid leaking secrets such as API keys. It scans local files and Git changes on the user's own computer. The only network client in our own code is the updater, which checks for and downloads new versions. The installer may also download Microsoft's WebView2 runtime if it is missing, and WebView2 may open its own connection to Microsoft while the app window is open. The installer is built by GitHub Actions from public source code and is not Authenticode-signed.
 
 Source code: https://github.com/tsumind-org/tsuguard
 Website: https://guard.tsumind.com
