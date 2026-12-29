@@ -139,11 +139,16 @@ fn scan_target(
 ) -> Result<(Decision, Vec<String>), String> {
     let (scanner, policy) = gate::scanner_for(cwd, false)?;
     for (path, added) in written {
+        let full = cwd.join(path);
+        // Luật đánh dấu cả tệp tính vân tay theo đường dẫn: dùng tên tệp như lúc quét lại đúng tệp đó.
+        let Some(name) = full.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
         suspects.extend(
             scanner
-                .scan_bytes(path, added.as_bytes())
+                .scan_bytes(&name, added.as_bytes())
                 .iter()
-                .map(|f| (cwd.join(path), f.fingerprint.as_str().to_owned())),
+                .map(|f| (full.clone(), f.fingerprint.as_str().to_owned())),
         );
     }
     let mut findings: Vec<Finding> = Vec::new();

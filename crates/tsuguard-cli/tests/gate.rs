@@ -898,6 +898,50 @@ fn claude_hook_checks_files_written_by_command() {
     );
 }
 
+/// Không có daemon: luật đánh dấu cả tệp (vân tay theo đường dẫn) và lệnh ghi nhiều tệp cùng lúc không được mất cảnh báo.
+#[test]
+fn claude_hook_never_drops_written_files() {
+    let e = Env::new("diff-nhieu");
+    e.git_ok(".", &["init", "-q", "repo"]);
+    let hook = |session: &str, files: &[(String, String)]| {
+        let diff: Vec<_> = files
+            .iter()
+            .map(|(name, line)| {
+                e.write(name, format!("{line}\n"));
+                serde_json::json!({"filePath": e.p(name), "hunks": [{"lines": [format!("+{line}")]}]})
+            })
+            .collect();
+        let input = serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "cwd": e.p("repo"),
+            "tool_name": "Bash", "tool_input": {"command": "./sinh.sh"},
+            "tool_response": {"stdout": "", "stderr": "", "bashEditDiff": {"files": diff}}});
+        let o = e.tsuguard_stdin(&["hook", "claude"], &input.to_string(), &[]);
+        let out = text(&o);
+        assert_eq!(o.status.code(), Some(0), "{out}");
+        out
+    };
+    // Chỉ dòng tiêu đề, không có khoá; ghép lúc chạy để cổng quét mã nguồn không báo nhầm.
+    let header = ["untrusted comment: rsign", "encrypted secret key"].join(" ");
+    let out = hook("a", &[("repo/ky.txt".into(), header)]);
+    assert!(
+        out.contains("tsuguard-minisign-secret-key") && out.contains("ky.txt"),
+        "{out}"
+    );
+    // Nhiều hơn số cảnh báo tối đa mỗi lần: tệp nào cũng phải được nêu tên.
+    let token = |i: u64| fake_github((i + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    let many: Vec<_> = (0..8)
+        .map(|i| (format!("repo/nhieu{i}.txt"), format!("x = {}", token(i))))
+        .collect();
+    let out = hook("b", &many);
+    for (i, (name, _)) in (0..).zip(&many) {
+        let name = name.trim_start_matches("repo/");
+        assert!(out.contains(name), "thiếu {name}: {out}");
+        assert!(!out.contains(&token(i)[4..16]), "lộ giá trị");
+    }
+    // Ngoài mọi repo: không thuộc phạm vi S4.
+    let out = hook("c", &[("ngoai.txt".into(), format!("x = {}", token(9)))]);
+    assert_eq!(out, "");
+}
+
 #[test]
 fn posture_lists_repos_with_gate_disabled() {
     let e = Env::new("posture");

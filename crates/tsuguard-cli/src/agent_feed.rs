@@ -21,10 +21,12 @@ use crate::paths;
 use crate::scan::{PATH_NOTE, safe, shown_path};
 
 const IPC_WAIT: Duration = Duration::from_secs(1);
-/// Số cảnh báo tối đa mỗi lần; phần còn lại tới ở lần gọi sau.
+/// Số cảnh báo tối đa mỗi lần; phần còn lại tới ở lần gọi sau (cảnh báo của daemon) hoặc được nêu tên tệp (`suspects`).
 const MAX_ITEMS: usize = 5;
-/// Hạn quét lại mỗi lần gọi (kiểm giữa hai tệp); phần còn lại tới ở lần gọi sau.
+/// Hạn quét lại mỗi lần gọi (kiểm giữa hai tệp); phần còn lại như [`MAX_ITEMS`].
 const SCAN_BUDGET: Duration = Duration::from_millis(100);
+/// Số tệp chưa kiểm kịp được nêu tên.
+const MAX_UNCHECKED: usize = 20;
 const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
 
 /// Thông điệp kèm theo cho sự kiện `event` (rỗng = không có gì mới). Lỗi ⇒ im lặng: đây là kênh bổ sung, không được
@@ -66,7 +68,7 @@ pub fn messages(
         .and_then(Value::as_str)
         .map(Path::new);
     let before = seen.0.clone();
-    let lines = new_alerts(cwd, file, suspects, &mut seen).unwrap_or_default();
+    let (lines, unchecked) = new_alerts(cwd, file, suspects, &mut seen).unwrap_or_default();
     if start || seen.0 != before {
         let body: String = seen.0.iter().map(|m| format!("{m}\n")).collect();
         if let Some(dir) = seen_file.parent()
@@ -81,6 +83,17 @@ pub fn messages(
             "Tsu Guard [S4]: {} phát hiện secret trong tệp CHƯA gitignore của repo. Xử lý trước khi commit: chuyển giá trị sang tệp đã gitignore hoặc kho bí mật, không in lại giá trị; đã commit/đẩy thì báo người dùng để xoay khoá. Dương tính giả: người dùng đánh dấu ở khay Tsu Guard. {PATH_NOTE}\n{}",
             lines.len(),
             lines.join("\n")
+        ));
+    }
+    if !unchecked.is_empty() {
+        let mut list: Vec<String> = unchecked.iter().take(MAX_UNCHECKED).cloned().collect();
+        if unchecked.len() > MAX_UNCHECKED {
+            list.push(format!("và {} tệp khác", unchecked.len() - MAX_UNCHECKED));
+        }
+        out.push(format!(
+            "Tsu Guard [S4]: lệnh vừa ghi nội dung giống secret vào {} tệp chưa kiểm xong trong lần này. Trước khi commit, kiểm từng tệp: tsuguard scan <tệp>. {PATH_NOTE}\n- {}",
+            unchecked.len(),
+            list.join("\n- ")
         ));
     }
     out
@@ -142,12 +155,15 @@ fn open_alerts(cwd: &Path, file: Option<&Path>, suspects: Vec<(PathBuf, String)>
     open
 }
 
+/// Trả (cảnh báo mới, tệp trong `suspects` chưa kiểm xong). `suspects` chỉ có trong lần gọi này, nên tệp chưa kiểm phải
+/// được nêu ra ngay: không có daemon thì không lần gọi nào sau đó nhắc lại.
 fn new_alerts(
     cwd: &Path,
     file: Option<&Path>,
     suspects: Vec<(PathBuf, String)>,
     seen: &mut Seen,
-) -> Option<Vec<String>> {
+) -> Option<(Vec<String>, Vec<String>)> {
+    let written: BTreeSet<PathBuf> = suspects.iter().map(|(path, _)| path.clone()).collect();
     // Tệp không đổi từ lần kiểm trước thì chỉ tốn một lần `stat`: cảnh báo cũ đã gỡ không được làm chậm mọi lần gọi.
     let mut pending: Vec<_> = open_alerts(cwd, file, suspects)
         .into_iter()
@@ -170,6 +186,14 @@ fn new_alerts(
     let (mut scanner, _) = gate::scanner_for(cwd, false).ok()?;
     let started = Instant::now();
     let mut lines = Vec::new();
+    // Tệp ngoài mọi repo không thuộc phạm vi S4 (không commit được).
+    let mut unchecked: BTreeSet<PathBuf> = pending
+        .iter()
+        .map(|(path, ..)| path)
+        .filter(|path| written.contains(*path))
+        .filter(|path| path.parent().and_then(nearest_git_holder).is_some())
+        .cloned()
+        .collect();
     'files: for (path, keys, stamp) in pending {
         if started.elapsed() > SCAN_BUDGET {
             break;
@@ -201,6 +225,7 @@ fn new_alerts(
             seen.0.insert(tried_mark(&path));
             continue;
         }
+        unchecked.remove(&path);
         seen.0.remove(&tried_mark(&path));
         // Đã gỡ ⇒ quên dấu "đã báo": đặt lại thì báo lại.
         for key in keys.difference(&found) {
@@ -208,7 +233,11 @@ fn new_alerts(
         }
         seen.0.insert(stamp);
     }
-    Some(lines)
+    let unchecked = unchecked
+        .iter()
+        .map(|path| shown_path(&scanner, &path.to_string_lossy()))
+        .collect();
+    Some((lines, unchecked))
 }
 
 /// Repo của thư mục làm việc và của tệp vừa đụng tới (agent hay sửa tệp ngoài `cwd`). `cwd` không thuộc repo nào (vd.
