@@ -959,7 +959,8 @@ Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
 - [x] (29/12/2026) Phát hành 26.12.2701, cập nhật máy này (Windows và WSL); gọi thẳng hook đã cài bằng token giả đạt 3 tình huống; độ trễ hook
       34-96 ms khi máy rảnh ở WSL, đạt ngưỡng 150 ms (Windows chưa đạt, mục dưới)
 - [x] (29/12/2026) Phiên Claude Code thật ở WSL: đầu ra lệnh, script khác ghi tệp, agent ghi tệp đều có cảnh báo tới agent
-- [ ] Phiên Claude Code thật ở Windows: hook đã cài đủ 5 sự kiện, gọi thẳng hook đạt; chờ chủ dự án đăng nhập Claude Code trên Windows (STATE hàng 25)
+- [x] (29/12/2026) Phiên Claude Code thật ở Windows, bản 26.12.2701: đầu ra lệnh, script ghi tệp, agent ghi tệp đều có cảnh báo tới agent. Cảnh báo của
+      script ghi sai nguồn (`claude_output` thay vì tệp); phát lại đúng dữ liệu phiên đó qua bản của PR #116 thì báo đúng tệp và dòng
 - [x] (29/12/2026, chờ phát hành) Độ trễ hook trên Windows (161-191 ms, trong đó một lần gọi git 122 ms): tự dò `.git`; chỉ gọi git khi đang ở
       thư mục con và gốc repo có `.tsuguard.toml` hoặc `.gitleaksignore`. Git vẫn là nơi xác nhận chủ repo (`safe.directory`), có test giả lập chủ khác
 - [x] (29/12/2026, chờ phát hành) `claude_output` bỏ trường agent không thấy: `bashEditDiff` của Bash (thủ phạm) và `base64` của `Read`. Dòng thêm trong
@@ -967,6 +968,7 @@ Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
       lần gọi: subagent dùng chung mã phiên nhưng ngữ cảnh riêng, chặn thì có agent không được báo
 - [x] (29/12/2026) Đo lại độ trễ hook trên Windows bằng bộ cài thử của CI (PR #116), 15 lần mỗi tình huống, xen kẽ hai bản, máy đang tải nặng:
       trung vị 60-106 ms (bản 26.12.2701 cùng lúc: 204-340 ms), đạt ngưỡng 150 ms
+- [ ] Phát hành 26.12.2901 có hai sửa đổi trên, cập nhật máy này (Windows và WSL), gọi thử hook đã cài
 
 Nghiệm thu: trên bản đã cài, agent nhận được cảnh báo (không có giá trị) khi ghi secret vào tệp chưa gitignore, khi đầu ra lệnh có secret, và khi
 một script khác ghi secret vào repo đang sửa; hook thêm dưới 150 ms trung vị mỗi lần gọi.
