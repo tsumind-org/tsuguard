@@ -51,8 +51,37 @@ pub(crate) fn run(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     Ok(out.stdout)
 }
 
+/// Thư mục gần nhất (tính từ `dir` đã giải liên kết) mà git coi là repo: có `.git` là tệp, hoặc là thư mục có `HEAD`.
+/// Chỉ `stat`, không gọi git: trên Windows mỗi lần gọi git tốn hơn 100 ms. Đây là ỨNG VIÊN: chỉ git mới xác nhận được
+/// repo hợp lệ và đúng chủ (`safe.directory`). `None` = không tự dò được, phải hỏi git.
+pub(crate) fn candidate(dir: &Path) -> Option<Option<PathBuf>> {
+    if ["GIT_DIR", "GIT_WORK_TREE"]
+        .iter()
+        .any(|k| std::env::var_os(k).is_some())
+    {
+        return None;
+    }
+    let dir = dir.canonicalize().ok()?;
+    let is_repo = |d: &&Path| {
+        let git = d.join(".git");
+        may_exist(&git) && (!git.is_dir() || may_exist(&git.join("HEAD")))
+    };
+    Some(dir.ancestors().find(is_repo).map(Path::to_path_buf))
+}
+
+/// Chỉ `false` khi chắc chắn không có (lỗi quyền đọc ⇒ coi như có, để git quyết định).
+pub(crate) fn may_exist(path: &Path) -> bool {
+    match path.symlink_metadata() {
+        Ok(_) => true,
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    }
+}
+
 /// Gốc repo chứa `dir`, nếu có.
 pub(crate) fn toplevel(dir: &Path) -> Option<PathBuf> {
+    if candidate(dir) == Some(None) {
+        return None;
+    }
     let out = run(dir, &["rev-parse", "--show-toplevel"]).ok()?;
     let s = String::from_utf8(out).ok()?;
     let p = PathBuf::from(s.trim_end_matches(['\n', '\r']));

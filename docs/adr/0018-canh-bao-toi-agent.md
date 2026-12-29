@@ -23,6 +23,8 @@ Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấ
    lọc đúng repo đang làm, quét lại tệp để chắc secret còn đó (khớp theo vân tay), báo một lần mỗi phiên, tối đa 5 mục mỗi lần.
    Tệp không đổi từ lần kiểm trước không bị quét lại; mỗi lần gọi chỉ bắt đầu quét thêm tệp trong 100 ms đầu. `cwd` ngoài mọi repo thì chỉ
    xét repo của tệp vừa đụng tới.
+   Bổ sung 29/12/2026: Claude Code gửi kèm diff của tệp mà lệnh Bash vừa sửa (`bashEditDiff`), agent không thấy trường này nên nó không thuộc
+   `claude_output`. Hook quét dòng thêm; có phát hiện thì quét lại tệp đó và báo theo cùng luật S4, kể cả khi không có daemon.
 4. **Nói rõ khi lớp bảo vệ không chạy**: daemon đã cài mà không trả lời hoặc theo dõi 0 thư mục ⇒ báo ở `SessionStart`.
 5. **`install --claude` nâng cấp** hook của bản cũ lên đủ sự kiện; mốc sao lưu vẫn là tệp trước lần cài đầu, nên gỡ vẫn trả đúng từng byte.
 
@@ -40,4 +42,6 @@ Cài bản 26.12.2401 trên máy thật rồi thử bằng token giả cho thấ
 - Tệp không đọc được hoặc chưa hỏi được git thì chưa coi là đã kiểm; lần gọi sau kiểm lại, xếp sau các tệp khác. Tệp vượt giới hạn kích thước quét không được báo.
 - Chỉ đổi `.gitignore` mà không đổi tệp thì cảnh báo tới ở phiên hoặc lần nén ngữ cảnh kế tiếp.
 - `$TSUGUARD_HOME/agent-feed/` giữ mã băm đánh dấu cảnh báo đã báo và tệp đã kiểm, tên tệp là băm mã phiên, tự xoá sau 7 ngày.
+- Bổ sung 29/12/2026: hook không gọi git khi gốc repo không có tệp cấu hình của Tsu Guard. Có tệp đó và đang ở thư mục con thì git phải xác nhận
+  chủ repo trước khi tệp được đọc.
 - Chưa phủ: daemon S4 chạy gốc trên Windows (Phase PT2); agent khác Claude Code (Phase PT4).

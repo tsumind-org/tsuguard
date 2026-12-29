@@ -46,15 +46,28 @@ fn has_scanned_output(tool: &str) -> bool {
     ) || tool.starts_with("mcp__")
 }
 
-/// Mọi chuỗi trong `v` (serde_json đã giới hạn độ lồng), mỗi chuỗi một dòng riêng.
-fn collect_strings(v: &Value, out: &mut String) {
+/// Trường có trong trả lời của công cụ mà Claude Code KHÔNG đưa vào ngữ cảnh agent (đối chiếu bản 2.1.358): diff của tệp
+/// mà lệnh vừa sửa (xem [`written`]) và ảnh/PDF mã hoá base64. Trường lạ vẫn được quét.
+fn hidden_field(tool: &str) -> &'static str {
+    match tool {
+        "Bash" | "PowerShell" => "bashEditDiff",
+        "Read" => "base64",
+        _ => "",
+    }
+}
+
+/// Mọi chuỗi trong `v` (serde_json đã giới hạn độ lồng) trừ khoá `hidden`, mỗi chuỗi một dòng riêng.
+fn collect_strings(v: &Value, hidden: &str, out: &mut String) {
     match v {
         Value::String(s) => {
             out.push_str(s);
             out.push('\n');
         }
-        Value::Array(a) => a.iter().for_each(|v| collect_strings(v, out)),
-        Value::Object(o) => o.values().for_each(|v| collect_strings(v, out)),
+        Value::Array(a) => a.iter().for_each(|v| collect_strings(v, hidden, out)),
+        Value::Object(o) => o
+            .iter()
+            .filter(|(k, _)| hidden.is_empty() || k.as_str() != hidden)
+            .for_each(|(_, v)| collect_strings(v, hidden, out)),
         _ => {}
     }
 }
@@ -70,7 +83,7 @@ fn output_target(input: &Value, event: &str) -> Option<Target> {
         "error"
     };
     let mut text = String::new();
-    collect_strings(input.get(field)?, &mut text);
+    collect_strings(input.get(field)?, hidden_field(tool), &mut text);
     // Read: giữ đường dẫn thật để luật và ngoại lệ theo đường dẫn vẫn áp được.
     let path = input
         .pointer("/tool_input/file_path")
@@ -83,6 +96,40 @@ fn output_target(input: &Value, event: &str) -> Option<Target> {
         referenced_paths: Vec::new(),
         label: "đầu ra công cụ".into(),
     })
+}
+
+/// Tệp mà lệnh vừa sửa: (đường dẫn, các dòng thêm). Agent không thấy nội dung này nên không thuộc cổng `claude_output`;
+/// nó chỉ cho biết tệp nào cần kiểm ngay, không chờ daemon.
+pub fn written(input: &Value) -> Vec<(String, String)> {
+    let is = |k: &str, want: &[&str]| {
+        input
+            .get(k)
+            .and_then(Value::as_str)
+            .is_some_and(|v| want.contains(&v))
+    };
+    if !is("hook_event_name", &["PostToolUse"]) || !is("tool_name", &["Bash", "PowerShell"]) {
+        return Vec::new();
+    }
+    let list = |v: &Value, k: &str| v.get(k).and_then(Value::as_array).cloned();
+    input
+        .pointer("/tool_response/bashEditDiff")
+        .and_then(|d| list(d, "files"))
+        .unwrap_or_default()
+        .iter()
+        .map(|file| {
+            let mut added = String::new();
+            for hunk in list(file, "hunks").unwrap_or_default() {
+                for line in list(&hunk, "lines").unwrap_or_default() {
+                    if let Some(l) = line.as_str().and_then(|l| l.strip_prefix('+')) {
+                        added.push_str(l);
+                        added.push('\n');
+                    }
+                }
+            }
+            (s(file, "filePath"), added)
+        })
+        .filter(|(path, added)| !path.is_empty() && !added.is_empty())
+        .collect()
 }
 
 /// Rút phần cần quét từ JSON hook. `None` = sự kiện/công cụ không thuộc phạm vi.
@@ -232,6 +279,22 @@ mod tests {
         .unwrap_or_else(|| panic!("read"));
         assert_eq!(t.gate, Gate::ClaudeOutput);
         assert_eq!(t.parts, vec![("/r/a".to_owned(), "x\ny\n".to_owned())]);
+        // Trường agent không thấy: không tính là đầu ra; dòng thêm trong diff đi đường riêng.
+        let bash = j(
+            r#"{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":{"stdout":"o","la":"l","bashEditDiff":{"files":[{"filePath":"/r/a","hunks":[{"lines":[" cu","-xoa","+them","+hai"]}]},{"filePath":"/r/b","hunks":[{"lines":["-x"]}]}],"changedFiles":["/r/a"]}}}"#,
+        );
+        let text = target(&bash).map_or_else(String::new, |t| t.parts[0].1.clone());
+        let mut seen: Vec<&str> = text.split_whitespace().collect();
+        seen.sort_unstable();
+        assert_eq!(seen, ["l", "o"]);
+        assert_eq!(
+            written(&bash),
+            vec![("/r/a".to_owned(), "them\nhai\n".to_owned())]
+        );
+        let t = target(&j(
+            r#"{"hook_event_name":"PostToolUse","tool_name":"Read","tool_response":{"type":"image","file":{"base64":"QUJD","type":"image/png"}}}"#,
+        ));
+        assert_eq!(t.map(|t| t.parts[0].1.contains("QUJD")), Some(false));
         let t = target(&j(
             r#"{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","error":"e"}"#,
         ));

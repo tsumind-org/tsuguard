@@ -1,6 +1,6 @@
 //! Đưa cảnh báo S4 của daemon tới agent đang sửa mã (ADR-0018): hook Claude hỏi daemon qua IPC rồi kèm cảnh báo còn mở
-//! của đúng repo đang làm vào ngữ cảnh agent. Nhờ vậy secret ghi bằng đường mà hook không thấy nội dung (script, trình
-//! sinh mã, công cụ khác) vẫn tới agent ở lần gọi công cụ kế tiếp.
+//! của đúng repo đang làm vào ngữ cảnh agent; tệp mà lệnh vừa sửa thì kiểm ngay, không cần daemon. Nhờ vậy secret ghi
+//! bằng đường mà hook không thấy nội dung (script, trình sinh mã, công cụ khác) vẫn tới agent ở lần gọi công cụ kế tiếp.
 //!
 //! - Chỉ mang luật, mức và vị trí; KHÔNG mang `body` của cảnh báo (có bản che).
 //! - Mỗi cảnh báo một lần cho mỗi phiên; `SessionStart` (mở, `/clear`, nén ngữ cảnh) nhắc lại từ đầu.
@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use tsuguard_agent::ipc::{self, Request};
 use tsuguard_agent::watch::scan_file_checked;
+use tsuguard_core::scan::{nearest_git_holder, repo_root};
 
 use crate::gate;
 use crate::paths;
@@ -28,7 +29,14 @@ const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
 
 /// Thông điệp kèm theo cho sự kiện `event` (rỗng = không có gì mới). Lỗi ⇒ im lặng: đây là kênh bổ sung, không được
 /// làm hỏng cổng chính.
-pub fn messages(input: &Value, event: &str, cwd: &Path) -> Vec<String> {
+///
+/// `suspects`: (tệp, vân tay) thấy trong diff mà Claude Code gửi kèm lệnh vừa chạy.
+pub fn messages(
+    input: &Value,
+    event: &str,
+    cwd: &Path,
+    suspects: Vec<(PathBuf, String)>,
+) -> Vec<String> {
     let start = event == "SessionStart";
     if !start
         && !matches!(
@@ -58,7 +66,7 @@ pub fn messages(input: &Value, event: &str, cwd: &Path) -> Vec<String> {
         .and_then(Value::as_str)
         .map(Path::new);
     let before = seen.0.clone();
-    let lines = new_alerts(cwd, file, &mut seen).unwrap_or_default();
+    let lines = new_alerts(cwd, file, suspects, &mut seen).unwrap_or_default();
     if start || seen.0 != before {
         let body: String = seen.0.iter().map(|m| format!("{m}\n")).collect();
         if let Some(dir) = seen_file.parent()
@@ -103,11 +111,12 @@ fn health() -> Option<String> {
 /// Cảnh báo còn mở của một tệp: vân tay nào daemon đã thấy (cùng secret ở nhiều dòng cũ gộp làm một).
 type Open = Vec<(PathBuf, BTreeSet<String>)>;
 
-fn open_alerts(cwd: &Path, file: Option<&Path>) -> Option<Open> {
-    let reply = ask(Request::Alerts { limit: 500 })?;
+fn open_alerts(cwd: &Path, file: Option<&Path>, suspects: Vec<(PathBuf, String)>) -> Open {
+    let reply = ask(Request::Alerts { limit: 500 }).unwrap_or_default();
     let mut alerts: Vec<(PathBuf, String)> = reply["alerts"]
-        .as_array()?
-        .iter()
+        .as_array()
+        .into_iter()
+        .flatten()
         .filter(|v| v["sensor"] == "S4" && v["resolution"].is_null())
         .filter_map(|v| {
             Some((
@@ -116,11 +125,11 @@ fn open_alerts(cwd: &Path, file: Option<&Path>) -> Option<Open> {
             ))
         })
         .collect();
-    if alerts.is_empty() {
-        return None;
+    if !alerts.is_empty() {
+        let roots = roots(cwd, file);
+        alerts.retain(|(path, _)| roots.iter().any(|r| path.starts_with(r)));
     }
-    let roots = roots(cwd, file);
-    alerts.retain(|(path, _)| roots.iter().any(|r| path.starts_with(r)));
+    alerts.extend(suspects);
     let mut open: Open = Vec::new();
     for (path, key) in alerts {
         match open.iter_mut().find(|(p, _)| *p == path) {
@@ -130,12 +139,17 @@ fn open_alerts(cwd: &Path, file: Option<&Path>) -> Option<Open> {
             None => open.push((path, BTreeSet::from([key]))),
         }
     }
-    Some(open)
+    open
 }
 
-fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<String>> {
+fn new_alerts(
+    cwd: &Path,
+    file: Option<&Path>,
+    suspects: Vec<(PathBuf, String)>,
+    seen: &mut Seen,
+) -> Option<Vec<String>> {
     // Tệp không đổi từ lần kiểm trước thì chỉ tốn một lần `stat`: cảnh báo cũ đã gỡ không được làm chậm mọi lần gọi.
-    let mut pending: Vec<_> = open_alerts(cwd, file)?
+    let mut pending: Vec<_> = open_alerts(cwd, file, suspects)
         .into_iter()
         .filter_map(|(path, keys)| {
             let Some(stamp) = stamp(&path, &keys) else {
@@ -202,12 +216,22 @@ fn new_alerts(cwd: &Path, file: Option<&Path>, seen: &mut Seen) -> Option<Vec<St
 /// theo đúng `project_roots` người dùng khai.
 fn roots(cwd: &Path, file: Option<&Path>) -> Vec<PathBuf> {
     let mut out = Vec::new();
+    let mut asked = None;
     for dir in [Some(cwd), file.and_then(Path::parent)]
         .into_iter()
         .flatten()
         .filter(|d| d.is_dir())
     {
-        if let Some(root) = tsuguard_core::scan::repo_root(dir) {
+        // Chung một `.git` với thư mục trước ⇒ đã có câu trả lời, không gọi git lần nữa.
+        let holder = nearest_git_holder(dir);
+        if holder.is_some() && holder == asked {
+            if !out.is_empty() {
+                out.push(dir.to_path_buf());
+            }
+            continue;
+        }
+        asked = holder;
+        if let Some(root) = repo_root(dir) {
             out.extend(root.canonicalize());
             out.push(root);
             out.push(dir.to_path_buf());

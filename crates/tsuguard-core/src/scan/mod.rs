@@ -82,6 +82,24 @@ pub fn repo_root(dir: &Path) -> Option<PathBuf> {
     git::toplevel(dir)
 }
 
+/// Thư mục gần nhất có `.git` chứa `dir`, chưa qua git xác nhận: chỉ để biết hai thư mục có chung repo không.
+pub fn nearest_git_holder(dir: &Path) -> Option<PathBuf> {
+    git::candidate(dir)?
+}
+
+/// Như [`repo_root`], nhưng chỉ gọi git khi gốc repo là thư mục cha và có ít nhất một tệp trong `names`. `None` = không
+/// có gì để đọc ở gốc repo (hoặc git từ chối repo của chủ khác). `core.worktree` trỏ ra ngoài cây thư mục và repo có
+/// `HEAD` hỏng nằm trong repo khác không được xét: chỉ mất cấu hình repo, không nới luật.
+pub fn repo_root_with(dir: &Path, names: &[&str]) -> Option<PathBuf> {
+    if let Some(top) = git::candidate(dir) {
+        let top = top.filter(|t| dir.canonicalize().ok().as_ref() != Some(t))?;
+        if !names.iter().any(|n| git::may_exist(&top.join(n))) {
+            return None;
+        }
+    }
+    git::toplevel(dir)
+}
+
 /// Tệp `rel` (đường dẫn tương đối, dấu `/`) có đang được git theo dõi trong repo `root` không. Chỉ đọc.
 pub fn git_tracked(root: &Path, rel: &str) -> bool {
     git::run(root, &["ls-files", "--error-unmatch", "--", rel]).is_ok()

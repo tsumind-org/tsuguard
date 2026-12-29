@@ -810,6 +810,94 @@ fn claude_hook_blocks_egress_and_prompt_without_leaking() {
     }
 }
 
+/// Độ trễ hook trên Windows đến từ việc gọi git: chỉ được gọi khi gốc repo có tệp cấu hình cần git xác nhận chủ.
+#[cfg(unix)]
+#[test]
+fn claude_hook_calls_git_only_to_trust_root_config() {
+    let e = Env::new("it-git");
+    e.git_ok(".", &["init", "-q", "repo"]);
+    e.write("repo/src/a.txt", "x");
+    let real = String::from_utf8_lossy(&e.cmd("sh", &["-c", "command -v git"], None).stdout)
+        .trim()
+        .to_owned();
+    let log = e.p("git.log");
+    e.write(
+        "shim/git",
+        format!(
+            "#!/bin/sh\necho x >> '{}'\nexec '{real}' \"$@\"\n",
+            log.display()
+        ),
+    );
+    make_executable(&e.p("shim/git"));
+    let path = format!("{}:{}", e.p("shim").display(), e.path_var);
+    let token = fake_github(0x6170);
+    // (đầu ra, số lần gọi git)
+    let hook = |cwd: &str, extra: &[(&str, &str)]| {
+        let _ = std::fs::remove_file(&log);
+        let input = serde_json::json!({"hook_event_name": "PreToolUse", "cwd": e.p(cwd), "tool_name": "Bash",
+            "tool_input": {"command": format!("echo {token} > a")}});
+        let mut env = vec![("PATH", path.as_str())];
+        env.extend_from_slice(extra);
+        let o = e.tsuguard_stdin(&["hook", "claude"], &input.to_string(), &env);
+        assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+        let calls = std::fs::read_to_string(&log).map_or(0, |t| t.lines().count());
+        (text(&o), calls)
+    };
+    for cwd in ["repo", "repo/src"] {
+        let (out, calls) = hook(cwd, &[]);
+        assert!(out.contains("github-pat"), "{out}");
+        assert_eq!(calls, 0, "{cwd}");
+    }
+    e.write("repo/.tsuguard.toml", "[[allow]]\nrule = \"github-pat\"\n");
+    assert_eq!(hook("repo/src", &[]), (String::new(), 1));
+    assert_eq!(hook("repo", &[]), (String::new(), 0));
+    // Git từ chối repo của chủ khác ⇒ cấu hình ở gốc không được nới luật.
+    let (out, calls) = hook("repo/src", &[("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")]);
+    assert!(out.contains("github-pat"), "{out}");
+    assert_eq!(calls, 1);
+}
+
+/// `bashEditDiff` không vào ngữ cảnh agent: không được nói "giá trị đã nằm trong ngữ cảnh". Tệp vừa sửa thì kiểm ngay,
+/// kể cả khi không có daemon.
+#[test]
+fn claude_hook_checks_files_written_by_command() {
+    let e = Env::new("diff-an");
+    e.git_ok(".", &["init", "-q", "repo"]);
+    e.write("repo/.gitignore", "an.env\n");
+    let token = fake_github(0xD1FF);
+    let body = token[4..16].to_owned();
+    let hook = |session: &str, file: &str, stdout: &str| {
+        let input = serde_json::json!({"hook_event_name": "PostToolUse", "session_id": session, "cwd": e.p("repo"),
+            "tool_name": "Bash", "tool_input": {"command": "./sinh.sh"},
+            "tool_response": {"stdout": stdout, "stderr": "", "bashEditDiff": {
+                "files": [{"filePath": e.p("repo").join(file), "hunks": [{"oldStart": 0, "oldLines": 0, "newStart": 1,
+                    "newLines": 1, "lines": [format!("+x = {token}")]}]}],
+                "changedFiles": [e.p("repo").join(file)]}}});
+        let o = e.tsuguard_stdin(&["hook", "claude"], &input.to_string(), &[]);
+        let out = text(&o);
+        assert_eq!(o.status.code(), Some(0), "{out}");
+        assert!(!out.contains(&body), "{out}");
+        out
+    };
+    for f in ["lo.txt", "an.env"] {
+        e.write(&format!("repo/{f}"), format!("x = {token}\n"));
+    }
+    let out = hook("a", "lo.txt", "");
+    assert!(
+        out.contains("[S4]") && out.contains("lo.txt") && !out.contains("ngữ cảnh phiên này"),
+        "{out}"
+    );
+    assert_eq!(hook("a", "lo.txt", ""), "", "cùng phiên: không lặp");
+    assert_eq!(hook("a", "an.env", ""), "", "đã gitignore");
+    assert_eq!(hook("a", "da-xoa.txt", ""), "", "tệp đã xoá");
+    // Giá trị có thật trong đầu ra: báo đúng một dòng dù xuất hiện hai lần.
+    let out = hook("a", "an.env", &format!("{token}\n{token}\n"));
+    assert!(
+        out.contains("1 phát hiện") && out.contains("ngữ cảnh phiên này"),
+        "{out}"
+    );
+}
+
 #[test]
 fn posture_lists_repos_with_gate_disabled() {
     let e = Env::new("posture");
