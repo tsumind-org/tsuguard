@@ -46,9 +46,70 @@ TsuMIND
 - Bộ cài: `tsuguard_26.12.2701_windows-x64-setup.exe` (NSIS, 9.784.060 byte), commit `e966287`, dựng bằng GitHub Actions (lượt 52009100100).
 - SHA-256: `e5acdcac05ad642551725841bd83da54c0acd4064da20f835c81a04542b4969e`
 - VirusTotal 27/12/2026: 1/74 engine gắn cờ độc hại, 0 nghi ngờ:
-  <https://www.virustotal.com/gui/file/e5acdcac05ad642551725841bd83da54c0acd4064da20f835c81a04542b4969e>. Job chỉ in số đếm nên **chưa xác nhận tên hãng và nhãn**; không suy ra là Trapmine.
+  <https://www.virustotal.com/gui/file/e5acdcac05ad642551725841bd83da54c0acd4064da20f835c81a04542b4969e>. Hãng đó là Trapmine, nhãn `Suspicious.low.ml.score` (đọc trên trang báo cáo 30/12/2026).
 - Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt cả 4 tệp, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender
   (dữ liệu 1.467.184.0) không phát hiện mối đe doạ. Tệp tải công khai sau khi công bố trùng SHA-256.
 - Chủ dự án chấp nhận cờ và cho công bố 29/12/2026.
-- Còn lại: mở đường dẫn trên lấy tên hãng và nhãn, rồi gửi thư theo mẫu mục 2 (đổi phiên bản, kích thước, SHA-256, nhãn; bỏ đoạn "The
+- Còn lại: gửi thư theo mẫu mục 2 (đổi phiên bản, kích thước, SHA-256, nhãn; bỏ đoạn "The
   release is still a draft", thay bằng đường dẫn tải công khai). Đã quá hạn nội bộ 48 giờ của `DISTRIBUTION_TRUST.md`.
+
+## 4. Bản 26.12.2901 (Release nháp, CHƯA công bố)
+
+- Bộ cài: `tsuguard_26.12.2901_windows-x64-setup.exe` (NSIS, 9.806.399 byte), commit `9dac65d`, dựng bằng GitHub Actions (lượt 52549511115).
+- SHA-256: `127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990`
+- VirusTotal: 10 engine gắn cờ lúc phát hành 29/12/2026, 13/70 sau khi phân tích lại sáng 30/12/2026: <https://www.virustotal.com/gui/file/127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990>
+
+| Engine | Nhãn | Nơi nộp (danh bạ VirusTotal, đối chiếu 30/12/2026) |
+| --- | --- | --- |
+| BitDefender | `Gen:Variant.Fugrafa.378594` | `virus_submission@bitdefender.com` |
+| ALYac | `Gen:Variant.Fugrafa.378594` | `esrc@estsecurity.com` |
+| Arcabit | `Trojan.Fugrafa.D5C6E2` | `vt.fp@arcabit.pl` |
+| Emsisoft | `Gen:Variant.Fugrafa.378594 (B)` | `fp@emsisoft.com` |
+| eScan (MicroWorld) | `Gen:Variant.Fugrafa.378594` | `samples@escanav.com` |
+| GData | `Gen:Variant.Fugrafa.378594` | biểu mẫu <https://www.gdata.de/help/en/general/GeneralInformation/submitFileAppURL/> |
+| VIPRE | `Gen:Variant.Fugrafa.378594` | biểu mẫu <https://helpdesk.vipre.com/hc/en-us/requests/new> |
+| CTX | `Exe.unknown.fugrafa` | `root@malwares.com` |
+| Microsoft | `Trojan:Win32/Wacatac.B!ml` | biểu mẫu <https://www.microsoft.com/en-us/wdsi/filesubmission> (Software developer) |
+| AliCloud | `Trojan:Win/Wacatac.B9nj` | `antivirus@alibabacloud.com` |
+| DeepInstinct | `MALICIOUS` | `vt-fps-requests@deepinstinct.com` |
+| Palo Alto Networks | `Generic.ml` | `vt-pan-false-positive@paloaltonetworks.com` |
+| Trapmine | `Suspicious.low.ml.score` | `fp@trapmine.com` |
+
+Đã kiểm:
+
+- `sha256sum -c` khớp; `gh attestation verify` đạt (thẻ `v26.12.2901`, commit `9dac65d`, `release.yml`).
+- Microsoft Defender trên máy (dữ liệu 1.469.17.0) không phát hiện, dù engine Microsoft trên VirusTotal có gắn cờ.
+- Nội dung bộ cài cùng danh sách tệp với 26.12.2701, plugin NSIS trùng hash, hai tệp `.exe` nhập đúng các hàm Windows như bản trước. Mã đổi giữa
+  hai bản chỉ ở hook Claude, cách tìm gốc repo và phiên bản; không thêm đường mạng, tiến trình con hay khởi động cùng Windows.
+- Sandbox của VirusTotal: không phát hiện, không có liên lạc mạng.
+- Plugin `nsis_tauri_utils.dll` (của Tauri, trùng hash bản trước) bị 2/65: Gridinsoft `Trojan.Win32.Agent.cl`, SecureAge `Malicious`.
+- Tệp `.exe` bên trong bản 26.12.2701: `tsuguard.exe` 1/70 (SecureAge), `tsuguard-tray.exe` 2/70 (Skyhigh, Trapmine). Hai tệp của 26.12.2901 đã gửi
+  nhưng VirusTotal báo phân tích hỏng, **chưa có kết quả**, nên chưa biết thành phần nào làm phát sinh nhãn.
+
+Nhận định: nhiều khả năng báo nhầm. `Gen:Variant` là nhãn phỏng đoán chung của Bitdefender; 7 dòng `Fugrafa` khác nhiều khả năng dùng lại dữ liệu của hãng
+này nên Bitdefender gỡ thì phần lớn cũng hết. `!ml`, `Generic.ml`, `ml.score` là điểm học máy. Đây là suy luận, chưa hãng nào xác nhận.
+Số cờ TĂNG sau khi phân tích lại, nên giữ Release ở nháp tới khi Bitdefender và Microsoft trả lời.
+
+Thư chung (thay `<VENDOR>` và `<LABEL>` theo bảng). Tiêu đề: `False positive report: Tsu Guard 26.12.2901 installer (<LABEL>)`
+
+```text
+Hello <VENDOR> team,
+
+I am the developer of Tsu Guard. Your engine on VirusTotal flags our installer, and we believe this is a false positive. Could you please review it?
+
+File: tsuguard_26.12.2901_windows-x64-setup.exe (NSIS installer, 9,806,399 bytes)
+SHA-256: 127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
+Detection: <LABEL>
+Report: https://www.virustotal.com/gui/file/127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
+
+Tsu Guard is an open-source (AGPL-3.0) desktop tool that helps developers avoid leaking secrets such as API keys. It scans local files and Git changes on the user's own computer. Its only network client is the updater, which checks for and downloads new versions. The installer is built by GitHub Actions from public source code and is not Authenticode-signed.
+
+Source code: https://github.com/tsumind-org/tsuguard
+Website: https://guard.tsumind.com
+Security contact: security@tsumind.com
+
+The release is still a draft, so the installer is not publicly downloadable yet. I can send you the file if you need it.
+
+Thank you,
+TsuMIND
+```
