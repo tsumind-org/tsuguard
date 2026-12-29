@@ -37,7 +37,10 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > HD-0214 còn một việc: bấm nút Cập nhật thật trong cửa sổ ở lần lên bản kế, xem bộ lọc cảnh báo có giữ nguyên.
 > CI đỏ vì RUSTSEC-2026-0724 (`zbus` 5.19.0, từ chối dịch vụ qua D-Bus) mới công bố: nâng `zbus` 5.19.1 ở khoá của khay. Chỉ có ở bản dựng Linux,
 > gói Windows và ELF WSL không chứa nên không cần phát hành lại.
-> Còn thử trong phiên Claude Code thật: chờ chủ dự án cài lại hook (hàng 25).
+> Chủ dự án đã cài lại hook ở WSL và Windows (đủ 5 sự kiện). Phiên Claude Code thật ở WSL: cả 3 tình huống token giả đều tới agent. Windows: Claude Code
+> chưa đăng nhập nên chưa thử phiên thật; gọi thẳng hook thì đạt, nhưng độ trễ 161-191 ms, vượt ngưỡng 150 ms do gọi `git` mỗi lần (PLAN PT1).
+> Dọn build: ~1,55 GB (giữ `target` 2,6 GB: bước kế còn biên dịch). Bước tiếp: sửa độ trễ Windows và lời báo `claude_output` ở PT1, hai lỗi `wsl sync`
+> ở P7, rồi phát hành bản kế.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
@@ -61,7 +64,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~20~~ | ~~Bản kê phiên bản nhận bản mới (XD-0055)~~ - **xong 24/12/2026**: `Kenh phat hanh` lượt 51518517912 nâng kênh `github` lên 26.12.2401; kênh `scoop` nâng sau khi scoop-bucket #77 gộp (HD-0258); winget chưa có gói | - | - | - |
 | 21 | winget `tsumind.TsuGuard` 26.12.2401: chủ dự án đã nộp 24/12/2026 (microsoft/winget-pkgs#516027), chờ Microsoft duyệt. Gộp xong thì `Kenh phat hanh` tự nâng kênh `winget`; agent thêm lệnh winget vào website và gửi phiếu WEB | Chờ bên ngoài | Chưa cài được bằng winget; tải trực tiếp và Scoop vẫn đủ | `gh pr view 516027 -R microsoft/winget-pkgs` |
 | ~~24~~ | ~~Tạm sửa `project_roots` trên máy này~~ - **xong 29/12/2026**: 26.12.2701 tự mở rộng `~/projects`, daemon theo dõi 10 381 thư mục, không cần sửa cấu hình | - | - | - |
-| 25 | Cài lại hook Claude Code ở WSL và Windows (ghi `settings.json`, agent không được đụng), rồi mở lại phiên Claude Code | C (quyền agent) | WSL: hook cũ thiếu 3 sự kiện mới nên cảnh báo đầu ra và cảnh báo daemon chưa tới agent sau mỗi lần gọi công cụ; Windows: chưa được S2 bảo vệ | WSL: `tsuguard install --claude`; PowerShell: `& "$env:LOCALAPPDATA\Tsu Guard\tsuguard.exe" install --claude` |
+| 25 | Đăng nhập Claude Code trên Windows (hook đã cài xong 29/12/2026) | C (tài khoản của chủ dự án) | Chưa có bằng chứng cảnh báo tới agent trong phiên thật trên Windows; gọi thẳng hook đã đạt | PowerShell: chạy `claude`, gõ `/login` |
 | 26 | Lấy tên hãng và nhãn gắn cờ bộ cài 26.12.2701 trên VirusTotal, gửi thư báo nhầm (mẫu ở `docs/store/antivirus.md`) | Chờ chủ dự án | Người dùng của hãng đó bị chặn bộ cài; đã quá hạn nội bộ 48 giờ | Mở đường dẫn ở `docs/store/antivirus.md` mục 3 |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
 | ~~23~~ | ~~Đăng nhập GitHub trong công cụ nộp hồ sơ OpenSSF~~ - **xong 26/12/2026**: chủ dự án đăng nhập, agent điền và nộp; hồ sơ 18734 đạt passing 100% | - | - | - |

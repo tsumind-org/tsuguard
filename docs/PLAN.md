@@ -957,8 +957,14 @@ Nghiệm thu (PLAN mục 6): checklist `PACKAGING.md` mục 9.
 - [x] (27/12/2026) `SessionStart` báo khi daemon đã cài mà không chạy hoặc theo dõi 0 thư mục
 - [x] (27/12/2026) `install --claude` nâng cấp hook bản cũ, gỡ vẫn đúng từng byte
 - [x] (29/12/2026) Phát hành 26.12.2701, cập nhật máy này (Windows và WSL); gọi thẳng hook đã cài bằng token giả đạt 3 tình huống; độ trễ hook
-      34-96 ms khi máy rảnh, đạt ngưỡng 150 ms
-- [ ] Thử lại bằng token giả trong phiên Claude Code thật ở WSL và Windows (chờ chủ dự án cài lại hook, STATE hàng 25)
+      34-96 ms khi máy rảnh ở WSL, đạt ngưỡng 150 ms (Windows chưa đạt, mục dưới)
+- [x] (29/12/2026) Phiên Claude Code thật ở WSL: đầu ra lệnh, script khác ghi tệp, agent ghi tệp đều có cảnh báo tới agent
+- [ ] Phiên Claude Code thật ở Windows: hook đã cài đủ 5 sự kiện, gọi thẳng hook đạt; chờ chủ dự án đăng nhập Claude Code trên Windows (STATE hàng 25)
+- [ ] Độ trễ hook trên Windows vượt ngưỡng: trung vị 161-191 ms khi máy rảnh, CPU chỉ 47 ms. Nguyên nhân: `load_config` và `agent_feed::roots` gọi
+      `git rev-parse` mỗi lần (đo 122 ms một lần trên Windows). Hướng: tự dò `.git` để bỏ hẳn lệnh git khi ngoài repo, gọi tối đa một lần khi trong repo;
+      MUST giữ việc git từ chối repo của chủ khác (`safe.directory`), nếu không `.tsuguard.toml` lạ được nới luật. Cần bản phát hành kế
+- [ ] Cổng `claude_output` nói "giá trị đã nằm trong ngữ cảnh" cả khi giá trị chỉ ở trường ẩn: gặp thật với lệnh Bash ghi và xoá tệp thử (đầu ra
+      agent thấy không có token, vân tay trùng nội dung tệp). Xác định tên trường, rồi đổi lời hoặc chỉ quét trường agent thấy; không báo lặp cùng vân tay
 
 Nghiệm thu: trên bản đã cài, agent nhận được cảnh báo (không có giá trị) khi ghi secret vào tệp chưa gitignore, khi đầu ra lệnh có secret, và khi
 một script khác ghi secret vào repo đang sửa; hook thêm dưới 150 ms trung vị mỗi lần gọi.
