@@ -58,7 +58,11 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > Linux, gói Windows không chứa nên không cần dựng lại 26.12.2901. `cargo update` tự lùi cạnh `windows-sys`: đã giữ nguyên các cạnh đó.
 >
 > 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày. 👤 còn: nhập captcha và bấm Submit
-> ở biểu mẫu Microsoft (đã đăng nhập, đã điền). Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
+> ở biểu mẫu Microsoft (đã đăng nhập, đã điền). Lịch sử gửi của Microsoft còn trống lúc điền lại 30/12.
+> Nếu máy `dell` khởi động lại trước khi bấm Submit: biểu mẫu mất, điền lại từ đầu. Tải bộ cài từ Release nháp `v26.12.2901` (kiểm SHA-256 `12712690…722f6990`),
+> chọn Software developer, Microsoft Defender Antivirus (Windows 11), `Trojan:Win32/Wacatac.B!ml`, nội dung ở `docs/store/antivirus.md` mục 4.
+> Hồ sơ trình duyệt tạm của phiên (ở `/tmp`, có phiên đăng nhập) phải xoá khi xong. LO-0098, LO-0102, LO-0106 đã xong.
+> Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
