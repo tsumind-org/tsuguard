@@ -59,9 +59,13 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 >
 > 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày.
 > Microsoft đã nhận hồ sơ 30/12, mã `1c38b21c-46f9-436b-a440-73a81ac90caf` (Submitted; chi tiết chỉ giữ 30 ngày).
+> **Mốc dừng 30/12/2026 (chủ dự án khởi động lại máy)**: `main` ở PR #131, CI đạt, website deploy lại bình thường. Phase PT1 còn mở, chờ công bố bản
+> 26.12.2901; chủ dự án đồng ý chờ lần đo VirusTotal 02/01/2027, Release giữ ở bản nháp. Mở lại phiên: (1) làm tiếp phiếu XK-0014: mở trình duyệt để chủ dự
+> án đăng nhập `support.mwti.net` và hộp Gmail chính (lần 30/12 mới vào hộp dev, eScan chưa đăng nhập); (2) 02/01 đo lại VirusTotal. Bộ cài
+> ở thư mục tạm mất khi khởi động lại, tải lại từ Release nháp và đối chiếu SHA-256.
 > Bước kế: đo lại VirusTotal 02/01 và 06/01/2027 (bấm Reanalyze trước). LO-0098, LO-0102, LO-0106 đã xong.
 > Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
-> 30/12/2026: gom Dependabot #126-#129 vào một PR (ADR-0011): ureq 3.6.1, vite 8.4.6, plugin-react 6.4.0, astro 7.5.3, marked 18.4.4, install-action 2.91.10,
+> 30/12/2026: gom Dependabot #126-#129 vào một PR (ADR-0011 của bộ quy ước), đã gộp ở PR #131: ureq 3.6.1, vite 8.4.6, plugin-react 6.4.0, astro 7.5.3, marked 18.4.4, install-action 2.91.10,
 > codeql-action 4.39.7. Bản nháp 26.12.2901 dựng trước đó nên không chứa. `virustotal.yml` không đổi ở SHA `f212c03f` nên giữ ghim `4c8e4229`.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
