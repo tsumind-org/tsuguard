@@ -60,8 +60,7 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày.
 > Microsoft đã nhận hồ sơ 30/12, mã `1c38b21c-46f9-436b-a440-73a81ac90caf` (Submitted; chi tiết chỉ giữ 30 ngày).
 > **Mốc dừng 30/12/2026 (chủ dự án khởi động lại máy)**: `main` ở PR #131, CI đạt, website deploy lại bình thường. Phase PT1 còn mở, chờ công bố bản
-> 26.12.2901; chủ dự án đồng ý chờ lần đo VirusTotal 02/01/2027, Release giữ ở bản nháp. Mở lại phiên: (1) làm tiếp phiếu XK-0014: mở trình duyệt để chủ dự
-> án đăng nhập `support.mwti.net` và hộp Gmail chính (lần 30/12 mới vào hộp dev, eScan chưa đăng nhập); (2) 02/01 đo lại VirusTotal. Bộ cài
+> 26.12.2901; chủ dự án đồng ý chờ lần đo VirusTotal 02/01/2027, Release giữ ở bản nháp. Mở lại phiên: (1) phiếu XK-0014 đã đóng 30/12/2026 (mật khẩu eScan đã đổi); (2) 02/01 đo lại VirusTotal. Bộ cài
 > ở thư mục tạm mất khi khởi động lại, tải lại từ Release nháp và đối chiếu SHA-256.
 > Bước kế: đo lại VirusTotal 02/01 và 06/01/2027 (bấm Reanalyze trước). LO-0098, LO-0102, LO-0106 đã xong.
 > Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
@@ -94,7 +93,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~26~~ | ~~Lấy tên hãng gắn cờ bộ cài 26.12.2701, gửi thư báo nhầm~~ - **xong phần Trapmine 30/12/2026**; thư gửi Rising bị máy chủ hãng từ chối (danh sách chặn), phiên điều phối tìm kênh khác (HD-0318) | - | - | - |
 | 27 | Báo nhầm 26.12.2901: Microsoft đã nhận 30/12/2026 (mã `1c38b21c-46f9-436b-a440-73a81ac90caf`), chờ trả lời; đo lại VirusTotal 02/01 và 06/01/2027 | Chờ bên ngoài | Bản nháp giữ cờ Wacatac tới khi Microsoft gỡ | `docs/store/antivirus.md` mục 4 |
 | 28 | Quyết định công bố Release nháp 26.12.2901 sau khi các hãng trả lời và đo lại VirusTotal | Chờ chủ dự án | Người dùng chưa nhận bản có cảnh báo cho agent (PT1) | Bấm "Reanalyze" trên VirusTotal rồi đo lại 02/01 và 06/01/2027 |
-| 29 | Đổi mật khẩu tài khoản hỗ trợ eScan và xoá thư chứa mật khẩu cũ | C (chủ dự án) | Mật khẩu đã hiện trong lịch sử phiên agent; mức thấp | Phiếu XK-0014 |
+| 29 | Xoá thư chào mừng eScan (chứa mật khẩu cũ, đã vô hiệu) ở hộp Gmail chính; không bắt buộc | C (chủ dự án) | Mật khẩu đã đổi 30/12/2026, thư chỉ còn mật khẩu hết hiệu lực | Phiếu XK-0014 (đã đóng) |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
 | ~~23~~ | ~~Đăng nhập GitHub trong công cụ nộp hồ sơ OpenSSF~~ - **xong 26/12/2026**: chủ dự án đăng nhập, agent điền và nộp; hồ sơ 18734 đạt passing 100% | - | - | - |
 | 2 | Hoàn tất phiếu XK của `quansu-xanuicam` và `app-la-ban` (chi tiết chỉ ở phiếu trong repo đó) | C (khoá ký) | Rủi ro khoá ký | Phiếu XK ở hai repo đó |
