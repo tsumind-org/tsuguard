@@ -8,12 +8,12 @@ Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Đây là sổ duy nhất 
 | --- | --- | --- | --- | --- | --- | --- |
 | `tsuguard_26.12.2401_windows-x64-setup.exe` | `30fe82bb…38f05f860` | Trapmine `Suspicious.low.ml.score` | 24/12/2026 | 24/12/2026 (chủ dự án gửi thư) | chưa có | |
 | `tsuguard_26.12.2701_windows-x64-setup.exe` | `e5acdcac…42b4969e` | Trapmine `Suspicious.low.ml.score` (chủ dự án chấp nhận, công bố 29/12/2026) | 27/12/2026 | 30/12/2026 (chung thư với 26.12.2901) | chưa có (thư) | |
-| `tsuguard_26.12.2701_windows-x64-setup.exe` | `e5acdcac…42b4969e` | Rising `Trojan.Agent/Linux!8.13268 (CLOUD)` | 30/12/2026 (phiếu HD-0322) | chưa nộp | | |
+| `tsuguard_26.12.2701_windows-x64-setup.exe` | `e5acdcac…42b4969e` | Rising `Trojan.Agent/Linux!8.13268 (CLOUD)` | 30/12/2026 (phiếu HD-0322) | gửi 30/12/2026, **bị từ chối** (`550 5.7.1 User in black list`), hãng chưa nhận | | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | BitDefender `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | ALYac `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Arcabit `Trojan.Fugrafa.D5C6E2` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Emsisoft `Gen:Variant.Fugrafa.378594 (B)` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
-| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | eScan `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | eScan `Gen:Variant.Fugrafa.378594` | 29/12/2026 | 30/12/2026 | `LKU-612-85537` (mới tự động xác nhận) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | CTX `Exe.unknown.fugrafa` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Trapmine `Suspicious.low.ml.score` | 29/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | AliCloud `Trojan:Win/Wacatac.B9nj` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
@@ -71,7 +71,7 @@ TsuMIND
 - Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt cả 4 tệp, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender
   (dữ liệu 1.467.184.0) không phát hiện mối đe doạ. Tệp tải công khai sau khi công bố trùng SHA-256.
 - Chủ dự án chấp nhận cờ và cho công bố 29/12/2026.
-- Thư gửi Trapmine 30/12/2026 nêu cả bản này. Rising (đo lại 30/12/2026) chưa nộp: phiên điều phối đã soạn thư chung ở hồ sơ HD-0318, chờ chủ dự án duyệt gửi; không nộp trùng ở đây.
+- Thư gửi Trapmine 30/12/2026 nêu cả bản này. Rising (đo lại 30/12/2026): phiên điều phối đã gửi thư tới `fp@rising.com.cn` cùng ngày (HD-0318) nhưng máy chủ của hãng từ chối vì địa chỉ gửi nằm trong danh sách chặn. Không gửi lại từ hộp đó; phiên điều phối hỏi chủ dự án về kênh khác.
 
 ## 4. Bản 26.12.2901 (Release nháp, CHƯA công bố)
 
@@ -109,6 +109,12 @@ TsuMIND
 Nhận định: nhiều khả năng báo nhầm. `Gen:Variant` là nhãn phỏng đoán chung của Bitdefender; 7 dòng `Fugrafa` khác nhiều khả năng dùng lại dữ liệu của hãng
 này nên Bitdefender gỡ thì phần lớn cũng hết. `!ml`, `Generic.ml`, `ml.score` là điểm học máy. Đây là suy luận, chưa hãng nào xác nhận.
 Số cờ TĂNG sau khi phân tích lại, nên giữ Release ở nháp tới khi Bitdefender và Microsoft trả lời.
+
+Khi đo lại và công bố:
+
+- Bấm "Reanalyze" trên VirusTotal trước: `virustotal.yml` dùng lại kết quả cũ khi tệp đang có cờ, nên có thể vẫn hiện cờ hãng đã gỡ.
+- Đọc bảng kết quả, không chỉ nhìn màu job: thiếu `VT_API_KEY` thì job vẫn xanh.
+- Từ lần phát hành kế, job có thể đỏ vì tệp `.json` có dưới 30 engine kết luận dù bộ cài sạch: đọc log trước khi kết luận.
 
 Mười thư gửi sáng 30/12/2026 (hộp thư của chủ dự án) dùng câu cũ "Its only network client is the updater": đúng với mã Tsu Guard nhưng thiếu việc bộ cài tải
 WebView2 từ Microsoft khi máy chưa có (mặc định `downloadBootstrapper` của Tauri, `NSISdl.dll` trong bộ cài) và kết nối riêng của WebView2 (ADR-0014). Đã gửi thư bổ sung hai ý này tới đủ 10 hãng, cùng luồng thư cũ, cùng ngày 30/12/2026.
