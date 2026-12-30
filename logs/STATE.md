@@ -61,6 +61,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > Microsoft đã nhận hồ sơ 30/12, mã `1c38b21c-46f9-436b-a440-73a81ac90caf` (Submitted; chi tiết chỉ giữ 30 ngày).
 > Bước kế: đo lại VirusTotal 02/01 và 06/01/2027 (bấm Reanalyze trước). LO-0098, LO-0102, LO-0106 đã xong.
 > Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
+> 30/12/2026: gom Dependabot #126-#129 vào một PR (ADR-0011): ureq 3.6.1, vite 8.4.6, plugin-react 6.4.0, astro 7.5.3, marked 18.4.4, install-action 2.91.10,
+> codeql-action 4.39.7. Bản nháp 26.12.2901 dựng trước đó nên không chứa. `virustotal.yml` không đổi ở SHA `f212c03f` nên giữ ghim `4c8e4229`.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.

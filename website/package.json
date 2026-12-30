@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "astro": "7.5.2",
-    "marked": "18.4.2",
+    "astro": "7.5.3",
+    "marked": "18.4.4",
     "playwright": "1.66.1",
     "wrangler": "4.177.0"
   },
