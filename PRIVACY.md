@@ -90,6 +90,7 @@ Thông báo hệ điều hành (toast) chỉ hiện bản che. Tsu Guard không 
   huỷ khi bạn đóng. Trong lúc cửa sổ mở, thành phần WebView2 của Windows (không phải mã Tsu Guard) có thể tự giữ một kết
   nối tới Microsoft; trang của Tsu Guard bị CSP chặn mọi kết nối mạng nên kết nối đó không mang dữ liệu Tsu Guard nào. Muốn
   không có cả kết nối này: dùng thông báo, menu khay hoặc CLI `tsuguard`.
+- Khi máy chưa có WebView2, bộ cài tải thành phần này từ Microsoft. Windows 11 đã có sẵn nên thường không cần tải.
 - Không lưu, không sao lưu, không đồng bộ giá trị secret.
 - Không đọc clipboard khi chưa có đồng ý. Không đọc lịch sử clipboard (Win+V).
 - Không tự xoá tệp, không tự sửa mã của bạn. Thêm `.gitignore` hay đánh dấu dương tính giả chỉ xảy ra khi bạn bấm.

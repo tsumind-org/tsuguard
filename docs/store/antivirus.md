@@ -71,7 +71,7 @@ TsuMIND
 - Đã kiểm: `sha256sum -c` khớp, `gh attestation verify` đạt cả 4 tệp, chữ ký mô tả gói đúng khoá `tsuguard-updater-2026`; Microsoft Defender
   (dữ liệu 1.467.184.0) không phát hiện mối đe doạ. Tệp tải công khai sau khi công bố trùng SHA-256.
 - Chủ dự án chấp nhận cờ và cho công bố 29/12/2026.
-- Thư gửi Trapmine 30/12/2026 nêu cả bản này. Rising (đo lại 30/12/2026) chưa nộp: chờ biết 26.12.2901 có thay bản này không.
+- Thư gửi Trapmine 30/12/2026 nêu cả bản này. Rising (đo lại 30/12/2026) chưa nộp: phiên điều phối đã soạn thư chung ở hồ sơ HD-0318, chờ chủ dự án duyệt gửi; không nộp trùng ở đây.
 
 ## 4. Bản 26.12.2901 (Release nháp, CHƯA công bố)
 
@@ -111,7 +111,7 @@ này nên Bitdefender gỡ thì phần lớn cũng hết. `!ml`, `Generic.ml`, `
 Số cờ TĂNG sau khi phân tích lại, nên giữ Release ở nháp tới khi Bitdefender và Microsoft trả lời.
 
 Mười thư gửi sáng 30/12/2026 (hộp thư của chủ dự án) dùng câu cũ "Its only network client is the updater": đúng với mã Tsu Guard nhưng thiếu việc bộ cài tải
-WebView2 từ Microsoft khi máy chưa có (mặc định `downloadBootstrapper` của Tauri, `NSISdl.dll` trong bộ cài) và kết nối riêng của WebView2 (ADR-0014).
+WebView2 từ Microsoft khi máy chưa có (mặc định `downloadBootstrapper` của Tauri, `NSISdl.dll` trong bộ cài) và kết nối riêng của WebView2 (ADR-0014). Đã gửi thư bổ sung hai ý này tới đủ 10 hãng, cùng luồng thư cũ, cùng ngày 30/12/2026.
 Mẫu dưới đây và biểu mẫu VIPRE đã dùng câu đúng; hãng nào trả lời thì nói rõ thêm.
 
 Thư chung (thay `<VENDOR>` và `<LABEL>` theo bảng). Tiêu đề: `False positive report: Tsu Guard 26.12.2901 installer (<LABEL>)`
