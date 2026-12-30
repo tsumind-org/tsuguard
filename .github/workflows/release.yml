@@ -187,7 +187,7 @@ jobs:
     needs: nhap
     permissions:
       contents: write
-    uses: tsumind-org/.github/.github/workflows/virustotal.yml@8a393ebd89349300637c8c57e89c12492b174e4d # main 18/11/2026
+    uses: tsumind-org/.github/.github/workflows/virustotal.yml@99e6a3df187eaa453a6ff888755240a72d66387f # main 30/12/2026
     with:
       tag: ${{ github.ref_name }}
     secrets:
