@@ -57,8 +57,8 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > 30/12/2026: CI đỏ vì RUSTSEC-2026-0740/0741 (`zbus`, `zvariant`) mới công bố: nâng `zbus` 5.19.2, `zvariant` 5.15.2 ở khoá của khay. Chỉ có ở bản dựng
 > Linux, gói Windows không chứa nên không cần dựng lại 26.12.2901. `cargo update` tự lùi cạnh `windows-sys`: đã giữ nguyên các cạnh đó.
 >
-> 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE đã điền nhưng chờ xác minh thư ở `security@tsumind.com`. 👤 còn: bấm thư xác minh
-> VIPRE, Microsoft (đăng nhập + captcha), xem GData đã nhận chưa (đã bấm gửi, chưa có xác nhận). Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
+> 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày. 👤 còn: nhập captcha và bấm Submit
+> ở biểu mẫu Microsoft (đã đăng nhập, đã điền). Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
 > 14/12/2026: PR #55 (PB1-PB6 phần mã) ĐÃ GỘP qua `duyet-pr.py --gop` (làn C, rà độc lập opus ĐẠT). Nhánh `feat/hd-0205-0209-cap-nhat-giao-dien`: bộ quy ước v13.92.0, HD-0205 + HD-0209 xong.
@@ -84,7 +84,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~24~~ | ~~Tạm sửa `project_roots` trên máy này~~ - **xong 29/12/2026**: 26.12.2701 tự mở rộng `~/projects`, daemon theo dõi 10 381 thư mục, không cần sửa cấu hình | - | - | - |
 | ~~25~~ | ~~Đăng nhập Claude Code trên Windows~~ - **xong 29/12/2026** (chủ dự án): phiên thật đạt 3 tình huống | C | - | - |
 | ~~26~~ | ~~Lấy tên hãng gắn cờ bộ cài 26.12.2701, gửi thư báo nhầm~~ - **xong phần Trapmine 30/12/2026**; thư gửi Rising bị máy chủ hãng từ chối (danh sách chặn), phiên điều phối tìm kênh khác (HD-0318) | - | - | - |
-| 27 | Hoàn tất báo nhầm 26.12.2901 ở 3 nơi cần người: bấm thư xác minh của VIPRE ở hộp `security@tsumind.com`; đăng nhập Microsoft và giải captcha; xem trang GData đã báo nhận hay chưa (đã bấm gửi, chưa có xác nhận) | Chờ chủ dự án | Ba hãng chưa nhận hồ sơ, bản nháp giữ nhiều cờ | `docs/store/antivirus.md` mục 4 |
+| 27 | Gửi báo nhầm 26.12.2901 cho Microsoft: biểu mẫu đã điền xong, còn nhập captcha rồi bấm Submit (VIPRE và GData đã nhận 30/12/2026) | Chờ chủ dự án | Microsoft chưa nhận hồ sơ, bản nháp giữ cờ Wacatac | `docs/store/antivirus.md` mục 4 |
 | 28 | Quyết định công bố Release nháp 26.12.2901 sau khi các hãng trả lời và đo lại VirusTotal | Chờ chủ dự án | Người dùng chưa nhận bản có cảnh báo cho agent (PT1) | Bấm "Reanalyze" trên VirusTotal rồi đo lại 02/01 và 06/01/2027 |
 | 29 | Đổi mật khẩu tài khoản hỗ trợ eScan và xoá thư chứa mật khẩu cũ | C (chủ dự án) | Mật khẩu đã hiện trong lịch sử phiên agent; mức thấp | Phiếu XK-0014 |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
