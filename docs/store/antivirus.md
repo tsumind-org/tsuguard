@@ -21,7 +21,7 @@ Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Đây là sổ duy nhất 
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Palo Alto Networks `Generic.ml` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | VIPRE `Gen:Variant.Fugrafa.378594` | 29/12/2026 | đã gửi 30/12/2026, trang xác minh báo `Email confirmed. Your request was sent`, chờ trả lời | | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | GData `Gen:Variant.Fugrafa.378594` | 29/12/2026 | đã gửi 30/12/2026, trang báo `Thank you for your submission`, chờ trả lời | | |
-| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Microsoft `Trojan:Win32/Wacatac.B!ml` | 29/12/2026 | đã đăng nhập và điền xong 30/12/2026, **chưa gửi**: chờ chủ dự án nhập captcha và bấm Submit | | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Microsoft `Trojan:Win32/Wacatac.B!ml` | 29/12/2026 | đã gửi 30/12/2026, mã `1c38b21c-46f9-436b-a440-73a81ac90caf`, trạng thái Submitted, chờ trả lời | | |
 
 ## 1. Bản 26.12.2401 (Release nháp)
 

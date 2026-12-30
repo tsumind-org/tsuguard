@@ -57,11 +57,9 @@ sinh/xoay khoá ký và dựng bản phát hành trên máy. Đầu phiên kiể
 > 30/12/2026: CI đỏ vì RUSTSEC-2026-0740/0741 (`zbus`, `zvariant`) mới công bố: nâng `zbus` 5.19.2, `zvariant` 5.15.2 ở khoá của khay. Chỉ có ở bản dựng
 > Linux, gói Windows không chứa nên không cần dựng lại 26.12.2901. `cargo update` tự lùi cạnh `windows-sys`: đã giữ nguyên các cạnh đó.
 >
-> 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày. 👤 còn: nhập captcha và bấm Submit
-> ở biểu mẫu Microsoft (đã đăng nhập, đã điền). Lịch sử gửi của Microsoft còn trống lúc điền lại 30/12.
-> Nếu máy `dell` khởi động lại trước khi bấm Submit: biểu mẫu mất, điền lại từ đầu. Tải bộ cài từ Release nháp `v26.12.2901` (kiểm SHA-256 `12712690…722f6990`),
-> chọn Software developer, Microsoft Defender Antivirus (Windows 11), `Trojan:Win32/Wacatac.B!ml`, nội dung ở `docs/store/antivirus.md` mục 4.
-> Hồ sơ trình duyệt tạm của phiên (ở `/tmp`, có phiên đăng nhập) phải xoá khi xong. LO-0098, LO-0102, LO-0106 đã xong.
+> 30/12/2026: PR #119 đã gộp. Đã gửi thư báo nhầm 26.12.2901 tới 10 hãng; VIPRE và GData đã báo nhận cùng ngày.
+> Microsoft đã nhận hồ sơ 30/12, mã `1c38b21c-46f9-436b-a440-73a81ac90caf` (Submitted; chi tiết chỉ giữ 30 ngày).
+> Bước kế: đo lại VirusTotal 02/01 và 06/01/2027 (bấm Reanalyze trước). LO-0098, LO-0102, LO-0106 đã xong.
 > Phiếu HD-0322 xong: SHA `virustotal.yml` mới, sổ duy nhất `docs/store/antivirus.md`. Release 26.12.2901 vẫn NHÁP.
 
 > 14/12/2026 (chiều): PB3 xong - cài/gỡ thật bộ cài thử không ký trên Windows máy này (không UAC, AUMID lối tắt đúng, gỡ sạch giữ dữ liệu). Chốt mục 7 + 12 (dưới).
@@ -88,7 +86,7 @@ chạm tệp nhạy cảm (ADR-0014 2.1-2.2, hậu kiểm ghi ở "Đang thực 
 | ~~24~~ | ~~Tạm sửa `project_roots` trên máy này~~ - **xong 29/12/2026**: 26.12.2701 tự mở rộng `~/projects`, daemon theo dõi 10 381 thư mục, không cần sửa cấu hình | - | - | - |
 | ~~25~~ | ~~Đăng nhập Claude Code trên Windows~~ - **xong 29/12/2026** (chủ dự án): phiên thật đạt 3 tình huống | C | - | - |
 | ~~26~~ | ~~Lấy tên hãng gắn cờ bộ cài 26.12.2701, gửi thư báo nhầm~~ - **xong phần Trapmine 30/12/2026**; thư gửi Rising bị máy chủ hãng từ chối (danh sách chặn), phiên điều phối tìm kênh khác (HD-0318) | - | - | - |
-| 27 | Gửi báo nhầm 26.12.2901 cho Microsoft: biểu mẫu đã điền xong, còn nhập captcha rồi bấm Submit (VIPRE và GData đã nhận 30/12/2026) | Chờ chủ dự án | Microsoft chưa nhận hồ sơ, bản nháp giữ cờ Wacatac | `docs/store/antivirus.md` mục 4 |
+| 27 | Báo nhầm 26.12.2901: Microsoft đã nhận 30/12/2026 (mã `1c38b21c-46f9-436b-a440-73a81ac90caf`), chờ trả lời; đo lại VirusTotal 02/01 và 06/01/2027 | Chờ bên ngoài | Bản nháp giữ cờ Wacatac tới khi Microsoft gỡ | `docs/store/antivirus.md` mục 4 |
 | 28 | Quyết định công bố Release nháp 26.12.2901 sau khi các hãng trả lời và đo lại VirusTotal | Chờ chủ dự án | Người dùng chưa nhận bản có cảnh báo cho agent (PT1) | Bấm "Reanalyze" trên VirusTotal rồi đo lại 02/01 và 06/01/2027 |
 | 29 | Đổi mật khẩu tài khoản hỗ trợ eScan và xoá thư chứa mật khẩu cũ | C (chủ dự án) | Mật khẩu đã hiện trong lịch sử phiên agent; mức thấp | Phiếu XK-0014 |
 | 22 | Phase PE: bật chế độ máy bay trên Windows, mở Tsu Guard và dùng thử vài phút, ghi lại có lỗi gì không | C (máy của chủ dự án) | Chưa có bằng chứng chạy được khi mất mạng hoàn toàn; phép đo qua proxy và chặn mạng đã đạt | Bật Airplane mode ⇒ mở khay ⇒ xem cảnh báo, quét thử ⇒ tắt Airplane mode |
