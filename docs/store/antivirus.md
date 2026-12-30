@@ -20,7 +20,7 @@ Theo `.standards/docs/DISTRIBUTION_TRUST.md` mục 3. Đây là sổ duy nhất 
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | DeepInstinct `MALICIOUS` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Palo Alto Networks `Generic.ml` | 30/12/2026 | 30/12/2026 | chưa có (thư) | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | VIPRE `Gen:Variant.Fugrafa.378594` | 29/12/2026 | đã điền 30/12/2026, **chưa được nhận**: chờ xác minh địa chỉ `security@tsumind.com` | | |
-| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | GData `Gen:Variant.Fugrafa.378594` | 29/12/2026 | chưa nộp: biểu mẫu có captcha, chờ chủ dự án | | |
+| `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | GData `Gen:Variant.Fugrafa.378594` | 29/12/2026 | đã điền và bấm gửi 30/12/2026, **chưa có xác nhận**: trang ngừng phản hồi, chờ chủ dự án xem | | |
 | `tsuguard_26.12.2901_windows-x64-setup.exe` | `12712690…722f6990` | Microsoft `Trojan:Win32/Wacatac.B!ml` | 29/12/2026 | chưa nộp: phải đăng nhập, chờ chủ dự án | | |
 
 ## 1. Bản 26.12.2401 (Release nháp)
