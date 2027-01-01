@@ -132,7 +132,7 @@ SHA-256: 127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
 Detection: <LABEL>
 Report: https://www.virustotal.com/gui/file/127126900284a74644b873ae26a90f2b7e9f96002e8d8ed23b5fb662722f6990
 
-Tsu Guard is an open-source (AGPL-3.0) desktop tool that helps developers avoid leaking secrets such as API keys. It scans local files and Git changes on the user's own computer. The only network client in our own code is the updater, which checks for and downloads new versions. The installer may also download Microsoft's WebView2 runtime if it is missing, and WebView2 may open its own connection to Microsoft while the app window is open. The installer is built by GitHub Actions from public source code and is not Authenticode-signed.
+Tsu Guard is a desktop tool that helps developers avoid leaking secrets such as API keys. It scans local files and Git changes on the user's own computer. The only network client in our own code is the updater, which checks for and downloads new versions. The installer may also download Microsoft's WebView2 runtime if it is missing, and WebView2 may open its own connection to Microsoft while the app window is open. The installer is built by GitHub Actions from public source code and is not Authenticode-signed.
 
 Source code: https://github.com/tsumind-org/tsuguard
 Website: https://guard.tsumind.com

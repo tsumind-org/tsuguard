@@ -55,11 +55,11 @@ function kiemTra(tep, html) {
     const chu = html.replace(/<pre[\s\S]*?<\/pre>/g, '').replace(/<[^>]+>/g, ' ');
     if (/[\u2013\u2014]/.test(chu)) loi.push(`${ten}: có em-dash/en-dash trong chữ hiển thị`);
   }
-  // CERTIFICATION.md mục 2.2 điểm 2: trang chủ có JSON-LD SoftwareApplication, offers giá 0.
+  // CERTIFICATION.md mục 2.2 điểm 2: trang chủ có JSON-LD SoftwareApplication. Không khai giá (offers, isAccessibleForFree).
   if (ten === '/index.html') {
     const ld = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1];
     let d = null; try { d = JSON.parse(ld ?? ''); } catch { d = null; }
-    if (!d || d['@type'] !== 'SoftwareApplication' || d.name !== 'Tsu Guard' || d.offers?.price !== '0') loi.push(`${ten}: JSON-LD SoftwareApplication thiếu/sai (cần name Tsu Guard, offers.price "0")`);
+    if (!d || d['@type'] !== 'SoftwareApplication' || d.name !== 'Tsu Guard' || 'offers' in d || 'isAccessibleForFree' in d) loi.push(`${ten}: JSON-LD SoftwareApplication thiếu/sai (cần name Tsu Guard, không có offers/isAccessibleForFree)`);
   }
   for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) lienKet.push([ten, m[1]]);
 }
