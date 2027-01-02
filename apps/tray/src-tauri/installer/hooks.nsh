@@ -5,16 +5,20 @@
 SetFont "Segoe UI" 9
 
 ; Ô "Chạy Tsu Guard" ở màn cuối: mở cửa sổ chính bằng --open. Mặc định của Tauri chạy không đối số,
-; mà Tsu Guard chạy ngầm ở khay (ADR-0014) nên người vừa cài không thấy gì. Khởi động cùng Windows và
-; cập nhật im lặng (/R trong .onInstSuccess) không đi qua hàm này nên vẫn chạy ngầm.
+; mà Tsu Guard chạy ngầm ở khay (ADR-0014) nên người vừa cài không thấy gì. Cài và cập nhật im lặng (/S)
+; không qua màn cuối nên không chạy hàm này.
+; Hàm PHẢI nằm trong macro: mẫu nạp tệp này trước khi định nghĩa MAINBINARYNAME, để ngoài thì NSIS giữ nguyên
+; chữ của biến và màn cuối chạy một tệp không tồn tại mà không báo lỗi.
 !macro NSIS_HOOK_PREFINISHPAGE
+  !ifndef MAINBINARYNAME
+    !error "MAINBINARYNAME chưa được định nghĩa: mẫu NSIS của Tauri đã đổi, xem lại hooks.nsh"
+  !endif
+  Function RunMainBinaryOpenWindow
+    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "--open"
+  FunctionEnd
   !undef MUI_FINISHPAGE_RUN_FUNCTION
   !define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinaryOpenWindow
 !macroend
-
-Function RunMainBinaryOpenWindow
-  nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "--open"
-FunctionEnd
 
 ; Bỏ màn "Cài đặt hoàn tất" (trang tiến trình): chép xong tự sang màn cuối. Lỗi thì Abort vẫn giữ trang lại.
 !macro NSIS_HOOK_POSTINSTALL
