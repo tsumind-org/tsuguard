@@ -4,6 +4,7 @@ import base64
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -122,6 +123,22 @@ class Winget(unittest.TestCase):
                                 ("0.1.0", "", "2026-12-24"), ("26.12.2401", f"{'a' * 64}  {self.TEP}\n", "24/12/2026")):
             with self.assertRaises(ValueError):
                 winget.soan(ban, sums, ngay)
+
+
+class ChuBoCaiWindows(unittest.TestCase):
+    """Bộ cài Windows chỉ dùng tiếng Việt."""
+
+    def test_chi_tieng_viet(self):
+        goc = DAY.parent / "apps/tray/src-tauri"
+        nsis = json.loads((goc / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["windows"]["nsis"]
+        self.assertEqual(nsis["languages"], ["Vietnamese"])
+        self.assertIs(nsis["displayLanguageSelector"], False)
+        chu = (goc / nsis["customLanguageFiles"]["Vietnamese"]).read_text(encoding="utf-8")
+        chuoi = re.findall(r'^LangString (\w+) \$\{LANG_VIETNAMESE\} "(.*)"$', chu, re.M)
+        self.assertEqual(len(chuoi), chu.count("\nLangString "))
+        self.assertGreaterEqual(len(chuoi), 28)
+        for khoa, gia_tri in chuoi:
+            self.assertNotRegex(gia_tri, r"\b(Next|Back|Cancel|Install|Uninstall|Finish|Close)\b", khoa)
 
 
 if __name__ == "__main__":
