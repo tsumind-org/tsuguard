@@ -105,6 +105,8 @@ Phase P4a (02/12/2026): ứng dụng khay `apps/tray` (Tauri 2 + React 19/TS + V
 - ACL Tauri: capability `default` chỉ cho 5 lệnh riêng + `core:default`; không fs/shell/http; CSP `'self'`.
 - ADR-0014 (03/12/2026): khay khởi động KHÔNG có WebView - cửa sổ `main` khai `"create": false`, tạo khi người dùng bấm
   "Mở" (hoặc `--open`), đóng ⇒ huỷ (WebView2 thoát), khay vẫn chạy; không có khay hệ thống ⇒ mở ngay, đóng = thoát.
+- Windows chỉ chạy một khay mỗi phiên đăng nhập (`tauri-plugin-single-instance`): lần mở thứ hai (bộ cài, lối tắt) làm
+  bản đang chạy mở cửa sổ chính rồi thoát. Sau cập nhật, khay cũ đã thoát trước nên `--resume`/`--update-failed` vẫn là bản đầu.
 - Kiểm: Vitest (jsdom) + Playwright/axe WCAG 2.1 AA (sáng/tối, hộp thoại, bàn phím, khổ 360 px) với API giả
   (`VITE_TSUGUARD_MOCK=1`); đầu-cuối Rust ở `crates/tsuguard-cli/tests/daemon.rs`. `.npmrc` (save-exact, ignore-scripts)
   bị chuẩn gitignore loại ⇒ cài phụ thuộc bằng `npm ci --ignore-scripts`.

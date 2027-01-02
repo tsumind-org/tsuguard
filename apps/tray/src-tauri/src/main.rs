@@ -452,8 +452,26 @@ fn pick_and_export(app: &AppHandle, password: Option<&str>) -> Result<Value, Str
     update_gate::export(&path, password.map(str::as_bytes), !added_ext)
 }
 
+/// Lần mở thứ hai (bộ cài, lối tắt): bản đang chạy mở cửa sổ chính, bản mới thoát trước khi tạo biểu tượng khay.
+/// Không dùng đối số nhận được: tiến trình khác cùng người dùng chỉ làm được đúng một việc là mở cửa sổ này.
+#[cfg(windows)]
+fn on_second_launch(app: &AppHandle) {
+    let app = app.clone();
+    // Hàm gọi lại chạy ngay trong thủ tục cửa sổ của plugin; tạo WebView2 tại đó có thể treo ⇒ xếp vào vòng lặp sự kiện.
+    std::thread::spawn(move || {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || show_main(&handle));
+    });
+}
+
 fn main() {
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Phải đăng ký đầu tiên (yêu cầu của plugin): bản thứ hai thoát trước khi các phần khác khởi động.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        on_second_launch(app);
+    }));
+    let result = builder
         .manage(Shared::default())
         .manage(UpdateRun::new(update_failed_at_start()))
         .plugin(tauri_plugin_opener::init())
