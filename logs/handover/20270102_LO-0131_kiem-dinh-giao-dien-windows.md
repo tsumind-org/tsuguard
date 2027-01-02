@@ -54,6 +54,7 @@ nên phần đổi kiểu dáng chờ chuẩn mới, phần lỗi chức năng v
 
 ## 7. Kết quả (phiên nhận điền)
 
-- **Đã làm**:
-- **Ngày**:
-- **Kiểm định đo lại**:
+- **Đã làm**: #139 ô cuối mở cửa sổ chính, phông Segoe UI, tự sang màn cuối; #140 bỏ màn thư mục, còn 3 lần bấm.
+- **Còn lại**: chưa nhìn trên Windows thật; khi khay đang chạy, `--open` mở thêm bản thứ hai; màn chính chưa theo kiểu phẳng.
+- **Ngày**: 02/01/2027
+- **Kiểm định đo lại**: chờ bản phát hành kế.
