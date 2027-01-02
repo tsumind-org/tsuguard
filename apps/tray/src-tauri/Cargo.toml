@@ -26,6 +26,8 @@ zeroize = "1.9"
 # Windows: đọc ngôn ngữ hệ thống + chế độ tương phản cao từ registry bằng API an toàn (không `unsafe` trong khay).
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+# Một bản khay duy nhất: lần mở thứ hai chuyển về bản đang chạy rồi thoát.
+tauri-plugin-single-instance = "2.5.5"
 
 [lints.rust]
 unsafe_code = "forbid"
