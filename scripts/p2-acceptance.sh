@@ -9,7 +9,7 @@
 set -uo pipefail
 
 GIT_DIR_BIN=${1:-$HOME/.local/opt/git-2.56.1/bin}
-REPO_HUSKY=${2:-$HOME/projects/tsumind}
+REPO_HUSKY=${2:-$HOME/projects/tsumind-org/tsumind}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 TG="$REPO/target/debug/tsuguard"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Đối chiếu chéo `.tsubak` giữa Tsu Guard và tsulink (nghiệm thu Phase PK, ADR-0015 mục 2.4).
 #
-#   scripts/doi-chieu-tsubak.sh [ĐƯỜNG_DẪN_TSULINK]     (mặc định ~/projects/tsulink, hoặc biến TSULINK_DIR)
+#   scripts/doi-chieu-tsubak.sh [ĐƯỜNG_DẪN_TSULINK]     (mặc định ~/projects/tsumind-org/tsulink, hoặc biến TSULINK_DIR)
 #
 # Ba chiều, mỗi chiều cả có mã hoá lẫn --no-encrypt:
 #   1. `tsuguard export` (CLI thật, dữ liệu giả trong thư mục tạm) ⇒ mở bằng crate `tsulink` THẬT (không phải bản chép)
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-TSULINK=${1:-${TSULINK_DIR:-$HOME/projects/tsulink}}
+TSULINK=${1:-${TSULINK_DIR:-$HOME/projects/tsumind-org/tsulink}}
 CHUOI_THU="chuoi-thu-doi-chieu-NOT-REAL"
 
 [ -f "$TSULINK/crates/tsubak/src/lib.rs" ] || { echo "không thấy tsulink ở $TSULINK" >&2; exit 2; }
