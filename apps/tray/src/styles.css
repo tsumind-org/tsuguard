@@ -52,14 +52,12 @@ h2 {
 
 .topbar {
   display: flex;
-  /* Kính mờ CHỈ ở thanh đầu, menu và hộp thoại (DESIGN_SYSTEM 5.1); nền đặc ở khối cuối tệp khi cần. */
-  background: var(--glass);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+  /* Kiểu phẳng (ADR-0074 của bộ quy ước): nền đặc, phân tách bằng đường kẻ mảnh. */
+  background: var(--bg-surface);
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-6);
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -388,13 +386,11 @@ select {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--button-gradient);
+  background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 2px 8px var(--primary-shadow);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--button-gradient);
-  filter: brightness(1.08);
+  background: var(--primary-hover);
 }
 .btn-secondary {
   background: var(--bg-surface);
@@ -454,7 +450,6 @@ select {
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
   color: var(--text-primary);
-  box-shadow: var(--shadow-lg);
 }
 .modal-body ul {
   margin: var(--sp-2) 0 var(--sp-3);
@@ -522,7 +517,6 @@ kbd {
   margin: 0;
   border: 0;
   border-radius: 0;
-  box-shadow: none;
   background: var(--bg-base);
   display: flex;
   align-items: center;
@@ -664,7 +658,6 @@ kbd {
   border: 1px solid var(--border);
   border-left: 3px solid var(--info);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
 }
 .toast-success {
   border-left-color: var(--success);
@@ -717,30 +710,6 @@ kbd {
   color: var(--text-secondary);
 }
 
-/* Hộp thoại: kính mờ nhẹ trên lớp phủ. */
-.modal {
-  background: var(--glass);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
-}
-
-/* Nền đặc, không gradient, không kính khi tương phản cao, tắt trong suốt hoặc Windows bật màu cưỡng bức (DESIGN_SYSTEM 5.1). */
-@media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .topbar,
-  .modal {
-    background: var(--bg-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  .btn-primary {
-    background: var(--primary);
-    box-shadow: none;
-  }
-  .btn-primary:hover:not(:disabled) {
-    background: var(--primary-hover);
-    filter: none;
-  }
-}
 @media (forced-colors: active) {
   .btn-primary {
     background: ButtonFace;
